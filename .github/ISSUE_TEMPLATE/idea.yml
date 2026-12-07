@@ -1,0 +1,20 @@
+name: I have an idea
+description: Suggest a new power, item, setting or change.
+labels: ["idea"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What's your idea?
+      description: Describe it the way you'd explain it to a friend.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it be fun or useful?
+  - type: textarea
+    id: survival
+    attributes:
+      label: How should it work in survival?
+      description: For example, how much energy it should cost, or what you'd need to craft it. Optional.

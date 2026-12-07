@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "nanotechbody:seed_nanites",
+    "minecraft:feather",
+    "minecraft:iron_nugget"
+  ],
+  "result": {
+    "id": "nanotechbody:tracker_dart",
+    "count": 4
+  }
+}

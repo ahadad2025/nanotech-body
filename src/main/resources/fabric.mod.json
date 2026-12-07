@@ -1,0 +1,40 @@
+{
+	"schemaVersion": 1,
+	"id": "nanotechbody",
+	"version": "${version}",
+	"name": "Nanotech Body",
+	"description": "Your body becomes a cloud of tiny cubes, one for every pixel of your skin, and they reshape into what you need: a glider, thrusters, a ball, a wall climber, a shield wall, a bridge, a scout swarm, a suit of armor, a copy of a mob or a block, and more. Seed Nanites let you lift, carry and throw the blocks and water around you. In survival the powers run on nanite energy. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.",
+	"authors": [
+		"Adam"
+	],
+	"license": "MIT",
+	"icon": "assets/nanotechbody/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"nanotechbody.NanotechBody"
+		],
+		"client": [
+			"nanotechbody.client.NanotechBodyClient"
+		],
+		"modmenu": [
+			"nanotechbody.client.ModMenuHook"
+		]
+	},
+	"mixins": [
+		"nanotechbody.mixins.json",
+		{
+			"config": "nanotechbody.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.19.3",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": ">=0.166.2"
+	},
+	"suggests": {
+		"modmenu": "*"
+	}
+}

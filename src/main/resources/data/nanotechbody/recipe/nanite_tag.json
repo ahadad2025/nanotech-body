@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:lead",
+    "minecraft:copper_ingot",
+    "nanotechbody:seed_nanites"
+  ],
+  "result": {
+    "id": "nanotechbody:nanite_tag",
+    "count": 1
+  }
+}

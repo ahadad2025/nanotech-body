@@ -1,0 +1,61 @@
+name: Something's broken
+description: Report a bug, crash or anything that doesn't work the way it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this! The more you can tell us, the faster it can be fixed.
+  - type: input
+    id: mod-version
+    attributes:
+      label: Nanotech Body version
+      description: You can see it in Mod Menu, or in the jar's file name.
+      placeholder: "1.2.1"
+    validations:
+      required: true
+  - type: input
+    id: game-version
+    attributes:
+      label: Minecraft, Fabric Loader and Fabric API versions
+      placeholder: "Minecraft 26.3, Fabric Loader 0.x, Fabric API 0.x"
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect to happen instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen again?
+      description: The steps that lead to the problem, if you know them.
+      placeholder: |
+        1. Put on the full nanite suit
+        2. Press ...
+        3. ...
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where were you playing?
+      options:
+        - Single player
+        - On a server (I'm a player)
+        - On a server (I run it)
+        - Not sure
+  - type: textarea
+    id: other-mods
+    attributes:
+      label: Other mods you have installed
+      description: Leave blank if it's only Nanotech Body and Fabric API.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Crash report or log
+      description: |
+        If the game crashed, paste the crash report here (it's in the `crash-reports` folder),
+        or upload `logs/latest.log` to https://mclo.gs and paste the link.
+      render: text

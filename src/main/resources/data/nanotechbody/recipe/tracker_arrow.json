@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "ASA",
+    " A "
+  ],
+  "key": {
+    "A": "minecraft:arrow",
+    "S": "nanotechbody:seed_nanites"
+  },
+  "result": {
+    "id": "nanotechbody:tracker_arrow",
+    "count": 4
+  }
+}

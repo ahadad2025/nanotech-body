@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "nanotechbody:seed_nanites",
+    "minecraft:ender_pearl",
+    "minecraft:glass_bottle"
+  ],
+  "result": {
+    "id": "nanotechbody:recall_tonic",
+    "count": 1
+  }
+}

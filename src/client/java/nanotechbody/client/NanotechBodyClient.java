@@ -1,0 +1,400 @@
+package nanotechbody.client;
+
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.ChatFormatting;
+import com.mojang.brigadier.arguments.FloatArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import java.util.function.Consumer;
+import nanotechbody.client.cloud.CloudRegistry;
+import nanotechbody.client.cloud.FormClock;
+import nanotechbody.form.BodyText;
+import nanotechbody.form.ClimbRules;
+import nanotechbody.form.FormRules;
+import nanotechbody.form.NanoAttachments;
+import nanotechbody.form.NanoFeatures;
+import nanotechbody.form.NanoState;
+import nanotechbody.net.NanoPayloads;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import nanotechbody.client.look.TileTextures;
+import nanotechbody.client.voxel.VoxelLevels;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.network.chat.Component;
+
+/**
+ * Client entry point. Registers the /nano chat command:
+ *   /nano                        show what's on
+ *   /nano menu                   the powers and settings screen (also its key, I, and a button on the pause menu)
+ *   /nano on|off                 the cube look (only on your screen)
+ *   /nano shimmer|hands|armor on|off
+ *   /nano glow on|off            the nanites' light (between the cubes, sparks, shockwaves, trails)
+ *   /nano climbview on|off       climbing in first person, the view eases back so you can see yourself crawl
+ *   /nano detail on|off          the machined look of each cube up close
+ *   /nano fill 0.5-1             how much of each slot a cube fills (1 = no gaps)
+ *   /nano powers                 list the powers and whether each is on
+ *   /nano power <name> on|off    switch a power (all, block, boat, glider, cushion, squeeze)
+ *   /nano expel                  take your nanites back out (they return as an item)
+ *   /nano mannequins on|off      draw mannequins as cubes too
+ *   /nano say <text>             your body spells it out in giant letters above you for a few seconds
+ *   /nano emote <picture>        the same with a picture (heart, smile, star, or your own face)
+ */
+public class NanotechBodyClient implements ClientModInitializer {
+	@Override
+	public void onInitializeClient() {
+		FormRules.clientHasPowers = NanoInput::worldHasMod;
+		ClimbRules.clientInput = player -> player instanceof LocalPlayer local ? local.input.keyPresses : Input.EMPTY;
+		NanoSettings.load();
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Splat.TYPE, (payload, context) ->
+			CloudRegistry.splat(payload.entityId(), payload.speed(), payload.dirX(), payload.dirZ()));
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Blast.TYPE, (payload, context) ->
+			nanotechbody.client.look.KineticLook.blast(payload.entityId(), payload.power(), payload.reach(), payload.spread(), payload.flame()));
+		// the powers this world has switched off for everyone (forgotten on leaving it)
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.WorldOff.TYPE, (payload, context) -> {
+			nanotechbody.form.WorldPowers.off = payload.off();
+			nanotechbody.form.WorldPowers.setFlags(payload.flags());
+		});
+
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			nanotechbody.client.seed.SeedClient.clear();
+			nanotechbody.client.seed.SeedLook.clear();
+			nanotechbody.client.seed.MassSwarms.clear();
+			nanotechbody.client.look.Dust.clear();
+			nanotechbody.client.look.GrabLook.clear();
+			nanotechbody.client.look.SoakLook.clear();
+			nanotechbody.client.world.FlowEvents.clear();
+			nanotechbody.client.gadget.CoolLight.clear();
+			nanotechbody.form.WorldPowers.off = 0;
+			nanotechbody.form.WorldPowers.setFlags(0);
+		});
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Soak.TYPE, (payload, context) ->
+			nanotechbody.client.look.SoakLook.start(payload.playerId(), payload.mainHand()));
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Grab.TYPE, (payload, context) ->
+			nanotechbody.client.look.GrabLook.start(payload.playerId(), new net.minecraft.world.phys.Vec3(payload.x(), payload.y(), payload.z()),
+				payload.items()));
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.DecoyBack.TYPE, (payload, context) -> {
+			nanotechbody.client.cloud.CloudRegistry.decoyBack(payload.ownerId(), payload.x(), payload.y(), payload.z(), payload.torn());
+			nanotechbody.client.look.DecoyStream.start(payload.ownerId(), payload.x(), payload.y(), payload.z(), payload.torn());
+		});
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Slam.TYPE, (payload, context) -> {
+			CloudRegistry.slam(payload.entityId(), payload.power(), payload.radius());
+			if (context.player() != null && context.player().getId() == payload.entityId()) {
+				NanoInput.label("Superhero landing");
+			}
+		});
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.SoftLanding.TYPE, (payload, context) ->
+			CloudRegistry.softLanding(payload.entityId(), payload.power()));
+		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
+			FormClock.tick(minecraft);
+			NanoInput.tick(minecraft);
+			nanotechbody.client.look.FlowLook.tick(minecraft);
+			nanotechbody.client.world.FlowEvents.tick(minecraft);
+			nanotechbody.client.seed.SeedClient.tick(minecraft);
+			nanotechbody.client.seed.SeedLook.tick(minecraft);
+			LoopSounds.tick(minecraft);
+			nanotechbody.client.look.ScanPulse.tick(minecraft);
+			nanotechbody.client.look.GrabLook.tick(minecraft);
+		});
+		net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(NanoInput.WALL_KEY);
+		net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(NanoInput.EMOTE_KEY);
+		net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(NanoInput.SCAN_KEY);
+		net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(NanoInput.SUIT_KEY);
+		net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(NanoInput.DECOY_KEY);
+		net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(NanoInput.SIZE_KEY);
+		net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(NanoInput.MENU_KEY);
+		net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(NanoInput.WHEEL_KEY);
+		for (net.minecraft.client.KeyMapping key : NanoInput.GESTURE_KEYS) {
+			net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(key);
+		}
+		// the world checks two gestures itself (the bridge, the wall climber): tell it which are on, on joining
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register(
+			(handler, sender, client) -> client.execute(() -> {
+				NanoInput.sendGestures();
+				KeyClash.check(client); // keys shared with another mod: said once, the first world each time
+			}));
+		// a "Nanotech Body" button in the corner of the pause menu opens the powers screen too
+		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+			if (screen instanceof net.minecraft.client.gui.screens.PauseScreen
+				&& !net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(screen).isEmpty()) {
+				net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(screen).add(net.minecraft.client.gui.components.Button.builder(
+						Component.literal("Nanotech Body"), button -> client.gui.setScreen(new NanoScreen(screen)))
+					.bounds(6, 6, 98, 20)
+					.tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Your powers: switch each one on or off, and"
+						+ " see how to use it")))
+					.build());
+			}
+		});
+		nanotechbody.client.look.SuitHud.register();
+		nanotechbody.client.look.ControlHints.register();
+		nanotechbody.client.look.EnergyHud.register();
+		// what the nanites item is for, on its tooltip
+		net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, tooltipContext, flag, lines) -> {
+			if (stack.is(nanotechbody.item.NanoItems.NANITES)) {
+				lines.add(Component.literal("Right-click to absorb them:").withStyle(ChatFormatting.GRAY));
+				lines.add(Component.literal("your body becomes nanite cubes").withStyle(ChatFormatting.GRAY));
+				// what's enchanted onto them, by the suit pieces it works on, each once (the game's own list is hidden)
+				final net.minecraft.world.item.enchantment.ItemEnchantments enchantments = nanotechbody.form.SuitEnchants.of(stack);
+				if (!enchantments.isEmpty()) {
+					lines.add(Component.empty());
+					lines.add(Component.literal("Suit enchantments:").withStyle(ChatFormatting.DARK_PURPLE));
+					lines.addAll(nanotechbody.form.SuitEnchants.describe(enchantments, nanotechbody.form.SuitEnchants.offOn(stack)));
+				}
+			}
+		});
+		// the thrusters' jets, drawn on every player (and mannequin) the game draws
+		net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, renderer, helper, context) -> {
+			if (renderer instanceof net.minecraft.client.renderer.entity.player.AvatarRenderer<?> avatar) {
+				helper.register(new nanotechbody.client.look.ThrustJets(jetParent(avatar)));
+				helper.register(nanotechbody.client.look.NaniteArmor.layer(jetParent(avatar), context));
+				helper.register(new nanotechbody.client.look.GrappleStrand(jetParent(avatar)));
+				helper.register(new nanotechbody.client.look.GrabStrand(jetParent(avatar)));
+			}
+		});
+		// the grapple arm's strand in first person (your arm is out of sight, so it's drawn out in the world)
+		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.GrappleStrand::firstPerson);
+		// the nano tool's other hand: drops popping out of dug blocks, and in first person your grabbing arm
+		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.GrabStrand::draw);
+		// a decoy's cubes flying back, out in the world (they show from anywhere, first person too)
+		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.DecoyStream::draw);
+		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.seed.SeedLook::draw);
+		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.seed.MassSwarms::draw);
+		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.Dust::draw);
+		nanotechbody.client.seed.SeedClient.init();
+		nanotechbody.client.gadget.GadgetClient.init();
+
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(
+			ClientCommands.literal("nano")
+				.executes(NanotechBodyClient::status)
+				.then(toggle("on", on -> NanoSettings.enabled = true))
+				.then(toggle("off", off -> NanoSettings.enabled = false))
+				.then(onOff("shimmer", value -> NanoSettings.shimmer = value))
+				.then(onOff("glow", value -> NanoSettings.glow = value))
+				.then(onOff("climbview", value -> NanoSettings.climbView = value))
+				.then(onOff("labels", value -> NanoSettings.labels = value))
+				.then(onOff("hints", value -> NanoSettings.hints = value))
+				.then(ClientCommands.literal("help").executes(NanotechBodyClient::help))
+				.then(ClientCommands.literal("keys").executes(ctx -> {
+					// (after the chat closes, or it would close this too)
+					final Minecraft minecraft = Minecraft.getInstance();
+					minecraft.execute(() -> minecraft.gui.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(
+						null, minecraft.options)));
+					return 1;
+				}))
+				.then(ClientCommands.literal("menu").executes(ctx -> {
+					// (after the chat closes, or it would close this too)
+					final Minecraft minecraft = Minecraft.getInstance();
+					minecraft.execute(() -> minecraft.gui.setScreen(new NanoScreen(null)));
+					return 1;
+				}))
+				.then(onOff("detail", value -> {
+					NanoSettings.detail = value;
+					TileTextures.clear();
+				}))
+				.then(onOff("hands", value -> NanoSettings.cubeHands = value))
+				.then(onOff("armor", value -> NanoSettings.cubeArmor = value))
+				.then(onOff("mannequins", value -> NanoSettings.cubeMannequins = value))
+				.then(ClientCommands.literal("expel").executes(NanotechBodyClient::expel))
+				.then(ClientCommands.literal("quality")
+					.then(ClientCommands.literal("high").executes(ctx -> quality(ctx, VoxelLevels.HIGH)))
+					.then(ClientCommands.literal("normal").executes(ctx -> quality(ctx, VoxelLevels.NORMAL)))
+					.then(ClientCommands.literal("low").executes(ctx -> quality(ctx, VoxelLevels.LOW))))
+				.then(ClientCommands.literal("fill")
+					.then(ClientCommands.argument("amount", FloatArgumentType.floatArg(0.5F, 1.0F))
+						.executes(ctx -> {
+							NanoSettings.cubeFill = FloatArgumentType.getFloat(ctx, "amount");
+							return status(ctx);
+						})))
+				.then(ClientCommands.literal("say")
+					.then(ClientCommands.argument("text", StringArgumentType.greedyString())
+						.executes(ctx -> say(ctx, StringArgumentType.getString(ctx, "text")))))
+				.then(ClientCommands.literal("emote")
+					.then(ClientCommands.argument("picture", StringArgumentType.word())
+						.suggests((ctx, builder) -> {
+							BodyText.PICTURES.forEach(builder::suggest);
+							return builder.buildFuture();
+						})
+						.executes(ctx -> {
+							final String name = StringArgumentType.getString(ctx, "picture").toLowerCase(java.util.Locale.ROOT);
+							if (!BodyText.PICTURES.contains(name)) {
+								ctx.getSource().sendError(Component.literal("No picture called \"" + name + "\". Try: " + String.join(", ", BodyText.PICTURES)));
+								return 0;
+							}
+							return say(ctx, "*" + name);
+						})))
+				.then(ClientCommands.literal("powers").executes(NanotechBodyClient::powers))
+				.then(ClientCommands.literal("power")
+					.then(ClientCommands.argument("name", StringArgumentType.word())
+						.suggests((ctx, builder) -> {
+							builder.suggest("all");
+							NanoFeatures.NAMES.forEach(builder::suggest);
+							return builder.buildFuture();
+						})
+						.then(ClientCommands.literal("on").executes(ctx -> power(ctx, true)))
+						.then(ClientCommands.literal("off").executes(ctx -> power(ctx, false)))))
+		));
+	}
+
+	private static int power(final CommandContext<FabricClientCommandSource> ctx, final boolean on) {
+		final String name = StringArgumentType.getString(ctx, "name");
+		final int bit = NanoFeatures.byName(name);
+		if (bit == 0) {
+			ctx.getSource().sendError(Component.literal("No power called \"" + name + "\". Try: all, " + String.join(", ", NanoFeatures.NAMES)));
+			return 0;
+		}
+		if (!NanoInput.worldHasMod()) {
+			ctx.getSource().sendError(Component.literal("This world doesn't have Nanotech Body, so powers can't be used here (the cube look still works)."));
+			return 0;
+		}
+		NanoInput.send(new NanoPayloads.Toggle(bit, on));
+		ctx.getSource().sendFeedback(Component.literal((name.equals("all") ? "All powers" : "Power \"" + name + "\"") + " switched " + word(on)));
+		return 1;
+	}
+
+	/** Body text: sends it to the world (which checks it again), and remembers it for the emote key. */
+	private static int say(final CommandContext<FabricClientCommandSource> ctx, final String raw) {
+		if (!NanoInput.worldHasMod()) {
+			ctx.getSource().sendError(Component.literal("This world doesn't have Nanotech Body, so powers can't be used here (the cube look still works)."));
+			return 0;
+		}
+		final String text = BodyText.clean(raw);
+		if (text.isEmpty()) {
+			ctx.getSource().sendError(Component.literal("Nothing to spell out: use letters, numbers and a few marks (<3 makes a heart)."));
+			return 0;
+		}
+		NanoInput.say(text);
+		return 1;
+	}
+
+	private static int expel(final CommandContext<FabricClientCommandSource> ctx) {
+		if (!NanoInput.worldHasMod()) {
+			ctx.getSource().sendError(Component.literal("This world doesn't have Nanotech Body, so there are no nanites to take out."));
+			return 0;
+		}
+		NanoInput.send(new NanoPayloads.Action(NanoPayloads.Action.EXPEL));
+		return 1;
+	}
+
+	private static int powers(final CommandContext<FabricClientCommandSource> ctx) {
+		final var player = Minecraft.getInstance().player;
+		if (player == null) {
+			return 0;
+		}
+		final NanoState state = NanoAttachments.get(player);
+		final StringBuilder text = new StringBuilder("Powers: all " + word((state.features() & NanoFeatures.MASTER) != 0));
+		for (String name : NanoFeatures.NAMES) {
+			text.append(" | ").append(name).append(' ').append(word((state.features() & NanoFeatures.byName(name)) != 0));
+		}
+		text.append(" | right now: ").append(state.absorbed() ? state.form().name().toLowerCase() : "no nanites absorbed");
+		if (!NanoInput.worldHasMod()) {
+			text.append(" (this world doesn't have the mod, so powers are off here)");
+		}
+		ctx.getSource().sendFeedback(Component.literal(text.toString()));
+		return 1;
+	}
+
+	private static LiteralArgumentBuilder<FabricClientCommandSource> toggle(final String word, final Consumer<Boolean> action) {
+		return ClientCommands.literal(word).executes(ctx -> {
+			action.accept(true);
+			return status(ctx);
+		});
+	}
+
+	@SuppressWarnings("unchecked")
+	private static net.minecraft.client.renderer.entity.RenderLayerParent<net.minecraft.client.renderer.entity.state.AvatarRenderState,
+		net.minecraft.client.model.player.PlayerModel> jetParent(final net.minecraft.client.renderer.entity.player.AvatarRenderer<?> avatar) {
+		return (net.minecraft.client.renderer.entity.RenderLayerParent<net.minecraft.client.renderer.entity.state.AvatarRenderState,
+			net.minecraft.client.model.player.PlayerModel>) (Object) avatar;
+	}
+
+	/**
+	 * Every power and how to start it, short enough to fit in chat (two short ones share a line); point at one (chat
+	 * open) for more. The same words as the powers screen ({@link PowerGuide}).
+	 */
+	private static int help(final CommandContext<FabricClientCommandSource> context) {
+		final String menuKey = NanoInput.MENU_KEY.getTranslatedKeyMessage().getString();
+		context.getSource().sendFeedback(Component.literal("Nanotech Body powers (point at one for more, or press " + menuKey
+			+ " for the powers screen):").withStyle(ChatFormatting.AQUA));
+		if (!NanoInput.WHEEL_KEY.isUnbound()) {
+			context.getSource().sendFeedback(Component.literal("Hold " + NanoInput.WHEEL_KEY.getTranslatedKeyMessage().getString()
+				+ " for the power wheel: everything you can do right now, around your crosshair.").withStyle(ChatFormatting.WHITE));
+		}
+		final net.minecraft.client.player.LocalPlayer me = net.minecraft.client.Minecraft.getInstance().player;
+		if (me != null && nanotechbody.form.EnergyRules.fair(me)) {
+			context.getSource().sendFeedback(Component.literal("Energy: powers cost some (point at one to see how much).")
+				.withStyle(ChatFormatting.WHITE)
+				.withStyle(style -> style.withHoverEvent(new HoverEvent.ShowText(Component.literal(PowerGuide.energy())))));
+		}
+		net.minecraft.network.chat.MutableComponent line = null;
+		int length = 0;
+		for (PowerGuide.Power power : PowerGuide.powers()) {
+			final String text = power.name() + ": " + power.how();
+			final net.minecraft.network.chat.MutableComponent part = Component.literal(power.name() + ": ").withStyle(ChatFormatting.WHITE)
+				.append(Component.literal(power.how()).withStyle(ChatFormatting.GRAY))
+				.withStyle(style -> style.withHoverEvent(new HoverEvent.ShowText(Component.literal(power.more()))));
+			if (line != null && length + text.length() <= 56) {
+				line.append(Component.literal("   ")).append(part);
+				context.getSource().sendFeedback(line);
+				line = null;
+				length = 0;
+			} else {
+				if (line != null) {
+					context.getSource().sendFeedback(line);
+				}
+				line = Component.empty().append(part);
+				length = text.length();
+			}
+		}
+		if (line != null) {
+			context.getSource().sendFeedback(line);
+		}
+		return 1;
+	}
+
+	private static LiteralArgumentBuilder<FabricClientCommandSource> onOff(final String name, final Consumer<Boolean> setter) {
+		return ClientCommands.literal(name)
+			.then(ClientCommands.literal("on").executes(ctx -> {
+				setter.accept(true);
+				return status(ctx);
+			}))
+			.then(ClientCommands.literal("off").executes(ctx -> {
+				setter.accept(false);
+				return status(ctx);
+			}));
+	}
+
+	private static int quality(final CommandContext<FabricClientCommandSource> ctx, final int level) {
+		NanoSettings.quality = level;
+		return status(ctx);
+	}
+
+	private static int status(final CommandContext<FabricClientCommandSource> ctx) {
+		NanoSettings.save();
+		ctx.getSource().sendFeedback(Component.literal(
+			"Nanotech body: " + word(NanoSettings.enabled)
+				+ " | shimmer " + word(NanoSettings.shimmer)
+				+ " | glow " + word(NanoSettings.glow)
+				+ " | climb view " + word(NanoSettings.climbView)
+				+ " | labels " + word(NanoSettings.labels)
+				+ " | hints " + word(NanoSettings.hints)
+				+ " | detail " + word(NanoSettings.detail)
+				+ " | hands " + word(NanoSettings.cubeHands)
+				+ " | armor " + word(NanoSettings.cubeArmor)
+				+ " | fill " + String.format("%.2f", NanoSettings.cubeFill)
+				+ " | quality " + VoxelLevels.NAMES[NanoSettings.quality]
+				+ "   (everything in one place: press " + NanoInput.MENU_KEY.getTranslatedKeyMessage().getString()
+				+ " or /nano menu; controls: /nano help)"
+		));
+		return 1;
+	}
+
+	private static String word(final boolean value) {
+		return value ? "on" : "off";
+	}
+}

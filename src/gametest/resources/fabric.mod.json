@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "nanotechbody-test",
+  "version": "1.0.0",
+  "name": "Nanotech Body screenshot tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "nanotechbody.test.CubeBodyScreenshots",
+      "nanotechbody.test.FormScreenshots",
+      "nanotechbody.test.ActionScreenshots"
+    ]
+  },
+  "mixins": [
+    "nanotechbody-test.mixins.json"
+  ]
+}

@@ -1,2 +1,528 @@
-# nanotech-body
-Nanotech Body: a Minecraft Java 26.3 Fabric mod. Your body becomes a swarm of nanites you can reshape: blades, shields, gliding, grappling and more. Made by Me with Claude (AI).
+# Nanotech Body
+
+A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.3**. Your body becomes a cloud of tiny cubes, one for every pixel of your skin, and they reshape into whatever you need: wings, jets, a ball, a wall, a bridge, armor, a copy of a mob or a block, and more. And with **Seed Nanites**, the blocks and water around you can be nanite too: lift them, carry them, throw them, walk through your own walls and across your own ponds. It's inspired by the "nanotech body" edits on TikTok.
+
+- **Needs:** Fabric Loader 0.19.3 or newer, Fabric API 0.166.2 or newer, Java 25 (the game's own)
+- **Install it on:** the computer you play on, and on the server too if you play on one (the powers are worked out by the world: on a server without the mod you get the cube look but no powers)
+- **Optional:** Mod Menu (its Configure button opens the powers screen)
+
+## Getting started
+1. The first time you join a world you get a **Nanites** item (unless the world has that switched off; then craft one, below). Right-click with it to absorb it: your body turns into cubes.
+2. **Hold Left Alt** for the **power wheel**: everything you can do right now sits in a ring around your crosshair. Point at one and let go. It also shows how to do each one without the wheel.
+3. **Press I** for the **powers screen**: every power with an on/off switch and a line on how to use it, the gesture switches, and the look settings. (Also in the pause menu, top-left, and in Mod Menu.)
+4. `/nano help` lists every power in chat.
+
+**Crafting nanites:** iron block, diamond, iron block / gold nugget, redstone, gold nugget / iron nugget, redstone repeater, iron nugget. `/nano expel` (or the powers screen) takes your nanites back out as the item.
+
+## The powers
+| Power | How | What it does |
+|---|---|---|
+| Glider | Jump while falling | Wings of cubes: glide where you look (dive by looking down) |
+| Soft landing | By itself | Your cubes soak up a fall of more than 3 blocks: you dip and keep going, unhurt |
+| Boat | By itself, at the top of water | A boat with oars. Press jump to get out and swim as yourself (a quick tap of jump gets you back in), or crouch to dive |
+| Bare-hand tools | Dig or hit with an empty hand | Your arm becomes the right tool, or a blade, and works in the air and in most forms. Your other hand snatches what you dig straight into your inventory |
+| Wall climber | Jump at a tall wall holding forward | Climb up, down and along walls; crouch lets go, jump leaps off |
+| Squeeze | Crouch-walk into a low gap | A small cube that fits through one-block gaps |
+| Ball | Crouch while sprinting | A fast rolling ball you can steer; hold jump and every bounce goes higher (over 20 blocks) |
+| Block disguise | Double-tap crouch at a block | Become a copy of that block (tap crouch to lock to the grid) |
+| Copy a player | Double-tap crouch at a player | Take on their skin (and name, if you like) |
+| Copy a mob | Double-tap crouch at a mob | Become a copy of it; mobs of that kind leave you alone |
+| Scout swarm | Hold crouch and press jump | A flying cloud of cubes that fits through tiny gaps |
+| Thrusters | Jump twice quickly | Fly where you look; sprint boosts, let go to hover |
+| Grapple arm | Right-click a far block with an empty hand | Reel yourself to it (up to 32 blocks) |
+| Shield wall | Hold Z | A 3 by 2 wall that stops arrows, mobs and players |
+| Bridge | Crouch at an edge and keep pushing forward | A bridge out the way you look, up to 28 blocks: across a gap or water, or a ramp up or down |
+| Scan | Press V | Ores and creatures nearby light up through walls (only you see it) |
+| Suit | Press N | Armor in your empty armor slots, a mask with air and night vision, and a heads-up display. Hold an enchanted book and press N to soak it into your nanites (see Suit enchantments below) |
+| Say it big | `/nano say GG`, or press B to repeat | Your body spells it out in giant letters (`/nano emote heart` for a picture) |
+| Chameleon | Crouch and hold still | You take on the colors behind you and nearly vanish |
+| Superhero landing | Hold crouch as you land a big fall | Land on one knee with a shockwave that throws mobs back |
+| Kinetic charge | Take hits, then crouch and punch | Hits you soak up come back out as a blast |
+| Decoy | Press H | A running copy of you that monsters chase instead |
+| Giant and tiny | Press J (crouch + J for tiny) | A see-through giant two and a half times as tall, or a mini you |
+| Flow over rough ground | By itself | Walk up a block without jumping and run up two (or jump at it): forests and mountains go like plains |
+| Slip through | Walk into bars, a fence, leaves or a door with holes | Your cubes stream through to the other side |
+| Seed Nanites | Use the item on a block or on water | Lift, carry, set down, pour and throw what you put them in (see below) |
+
+Every gesture can be switched off on the powers screen, and every power has its own key in Controls (the gesture ones start unset). Powers stack with forms where it makes sense: tools on thrusters or a wall, a decoy from a glide, a giant ball, and so on.
+
+## Seed Nanites
+A second kind of nanites, made to go into things instead of into you. **Crafting:** iron nugget, redstone, iron nugget / redstone, copper ingot, redstone / iron nugget, redstone, iron nugget makes 8.
+- **Put them in:** use one on a block (one for each block; blocks side by side are one piece) or on water (one spreads through the whole pond, up to 256 blocks of it). Anyone can put them in. A shimmer of nanite light shows where they are.
+- **Move them:** only you can move what you put them in, and only with nanites in you too. With an empty hand, look at it (up to 24 blocks away) and right-click: it lifts out of the world and floats where you look. Then:
+  - **right-click** sets it down where you look, keeping its shape (water pours in);
+  - **left-click** throws it: blocks knock mobs back and hurt them, water puts out fires;
+  - **crouch + left-click** sends it back where it came from;
+  - **the mouse wheel** moves it nearer or farther. Looking at your water, the wheel picks how much of it to lift.
+- **Your own walls open for you:** walk into blocks you put them in and they slide aside to let you through, then close behind you. Crouch and hold still on them to sink through; jump into them overhead to go up. Anyone else's stay solid.
+- **Your own water holds you up:** walk and run across it; crouch to sink in. (A big fall still plunges in.)
+- **Not in:** chests and other blocks that store things, doors, beds, tall plants, pistons, or anything unbreakable. Break a block they're in and the Seed Nanite drops out with it (not in creative).
+- **They stay in when it moves:** sand, gravel and concrete powder keep their nanites when they fall (concrete powder that lands in water turns to concrete with them still in it), and a piston carries them along with the block. One that breaks as it lands drops its Seed Nanite.
+- **Taking them out: the Nanite Magnet.** Use it on a block or water with your nanites in it and they stream out into your hand. They don't come back as Seed Nanites: a little of what they were made of drops out instead. One Seed Nanite is an eighth of a craft (half an iron nugget, half a redstone and an eighth of a copper ingot), so a pull usually gives an iron nugget or a redstone (now and then both); the copper core mostly burns up, so a copper nugget turns up only now and then and the whole copper ingot rarely; and once in a long while you get nothing at all. Over many pulls you get back a little less than you put in: nearly all the iron and redstone, hardly any of the copper. **Crafting:** redstone, nothing, redstone / iron ingot, nothing, iron ingot / three iron ingots. It wears down a little with each pull (iron ingots mend it at an anvil), and only works on nanites you put in (anyone's, in creative).
+- **Costs in survival:** 1 energy to lift (plus 1 for every 10 blocks of it) and 1 to throw. Carrying is free.
+
+The control hints in the top-left corner show these keys while you're looking at your own nanite blocks or water, or carrying some.
+
+## Suit enchantments
+Hold an enchanted book and press N: your nanites soak it up. Every enchantment goes on the part of you that does the job of the thing it was made for:
+
+| Part | Enchantments | What they do there |
+|---|---|---|
+| **Armor** (while the suit is on) | Protection, Fire Protection, Blast Protection, Projectile Protection, Thorns, Respiration, Aqua Affinity, Swift Sneak, Feather Falling, Depth Strider, Frost Walker, Soul Speed | What they do on armor, on every nanite piece they fit (Respiration on the helmet, Feather Falling on the boots and so on) |
+| **Hands** (your empty hand) | Efficiency, Fortune, Silk Touch | Your hand digs faster; ores and crops drop more; blocks drop themselves (stone stays stone, glass comes out whole) |
+| | Sharpness, Smite, Bane of Arthropods, Impaling, Fire Aspect, Knockback, Looting, Sweeping Edge | The blade hits harder (Smite against the undead, Bane against bugs, Impaling against sea creatures), sets things on fire, throws them back, makes mobs drop more, and sweeps into the mobs beside the one you hit |
+| | Unbreaking, Mending | Where tools have to be earned, the tools and swords your hand copies wear out slower, and experience mends them |
+| **Landing** (the superhero landing) | Density, Breach, Wind Burst | Like a mace: it hits harder the farther you fell, goes through armor, and when it hits something, bounces you back up into the air |
+| **Blast** (the kinetic blast) | Power, Punch, Flame, Channeling, Quick Charge, Multishot, Piercing | It hits harder, throws things farther, sets them on fire, calls lightning down in a thunderstorm, charges up faster, spreads wider, or reaches farther |
+
+**Switching them:** the suit keeps every one you give it, even ones the game won't put on the same item: Sharpness and Smite, Fortune and Silk Touch, Protection and Fire Protection, Multishot and Piercing. Those can't both be on at once, so the one you had first stays on and the new one waits, switched off. Hold the power wheel key and scroll (or press Tab, or click the names along the top) to the **Armor**, **Hands**, **Landing** and **Blast** pages: point at one and let go to switch it on or off (switching one on switches off whatever it clashes with), or click them one after another. On ones glint and have a light in the corner.
+
+It works the anvil's way: a book with the level your suit already has raises it by one, and a higher level replaces a lower. A few have nothing to work on, so they stay on the book: Infinity (nothing uses up arrows), Loyalty (your nanites come back anyway), Riptide (the thrusters already launch you), Lure and Luck of the Sea (the suit doesn't fish), Lunge (the blade is a sword, not a spear) and the curses. The enchantments stay with your nanites, through death too. Real armor you wear keeps its own, and an elytra or a carved pumpkin doesn't get in the way. Enchanted armor pieces shimmer violet; with Flame, the blast burns orange.
+
+You can also enchant the Nanites item itself, one at a time: at an anvil, at an enchanting table, or on a crafting table with enchanted books (each book comes back with whatever didn't fit). Absorb it and it's all in your suit. Taking your nanites out puts the suit's enchantments back on the item (which ones were off too), and its tooltip lists them by part.
+
+## Nanite gadgets
+Things made with Seed Nanites, for anyone (no nanites in you needed). Their recipes show in the recipe book once you have Seed Nanites.
+- **Nanite Foam** (Seed Nanites, a slime ball and gunpowder make 3): throw it and it swells into a lump of hard foam about three blocks across where it lands. It fills empty space, water and lava (it plugs a pool from the top, and it puts out fire), but never a block, a plant or anyone standing there: throw it at a mob and the mob ends up in a shell of foam, not inside it. Stand on it, build off it, dig through it in a moment (it gives nothing back); after about a minute it crumbles away on its own. Dispensers fire it too.
+- **Mending Nanites** (Seed Nanites, a diamond, an amethyst shard and a glass bottle): hold the flask in one hand and something worn out in the other (a tool, a weapon, armor, a shield, an elytra) and hold right-click. A stream of nanites crawls over it and knits it back together, 100 points of wear a second. A flask mends 1500 points, about one diamond tool's worth, and is used up as it goes.
+- **Medical Nanites** (Seed Nanites, a glistering melon slice and sugar make 2): swallow a capsule any time, hungry or not. It clears every harmful effect (poison, wither, hunger, slowness, weakness, nausea, blindness and the like, but not the good ones), heals 2 hearts at once and 2 more over the next 10 seconds.
+- **Glow Nanites** (Seed Nanites and glowstone dust, or a glow ink sac, make 4): a patch of glowing nanites, like an LED panel, for any face of a block: a wall, a floor, a ceiling, underwater too. As bright as light gets (a little brighter than a torch), and its light is a cool white instead of a torch's warm yellow. Right-click a patch with an empty hand to dim it: bright, medium, dim, off, and back. (The cool color shows without a shader pack; shader packs light the world their own way.)
+- **Nanite Digger** (six iron ingots, an iron pickaxe, Seed Nanites and redstone): place it facing the way it should dig (it faces the way you look, like an observer). Fill it with Seed Nanites: each one digs a tunnel 3 wide and 3 tall, 3 blocks further, up to 16 (a tunnel 48 long; crouch to put in all you're holding). Right-click it with an empty hand, or give it a redstone signal, and its nanites pour into the blocks ahead in a wave, nearest first: each block turns into nanites, then dissolves into the air and drops what it was made of, as if dug with iron tools (ores give their experience too). Water, lava, bedrock, obsidian and anything harder, and anything that holds things (chests, furnaces, spawners) are left alone. It's yours to use again and again.
+- **Trackers:** a creature (or a player) you tag shows through walls with a cyan outline, only on your screen.
+  - **Tracker Dart** (Seed Nanites, a feather and an iron nugget make 4): throw it, and whatever it hits shows for 3 minutes. Dispensers fire them too.
+  - **Tracker Arrow** (four arrows round Seed Nanites make 4): shoot it from a bow or a crossbow, and whatever it hits shows for 3 minutes.
+  - **Nanite Tag** (a lead, a copper ingot and Seed Nanites): put it on a pet, or any creature, and it shows for good (and never wanders off for good: it won't despawn). Crouch and right-click it with an empty hand to take your tag back.
+- **Nanite Brush** (a brush and Seed Nanites): with a dye in your other hand, hold right-click on wool, carpet, concrete (or its powder), terracotta, glass, glass panes, candles, or wool and concrete stairs and slabs. The nanites repaint a 3 by 3 patch on that face in the dye's color, spreading out from the middle; keep holding and sweep across to paint more. A dye paints a patch, and the brush wears a little each time.
+- **Recall Tonic** (Seed Nanites, an ender pearl and a glass bottle): drink it and stand still for 3 seconds, and the nanites take you apart and put you back together at your bed (or wherever you'd wake up), from anywhere, the Nether too. One use; moving stops it and keeps the tonic.
+- **Recall Vial and Hub** (an eye of ender, a recovery compass, two Seed Nanites and a glass bottle): right-click any block with it (your bed, a crafting table, a flower...) and some of your nanites stream out of you into it. That block is your hub, and the item becomes a **Recall Vial**. Right-click with the vial anywhere and you're at your hub at once, from any dimension. For 10 seconds after, right-click again to go back where you were; once you've gone back, the vial needs 30 seconds before it works again. Crouch and right-click a block to move the hub. Your hub glints now and then (only for you).
+
+## Energy (survival)
+In survival (and adventure), the powers run on **nanite energy**: a bar above your hunger, 100 at most. Creative is free, and so is any world where an op has typed `/nanoworld costs off`.
+
+- **It refills fast** by itself once you stop using powers: 20 a second (empty to full in five seconds), starting half a second after you last spent any, while you're standing on something (not up in the air). It uses a little food, the way sprinting does (a full bar costs about a quarter of a food point). Hungry (6 food or less) it refills at half the speed; starving, not at all.
+- **Quick powers take a small lump:** decoy 8, scan 8, grapple 1 a shot, bridge 1 for every 4 blocks, tiny 1, lifting nanite blocks 1 (plus 1 for every 10 blocks), throwing them 1.
+- **Powers you stay in take a little to start and a trickle every second,** and nothing refills while one is running: thrusters 1 then 1 a second (2.5 on the boosters), scout swarm 1 then 1 every 2 seconds, shield wall 1 then 1 every 4 seconds, mob copy 2 then 1 every 20 seconds, giant 4 then 1 every 5 seconds.
+- **Soft landings cost energy:** a soft landing, a ball's bounce and a superhero landing take 1 energy for each heart of fall damage they save. Without enough, the rest of the fall hurts.
+- **Running out ends what you're in, safely:** thrusters and the swarm turn into the glider if you're up in the air, the wall drops, a mob copy or a giant turns back into you.
+- **Free:** the glider, the boat, the wall climber, squeezing, slipping through, flowing over rough ground, the ball itself, block disguises, copying a player, the chameleon, saying things, the kinetic blast (it runs on the hits you've taken), the suit, and walking through or across your own nanite blocks and water.
+- **Tools and the suit are fair too:** your bare-hand tools copy the best tool (or sword) you carry, enchantments and all, and that tool wears down as if you'd used it (never its last use). Carrying none, they work like stone tools. The suit's armor is as strong as gold (iron in creative), and its mask makes your air last twice as long (forever in creative). The scan finds ores within 16 blocks, and diamonds, emeralds and ancient debris only within 8.
+
+The power wheel shows what each power costs, and greys out what you can't afford right now.
+
+## For servers and worlds
+Ops (or anyone with cheats on, in single player) can set these for everyone in the world. The world remembers them.
+- `/nanoworld` lists what's set
+- `/nanoworld <power> off` (or `on`) switches a power off for everyone (`all` for every power)
+- `/nanoworld costs off` makes every power free for everyone, as in creative (`on` brings energy back)
+- `/nanoworld starter off` stops new players getting a free Nanites item on their first join (they craft one instead)
+
+## Look and settings
+Everything is on the powers screen (I). The look settings only change what you see: the cube body, form names, shimmer, glow, close-up detail, the climbing view, cube hands, cube armor, cube size, quality (fewer cubes for far-away players) and cube mannequins. Control hints in the top-left corner list what your keys do in the form you're in.
+
+## Compatibility
+- Tested with Sodium, Iris (with shaders) and Mod Menu, on both of the game's graphics modes (OpenGL and Vulkan)
+- If one of its keys is also another mod's key (a voice chat or map mod, say), the first world you join says so in chat, with a link to change keys
+- On a server, the server and everyone who joins need the mod (it adds an item and a block). Everyone sees everyone's cubes and forms
+
+## Commands (`/nano`, only on your screen)
+- `/nano`: the look settings; `/nano menu`: the powers screen; `/nano help`: every power in chat; `/nano keys`: the key settings
+- `/nano on` / `off`: the cube look
+- `/nano shimmer|glow|detail|hands|armor|mannequins|climbview|labels|hints on|off`, `/nano fill 0.5-1`, `/nano quality low|normal|high`
+- `/nano power <name> on|off`: switch one of your powers
+- `/nano say <text>`, `/nano emote <heart|smile|star|face>`
+- `/nano expel`: take your nanites out
+
+## Building it yourself
+You need Java 25. In this folder, run `./gradlew build` (on Windows, `gradlew build`). The mod ends up in `build/libs/`.
+
+## License
+Nanotech Body is open source under the MIT license (see the LICENSE file): you're free to use, change and share the code, as long as the copyright notice and license stay with it. Its pictures and sounds were all made for this mod.
+
+NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+
+## How it was made
+The idea and design are the author's own. The code, pictures and sounds were made with the help of Claude, an AI assistant.
+
+## Version history
+### 1.2.1: the mod's own pictures
+- The Tracker Arrow (in your hand and in flight), the Nanite Brush, the suit's pieces in the armor slots and the nano tool in the hotbar have new pictures, drawn from scratch for this mod. They used to be the game's own pictures, recolored
+### 1.2.0: everything is made of nanites
+- **New: five more nanite gadgets.** Glow Nanites (patches of nanite light like LED panels, with a cool white light unlike a torch's, and dimmable), the Nanite Digger (fill it with Seed Nanites and it digs a 3 by 3 tunnel, the blocks turning into nanites and dissolving in a wave), trackers (a dart, an arrow and a tag that make a creature show through walls, only to you, the tag for good), the Nanite Brush (repaints wool, concrete, glass and the like in the dye in your other hand) and the recall vials (a one-use tonic that takes you home to your bed, and a vial that takes you to a hub you choose at once, with 10 seconds to go back). See Nanite gadgets above
+- **New: three nanite gadgets.** Nanite Foam (throw it and it swells into a lump of hard foam that plugs water and lava, traps a mob in a shell and crumbles after a minute), Mending Nanites (hold the flask and hold right-click to knit a worn tool or piece of armor in your other hand back together) and Medical Nanites (capsules that clear harmful effects and heal). See Nanite gadgets above
+- **New: jump switches the boat.** The boat still comes by itself at the top of water, but now pressing jump gets you out of it to swim as yourself, and it stays out of the way for the rest of that swim. A quick tap of jump brings it back (holding jump to swim up doesn't), and once you're out of the water it's back to coming by itself
+- **Fixed: the boat not coming when you swim up to the top.** Coming up from under the water (or treading water), the boat started low in the water, the game took that as you diving, and it turned straight back into you, again and again, so it seemed to stop working. A new boat now floats up to the top first; only crouching (or being held under the water) makes you swim
+- **Fixed: the boat not showing up after you died.** Coming back after dying (or from the End), the boat could stop showing up for as long as you'd played before, and the chameleon and the automatic bridge could stay off until you right-clicked a block. Everything works straight away now
+- **Fixed: thrown blocks and water hanging in the air.** What you throw with Seed Nanites stopped short of whatever it hit, so after a fast fall it was often left a block or two up in the air (a wide, flat piece hung highest). Now blocks land right where they hit: on the ground, or against a wall where they hit it. Water pours down to the ground, and a flower or a torch where a block lands pops off
+- **Fixed: Seed Nanites from in the water or in leaves.** In the water, they went into the water instead of the block you were looking at, and you couldn't lift your own blocks from there; inside leaves, the leaves around your head were all you could aim at. Now it's the block you look at, and lifting and setting down work from there too. (From the shore, aiming at a pond's bottom still puts them in the pond)
+- **Fixed: thrusters that wouldn't light.** Two quick taps of jump now light them, wherever you are in the jump (before, the second press had to be held a moment, so a quick double tap did nothing). Only right above the ground, about to land, does the second press still have to be held, so hopping along never lights them by accident
+- **Fixed: the grapple arm grabs leaves again.** Since you can slip through leaves, the arm reached straight through them to the trunk; now it grabs the leaves and pulls you up onto the canopy. You can still stand on leaves and crouch to sink through
+- **Fixed: a seeded flower dropping and coming back.** Lifting seeded dirt with a seeded flower on it (or a seeded torch on the side of a seeded block) knocked the flower off as an item even though it was lifted too, and it came back when the mass was set down: a copy. Lifted and set-down blocks now all go at once, so nothing that's lifted drops. And a seeded flower (or torch, or anything that needs something under or behind it) won't go down where it can't stay, like a flower on stone: you keep holding it and it says so, instead of it floating there until something knocks it off
+- **New: your other hand grabs what you dig.** Break a block with your bare hand and your other arm darts out as a chain of cubes, catches the drop in mid-air and pulls it in, straight into your inventory, along with the Seed Nanites that drop out of a seeded block and anything that comes off with it, like a torch on its side (with a full inventory it drops the usual way). Digging is exactly as fast as before: the item is yours the moment the block breaks, and the arm is only the look of it, so it goes straight on to the next drop when you dig fast
+- **New: the Nanite Magnet** pulls Seed Nanites back out of a block or a pond, and a little of what they were made of drops out (see Seed Nanites above)
+- **Seeded sand, gravel and concrete powder keep their nanites when they fall,** whether you set them down in the air, throw them or dig out what's under them, and a piston carries them along with the block
+- **The third-person camera no longer ends up inside your head or jumps around** when you slip through bars, a door or a hedge: it looks past what you're slipping through, and glides in and out instead of jumping
+- **The sparkles and streams on seeded blocks run on the game's clock:** they pause with the game, and old sparkles no longer pop up again out of nowhere now and then
+- **New: suit enchantments.** Hold an enchanted book and press N: your nanites soak it up, and every enchantment works on the part of you that does that job: armor ones on the suit, tool and sword ones on your empty hand (Efficiency, Fortune, Silk Touch, Sharpness, Fire Aspect, Looting, Sweeping Edge...), mace ones on the superhero landing, bow and crossbow ones on the kinetic blast (see Suit enchantments above). Ones that clash (Sharpness and Smite) are all kept, and the power wheel's new pages switch which one is on. You can enchant the Nanites item too, at an anvil, an enchanting table or on a crafting table with books, and it all goes in when you absorb it
+- **You can see your nanites doing the work.** Walk up a step and your legs pour up its face, front foot first; walk off an edge and your feet reach down to the ground below. Hills, stairs and caves all show it, and no part of you ever shows inside a block
+- **Slipping through is real.** At iron bars, fences, gates, grates and doors with holes, your cubes squeeze through the gaps (and over the top) and fill back out on the other side. The scout swarm funnels through holes and bars the same way, and thrusters can stream through bars too
+- **Seed Nanites are as small as the body's.** A lifted block breaks up into grains of its own colors that swarm where you look, settle back grain by grain when you set it down, and splat when you throw it. Water goes up as drops and pours down in a stream. Your own walls part like a curtain to let you through, and your own water ripples under every step
+- **Every power is made of nanites, not light.** The glider sheds wisps and ripples, the boat bobs and leaves a wake of foam, the grapple arm is a chain of cubes with a claw, the kinetic blast is a cone of nanites that flies back into your fist, thrusters spray them, the shield wall breathes and dents where arrows hit, the ball's skin ripples, squeezing is a crawling blob, the scan is a ring of nanites that races out and comes back, and dying ends with your last nanites drifting off instead of a puff of smoke
+- **The world reacts.** Your bare hand breaks blocks into their own grains, and running, landing and pushing through leaves kick up bits of the real ground and leaves
+- **Less glare:** the glow is softer, a hit knocks off a chip of cubes instead of half your body, and the light trails and rings are gone
+- Includes everything in 1.1.0
+
+### 1.1.0: smoother moves, and Seed Nanites
+- **New: Seed Nanites.** A second nanite item that goes into blocks and water instead of into you (see Seed Nanites above). Lift what you put them in with an empty hand and right-click: it floats where you look as a mass of cubes made of those blocks. Set it down (it glides into place and turns square), pour water into a hole, throw it at mobs, or send it home. Your own nanite walls open to let you through and close behind you, and your own nanite water holds you up. Only the one who put them in can move them, and only with nanites in them too
+- **Energy barely runs down now.** Every cost is a small fraction of what it was (thrusters 1 a second instead of 4, a decoy 8 instead of 25), and the bar refills four times as fast: empty to full in five seconds, half a second after you stop
+- **Changing form blends.** No more burst of loose cubes: your cubes flow straight into the new shape in about a fifth of a second, and the form sounds are quieter
+- **Forests and mountains go like plains.** You flow up a block as you walk, without jumping, and up two when you run (or push into a ledge for a moment), and a jump at a two-block ledge pours you up over its edge. The ball rolls up steps too. The wall climber only grabs walls too tall to flow up, and the glider only opens over a real drop, so neither goes off while you're running over rough ground. Crouch for ordinary steps
+- **Slip through:** walk into iron bars, chains, fences, gates, copper grates, leaves, or a door or trapdoor with holes in it, and your cubes stream through the gaps to the other side. Crouch still on a trapdoor or leaves to sink through. Solid doors still stop you
+- **A soft landing instead of the cushion's puddle.** A big fall is soaked up in a quick dip with a ripple of cubes, and you keep going: no more stopping to pull back together
+- **The bridge goes where you look:** up to 28 blocks (it was 10), over water and lava, and as a ramp up or down to the spot you're looking at. Grass and flowers it covers come back after. It waits while other players are on it, and its key (if you set one) pulls it in again
+- **The ball is faster and easier to steer,** even in the air, and holding jump makes every bounce higher than the last, up to over 20 blocks
+- **Thrusters wait for a held second jump,** so jumping around doesn't light them by accident (one press still lights them from a glide), and the jets catch you the moment they light
+- **Form names** for the everyday forms (gliding, climbing, the ball, thrusters and back to your body) show the first couple of times, then stay out of the way
+- Includes everything in 1.0.0
+
+### 1.0.0: the full release
+- **Energy in survival.** Powers now run on nanite energy in survival, with the costs above, a bar over your hunger, and the power wheel showing costs. Creative (and `/nanoworld costs off`) keeps everything free
+- **Fair tools and suit in survival.** Bare-hand tools copy the best tool or sword you carry (enchantments and all) and wear it down; with none, they're stone-level. The suit is gold-level armor and doubles your air in survival
+- **World rules:** `/nanoworld costs on|off` and `/nanoworld starter on|off`, alongside the power switches
+- **The recipe** uses a diamond and a redstone repeater instead of a netherite ingot and a comparator, so you can make nanites before the Nether
+- **"Out of energy"** says so when a power ends that way, with its own sound; "not enough energy" says how much it takes
+- **Shared keys:** the first world you join says which keys another mod uses too, with a link to change them (`/nano keys`)
+- **Mod Menu:** its Configure button opens the powers screen
+- **The superhero landing's view dip** follows the game's View Bobbing setting
+- **Open source** under the MIT license, plus a new icon, a real description, and the right version ranges for Fabric Loader and Fabric API
+- Includes everything in the test builds below
+
+### Test build 0.31.0: moves that flow, and world rules for servers
+- **Glide into a wall and catch it.** Gliding into a tall wall while holding forward grabs it with the wall climber, so you can glide, grab and climb in one go (without holding forward you slide down it, the way you used to). Leap off with jump, and jump again to glide away
+- **Bowling.** A ball that's charged up (it soaks up hits like any form) and rolls hard into a mob lets the kinetic blast out into it, aimed at what it hit. Roll into a crowd of zombies at night
+- **World rules for servers.** Whoever runs a world (an op) can switch powers off for everyone there: `/nanoworld decoy off` (or `all`), and `on` to allow them again; `/nanoworld` on its own lists what's off. Handy on a server with friends (no decoys in a PvP arena, say). The powers screen shows those switches marked "(world)" and you can't flip them, and the power wheel leaves them out
+- **New to the powers?** Until you've opened the power wheel once, your own body's corner shows where to find everything: I for the powers screen and Left Alt for the wheel
+- Includes everything in 0.30.0
+
+### Test build 0.30.0: the power wheel
+With this many powers, players of ability mods keep the ones they use on a wheel instead of learning a key for each. The wheel mods don't work on 26.3 yet (it changed how keys and the mouse work), so Nanotech Body has its own:
+- **Hold Left Alt** and everything you can do right now sits in a ring around your crosshair: the forms you can change into from where you are, and the powers that work on top of the form you're in. Point at one and let go of Left Alt to use it. Or tap Left Alt, and the wheel stays open until you click one
+- **What won't work right now is greyed out**, and pointing at it says why ("Jump first: it opens in the air", "Face a tall wall, right up close", "Take some hits first to charge up")
+- **It teaches the quick way.** Pointing at one also shows how to do it without the wheel (its gesture, or its key), so you can pick up the shortcuts as you go
+- **It follows your form.** As a ball it offers standing up, a decoy and giant or tiny; on a wall, letting go and the grapple arm; looking at a cow, copying it (with the cow's spawn egg as the picture)
+- **You keep moving while it's open.** Only the camera holds still, so you can pick thrusters mid-run
+- A few things are easier from the wheel: tiny without holding crouch, and a shield wall that stays up until you pick it again (or press Z), which is handy with a controller
+- The control hints end with a reminder of the wheel's key, and so do /nano help and the message when you absorb the nanites
+- **The shield wall soaks up shots.** Arrows and other shots that hit your wall now add to your kinetic charge, as if they'd hit you. Block a volley, pull the wall in and blast back
+- Includes everything in 0.29.0
+
+### Test build 0.29.0: your keys, your way
+Reading up on how people play with ability mods kept turning up the same two complaints: gestures that go off by accident (like double-tap-W sprinting, which the game itself now lets you switch off), and running out of keys. So:
+- **Every gesture can be switched off.** On the powers screen (I), under Gestures: double-tap crouch (copy or disguise), sprint + crouch (ball), crouch + jump (swarm), jump twice in the air (thrusters), jump while falling (glider), crouch + punch (kinetic blast), crouch at an edge (bridge) and jump at a wall (wall climber). Switched off, that power only starts from its own key. Getting back out works the same as always (a double tap to change back, a tap of crouch to stand up from the ball, and so on)
+- **Every power has its own key now.** Eight new keys in Controls, under Nanotech Body: copy or disguise, ball, scout swarm, thrusters, glider, kinetic blast, bridge and wall climber. They start out unset so they don't clash with anything: set the ones you want. "Keys for every power..." on the powers screen takes you there. Handy with a gesture switched off, or with a controller mod
+- From a key, a few powers work in more places: the ball rolls up from standing still (no sprint first), the glider opens the moment you're in the air (no fall first), thrusters from the ground give you a hop and light up, the kinetic blast needs no crouch, and the wall climber grabs the wall from the ground
+- The control hints show a power's key instead of its gesture when the gesture is switched off
+- Includes everything in 0.28.0
+
+### Test build 0.28.0: powers on top of forms
+Powers now stack with forms wherever it makes sense: a power works in a form unless the form takes away what the power needs (your hands for the tools, a body for the decoy, a free crouch key for the blast).
+- **Bare-hand tools** work squeezed into a gap (dig on ahead) and as a mob copy too, on top of a wall, thrusters and the grapple like before. In first person you now see your tool arm while you dig in any of them
+- **Decoy**: send one out while gliding, on thrusters, on a wall, on the grapple, as a ball or squeezed. It drops to the ground and runs (nanites land softly, so the fall doesn't tear it apart). It needs room for a whole you where you are, or you'll see "No room for a decoy here"
+- **Giant and tiny**: press J while gliding or on thrusters. A giant who rolls up is a boulder (and a tiny you is a marble). A giant's glider, ball and wall climber are now drawn giant too (before, only the hitbox was). J brings you back to your own size from any form. (On a wall a bigger you won't fit, so J does nothing there)
+- **Chameleon**: hold still on a wall for a moment and you blend into it
+- **Kinetic charge**: every form soaks up hits now (a ball, a climber, a glider, a mob copy). Let it out with crouch + punch on thrusters or gliding too, not just on the ground
+- **Superhero landing**: come down out of the sky on thrusters or the glider holding crouch. The drop over your last 3 seconds of flight sets how hard it hits, the way a fall's height does
+- **Control hints**: while you're in a form, the top-left corner lists what your keys do in it right now, including the powers that work on top of it. In your own body it only shows up when something's worth knowing (your decoy is out, you're a giant, you're charged up). Switch it off with Control hints on the powers screen, or `/nano hints off`
+- Includes everything in 0.27.0
+
+### Test build 0.27.0: a powers screen, and fixes from a big test pass
+- **New: the Nanotech Body screen.** Press **I**, or press Esc and click **Nanotech Body** in the top-left corner of the pause menu (or type `/nano menu`). Every power has an on/off switch, and pointing at one shows how to start it and what it does. The look settings are there too: cube body, form names, shimmer, glow, close-up detail, climbing view, cube hands, cube armor, cube size, quality and mannequins. Everything still works through `/nano` as well
+- **The shield wall key is now Z** (it was G). In 26.x, G is the game's own Quick Actions key, so G did two things at once; R was the other choice, but the Iris shader mod reloads shaders on R. If you've already played, your key stays G until you press Reset next to it in Controls (under Nanotech Body)
+- **Crouch spam does nothing now.** Tapping crouch over and over at a friend (the Minecraft hello) used to copy their skin, or turn you into the block behind them. Only a clean double tap counts now, so a double tap takes effect a moment after the second tap (about a third of a second)
+- **Stopping at an edge stops you.** Sprinting up to a drop and crouching to stop at the edge used to roll you up into a ball and off the edge. Now, at a drop of 2 blocks or more (or lava), crouching just stops you the way it always has. On open ground, crouching while sprinting still makes the ball
+- **The chameleon waits while you build.** Crouching while you place blocks no longer blends you in and out between blocks (with its sound every time). It waits until 3 seconds after you last placed a block
+- **No name popping up for every fall.** The cushion catches every fall of more than 3 blocks, and it used to show "Cushion" and then "Cube form" each time. Now it just happens
+- **Giant and tiny last through more.** The glider, the cushion, the wall climber, thrusters and the grapple arm all keep your size now (before, they brought you back to your own size)
+- **Absorbing the nanites tells you which key opens the powers screen**
+- Fixed: raising a shield wall or a bridge while your decoy was out made the decoy vanish without a trace. Now it keeps running
+- Fixed: the boat could form under water (when you dived in). Now it only forms floating at the top, and crouching or diving turns you back to swim down
+- Fixed: a giant's decoy was your normal size; now a giant sends out a giant and a tiny you sends out a tiny one. The decoy also keeps up with you when you're faster or slower than usual (speed effects)
+- Checked in this pass, all working as cubes: sleeping in a bed, riding a horse, a boat and a minecart, swimming, crawling, an elytra, a shield, a bow, eating, a ladder; dying with everything going at once (a giant with the decoy out and a charge built up) comes back clean; spectator mode; going to the Nether as a giant with the decoy out; switching powers off while they're in use
+- Includes everything in 0.26.0
+
+### Test build 0.26.0: giant and tiny
+- **Press J to spread your cubes out into a giant, two and a half times as tall.** Your cubes stay their own size and spread apart, so you're see-through. A giant takes longer strides, steps straight up a block without jumping, jumps higher, reaches 2 blocks farther, lands bigger falls safely (up to 8 blocks) and hits harder (half again as hard, with more knockback). The camera pulls back to fit you
+- **Crouch and press J to pack them into a mini you,** not half as tall and a quarter slower. You fit through holes a block high
+- **Press J again to go back to your own size.** Changing takes a little over half a second. Growing needs room: under a low ceiling you'll see "No room to grow here"
+- Giant and tiny are for your own body shape: changing into any other form brings you back to your own size first. Your size is kept when you log out, and dying brings you back to your own size
+- Sounds: a deep swell as you spread out, and a falling tone with a snap as you pack in. A label shows your size
+- The key is in Controls, under Nanotech Body. `/nano power size off` switches it off. It's in `/nano help`
+- Includes everything in 0.25.0
+
+### Test build 0.25.0: the decoy
+- **Press H and half your cubes step off as a copy of you that runs off the way you're looking.** It has your skin (or the one you've copied), your name over its head, and copies of what you're wearing and holding. It sprints, jumps up steps, and turns away from walls, big drops, water and lava
+- **Monsters go after it instead of you:** the ones already after you, any others near you when it sets off, and the ones it runs past. While it's out, mobs more than 4 blocks away can't make you out (one right next to you still can)
+- **You're see-through until it comes back:** half your cubes are gone (your skin's outer layer goes too), and your name tag moves over to it. In first person your arm is see-through too
+- **It comes back after 12 seconds, when you press H again, or when it's torn apart** (it has 10 hearts). It falls to pieces where it is and its cubes stream back to you through the air, so whatever was chasing it is left over there. Changing form doesn't bring it back, so you can climb or roll away while it keeps them busy
+- What it holds is only a copy, for show: it never drops anything, and nothing of it is saved with the world
+- Sounds: a rattle of cubes pulling apart as it sets off, and a rush of cubes as they fly back. A label shows when it goes and when it's back
+- The key is in Controls, under Nanotech Body. `/nano power decoy off` switches it off. It's in `/nano help`
+- Includes everything in 0.24.0
+
+### Test build 0.24.0: the kinetic charge
+- **Hits you take charge your cubes:** hits from mobs and players, arrows, explosions and falls all count (burning, drowning, starving and cactus don't). About 10 hearts' worth of hits fills it. A "Charge" label shows how full it is after each hit
+- **Your light shows it:** the glow between your cubes turns from cyan to violet and gets brighter as it fills. Once it's full it pulses and cubes all over you flicker violet. You keep the charge until you let it out (it doesn't fade), but dying loses it
+- **Crouch and punch (at a mob or at the air) to let it out as a blast in front of you,** in a wide cone about 100 degrees across, out to 3 blocks with a little charge and 8 blocks when full. Anything right up against you gets it too, even off to the side. Mobs are thrown back and up: at full charge the ones in front fly about 15 blocks. Monsters are hurt too, more the fuller the charge and the closer they are (up to 8 hearts at point blank when full). Animals, villagers and pets are only pushed, and other players only get hit where players can hurt each other. Anything behind you isn't touched
+- It takes at least a tenth of a charge to let out. Punching a block while you crouch doesn't let it out, so you can still dig while crouching. Your body flashes violet as it goes, with shock rings and violet dust out in front
+- Sounds: a hum that climbs higher with each hit as it charges, a bright chime when it's full, and a deep boom for the blast
+- `/nano power kinetic off` switches it off. It's in `/nano help`
+- Includes everything in 0.23.0
+
+### Test build 0.23.0: the superhero landing
+- **Hold crouch as you land a fall of more than 4 blocks and you slam down:** you drop onto one knee with your fist on the ground, your legs burst out across the ground as a ring of cubes, and stream back into you a moment later. You hold the pose, look up, and stand. No fall damage
+- **The shockwave throws everything near you back and up off the ground,** out to 3 to 7 blocks depending on how far you fell (14 blocks reaches about 5 and a half). Monsters are hurt too, more the closer they are (up to 4 hearts from a big fall). Animals, villagers and pets are only pushed, and other players only get hit where players can hurt each other
+- In first person your view drops as you land. Walking off cuts the pose short. A heavy thud and the rush of cubes going out across the ground
+- Without crouch, a big fall is the same cushion splash as before. A short fall with crouch is just a fall
+- `/nano power landing off` switches it off. It's in `/nano help`
+- Includes everything in 0.22.0
+
+### Test build 0.22.0: the chameleon
+- **Crouch and hold still for a moment (about a second and a half) and you fade into whatever is behind you,** from your feet up. Every cube takes on the part of the world right behind it: in front of a brick wall your cubes show the bricks, lined up with the real ones; against grass they show grass; against the sky they show the sky. Up close the cubes wear the real block pictures, shaded like the real wall (darker where it meets the ground); things farther off are matched by color and haze
+- **It works from every side at once:** each person looking at you works it out from where they stand, so walking around you doesn't give you away. Your shadow, name tag, glow and anything you hold or wear go too, and it works in a copied skin as well. What gives you away: the edges where two different blocks meet behind you, a mob or player standing behind you (you show the wall, not them), and the moment you fade in or out
+- **Mobs more than 4 blocks away lose you,** even ones already coming for you (a zombie chasing you from 20 blocks stops and wanders off). One closer than that still makes you out, and if it hits you, you're back in view
+- **Moving, jumping, standing up, swinging, using an item or getting hurt ends it:** you come back into view from your head down in a blink. Crouching while you build doesn't set it off (every swing starts the count again)
+- Sounds: a soft shimmer as you fade in, a quick one as you come back. A "Chameleon" label shows when it starts
+- `/nano power chameleon off` switches it off. It's in `/nano help`
+- Includes everything in 0.21.0
+
+### Test build 0.21.0: mob copy
+- **Become a copy of a mob: look at one up to 16 blocks away and double-tap crouch.** Your body bursts and flows into a copy of it made of your own cubes, and once every cube is in place it simply *is* that mob (no cubes, no light, no name tag over your head). Its kind, its size and its look all come along: a cold cow is shaggy and orange, a pink sheep is pink, a librarian keeps their job, a baby stays small, and a named mob keeps its name (shown when someone looks right at you, like a real one)
+- **Mobs of that kind take you for one of their own:** copy a zombie and zombies walk right past you; copy a creeper and creepers don't blow up next to you. Two exceptions: one you hit knows it's you (and fights back), and one that was already after you and watched you change still knows. Other kinds aren't fooled (a skeleton still shoots a zombie)
+- **You have its size:** a chicken walks through a gap one block high and sees from a chicken's height; a spider won't fit in a corridor one block wide ("No room to become that here"). Anything up to the size of an iron golem can be copied (not ghasts, ravagers or bosses)
+- **It sounds like it:** getting hurt makes that mob's hurt sound, and now and then it makes its own noises, like the real thing (not while you sneak)
+- **You're still you:** you move, fight, dig and use items as usual. What you hold and wear shows on mobs that have hands (a zombie copy with your sword and helmet). Your armor still protects you, and the cushion still saves you from falls (without the splash). While you're a mob, the other shape-changing powers don't start, and water doesn't turn you into a boat
+- **Change back: double-tap crouch while looking away from any mob.** Double-tap at another mob to become that one instead. In first person you have no arm (the mob has none to show)
+- `/nano power mobcopy off` switches it off
+- Includes everything in 0.20.1
+
+### Test build 0.20.1: no more getting stuck in walls
+- **Changing shape next to a wall no longer gets you stuck in it (or suffocates you).** A few shapes are wider than you are: the ball, the block disguise and, most of all, the boat. The game doesn't push a player out of a wall when they get wider (it does for mobs), so changing right next to one left you partly inside it, and a ball pressed into a wall couldn't get out at all. Now the body steps aside a little (never more than about half a block, and never through anything) to where the new shape fits before it changes
+- **No room for the new shape close by: it doesn't happen.** A block disguise or a ball in a spot too tight says "No room to change shape here"; dropping into a water channel one block wide just has you swim, instead of jamming a boat into its sides
+- **Changing back under a low ceiling:** you come back crouching straight away, instead of standing up into the ceiling for a moment first
+- Includes everything in 0.20.0
+
+### Test build 0.20.0: the grapple arm, and fixes from play-testing
+- **The grapple arm: right-click a far block with an empty hand.** Your arm shoots out as a strand of its own cubes (thinner the farther it reaches, with your hand still a hand at the end), grabs the spot with a clank, and reels you in at up to 20 blocks a second, easing off at the end. It reaches 32 blocks
+- **Where it takes you depends on what it grabbed:** the top of a cliff or a ledge pulls you up and over the edge onto it; the middle of a wall pulls you up against it and the wall climber takes hold; the top of a block puts you on it. Jump to let go (you keep flying with the speed you had), crouch to just let go. Nothing pulls you down while it holds you, so no fall damage from it. Right-click another block while it pulls to grab that instead
+- It only fires when a right-click wouldn't do anything else: a shield, food or a bow in your other hand works as always. First person shows the strand running out from the corner of the screen; the strand has a soft light, and the hand flashes when it grabs
+- **Nano tools hit much harder:** the blade now hits like a netherite sword (8) with no wait between full-strength hits (it was a diamond sword's 7 with a long wait, so clicking fast barely hurt). A zombie goes down in three hits
+- **The tool stays when you pick things up:** while your empty hand is a tool, things you walk over go into other slots (if your hand's slot is the only one free, they stay on the ground). The hotbar shows the tool in that slot
+- **Nano tools stack with other powers:** they work on thrusters, on the wall climber and on the grapple arm, and dig at full speed in mid-air (the game normally digs five times slower off the ground)
+- **The suit shows in your inventory:** the armor slots it fills show the nanite pieces (real armor you put in replaces them as always)
+- **Disguises are perfect copies now (think Mystique):** once a block disguise has formed, it's the real block (no gaps, shimmer or light); once a skin copy has run all the way down, you're a normal player in their skin, no cubes. The cubes only show while you change. **Copying someone copies their name tag too** (`/nano power copyname off` keeps your own)
+- **The wall climber doesn't grab on by accident:** only walls taller than you can jump (not hill steps or cave ledges), only when you face the wall, and only once you've pushed into it for a moment
+- Includes everything in 0.19.0
+
+### Test build 0.19.0: mimic
+- **Look at another player (or a mannequin) and double-tap crouch: your cubes copy their skin.** The change runs down your body from head to toe as a band of light, with every cube above it already in their colors. Their arm shape comes along too (slim or wide), so the copy fits
+- **Your name tag stays your own,** so nobody is fooled for long: it's for pranks, not for pretending to be someone. Your cape stays yours too, and the player list still shows everyone as they really are. Like chat, it shows in the server's log ("Player copied the skin of ...")
+- **Everyone sees it,** and so do you: in first person your own arm is in their colors. The forms use the copied colors too (a glider or a ball in their skin)
+- **To change back,** look away from them and double-tap crouch again: the change runs back up from your feet to your head. Dying puts you back in your own skin too
+- Copying someone who's copying someone else copies what they look like right now. You can be up to 16 blocks away, the same as a block disguise, but they have to be in plain sight
+- New sounds: a shimmer of tiny pings running down for copying, and back up for changing back. `/nano help` now has one Disguise line for both (at a block, or at a player). Switch it off with `/nano power mimic off`
+- Includes everything in 0.18.0
+
+### Test build 0.18.0: the suit, built around your armor
+- **Your idea: the suit now uses real armor.** Press N and every armor slot you've left empty gets a nanite piece: a helmet, chestplate, leggings or boots in the same shapes as the game's own armor, in dark graphite plates with lines of cyan light (a glowing core in the chest, a light down each leg, lit boot soles). Whatever real armor you wear stays exactly as it is, and the nanites build the rest around it
+- **What real armor leaves open, the nanites fill:** a mask over your face (a dark faceplate with two glowing eye slits, showing through any helmet's open face) and gauntlets from the elbows down, with a band of light at each wrist
+- **It still ripples out from your chest:** each nanite piece grows into place a cube at a time with a flash of light, and lets go the same way when you take it off
+- **Protection like iron, only where you need it:** each nanite piece protects like an iron one (helmet 2, chestplate 6, leggings 5, boots 2, so 15 for a full set), and real pieces count for themselves. Full diamond plus the suit is still just diamond. (Before, the suit added a flat +8 armor and +2 toughness on top of everything.) An elytra or a carved pumpkin doesn't count as armor, so the nanites still build a chestplate or helmet under it
+- Air under water, night vision and the heads-up display come from the mask, so they always work
+- **In the other forms,** the nanite armor's cubes go into the shape along with your body's, the same as real armor does (a suited ball is flecked with graphite and cyan)
+- With the cube look off (`/nano off`), the nanite pieces show as plain armor
+- Includes everything in 0.17.0
+
+### Test build 0.17.0: thrusters
+- **Jump twice quickly and jets of light fire from your palms and the soles of your feet: you fly.** Your palms and soles open up into nozzles (the middle cubes step aside), and each jet has a white-hot core, a flickering cyan plume and a ring of light at the nozzle
+- **Fly where you look:** forward flies the way you're facing (up and down too), back drifts backward, left and right slide sideways, jump climbs and crouch sinks. Let go of everything and you hover in place, bobbing a little. Speed builds up and fades over about a second, so it feels like something with weight
+- **Sprint fires the boosters:** 12 blocks a second cruising, 24 on the boosters, where the jets stretch out and show bright knots, like the shock diamonds in a rocket's exhaust. The view widens a little as you speed up
+- **Your body leans into the flight:** upright with arms down and out while hovering (the jets fire at the ground), tipping over flat with the arms drawn back along the body as you speed up (the jets stream out behind), with the head still looking where you look
+- **Land to stop:** sink down with crouch and touch the ground. Or jump twice again to cut the jets mid-air and fall (the cushion catches you). Gliding? Press jump once and the thrusters take over
+- No fall damage while flying. In creative, jumping twice is the game's own flying, so light the thrusters from a glide instead. An elytra still wins if you wear one
+- **In the suit,** the display adds a thrust gauge (it turns amber on the boosters) and warns PULL UP if you're flying fast at the ground
+- New sounds: the jets lighting, their roar (louder and higher the faster you go, and everyone nearby hears it follow you), and cutting out. Switch it off with `/nano power thrust off`. It's in `/nano help`, on the scout swarm line
+- On servers that don't allow flying, thrusters and the scout swarm no longer get you kicked for flying
+- Includes everything in 0.16.0
+
+### Test build 0.16.0: suit up
+- **Press N and your cubes lock into armor plating.** The change ripples out from your chest: each cube flips into a metal plate in a cooler, steel version of its own color, and the outer layers of your skin (hat, jacket, sleeves, trouser legs) fold away into the plates
+- **A helmet closes over your face:** a dark faceplate with two glowing eye slits. A small light glows in the middle of your chest, and the edges of every part glow faintly, like seams
+- **What it does:** +8 armor and +2 armor toughness (about a full set of iron armor, on top of whatever you wear), you never run out of air under water, and you can see in the dark
+- **A heads-up display** fades in on your screen once the helmet is closed: a compass along the top, height, speed and armor on the left, and on the right whatever you're looking at (a creature's name and health, or a block, and how far away it is). It warns you with PULL UP if you're gliding fast at the ground, and LOW HEALTH when you're nearly out
+- **Press N again** and the plates let go the same way, back to skin. Dying takes it off too. New sounds for both
+- In first person, your arm plates up too. The plating shows on your normal shape; in the other forms your cubes look as usual, but the armor, air and night vision stay on
+- You can change the key in Controls, under Nanotech Body. Switch it off with `/nano power suit off`. It's in `/nano help`, on the shield wall line
+- Includes everything in 0.15.0
+
+### Test build 0.15.0: the scan pulse
+- **Press V and every cube in your body pings at once, like sonar.** Your body flashes, a ring of light sweeps out from you, and as it passes, everything within 24 blocks lights up through walls for 8 seconds
+- **Ores** get a glowing box in their own color: diamond cyan, emerald green, gold yellow, iron tan, redstone red, lapis blue, copper orange, coal gray, quartz white, ancient debris brown (other mods' ores show up white)
+- **Creatures** get a glowing outline: red if they'd hurt you, green if not, gold for other players
+- Things farther away light up a moment later (when the ring reaches them), and it all fades out over the last two seconds. You can scan again after 2.5 seconds
+- It's only on your screen, and it works in any form (try it as a block disguise). New sound: the sonar ping
+- You can change the key in Controls, under Nanotech Body. Switch it off with `/nano power scan off`
+- Includes everything in 0.14.0
+
+### Test build 0.14.0: body text and emotes
+- **`/nano say GG` and your whole body flows up into giant pixel letters above you** for about three seconds, then pours back down into you. Up to 16 letters, numbers and marks (! ? . , and so on); longer text goes onto two lines, and `<3` makes a heart
+- **The letters are made of you:** each letter pixel is a little square of your own cubes, high on your body to high in the letters, so they come out striped in your colors (hair along the top, shoes along the bottom). They have some thickness, sway a little like a banner, and a shine runs across them now and then
+- **Everyone can read it:** the letters turn to face whoever is looking. In your own first-person view they stand in front of you instead, where you were looking
+- **`/nano emote heart`** (or smile, star, or **face**: your own face from your skin, made huge) shows a picture in its own colors
+- **Press B to say your last one again** (a heart until you've said something). You can change the key in Controls, under Nanotech Body
+- You stand still while it's up; move, jump or crouch and it pours back early, and so does getting hit. What people spell out shows in the server's log, like chat
+- Switch it off with `/nano power say off`. It's the last line of `/nano help` (the glider and the ball now share a line, so it all still fits)
+- Includes everything in 0.13.0
+
+### Test build 0.13.0: nano tools
+- **Dig with an empty hand and your arm becomes the tool for the job:** a pickaxe for stone and ores, an axe for wood, a shovel for dirt and sand, a hoe for leaves and hay. Hit a mob and it becomes a blade
+- **It works like a real diamond tool:** stone breaks in about a third of a second, and you get the drops (cobblestone, ores, logs) as if you'd used the proper tool. The blade hits like a diamond sword (7 damage), with a sword's speed
+- **You see it happen:** your arm thins to a wrist and the rest of its cubes stream out into the tool's shape, read straight off the game's own diamond tool pictures (so a resource pack's tools change the shape too). It's held the way the game holds a tool, and in first person it stands up out of your fist. A second after you stop, it flows back into a hand
+- **Only with an empty hand:** hold anything and your hand stays a hand (a stick won't dig stone any faster)
+- Switch it off with `/nano power tools off`. It's also in `/nano help`, on the "By itself" line
+- Includes everything in 0.12.1
+
+### Test build 0.12.1: labels and `/nano help`
+- **Changing form shows its name for a moment,** above the hotbar ("Ball form", "Scout swarm", "Bridge"...), and changing back to your normal body says "Cube form", just like the TikTok. A block disguise keeps its own "Disguised: Grass Block" message. `/nano labels off` turns the names off
+- **`/nano help` lists every form and how to get into it,** one short line each so it all fits in chat. Open chat and point at a line for more (how it ends, extra tips)
+- Right after you absorb the nanites, chat tells you about `/nano help`
+- **No surprise bridges while building:** for a second after you right-click a block (placing blocks at an edge, say), leaning over the edge doesn't start a bridge
+- Includes everything in 0.12.0
+
+### Test build 0.12.0: the bridge
+- **Crouch at the edge of a drop and keep pushing forward for half a second:** if there's ground to reach on the other side (up to 10 blocks across, at the same height), your body stretches across the gap as a bridge
+- **Walk across it.** Anyone else can too, mobs included. Wherever you are on it, the walkway swells up under you a little: that's you, flowing across yourself. Reach the far side and it pulls in after you, and you're you again
+- **It holds while you stand at your end,** so friends can cross first. Walk back off your end, or fall off the side, and it pulls back in
+- It looks like a real bridge: a grated walkway of your cubes with a rail along each side, held up by two arches that rise from the cliff walls. Your head's cubes reach the far side first, your feet's stay at your end, and light runs along it now and then
+- Nothing to reach (too far, or something in the way)? You get a message instead of a bridge
+- **You can see your own shield wall and bridge in first person now** (in 0.11.0 your own wall was invisible to you). Only your cubes are drawn; your view stays where your eyes are
+- Switch it off with `/nano power bridge off`
+- Includes everything in 0.11.0
+
+### Test build 0.11.0: the shield wall
+- **Hold G and your body spreads flat into a wall** standing in the blocks right in front of you: 3 wide and 2 tall, facing the way you look. Let go of G and it pulls back into you. (You can change the key in Controls, under Nanotech Body)
+- **Nothing gets through:** arrows stick in it, and mobs and players can't walk through it. Behind it you can look around, but you can't walk or jump until you let go
+- **It's your body pressed flat,** like a picture of you: your hair along the top, your face and shirt in the middle, your legs along the bottom. It ripples a little, and where an arrow hits, a ring of light runs out across it
+- It only fills empty spaces (it won't replace blocks or plants), and it needs room for at least 2 of its 6 squares
+- It comes down by itself if you get pushed away from it, and it never leaves blocks behind, even if the game closes while it's up
+- New sounds: the wall locking into place, and a metal tick when something hits it
+- Switch it off with `/nano power wall off`
+- Includes everything in 0.10.0
+
+### Test build 0.10.0: the scout swarm
+- **Hold crouch and press jump, and your body comes apart into a buzzing cloud of its own cubes.** Do it again to pull back together (if there's room to stand)
+- **It flies where you look:** forward goes the way you're facing, up and down too; left and right strafe, jump rises, crouch sinks, and sprint goes faster (about 6.5 blocks a second, 10 with sprint). Let go of the keys and it slows to a hover. It never falls
+- **It fits through one-block holes:** the cloud squeezes into tight spaces instead of poking through walls, and when you fly it streams out behind you like a comet's tail
+- **Scouting:** mobs can't pick out a swarm. Whatever was chasing you loses track the moment you come apart, and nothing new comes after you while you're a cloud. No name tag or shadow either
+- **No hands:** as a swarm you can't hit, break, place or use anything. Pull back together first
+- **All your own cubes:** each one loops around the middle on its own tilted path, some one way and some the other, so it churns like a swarm of bees; now and then one catches the nanite light and sparkles
+- New sounds: a scatter as you come apart, a soft buzz while you fly (louder and higher the faster you go), and a gather as you pull back together
+- Water still turns you into the boat. Switch it off with `/nano power swarm off`
+- Includes everything in 0.9.1
+
+### Test build 0.9.1: the climbing camera, redone
+- Climbing in first person stays first person now: no more pulling back into a view of your body. Your eyes just slide back a little from the wall (about a third of a block, straight out from it, whichever way you look), the way you'd stand on a ladder. Nothing of you is drawn, so it looks like climbing invisible vines
+- It never slides into a block behind you, and it slides back in when you let go. `/nano climbview off` turns it off
+- Includes everything in 0.9.0
+
+### Test build 0.9.0: the bouncing ball, and a camera for climbing
+- **Sprint, then crouch, and you roll up into a ball.** Crouch again to stand back up (if there's room; a ball fits through gaps one block high). Crouching while standing or walking does nothing new
+- **Your body is the ball:** every cube you can see on you gets a spot in it, packed in layers like an onion. Your head's cubes end up on top, your feet at the bottom, and the front of you on the front of the ball, so as it rolls you can watch your skin's colors turn over
+- **It rolls like a ball:** it builds speed slowly, tops out at about 8 blocks a second (half again as fast as sprinting), keeps going when you let go, and turns wide. On ice it hardly grips. It rolls straight up one-block steps without jumping
+- **It bounces:** off the ground when it drops (a little under half as high each time), off walls when it hits them fast, and off ceilings. Jump hops higher than normal, and holding jump makes every landing push off again, so the bounces grow to about 3 blocks. Bouncing never hurts
+- **Crouch is the brake:** holding it stops the bouncing and keeps you from rolling off edges
+- It squashes flat when it lands or hits a wall and springs back, and stretches a little when it flies fast
+- New sounds: a springy thump for each bounce, and a rolling rumble that gets louder and higher the faster you go (footsteps are off while you're a ball)
+- In first person you roll along low to the ground, and the view widens a little with your speed
+- Water still turns you into the boat. You can't open the glider while you're a ball; stand up first
+- Switch it off with `/nano power ball off`
+
+Also in 0.9.0, a camera for climbing (redone in 0.9.1, below).
+
+### Test build 0.8.0: the wall climber, rebuilt from your own cubes
+- **Your body becomes the climber:** jump at a wall while holding forward and your whole body flows onto it as a mound of living goo. Nothing is added: your head and chest become the mound, your arms stretch into the two limbs reaching up, your legs into the two reaching down, and your hands and feet end up as the pads that grip
+- **It crawls:** the limbs move in diagonal pairs (left arm with right leg, then the other two). When a pair falls too far behind, it lets go, lifts off the wall and slaps down ahead, farther the faster you go. A few cubes on the mound's edge curl out as short feelers, and the whole thing slowly breathes and churns while you hang still
+- **Same controls as before:** forward climbs, back climbs down, left and right move along the wall, crouch lets go, jump leaps off, and climbing past the top pulls you over and back into your body
+- The old strands are gone: they were cubes added on top of the body, which no other form does
+- Held items are hidden while climbing, like in the other forms
+
+### Test build 0.7.0: far-away players cost far less to draw
+- **Half the cubes, same look:** cubes nobody could see (the empty parts of a skin's or armor's outer layer) are left out. A player goes from 2,224 cubes to about 1,156, and drawing one takes about half the time
+- **Fewer, bigger cubes far away:** past 24 blocks each cube covers 2x2 skin pixels (about 214 cubes per player), past 64 blocks 4x4 (about 27). At that distance a player is only a few dozen pixels tall, so it looks the same, and drawing one costs about a tenth as much
+- **Zooming in brings every cube back:** the distances go by how big a player looks on screen, so a spyglass or a zoom mod shows them in full detail
+- **Cleaner from a distance:** far away, the gaps between cubes used to flicker as thin lines and tint the body. Now they close up past about 12 blocks, and the light that showed through them is spread evenly over the body instead
+- `/nano quality high|normal|low`: high never merges cubes; low merges them sooner (past 12 and 32 blocks). Normal is the default, and it's saved like the other settings
+- Forms and changes (boat, glider and so on) still use every visible cube
+
+### Test build 0.6.0: the wall climber, sounds, and the recipe
+- **Wall climber:** jump at a wall while holding forward and the nanites grab it. Strands of cubes reach from your hands, feet and shoulders to the wall and spread into little splats where they hold on, with light pulsing down them, like a symbiote. As you climb, a strand left too far behind lets go and grabs a new spot
+  - Forward climbs up, back climbs down, left and right move along the wall
+  - Crouch lets go, jump leaps off the wall
+  - At the top you pull yourself up over the edge
+  - Holding on never hurts, however far you fell before grabbing
+- **Sounds:** the nanites have their own sounds, made from scratch for this mod: changing form, the glider opening, the strands grabbing (and each strand re-gripping, quietly), hits, wall splats, absorbing (with a boot-up hum), letting the nanites out, and powering down when you die. They show in subtitles too
+- **Crafting recipe:** top row iron block, netherite ingot, iron block; middle row gold nugget, redstone, gold nugget; bottom row iron nugget, comparator, iron nugget. You still get one free the first time you join
+- **Settings are saved:** whatever you set with `/nano` stays set after a restart (in `config/nanotechbody-client.json`)
+- **Death, cleaned up:** the burst cubes no longer turn red (the game's hurt tint); they go dark as the nanites power down. The dark insides of the body no longer hang in the air for a moment after the burst
+- **Fixed:** a change that happened while a player was out of view (or while you were in first person) used to start playing only once you looked; now it's already done
+- `/nano power climb on|off` switches the climber
+
+### Test build 0.5.0: the new look
+- **Machined cubes:** up close, every cube has a lit top edge and shaded sides, like a tiny metal block. Far away it fades back to plain pixels, so nothing flickers. Armor gets it too
+- **Nanite light:** a soft cyan light glows between the cubes and slowly breathes, and every few seconds a band of light sweeps up the body. It shows best at night
+- **Booting up:** right after you absorb the nanites, a bright band climbs from your feet to your head and the light comes on behind it
+- **Hits:** the cubes that get knocked off glow, sparks fly where you were hit, and you can see the light inside through the hole until the cubes come back
+- **Changing form:** a ring of light and a few sparks, then a band of light sweeps over the new shape as it finishes
+- **Glider:** the front edges glow, with a pulse running out to the wing tips, and the tips leave faint trails
+- **Boat:** a ring on the water when you change, and a faint wake behind you
+- **Cushion:** a shockwave ring on the ground
+- **Wall crash:** shockwave rings spread across the wall and sparks spray out, bigger the faster you hit
+- **Death:** one last flash and a ring on the ground, then the light goes out
+- **Block disguise:** stays exactly as before (no light, no bevels), because a glowing block would give you away. Invisible players don't glow either
+- `/nano glow on|off` and `/nano detail on|off` switch the light and the machined look (only on your screen)
+
+### Test build 0.4.0: nanites to absorb, and wall crashes
+- **Nanites item:** the powers and the cube look now come from absorbing nanites. You get one Nanites item the first time you join a world (it's also in the creative Tools tab). Hold it and right-click (use): the nanites burst out of your hand as little cyan cubes, swirl around you, and sink in, and you turn into cubes. Until then you look and play like normal
+- **Taking them out:** `/nano expel` turns you back to normal and gives you the Nanites item back (you need room to stand if you're in a form)
+- **Wall crashes are cushioned:** flying into a wall while gliding (or with an elytra) doesn't hurt. Instead your cubes splat against the wall and fly back into place. The faster you hit, the more cubes come off and the farther they fly: a gentle glide knocks a handful loose, a steep dive blows most of your body apart for a second
+- **Mannequins:** `/nano mannequins on|off` gives mannequins the cube look too (off by default; it's mostly for testing)
+- In a world without the mod you still get the cube look without absorbing anything (powers stay off), same as before
+
+### Test build 0.3.0: a real glider, hits and death
+- **Glider, rebuilt:** it used the elytra's physics, which turn a fall into a dive. Now the wing catches the air: your fall slows to a gentle sink within about half a second, and you sail forward where you look (about 11 blocks per second, dropping about 1 block for every 4 or 5 forward). Look down to dive faster, look up to float slower. From a 24-block tower you land about 85 blocks away instead of 4. The wing leans into turns
+- **Getting hit:** cubes chip off the side that got hit, scatter on the ground (they stay where they land even if you're knocked back), then fly back into place. Works in every form
+- **Death:** your body bursts and falls apart into a pile of cubes, which shrinks away
+- **Fixed:** the block disguise's shadow wasn't actually hidden before; now it is (and dying bodies have none either)
+
+### Test build 0.2.0: the five forms
+Every form bursts your cubes outward, recolors them in mid-air where needed, and snaps them into the new shape in about half a second. Changing back plays it in reverse.
+
+| Form | How it starts | How it ends | What it does |
+|---|---|---|---|
+| Block disguise | Double-tap crouch while looking at a full block (up to 16 blocks away) | Double-tap crouch again | You become an exact copy of that block. A quick single tap locks you onto the block grid. No name tag or shadow. Mobs that didn't see you change ignore you, until they spot you moving |
+| Boat | Fall into water | 8 ticks on dry land | You float on top and move fast. Armor colors become the boat (helmet = rim, chestplate = sides, leggings = floor), with oars that row while you move |
+| Glider | Jump while falling (no elytra needed; a real elytra wins) | Landing | The wing catches the air and you sail forward where you look (rebuilt in 0.3.0) |
+| Cushion | Landing a fall of more than 3 blocks | About 1 second later | No fall damage. You splash into a puddle of cubes and pull back together |
+| Squeeze | Crouch-walk into a gap too low to crouch through | Stop crouching once there's room | You become a half-block cube that fits through 1-block-high gaps |
+| Wall climber (0.6.0, rebuilt in 0.8.0) | Jump at a wall while holding forward | Crouch (let go), jump (leap off), or climb over the top | Your body becomes a mound of goo on the wall, its arms and legs gripping as limbs; climb up, down and sideways |
+| Ball (0.9.0) | Crouch while sprinting | Crouch again (needs room to stand) | Your body rolls up into a ball that keeps its speed, rolls up one-block steps and bounces; hold jump to bounce higher, hold crouch to brake |
+| Scout swarm (0.10.0) | Hold crouch and press jump | The same again (needs room to stand) | Your body becomes a flying cloud of its cubes: it flies where you look, fits through one-block holes, and mobs can't target you; no hitting or using items |
+| Shield wall (0.11.0) | Hold Z (G before 0.27.0) | Let go of Z | Your body spreads into a 3 by 2 wall in front of you that stops arrows, mobs and players; you can look around but not move |
+| Bridge (0.12.0) | Crouch at the edge of a drop and keep pushing forward | Reach the far side, or walk back off your end | Your body stretches across a gap of up to 10 blocks as a bridge anyone can walk on; it pulls in after you |
+
+Other changes:
+- While you're in a form, held items, capes, wings and heads aren't drawn (they'd float in mid-air)
+- Your first-person arm is hidden while you're in a form
+- Forms are synced, so friends with the mod see yours. In a world without the mod you still get the cube look, but powers stay off
+
+## Building
+Needs Java 25. `./gradlew build` makes the jar in `build/libs`; `./gradlew runClient` starts a test game.
+`./gradlew runClientGameTest` absorbs the nanites, plays through every form, the glider course, wall crashes, the climber, the ball course, the swarm, the shield wall, the bridge, hits and death, and saves pictures to `build/run/clientGameTest/screenshots`.

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "nanotechbody:seed_nanites",
+    "minecraft:glowstone_dust"
+  ],
+  "result": {
+    "id": "nanotechbody:glow_nanites",
+    "count": 4
+  }
+}

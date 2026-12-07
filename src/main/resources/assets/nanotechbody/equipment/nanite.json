@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "nanotechbody:nanite"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "nanotechbody:nanite"
+      }
+    ]
+  }
+}
