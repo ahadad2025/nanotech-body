@@ -55,7 +55,7 @@ public abstract class LivingEntityRendererMixin {
 		final LivingEntityRenderState state, final PoseStack poseStack, final SubmitNodeCollector collector,
 		final CameraRenderState camera, final CallbackInfo ci
 	) {
-		if (!NanoSettings.enabled && state instanceof AvatarRenderState avatar) {
+		if (!NanoSettings.enabled && state instanceof AvatarRenderState avatar && !nanotechbody.client.SkinDeepLook.capturing()) {
 			final nanotechbody.client.look.MobLook.Drawn mob = ((FabricRenderState) avatar).getData(CloudRegistry.MOB);
 			if (mob != null) {
 				nanotechbody.client.look.MobLook.submit(mob, poseStack.last(), avatar.isCrouching ? 2.0F / 16.0F * avatar.scale : 0.0F,
@@ -71,7 +71,7 @@ public abstract class LivingEntityRendererMixin {
 		final LivingEntityRenderState state, final PoseStack poseStack, final SubmitNodeCollector collector,
 		final CameraRenderState camera, final CallbackInfo ci
 	) {
-		if (NanoSettings.enabled && state instanceof AvatarRenderState avatar) {
+		if (NanoSettings.enabled && state instanceof AvatarRenderState avatar && !nanotechbody.client.SkinDeepLook.capturing()) {
 			VoxelLevels.camera(camera.projectionMatrix.m11());
 			CloudRegistry.begin(avatar, poseStack.last().copy());
 		}

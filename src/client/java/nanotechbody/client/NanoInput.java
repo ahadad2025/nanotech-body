@@ -95,20 +95,20 @@ public final class NanoInput {
 	 */
 	public static final KeyMapping WALL_KEY = new KeyMapping("key.nanotechbody.wall", InputConstants.KEY_Z, KEYS);
 	private static boolean wallWasDown;
-	/** The emote key: says your last body text again. */
-	public static final KeyMapping EMOTE_KEY = new KeyMapping("key.nanotechbody.emote", InputConstants.KEY_B, KEYS);
+	/** The emote key: says your last body text again. (With Skin Deep installed, these four keys move off its letters: see SkinDeepLook.) */
+	public static final KeyMapping EMOTE_KEY = new KeyMapping("key.nanotechbody.emote", SkinDeepLook.key(InputConstants.KEY_B, InputConstants.KEY_Y), KEYS);
 	/** The scan pulse key: ores and creatures nearby light up through walls for a few seconds. */
-	public static final KeyMapping SCAN_KEY = new KeyMapping("key.nanotechbody.scan", InputConstants.KEY_V, KEYS);
+	public static final KeyMapping SCAN_KEY = new KeyMapping("key.nanotechbody.scan", SkinDeepLook.key(InputConstants.KEY_V, InputConstants.KEY_K), KEYS);
 	/** The suit key: suit up, or take the suit off. */
 	public static final KeyMapping SUIT_KEY = new KeyMapping("key.nanotechbody.suit", InputConstants.KEY_N, KEYS);
 	/** The decoy key: send a decoy out, or call it back. */
-	public static final KeyMapping DECOY_KEY = new KeyMapping("key.nanotechbody.decoy", InputConstants.KEY_H, KEYS);
+	public static final KeyMapping DECOY_KEY = new KeyMapping("key.nanotechbody.decoy", SkinDeepLook.key(InputConstants.KEY_H, InputConstants.KEY_M), KEYS);
 	/** The menu key: the Nanotech Body screen (every power with an on/off switch, and the look settings). */
 	public static final KeyMapping MENU_KEY = new KeyMapping("key.nanotechbody.menu", InputConstants.KEY_I, KEYS);
 	/** Hold for the power wheel (Left Alt: easy to hold with a thumb while your fingers stay on the movement keys). */
 	public static final KeyMapping WHEEL_KEY = new KeyMapping("key.nanotechbody.wheel", InputConstants.KEY_LALT, KEYS);
 	/** The size key: giant (crouching: tiny), or back to your own size. */
-	public static final KeyMapping SIZE_KEY = new KeyMapping("key.nanotechbody.size", InputConstants.KEY_J, KEYS);
+	public static final KeyMapping SIZE_KEY = new KeyMapping("key.nanotechbody.size", SkinDeepLook.key(InputConstants.KEY_J, InputConstants.KEY_U), KEYS);
 	// Keys for the powers that start with a gesture: unbound until you set them (Controls, under Nanotech Body), for
 	// anyone who switches a gesture off, plays with a controller mod, or just wants a key for it.
 	/** Copy or disguise as what you're looking at; again to change back (a clean double tap of crouch does the same). */
@@ -204,6 +204,10 @@ public final class NanoInput {
 			tapsEnd = tick + DOUBLE_TAP + 1;
 		}
 		if (!powers) {
+			return;
+		}
+		if (SkinDeepLook.takesOver(player)) {
+			SkinDeepLook.letKeysGo(minecraft, player); // Skin Deep's swarm is in charge: our keys and gestures wait
 			return;
 		}
 		if (player.isSprinting()) {

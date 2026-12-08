@@ -86,6 +86,9 @@ public final class CloudRegistry {
 
 	/** The frame for this player, only while the game is in the middle of queueing them. */
 	public static @Nullable PlayerFrame open(final int entityId) {
+		if (nanotechbody.client.SkinDeepLook.capturing()) {
+			return null; // Skin Deep taking the picture of a plain body (see SkinDeepLook): nothing of ours in it
+		}
 		final PlayerFrame frame = FRAMES.get(entityId);
 		return frame != null && frame.open ? frame : null;
 	}

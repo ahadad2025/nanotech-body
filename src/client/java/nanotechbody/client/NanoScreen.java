@@ -123,6 +123,22 @@ public final class NanoScreen extends OptionsSubScreen {
 				+ " everything you can do right now, around your crosshair.", NanoInput.WHEEL_KEY.getTranslatedKeyMessage().getString())))
 			.build());
 
+		if (nanotechbody.compat.SkinDeep.LOADED && live) {
+			// Skin Deep installed too: how the two get along (see compat.SkinDeep)
+			this.list.addHeader(Txt.t("screen.skindeep", "With Skin Deep").withStyle(ChatFormatting.AQUA));
+			this.list.addHeader(Txt.t("screen.skindeep.turns", "Its swarm and your nanite powers take turns.").withStyle(ChatFormatting.GRAY));
+			final boolean open = nanotechbody.form.WorldPowers.skinDeepOpen;
+			final boolean creative = me != null && me.isCreative();
+			final boolean have = me != null && NanoAttachments.get(me).absorbed();
+			this.list.addHeader((open ? Txt.t("screen.skindeep.open", "All of its powers are open in this world.")
+				: creative ? Txt.t("screen.skindeep.creative", "In creative, all of its powers are open.")
+				: have ? Txt.t("screen.skindeep.unlocked", "Your nanites unlock its big powers.")
+				: Txt.t("screen.skindeep.locked", "Take in nanites to unlock its big powers.")).withStyle(ChatFormatting.GRAY));
+			if (!open) {
+				this.list.addHeader(Txt.t("screen.skindeep.basics", "Without nanites: its swarm, cube, squeezing and soft landings.").withStyle(ChatFormatting.GRAY));
+			}
+		}
+
 		this.list.addHeader(Txt.t("screen.suit_colors", "Suit colors (everyone sees them)").withStyle(ChatFormatting.AQUA));
 		this.list.addSmall(
 			suitColor(true, NanoSettings.suitPlates, Txt.t("screen.suit_plates", "Plates"),

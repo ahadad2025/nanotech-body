@@ -191,6 +191,12 @@ public class ActionScreenshots implements FabricClientGameTest {
 			if (only.contains("lang")) {
 				lang(context, server);
 			}
+			if (only.contains("skindeep")) {
+				SkinDeepParts.full(context, server);
+			}
+			if (only.contains("skindeep2")) {
+				SkinDeepParts.forms(context, server);
+			}
 			if (wants.test("energy")) {
 				energy(context, server);
 			}

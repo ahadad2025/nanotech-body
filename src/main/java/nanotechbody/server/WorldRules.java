@@ -27,7 +27,9 @@ import net.minecraft.server.level.ServerPlayer;
  * - /nanoworld costs off|on: off makes every power free for everyone, as in creative (on: they cost energy in
  *   survival, the default; see EnergyRules);
  * - /nanoworld starter off|on: off means new players don't get a free Nanites item the first time they join (they
- *   craft them instead).
+ *   craft them instead);
+ * - /nanoworld skindeep open|locked (only with Skin Deep installed too): open lets everyone use all of Skin Deep's
+ *   powers; locked (the default) keeps its big ones waiting for nanites (see compat.SkinDeep).
  * The world keeps it all; everyone's game is told.
  */
 public final class WorldRules {
@@ -46,20 +48,29 @@ public final class WorldRules {
 			WorldPowers.setFlags(0);
 		});
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> tell(handler.player));
-		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
-			Commands.literal("nanoworld").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
+			final com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("nanoworld")
+				.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
 				.executes(WorldRules::list)
 				.then(Commands.literal("costs")
 					.then(Commands.literal("off").executes(context -> flag(context, WorldPowers.FREE_PLAY, true)))
 					.then(Commands.literal("on").executes(context -> flag(context, WorldPowers.FREE_PLAY, false))))
 				.then(Commands.literal("starter")
 					.then(Commands.literal("off").executes(context -> flag(context, WorldPowers.NO_STARTER, true)))
-					.then(Commands.literal("on").executes(context -> flag(context, WorldPowers.NO_STARTER, false))))
+					.then(Commands.literal("on").executes(context -> flag(context, WorldPowers.NO_STARTER, false))));
+			if (nanotechbody.compat.SkinDeep.LOADED) {
+				// with Skin Deep installed too: are its big powers locked until you have nanites (the default), or open to everyone?
+				root.then(Commands.literal("skindeep")
+					.then(Commands.literal("open").executes(context -> flag(context, WorldPowers.SKIN_DEEP_OPEN, true)))
+					.then(Commands.literal("locked").executes(context -> flag(context, WorldPowers.SKIN_DEEP_OPEN, false))));
+			}
+			dispatcher.register(root
 				.then(Commands.argument("power", StringArgumentType.word())
 					.suggests((context, builder) -> SharedSuggestionProvider.suggest(
 						java.util.stream.Stream.concat(java.util.stream.Stream.of("all"), NanoFeatures.NAMES.stream()), builder))
 					.then(Commands.literal("off").executes(context -> set(context, false)))
-					.then(Commands.literal("on").executes(context -> set(context, true))))));
+					.then(Commands.literal("on").executes(context -> set(context, true)))));
+		});
 	}
 
 	private static int list(final CommandContext<CommandSourceStack> context) {
@@ -82,6 +93,12 @@ public final class WorldRules {
 			? Txt.t("world.no_starter", "New players have to craft their nanites. (/nanoworld starter on to give them a free Nanites item on their first join)")
 			: Txt.t("world.starter", "New players get a free Nanites item on their first join. (/nanoworld starter off to make them craft their own)"))
 			.withStyle(ChatFormatting.AQUA), false);
+		if (nanotechbody.compat.SkinDeep.LOADED) {
+			context.getSource().sendSuccess(() -> (WorldPowers.skinDeepOpen
+				? Txt.t("world.skindeep_open", "Skin Deep's powers are open to everyone here, nanites or not. (/nanoworld skindeep locked to make its big powers wait for nanites)")
+				: Txt.t("world.skindeep_locked", "Skin Deep's big powers wait for nanites here: without them, only its swarm, cube, squeezing through and soft landings. (/nanoworld skindeep open to open them all)"))
+				.withStyle(ChatFormatting.AQUA), false);
+		}
 		return 1;
 	}
 
@@ -97,8 +114,14 @@ public final class WorldRules {
 		final Component said = flag == WorldPowers.FREE_PLAY
 			? (set ? Txt.t("world.now_free", "Powers are now free for everyone in this world, as in creative.")
 				: Txt.t("world.now_cost", "Powers now cost energy in survival in this world."))
+			: flag == WorldPowers.SKIN_DEEP_OPEN
+			? (set ? Txt.t("world.now_skindeep_open", "Skin Deep's powers are now open to everyone in this world, nanites or not.")
+				: Txt.t("world.now_skindeep_locked", "Skin Deep's big powers now wait for nanites in this world."))
 			: (set ? Txt.t("world.now_no_starter", "New players now have to craft their nanites in this world.")
 				: Txt.t("world.now_starter", "New players now get a free Nanites item on their first join."));
+		if (flag == WorldPowers.SKIN_DEEP_OPEN) {
+			nanotechbody.compat.SkinDeep.changedForEveryone(server);
+		}
 		NanotechBody.LOG.info("[nanotech] {}: {}", context.getSource().getTextName(), said.getString());
 		context.getSource().sendSuccess(() -> said.copy().withStyle(ChatFormatting.AQUA), true);
 		return 1;

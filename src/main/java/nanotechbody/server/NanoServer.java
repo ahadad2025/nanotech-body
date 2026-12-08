@@ -1915,6 +1915,9 @@ public final class NanoServer {
 		if (current.equals(next)) {
 			return;
 		}
+		if (current.form() == NanoForm.HUMAN && next.form() != NanoForm.HUMAN && nanotechbody.compat.SkinDeep.swarmOn(player)) {
+			return; // Skin Deep's swarm is in charge of the body (installed too): our forms wait until it's off
+		}
 		if (!nanotechbody.form.SizeRules.keepsSize(next.form())) {
 			SizePower.resetNow(player); // a form with a shape of its own: your own size first
 		}
@@ -1922,6 +1925,10 @@ public final class NanoServer {
 			return; // no room for that shape here: stay as you are
 		}
 		NanoAttachments.set(player, next);
+		if (current.absorbed() != next.absorbed()
+			|| nanotechbody.compat.SkinDeep.deliberate(current.form()) != nanotechbody.compat.SkinDeep.deliberate(next.form())) {
+			nanotechbody.compat.SkinDeep.changed(player); // (Skin Deep installed too: what it allows goes by both)
+		}
 		if (!current.mob().equals(next.mob())) {
 			MobCopyRules.forget(player); // a new copy (or none): every mob is fooled again
 		}

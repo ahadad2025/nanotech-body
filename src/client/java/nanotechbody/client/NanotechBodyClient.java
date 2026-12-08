@@ -102,6 +102,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 			LoopSounds.tick(minecraft);
 			nanotechbody.client.look.ScanPulse.tick(minecraft);
 			nanotechbody.client.look.GrabLook.tick(minecraft);
+			SkinDeepLook.tick(minecraft);
 		});
 		net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(NanoInput.WALL_KEY);
 		net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(NanoInput.EMOTE_KEY);
@@ -119,6 +120,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 			(handler, sender, client) -> client.execute(() -> {
 				NanoInput.sendGestures();
 				NanoInput.sendSuitColors();
+				SkinDeepLook.settleKeys(client); // with Skin Deep installed: our keys on its letters move (said once)
 				KeyClash.check(client); // keys shared with another mod: said once, the first world each time
 			}));
 		// a "Nanotech Body" button in the corner of the pause menu opens the powers screen too

@@ -2,7 +2,6 @@
 
 A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.3**. Your body becomes a cloud of tiny cubes, one for every pixel of your skin, and they reshape into whatever you need: wings, jets, a ball, a wall, a bridge, armor, a copy of a mob or a block, and more. And with **Seed Nanites**, the blocks and water around you can be nanite too: lift them, carry them, throw them, walk through your own walls and across your own ponds. It's inspired by the "nanotech body" edits on TikTok.
 
-- **Download:** [the latest release on GitHub](https://github.com/ahadad2025/nanotech-body/releases/latest) (put the .jar in your `mods` folder). It's coming to CurseForge as "Nanotech Body" too, once CurseForge approves it.
 - **Needs:** Fabric Loader 0.19.3 or newer, Fabric API 0.166.2 or newer, Java 25 (the game's own)
 - **Install it on:** the computer you play on, and on the server too if you play on one (the powers are worked out by the world: on a server without the mod you get the cube look but no powers)
 - **Optional:** Mod Menu (its Configure button opens the powers screen)
@@ -117,6 +116,7 @@ Ops (or anyone with cheats on, in single player) can set these for everyone in t
 - `/nanoworld <power> off` (or `on`) switches a power off for everyone (`all` for every power)
 - `/nanoworld costs off` makes every power free for everyone, as in creative (`on` brings energy back)
 - `/nanoworld starter off` stops new players getting a free Nanites item on their first join (they craft one instead)
+- `/nanoworld skindeep open` (only with Skin Deep installed too) opens all of Skin Deep's powers to everyone, nanites or not (`locked`, the default, keeps its big ones waiting for nanites)
 
 ## Look and settings
 Everything is on the powers screen (I). The look settings only change what you see: the cube body, form names, shimmer, glow, close-up detail, the climbing view, cube hands, cube armor, cube size, quality (fewer cubes for far-away players) and cube mannequins. Control hints in the top-left corner list what your keys do in the form you're in.
@@ -125,6 +125,11 @@ Everything is on the powers screen (I). The look settings only change what you s
 - Tested with Sodium, Iris (with shaders) and Mod Menu, on both of the game's graphics modes (OpenGL and Vulkan)
 - If one of its keys is also another mod's key (a voice chat or map mod, say), the first world you join says so in chat, with a link to change keys
 - On a server, the server and everyone who joins need the mod (it adds an item and a block). Everyone sees everyone's cubes and forms
+- **Skin Deep** (sh4de0's mod, version 0.7.0 or newer) can be installed alongside it:
+  - **One body at a time.** While Skin Deep's swarm is on, it's in charge of your body: our cubes step aside and our powers wait (its key, V, switches it off again). While you're in a Nanotech form, its swarm waits
+  - **Nanites unlock Skin Deep's big powers.** Without nanites you get its basics: the swarm, the cube, squeezing through gaps and soft landings. Mob forms, the boat, wings, blocks and water, transfer, carrying and the rest unlock once you've taken in nanites. In creative everything is open, and `/nanoworld skindeep open` opens it all in a world. Skin Deep's own rules and skill tree still apply on top
+  - Four keys move off Skin Deep's letters: scan pulse K, size U, emote Y, decoy M (keys you changed yourself stay put)
+  - It works through the hook Skin Deep offers other mods: none of Skin Deep's code or files are copied or changed, and if a future Skin Deep changes that hook, the two simply stop taking turns instead of breaking
 
 ## Commands (`/nano`, only on your screen)
 - `/nano`: the look settings; `/nano menu`: the powers screen; `/nano help`: every power in chat; `/nano keys`: the key settings
@@ -149,6 +154,13 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures and sounds were made with the help of Claude, an AI assistant.
 
 ## Version history
+### 1.5.0: works with Skin Deep
+- **New: Nanotech Body and Skin Deep (sh4de0's mod) can be installed together.** One body at a time: while Skin Deep's swarm is on, it's in charge of your body (our cubes step aside and our powers wait), and while you're in a Nanotech form, its swarm waits. Its swarm also works properly now with our cube look on
+- **Nanites unlock Skin Deep's big powers.** Without nanites you get its basics (the swarm, the cube, squeezing through gaps, soft landings). Mob forms, the boat, wings, blocks and water, transfer, carrying and the rest need nanites. Open in creative, or for everyone with `/nanoworld skindeep open`. If it's nanites a power needs, the game says so
+- With Skin Deep installed, four keys move off its letters: scan pulse K, size U, emote Y, decoy M. The powers screen has a short "With Skin Deep" part
+- Without Skin Deep, nothing changes
+- Includes everything in 1.4.0
+
 ### 1.4.0: suit colors
 - **New: pick your suit's colors.** On the powers screen, under Suit colors: one color for the plates (the armor pieces, the mask and the gauntlets) and one for the lights (the light lines, the eye slits, the glow and the heads-up display). Each can be the suit's own (graphite plates, nanite-cyan lights) or any of the 16 dye colors. Everyone sees your colors, on any server with the mod, and your game remembers them
 - Suited up, the light between your cubes takes the lights' color too
