@@ -49,6 +49,35 @@ public final class Glow {
 		return (a << 24) | (r << 16) | (g << 8) | b;
 	}
 
+	/**
+	 * Glow color as {@link #color(float, float, float)}, in a light color of the player's own ({@code rgb}, see
+	 * SuitColors) instead of nanite cyan: brightest, it turns most of the way to white the same way.
+	 */
+	public static int color(final float strength, final float hot, final float violet, final int rgb) {
+		if (rgb == nanotechbody.form.SuitColors.OWN_LIGHTS || violet >= 1.0F) {
+			return color(strength, hot, violet);
+		}
+		final float v = Mth.clamp(violet, 0.0F, 1.0F);
+		final float s = Mth.clamp(strength, 0.0F, 1.0F);
+		final float w = Mth.clamp(hot, 0.0F, 1.0F);
+		final float r0 = ((rgb >> 16) & 0xFF) / 255.0F;
+		final float g0 = ((rgb >> 8) & 0xFF) / 255.0F;
+		final float b0 = (rgb & 0xFF) / 255.0F;
+		// black lights stay dark: no light to turn white
+		final float lift = Math.max(r0, Math.max(g0, b0)) * 0.75F;
+		final float baseR = Mth.lerp(v, r0, VIOLET_R);
+		final float baseG = Mth.lerp(v, g0, VIOLET_G);
+		final float baseB = Mth.lerp(v, b0, VIOLET_B);
+		final float hotR = Mth.lerp(v, r0 + (1.0F - r0) * lift, HOT_VIOLET_R);
+		final float hotG = Mth.lerp(v, g0 + (1.0F - g0) * lift, HOT_VIOLET_G);
+		final float hotB = Mth.lerp(v, b0 + (1.0F - b0) * lift, HOT_VIOLET_B);
+		final int a = Math.round(s * 255.0F);
+		final int r = Math.round(Mth.clamp(baseR + (hotR - baseR) * w, 0.0F, 1.0F) * 255.0F);
+		final int g = Math.round(Mth.clamp(baseG + (hotG - baseG) * w, 0.0F, 1.0F) * 255.0F);
+		final int b = Math.round(Mth.clamp(baseB + (hotB - baseB) * w, 0.0F, 1.0F) * 255.0F);
+		return (a << 24) | (r << 16) | (g << 8) | b;
+	}
+
 	/** Glow color: {@code strength} 0..1 (how much light), {@code hot} 0..1 (how close to white). */
 	public static int color(final float strength, final float hot) {
 		final float s = Mth.clamp(strength, 0.0F, 1.0F);

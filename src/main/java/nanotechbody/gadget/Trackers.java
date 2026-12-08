@@ -1,5 +1,6 @@
 package nanotechbody.gadget;
 
+import nanotechbody.Txt;
 import com.mojang.serialization.Codec;
 import java.util.HashMap;
 import java.util.Map;
@@ -59,7 +60,7 @@ public final class Trackers {
 				untag(entity, player.getUUID());
 				player.getInventory().placeItemBackInInventory(new ItemStack(Gadgets.NANITE_TAG), net.minecraft.util.Prediction.SERVER_ONLY);
 				server.playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.5F, 1.4F);
-				player.sendOverlayMessage(Component.literal("Took your Nanite Tag back off"));
+				player.sendOverlayMessage(Txt.t("trackers.took_your_nanite_tag_back", "Took your Nanite Tag back off"));
 			}
 			return InteractionResult.SUCCESS;
 		});

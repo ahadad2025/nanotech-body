@@ -32,6 +32,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(EquipmentLayerRenderer.class)
 public abstract class EquipmentLayerRendererMixin {
 	private static final float TRIM_SIZE = 1.06F;
+	private static final float LIGHTS_SIZE = 1.03F;
 	private static final String RENDER_LAYERS =
 		"renderLayers(Lnet/minecraft/client/resources/model/EquipmentClientInfo$LayerType;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/resources/Identifier;II)V";
 	private static final String SUBMIT_MODEL =
@@ -105,7 +106,8 @@ public abstract class EquipmentLayerRendererMixin {
 		if (renderType == RenderTypes.trimmedArmorGlint()) {
 			return;
 		}
-		final float size = uvMapping != null ? TRIM_SIZE : 1.0F;
+		// a nanite suit's lights sit a hair proud of its plates, so their cubes cover the plates' ones at the same spot
+		final float size = uvMapping != null ? TRIM_SIZE : nanotechbody.client.look.NaniteArmor.isLights(texture) ? LIGHTS_SIZE : 1.0F;
 		// Plain armor gets the machined look too (trims and enchantment shine stay as they are).
 		final TileTextures.Tiles tiles = texture != null && !avatar.isInvisible && renderType == RenderTypes.armorCutoutNoCull(texture)
 			? TileTextures.of(texture) : null;

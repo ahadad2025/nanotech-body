@@ -1,5 +1,6 @@
 package nanotechbody.client;
 
+import nanotechbody.Txt;
 import nanotechbody.client.look.ScanPulse;
 import nanotechbody.client.mixin.HudAccessor;
 import org.jspecify.annotations.Nullable;
@@ -228,11 +229,11 @@ public final class NanoInput {
 			// jumped out of the boat, still in the water: the first few times, how to get back in (instead of "Cube form")
 			final boolean jumpedOut = previous == NanoForm.BOAT && lastForm == NanoForm.HUMAN && player.isInWater() && tick - lastJumpTap <= 10;
 			if (ranOut) {
-				shownLabel = Component.literal(lastForm == NanoForm.GLIDER ? "Out of energy: gliding" : "Out of energy").withColor(0xFFB030);
+				shownLabel = (lastForm == NanoForm.GLIDER ? Txt.t("energy.out_gliding_short", "Out of energy: gliding") : Txt.t("energy.out", "Out of energy")).withColor(0xFFB030);
 				minecraft.gui.hud.setOverlayMessage(shownLabel, false);
 			} else if (NanoSettings.labels && jumpedOut && boatHints < BOAT_HINTS) {
 				boatHints++;
-				shownLabel = Component.literal("Out of the boat: tap jump to get back in").withColor(0x7FE8FF);
+				shownLabel = Txt.t("label.out_of_boat", "Out of the boat: tap jump to get back in").withColor(0x7FE8FF);
 				minecraft.gui.hud.setOverlayMessage(shownLabel, false);
 			} else if (NanoSettings.labels && label != null) {
 				shownLabel = Component.literal(label).withColor(0x7FE8FF);
@@ -246,7 +247,7 @@ public final class NanoInput {
 			lastBlending = state.blending();
 			if (lastBlending && NanoSettings.labels) {
 				// blending in says so, the way a form change does (blending out just fades it)
-				shownLabel = Component.literal("Chameleon").withColor(0x7FE8FF);
+				shownLabel = Txt.t("label.chameleon", "Chameleon").withColor(0x7FE8FF);
 				minecraft.gui.hud.setOverlayMessage(shownLabel, false);
 			} else if (!lastBlending && shownLabel != null && ((HudAccessor) minecraft.gui.hud).nanotech$getOverlayMessage() == shownLabel) {
 				((HudAccessor) minecraft.gui.hud).nanotech$setOverlayMessageTime(Math.min(((HudAccessor) minecraft.gui.hud).nanotech$getOverlayMessageTime(), 10));
@@ -292,10 +293,10 @@ public final class NanoInput {
 		final int charge = NanoAttachments.charge(player);
 		if (charge != lastCharge) {
 			if (charge > lastCharge && state.feature(NanoFeatures.KINETIC)) {
-				label(charge >= nanotechbody.form.KineticRules.MAX ? "Fully charged: crouch and punch"
-					: "Charge " + Math.round(100.0F * nanotechbody.form.KineticRules.power(charge)) + "%");
+				label(charge >= nanotechbody.form.KineticRules.MAX ? Txt.s("label.fully_charged", "Fully charged: crouch and punch")
+					: Txt.s("label.charge", "Charge %s%%", Math.round(100.0F * nanotechbody.form.KineticRules.power(charge))));
 			} else if (charge == 0 && lastCharge >= nanotechbody.form.KineticRules.MIN_RELEASE && player.isAlive()) {
-				label("Kinetic blast");
+				label(Txt.s("label.blast", "Kinetic blast"));
 			}
 			lastCharge = charge;
 		}
@@ -331,8 +332,8 @@ public final class NanoInput {
 		if (!state.mimic().equals(lastMimic)) {
 			lastMimic = state.mimic();
 			if (NanoSettings.labels) {
-				final String text = lastMimic.map(profile -> "Copied " + profile.name().map(name -> name + "'s skin").orElse("a skin"))
-					.orElse("Your own skin again");
+				final String text = lastMimic.map(profile -> profile.name().map(name -> Txt.s("label.copied_skin_of", "Copied %s's skin", name))
+					.orElse(Txt.s("label.copied_a_skin", "Copied a skin"))).orElse(Txt.s("label.own_skin_again", "Your own skin again"));
 				shownLabel = Component.literal(text).withColor(0x7FE8FF);
 				minecraft.gui.hud.setOverlayMessage(shownLabel, false);
 			}
@@ -340,7 +341,7 @@ public final class NanoInput {
 		if (state.suited() != lastSuited) {
 			lastSuited = state.suited();
 			if (NanoSettings.labels) {
-				shownLabel = Component.literal(lastSuited ? "Suited up" : "Suit off").withColor(0x7FE8FF);
+				shownLabel = (lastSuited ? Txt.t("label.suited_up", "Suited up") : Txt.t("label.suit_off", "Suit off")).withColor(0x7FE8FF);
 				minecraft.gui.hud.setOverlayMessage(shownLabel, false);
 			}
 		}
@@ -353,7 +354,7 @@ public final class NanoInput {
 		}
 		if (decoyOut != lastDecoy) {
 			lastDecoy = decoyOut;
-			label(decoyOut ? "Decoy out: you're see-through" : "Decoy back");
+			label(decoyOut ? Txt.s("label.decoy_out", "Decoy out: you're see-through") : Txt.s("label.decoy_back", "Decoy back"));
 		}
 		final int size = nanotechbody.form.SizeRules.size(player);
 		while (SIZE_KEY.consumeClick()) {
@@ -366,10 +367,10 @@ public final class NanoInput {
 				&& nanotechbody.form.EnergyRules.fair(player) && NanoAttachments.energy(player) < 1.0F;
 			lastSize = size;
 			if (ranOut) {
-				shownLabel = Component.literal("Out of energy: back to your own size").withColor(0xFFB030);
+				shownLabel = Txt.t("energy.out_own_size", "Out of energy: back to your own size").withColor(0xFFB030);
 				minecraft.gui.hud.setOverlayMessage(shownLabel, false);
 			} else {
-				label(nanotechbody.form.SizeRules.name(size));
+				label(nanotechbody.form.SizeRules.label(size));
 			}
 		}
 		while (SCAN_KEY.consumeClick()) {
@@ -515,17 +516,17 @@ public final class NanoInput {
 
 	private static @Nullable String label(final NanoForm form) {
 		return switch (form) {
-			case HUMAN -> "Cube form";
-			case BOAT -> "Boat form";
-			case GLIDER -> "Glider";
+			case HUMAN -> Txt.s("form.cube", "Cube form");
+			case BOAT -> Txt.s("form.boat", "Boat form");
+			case GLIDER -> Txt.s("form.glider", "Glider");
 			case CUSHION -> null; // every fall of more than 3 blocks: no name popping up each time
-			case SQUEEZE -> "Squeeze";
-			case CLIMB -> "Wall climber";
-			case BALL -> "Ball form";
-			case SWARM -> "Scout swarm";
-			case WALL -> "Shield wall";
-			case BRIDGE -> "Bridge";
-			case THRUST -> "Thrusters";
+			case SQUEEZE -> Txt.s("form.squeeze", "Squeeze");
+			case CLIMB -> Txt.s("form.climb", "Wall climber");
+			case BALL -> Txt.s("form.ball", "Ball form");
+			case SWARM -> Txt.s("form.swarm", "Scout swarm");
+			case WALL -> Txt.s("form.wall", "Shield wall");
+			case BRIDGE -> Txt.s("form.bridge", "Bridge");
+			case THRUST -> Txt.s("form.thrust", "Thrusters");
 			case GRAPPLE -> null; // a quick move, like a jump: no name popping up every time
 			case BLOCK, SAY, MOB -> null; // (the world says what you've become)
 		};
@@ -689,7 +690,7 @@ public final class NanoInput {
 				&& NanoAttachments.charge(player) >= nanotechbody.form.KineticRules.MIN_RELEASE) {
 				send(new NanoPayloads.Action(NanoPayloads.Action.KINETIC_KEY));
 			} else if (state.feature(NanoFeatures.KINETIC)) {
-				label("Not charged up yet: take some hits first");
+				label(Txt.s("label.not_charged", "Not charged up yet: take some hits first"));
 			}
 		}
 		while (BRIDGE_KEY.consumeClick()) {
@@ -717,6 +718,14 @@ public final class NanoInput {
 	/** Tells the world which gestures are switched on (it checks the bridge's and the wall climber's itself). */
 	public static void sendGestures() {
 		send(new NanoPayloads.GestureBits(NanoSettings.gestures));
+	}
+
+	/** Tells the world the suit's colors (it passes them on to everyone). */
+	public static void sendSuitColors() {
+		// (a world with an older version of the mod doesn't know suit colors: nothing to tell it)
+		if (ClientPlayNetworking.canSend(NanoPayloads.SuitColorPick.TYPE)) {
+			ClientPlayNetworking.send(new NanoPayloads.SuitColorPick(nanotechbody.form.SuitColors.pack(NanoSettings.suitPlates, NanoSettings.suitLights)));
+		}
 	}
 
 	public static boolean worldHasMod() {

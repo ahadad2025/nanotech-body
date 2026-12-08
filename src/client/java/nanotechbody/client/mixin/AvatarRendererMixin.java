@@ -148,7 +148,10 @@ public abstract class AvatarRendererMixin {
 				});
 			}
 		}
-		final BodyGlow glow = BodyGlow.steady(time / 20.0F);
+		final net.minecraft.client.player.LocalPlayer self = Minecraft.getInstance().player;
+		final BodyGlow glow = self != null && NanoAttachments.get(self).suited()
+			? BodyGlow.steady(time / 20.0F).withTint(nanotechbody.form.SuitColors.lightColor(nanotechbody.form.SuitColors.lights(nanotechbody.form.SuitColors.of(self))))
+			: BodyGlow.steady(time / 20.0F);
 		if (glow.any()) {
 			collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
 				final PoseStack armPose = new PoseStack();
@@ -236,6 +239,7 @@ public abstract class AvatarRendererMixin {
 		}
 		((FabricRenderState) state).setData(CloudRegistry.SUIT_GLINT, glint);
 		((FabricRenderState) state).setData(CloudRegistry.SUIT_FLASH, nanotechbody.client.look.SoakLook.flash(player, partialTicks));
+		((FabricRenderState) state).setData(CloudRegistry.SUIT_COLORS, nanotechbody.form.SuitColors.of(player));
 		// on thrusters: lean into the flight (the game's own flying tilt, only as far as the lean has got), legs still
 		final nanotechbody.client.look.ThrustLook.Pose thrust = nanotechbody.client.look.ThrustLook.update(player, partialTicks);
 		((FabricRenderState) state).setData(CloudRegistry.THRUST, thrust);

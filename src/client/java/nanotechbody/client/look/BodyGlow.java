@@ -14,9 +14,15 @@ import net.minecraft.util.Mth;
  * @param scanStrength how bright the band is (0 = no band right now)
  * @param feetY height of the feet in camera space (the band is measured from here)
  * @param violet how far the light has turned violet (0 = nanite cyan; kinetic charge, see KineticLook)
+ * @param tint the light's own color (RGB): nanite cyan, or a suited player's light color (see SuitColors)
  */
-public record BodyGlow(float core, float scanHeight, float scanWidth, float scanStrength, float feetY, float violet) {
-	public static final BodyGlow NONE = new BodyGlow(0.0F, 0.0F, 1.0F, 0.0F, 0.0F, 0.0F);
+public record BodyGlow(float core, float scanHeight, float scanWidth, float scanStrength, float feetY, float violet, int tint) {
+	public static final BodyGlow NONE = new BodyGlow(0.0F, 0.0F, 1.0F, 0.0F, 0.0F, 0.0F, nanotechbody.form.SuitColors.OWN_LIGHTS);
+
+	/** The same light in another color (suited up, the suit's lights' color). */
+	public BodyGlow withTint(final int rgb) {
+		return rgb == this.tint ? this : new BodyGlow(this.core, this.scanHeight, this.scanWidth, this.scanStrength, this.feetY, this.violet, rgb);
+	}
 
 	/** Light between the cubes while resting. */
 	public static final float REST = 0.34F;
@@ -87,7 +93,7 @@ public record BodyGlow(float core, float scanHeight, float scanWidth, float scan
 			core += 0.5F * charge * pulse + 1.4F * kinetic.flash();
 			violet = Math.min(1.0F, 0.35F + 0.65F * charge + kinetic.flash());
 		}
-		return new BodyGlow(core, scanHeight, scanWidth, scanStrength, feetY, violet);
+		return new BodyGlow(core, scanHeight, scanWidth, scanStrength, feetY, violet, nanotechbody.form.SuitColors.OWN_LIGHTS);
 	}
 
 	/** Just the steady light (your first-person arm). */
@@ -95,7 +101,8 @@ public record BodyGlow(float core, float scanHeight, float scanWidth, float scan
 		if (!NanoSettings.glow) {
 			return NONE;
 		}
-		return new BodyGlow(REST * (0.84F + 0.16F * Mth.sin(seconds * (Mth.TWO_PI / 3.6F))), 0.0F, 1.0F, 0.0F, 0.0F, 0.0F);
+		return new BodyGlow(REST * (0.84F + 0.16F * Mth.sin(seconds * (Mth.TWO_PI / 3.6F))), 0.0F, 1.0F, 0.0F, 0.0F, 0.0F,
+			nanotechbody.form.SuitColors.OWN_LIGHTS);
 	}
 
 	private static float smooth(final float x) {

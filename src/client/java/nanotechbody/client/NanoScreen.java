@@ -1,5 +1,6 @@
 package nanotechbody.client;
 
+import nanotechbody.Txt;
 import java.util.ArrayList;
 import java.util.List;
 import nanotechbody.client.look.TileTextures;
@@ -47,8 +48,8 @@ public final class NanoScreen extends OptionsSubScreen {
 		final boolean worldOff = !nanotechbody.form.WorldPowers.allows(bit);
 		final CycleButton<Boolean> button = CycleButton.onOffBuilder(on(bit))
 			.withTooltip(value -> Tooltip.create(worldOff
-				? Component.literal("Switched off for everyone in this world by whoever runs it (/nanoworld).") : tip))
-			.create(worldOff ? name.copy().append(" (world)") : name, (b, value) -> {
+				? Txt.t("screen.world_off", "Switched off for everyone in this world by whoever runs it (/nanoworld).") : tip))
+			.create(worldOff ? Txt.t("screen.world_off_name", "%s (world)", name) : name, (b, value) -> {
 				entry.clickedAt = this.ticks;
 				NanoInput.send(new NanoPayloads.Toggle(bit, value));
 			});
@@ -59,7 +60,7 @@ public final class NanoScreen extends OptionsSubScreen {
 	}
 
 	public NanoScreen(final @Nullable Screen lastScreen) {
-		super(lastScreen, Minecraft.getInstance().options, Component.literal("Nanotech Body"));
+		super(lastScreen, Minecraft.getInstance().options, Txt.t("screen.title", "Nanotech Body"));
 	}
 
 	private static boolean on(final int bit) {
@@ -75,19 +76,19 @@ public final class NanoScreen extends OptionsSubScreen {
 	@Override
 	protected void addOptions() {
 		final boolean live = live();
-		this.list.addHeader(Component.literal("Powers").withStyle(ChatFormatting.AQUA));
+		this.list.addHeader(Txt.t("screen.powers", "Powers").withStyle(ChatFormatting.AQUA));
 		if (!live) {
-			this.list.addHeader(Component.literal("This world doesn't have Nanotech Body, so powers are off here").withStyle(ChatFormatting.GRAY));
+			this.list.addHeader(Txt.t("screen.this_world_doesnt_have_nanotech", "This world doesn't have Nanotech Body, so powers are off here").withStyle(ChatFormatting.GRAY));
 		} else if (!NanoAttachments.get(this.minecraft.player).absorbed()) {
-			this.list.addHeader(Component.literal("You haven't absorbed any nanites yet (right-click the item)").withStyle(ChatFormatting.GRAY));
+			this.list.addHeader(Txt.t("screen.you_havent_absorbed_any_nanites", "You haven't absorbed any nanites yet (right-click the item)").withStyle(ChatFormatting.GRAY));
 		}
 		final var me = this.minecraft.player;
 		if (me == null || nanotechbody.form.EnergyRules.fair(me)) {
-			this.list.addHeader(Component.literal("In survival, powers run on energy: the bar over your hunger.").withStyle(ChatFormatting.GRAY));
-			this.list.addHeader(Component.literal("It refills while you rest. Point at a power to see its cost.").withStyle(ChatFormatting.GRAY));
+			this.list.addHeader(Txt.t("screen.in_survival_powers_run_on", "In survival, powers run on energy: the bar over your hunger.").withStyle(ChatFormatting.GRAY));
+			this.list.addHeader(Txt.t("screen.it_refills_while_you_rest", "It refills while you rest. Point at a power to see its cost.").withStyle(ChatFormatting.GRAY));
 		}
-		this.list.addBig(switchFor(NanoFeatures.MASTER, Component.literal("All powers"),
-			Component.literal("Every power at once. Off: you keep the cube look, but no forms or powers."), live));
+		this.list.addBig(switchFor(NanoFeatures.MASTER, Txt.t("screen.all_powers", "All powers"),
+			Txt.t("screen.every_power_at_once_off", "Every power at once. Off: you keep the cube look, but no forms or powers."), live));
 
 		final List<PowerGuide.Power> powers = PowerGuide.powers();
 		for (int i = 0; i < powers.size(); i += 2) {
@@ -96,77 +97,83 @@ public final class NanoScreen extends OptionsSubScreen {
 			this.list.addSmall(left, right);
 		}
 
-		this.list.addHeader(Component.literal("Gestures").withStyle(ChatFormatting.AQUA));
-		this.list.addHeader(Component.literal("Off: its power only starts from its own key").withStyle(ChatFormatting.GRAY));
+		this.list.addHeader(Txt.t("screen.gestures", "Gestures").withStyle(ChatFormatting.AQUA));
+		this.list.addHeader(Txt.t("screen.off_its_power_only_starts", "Off: its power only starts from its own key").withStyle(ChatFormatting.GRAY));
 		this.list.addSmall(
-			gestureSwitch("Double-tap crouch", "Copy or disguise as what you're looking at.", "Changing back still takes a double tap.",
+			gestureSwitch("taps", "Double-tap crouch", "Copy or disguise as what you're looking at.", "Changing back still takes a double tap.",
 				nanotechbody.form.Gestures.TAPS, NanoInput.COPY_KEY),
-			gestureSwitch("Sprint + crouch", "Roll up into the ball.", "Tapping crouch as a ball still stands you up.",
+			gestureSwitch("ball", "Sprint + crouch", "Roll up into the ball.", "Tapping crouch as a ball still stands you up.",
 				nanotechbody.form.Gestures.BALL, NanoInput.BALL_KEY));
 		this.list.addSmall(
-			gestureSwitch("Crouch + jump", "Come apart into the scout swarm.", "Crouch + jump still pulls you back together.",
+			gestureSwitch("swarm", "Crouch + jump", "Come apart into the scout swarm.", "Crouch + jump still pulls you back together.",
 				nanotechbody.form.Gestures.SWARM, NanoInput.SWARM_KEY),
-			gestureSwitch("Jump twice in the air", "Thrusters on (just above the ground, hold the second jump a moment).", "Jumping twice still turns them off.",
+			gestureSwitch("thrust", "Jump twice in the air", "Thrusters on (just above the ground, hold the second jump a moment).", "Jumping twice still turns them off.",
 				nanotechbody.form.Gestures.THRUST, NanoInput.THRUST_KEY));
 		this.list.addSmall(
-			gestureSwitch("Jump while falling", "Open the glider.", "", nanotechbody.form.Gestures.GLIDE, NanoInput.GLIDE_KEY),
-			gestureSwitch("Crouch + punch", "Let the kinetic charge out.", "", nanotechbody.form.Gestures.BLAST, NanoInput.BLAST_KEY));
+			gestureSwitch("glide", "Jump while falling", "Open the glider.", "", nanotechbody.form.Gestures.GLIDE, NanoInput.GLIDE_KEY),
+			gestureSwitch("blast", "Crouch + punch", "Let the kinetic charge out.", "", nanotechbody.form.Gestures.BLAST, NanoInput.BLAST_KEY));
 		this.list.addSmall(
-			gestureSwitch("Crouch at an edge", "Keep pushing forward: a bridge out the way you look.", "",
+			gestureSwitch("bridge", "Crouch at an edge", "Keep pushing forward: a bridge out the way you look.", "",
 				nanotechbody.form.Gestures.BRIDGE, NanoInput.BRIDGE_KEY),
-			gestureSwitch("Jump at a wall", "Grab the wall and climb.", "", nanotechbody.form.Gestures.CLIMB, NanoInput.CLIMB_KEY));
-		this.list.addBig(net.minecraft.client.gui.components.Button.builder(Component.literal("Keys for every power..."),
+			gestureSwitch("climb", "Jump at a wall", "Grab the wall and climb.", "", nanotechbody.form.Gestures.CLIMB, NanoInput.CLIMB_KEY));
+		this.list.addBig(net.minecraft.client.gui.components.Button.builder(Txt.t("screen.keys_for_every_power", "Keys for every power..."),
 				button -> this.minecraft.gui.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(this, this.options)))
-			.tooltip(Tooltip.create(Component.literal("Every power has a key in Controls, under Nanotech Body. The ones for gestures are"
-				+ " empty until you set them: handy with a gesture switched off, or with a controller. Or hold "
-				+ NanoInput.WHEEL_KEY.getTranslatedKeyMessage().getString() + " for the power wheel: everything you can do right now,"
-				+ " around your crosshair.")))
+			.tooltip(Tooltip.create(Txt.t("screen.keys_tip", "Every power has a key in Controls, under Nanotech Body. The ones for gestures are"
+				+ " empty until you set them: handy with a gesture switched off, or with a controller. Or hold %s for the power wheel:"
+				+ " everything you can do right now, around your crosshair.", NanoInput.WHEEL_KEY.getTranslatedKeyMessage().getString())))
 			.build());
 
-		this.list.addHeader(Component.literal("Look (only on your screen)").withStyle(ChatFormatting.AQUA));
+		this.list.addHeader(Txt.t("screen.suit_colors", "Suit colors (everyone sees them)").withStyle(ChatFormatting.AQUA));
 		this.list.addSmall(
-			lookSwitch("Cube body", "Your body and other players' drawn as cubes. Off: the normal look (powers still work).",
+			suitColor(true, NanoSettings.suitPlates, Txt.t("screen.suit_plates", "Plates"),
+				Txt.t("screen.suit_plates.about", "The color of your suit's armor plates, mask and gauntlets.")),
+			suitColor(false, NanoSettings.suitLights, Txt.t("screen.suit_lights", "Lights"),
+				Txt.t("screen.suit_lights.about", "The color of your suit's light lines, eye slits and glow, and of its heads-up display.")));
+
+		this.list.addHeader(Txt.t("screen.look_only_on_your_screen", "Look (only on your screen)").withStyle(ChatFormatting.AQUA));
+		this.list.addSmall(
+			lookSwitch("body", "Cube body", "Your body and other players' drawn as cubes. Off: the normal look (powers still work).",
 				NanoSettings.enabled, value -> NanoSettings.enabled = value),
-			lookSwitch("Form names", "Show a form's name for a moment when you change into it.", NanoSettings.labels,
+			lookSwitch("labels", "Form names", "Show a form's name for a moment when you change into it.", NanoSettings.labels,
 				value -> NanoSettings.labels = value));
 		this.list.addSmall(
-			lookSwitch("Shimmer", "Cubes catch the light as you move.", NanoSettings.shimmer, value -> NanoSettings.shimmer = value),
-			lookSwitch("Glow", "The nanites' light: between the cubes, sweeps, sparks, shockwaves and trails.", NanoSettings.glow,
+			lookSwitch("shimmer", "Shimmer", "Cubes catch the light as you move.", NanoSettings.shimmer, value -> NanoSettings.shimmer = value),
+			lookSwitch("glow", "Glow", "The nanites' light: between the cubes, sweeps, sparks, shockwaves and trails.", NanoSettings.glow,
 				value -> NanoSettings.glow = value));
 		this.list.addSmall(
-			lookSwitch("Close-up detail", "The machined look of each cube up close.", NanoSettings.detail, value -> {
+			lookSwitch("detail", "Close-up detail", "The machined look of each cube up close.", NanoSettings.detail, value -> {
 				NanoSettings.detail = value;
 				TileTextures.clear();
 			}),
-			lookSwitch("Climbing view", "While climbing in first person, the view eases back off the wall so you can see yourself.",
+			lookSwitch("climbview", "Climbing view", "While climbing in first person, the view eases back off the wall so you can see yourself.",
 				NanoSettings.climbView, value -> NanoSettings.climbView = value));
 		this.list.addSmall(
-			lookSwitch("Cube hands", "Your first-person hands made of cubes too.", NanoSettings.cubeHands, value -> NanoSettings.cubeHands = value),
-			lookSwitch("Cube armor", "Armor drawn as cubes over the body.", NanoSettings.cubeArmor, value -> NanoSettings.cubeArmor = value));
-		final CycleButton<Integer> quality = CycleButton.<Integer>builder(level -> Component.literal(switch (level) {
-				case VoxelLevels.HIGH -> "High";
-				case VoxelLevels.LOW -> "Low";
-				default -> "Normal";
-			}), NanoSettings.quality)
+			lookSwitch("hands", "Cube hands", "Your first-person hands made of cubes too.", NanoSettings.cubeHands, value -> NanoSettings.cubeHands = value),
+			lookSwitch("armor", "Cube armor", "Armor drawn as cubes over the body.", NanoSettings.cubeArmor, value -> NanoSettings.cubeArmor = value));
+		final CycleButton<Integer> quality = CycleButton.<Integer>builder(level -> switch (level) {
+				case VoxelLevels.HIGH -> Txt.t("screen.quality.high", "High");
+				case VoxelLevels.LOW -> Txt.t("screen.quality.low", "Low");
+				default -> Txt.t("screen.quality.normal", "Normal");
+			}, NanoSettings.quality)
 			.withValues(List.of(VoxelLevels.LOW, VoxelLevels.NORMAL, VoxelLevels.HIGH))
-			.withTooltip(value -> Tooltip.create(Component.literal("How many cubes far-away players are drawn with. Low is easiest on"
+			.withTooltip(value -> Tooltip.create(Txt.t("screen.quality.about", "How many cubes far-away players are drawn with. Low is easiest on"
 				+ " slower computers.")))
-			.create(Component.literal("Quality"), (button, value) -> NanoSettings.quality = value);
+			.create(Txt.t("screen.quality", "Quality"), (button, value) -> NanoSettings.quality = value);
 		this.list.addSmall(new FillSlider(), quality);
 		this.list.addSmall(
-			lookSwitch("Cube mannequins", "Mannequins drawn as cubes too.", NanoSettings.cubeMannequins,
+			lookSwitch("mannequins", "Cube mannequins", "Mannequins drawn as cubes too.", NanoSettings.cubeMannequins,
 				value -> NanoSettings.cubeMannequins = value),
-			lookSwitch("Control hints", "While you're in a form, a short list in the top-left corner of what your keys do in it,"
+			lookSwitch("hints", "Control hints", "While you're in a form, a short list in the top-left corner of what your keys do in it,"
 				+ " powers that work on top of it included.", NanoSettings.hints, value -> NanoSettings.hints = value));
 	}
 
 	private AbstractWidget powerSwitch(final PowerGuide.Power power, final boolean live) {
-		final net.minecraft.network.chat.MutableComponent tip = Component.literal(cap(power.how()) + ".").withStyle(ChatFormatting.YELLOW)
+		final net.minecraft.network.chat.MutableComponent tip = Txt.t("screen.power_how", "%s.", cap(power.how())).withStyle(ChatFormatting.YELLOW)
 			.append(Component.literal("\n" + power.more()).withStyle(ChatFormatting.WHITE));
 		final net.minecraft.client.player.LocalPlayer self = net.minecraft.client.Minecraft.getInstance().player;
 		if (power.bit() == NanoFeatures.SUIT && self != null && !nanotechbody.form.SuitEnchants.of(self).isEmpty()) {
 			// what's soaked into your suit, by the pieces it works on
-			tip.append(Component.literal("\nYour suit's enchantments (switch them in the power wheel):").withStyle(ChatFormatting.LIGHT_PURPLE));
+			tip.append(Txt.t("screen.your_suits_enchantments_switch_them", "\nYour suit's enchantments (switch them in the power wheel):").withStyle(ChatFormatting.LIGHT_PURPLE));
 			for (Component line : nanotechbody.form.SuitEnchants.describe(nanotechbody.form.SuitEnchants.of(self), nanotechbody.form.SuitEnchants.off(self))) {
 				tip.append(Component.literal("\n")).append(line);
 			}
@@ -174,26 +181,53 @@ public final class NanoScreen extends OptionsSubScreen {
 		return switchFor(power.bit(), Component.literal(power.name()), tip, live);
 	}
 
-	private static AbstractWidget gestureSwitch(final String name, final String does, final String still, final int bit,
+	private static AbstractWidget gestureSwitch(final String id, final String name, final String does, final String still, final int bit,
 		final net.minecraft.client.KeyMapping key) {
-		final String keyName = key.isUnbound() ? "not set yet (Keys for every power...)" : key.getTranslatedKeyMessage().getString();
-		final Component tip = Component.literal(does).withStyle(ChatFormatting.YELLOW)
-			.append(Component.literal("\nOff: it only starts from its own key" + (still.isEmpty() ? "." : ". " + still)
-				+ "\nIts key: " + keyName).withStyle(ChatFormatting.WHITE));
+		final String keyName = key.isUnbound() ? Txt.s("screen.key_not_set", "not set yet (Keys for every power...)") : key.getTranslatedKeyMessage().getString();
+		final String stillText = still.isEmpty() ? "" : Txt.s("screen.gesture." + id + ".still", still);
+		final Component tip = Txt.t("screen.gesture." + id + ".does", does).withStyle(ChatFormatting.YELLOW)
+			.append((stillText.isEmpty() ? Txt.t("screen.gesture.off", "\nOff: it only starts from its own key.")
+				: Txt.t("screen.gesture.off_still", "\nOff: it only starts from its own key. %s", stillText))
+				.append(Txt.t("screen.gesture.its_key", "\nIts key: %s", keyName)).withStyle(ChatFormatting.WHITE));
 		return CycleButton.onOffBuilder(NanoSettings.gesture(bit))
 			.withTooltip(value -> Tooltip.create(tip))
-			.create(Component.literal(name), (button, value) -> NanoSettings.setGesture(bit, value));
+			.create(Txt.t("screen.gesture." + id, name), (button, value) -> NanoSettings.setGesture(bit, value));
 	}
 
 	private static String cap(final String text) {
 		return text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1);
 	}
 
-	private static AbstractWidget lookSwitch(final String name, final String about, final boolean value,
+	/** A suit color button: the suit's own color, then the sixteen dyes (named the way the game names them). */
+	private static AbstractWidget suitColor(final boolean plates, final int value, final Component name, final Component about) {
+		final List<Integer> values = new java.util.ArrayList<>();
+		for (int i = 0; i < nanotechbody.form.SuitColors.COUNT; i++) {
+			values.add(i);
+		}
+		return CycleButton.<Integer>builder(index -> {
+				final net.minecraft.world.item.DyeColor dye = nanotechbody.form.SuitColors.dye(index);
+				final int rgb = plates ? nanotechbody.form.SuitColors.plateTint(index) : nanotechbody.form.SuitColors.lightColor(index);
+				final Component word = dye != null ? Component.translatable("color.minecraft." + dye.getName())
+					: plates ? Txt.t("screen.suit_color.graphite", "Graphite") : Txt.t("screen.suit_color.nanite_cyan", "Nanite cyan");
+				// a little square of the color, then its name in the button's own white
+				return Component.empty().append(Component.literal("\u25A0").withStyle(style -> style.withColor(rgb))).append(" ").append(word);
+			}, value)
+			.withValues(values)
+			.withTooltip(v -> Tooltip.create(about))
+			.create(name, (button, v) -> {
+				if (plates) {
+					NanoSettings.setSuitColors(v, NanoSettings.suitLights);
+				} else {
+					NanoSettings.setSuitColors(NanoSettings.suitPlates, v);
+				}
+			});
+	}
+
+	private static AbstractWidget lookSwitch(final String id, final String name, final String about, final boolean value,
 		final java.util.function.Consumer<Boolean> setter) {
 		return CycleButton.onOffBuilder(value)
-			.withTooltip(v -> Tooltip.create(Component.literal(about)))
-			.create(Component.literal(name), (button, v) -> setter.accept(v));
+			.withTooltip(v -> Tooltip.create(Txt.t("screen.look." + id + ".about", about)))
+			.create(Txt.t("screen.look." + id, name), (button, v) -> setter.accept(v));
 	}
 
 	@Override
@@ -222,7 +256,7 @@ public final class NanoScreen extends OptionsSubScreen {
 	private static final class FillSlider extends AbstractSliderButton {
 		FillSlider() {
 			super(0, 0, 150, 20, Component.empty(), (NanoSettings.cubeFill - 0.5) / 0.5);
-			this.setTooltip(Tooltip.create(Component.literal("How much of its space each cube fills: smaller cubes leave gaps between them.")));
+			this.setTooltip(Tooltip.create(Txt.t("screen.how_much_of_its_space", "How much of its space each cube fills: smaller cubes leave gaps between them.")));
 			this.updateMessage();
 		}
 
@@ -232,7 +266,7 @@ public final class NanoScreen extends OptionsSubScreen {
 
 		@Override
 		protected void updateMessage() {
-			this.setMessage(Component.literal("Cube size: " + Math.round(this.fill() * 100.0F) + "%"));
+			this.setMessage(Txt.t("screen.cube_size", "Cube size: %s%%", Math.round(this.fill() * 100.0F)));
 		}
 
 		@Override

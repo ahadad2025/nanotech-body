@@ -1,5 +1,6 @@
 package nanotechbody.server;
 
+import nanotechbody.Txt;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import nanotechbody.NanotechBody;
@@ -71,14 +72,15 @@ public final class WorldRules {
 				names.append(names.isEmpty() ? "" : ", ").append(name);
 			}
 		}
-		context.getSource().sendSuccess(() -> Component.literal(names.isEmpty() ? "Every Nanotech Body power is allowed in this world."
-			: "Switched off for everyone in this world: " + names + ". (/nanoworld <power> on to allow one again)").withStyle(ChatFormatting.AQUA), false);
-		context.getSource().sendSuccess(() -> Component.literal(WorldPowers.freePlay
-			? "Powers are free for everyone here, as in creative. (/nanoworld costs on to make them cost energy in survival)"
-			: "Powers cost energy in survival here. (/nanoworld costs off to make them free for everyone)").withStyle(ChatFormatting.AQUA), false);
-		context.getSource().sendSuccess(() -> Component.literal(WorldPowers.noStarter
-			? "New players have to craft their nanites. (/nanoworld starter on to give them a free Nanites item on their first join)"
-			: "New players get a free Nanites item on their first join. (/nanoworld starter off to make them craft their own)")
+		context.getSource().sendSuccess(() -> (names.isEmpty() ? Txt.t("world.all_allowed", "Every Nanotech Body power is allowed in this world.")
+			: Txt.t("world.switched_off_list", "Switched off for everyone in this world: %s. (/nanoworld <power> on to allow one again)", names.toString()))
+			.withStyle(ChatFormatting.AQUA), false);
+		context.getSource().sendSuccess(() -> (WorldPowers.freePlay
+			? Txt.t("world.free", "Powers are free for everyone here, as in creative. (/nanoworld costs on to make them cost energy in survival)")
+			: Txt.t("world.cost", "Powers cost energy in survival here. (/nanoworld costs off to make them free for everyone)")).withStyle(ChatFormatting.AQUA), false);
+		context.getSource().sendSuccess(() -> (WorldPowers.noStarter
+			? Txt.t("world.no_starter", "New players have to craft their nanites. (/nanoworld starter on to give them a free Nanites item on their first join)")
+			: Txt.t("world.starter", "New players get a free Nanites item on their first join. (/nanoworld starter off to make them craft their own)"))
 			.withStyle(ChatFormatting.AQUA), false);
 		return 1;
 	}
@@ -92,11 +94,13 @@ public final class WorldRules {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			tell(player);
 		}
-		final String said = flag == WorldPowers.FREE_PLAY
-			? (set ? "Powers are now free for everyone in this world, as in creative." : "Powers now cost energy in survival in this world.")
-			: (set ? "New players now have to craft their nanites in this world." : "New players now get a free Nanites item on their first join.");
-		NanotechBody.LOG.info("[nanotech] {}: {}", context.getSource().getTextName(), said);
-		context.getSource().sendSuccess(() -> Component.literal(said).withStyle(ChatFormatting.AQUA), true);
+		final Component said = flag == WorldPowers.FREE_PLAY
+			? (set ? Txt.t("world.now_free", "Powers are now free for everyone in this world, as in creative.")
+				: Txt.t("world.now_cost", "Powers now cost energy in survival in this world."))
+			: (set ? Txt.t("world.now_no_starter", "New players now have to craft their nanites in this world.")
+				: Txt.t("world.now_starter", "New players now get a free Nanites item on their first join."));
+		NanotechBody.LOG.info("[nanotech] {}: {}", context.getSource().getTextName(), said.getString());
+		context.getSource().sendSuccess(() -> said.copy().withStyle(ChatFormatting.AQUA), true);
 		return 1;
 	}
 
@@ -104,7 +108,7 @@ public final class WorldRules {
 		final String name = StringArgumentType.getString(context, "power");
 		final int bit = NanoFeatures.byName(name);
 		if (bit == 0) {
-			context.getSource().sendFailure(Component.literal("No power called \"" + name + "\" (try: all, " + String.join(", ", NanoFeatures.NAMES) + ")"));
+			context.getSource().sendFailure(Txt.t("world.no_such_power", "No power called \"%s\" (try: all, %s)", name, String.join(", ", NanoFeatures.NAMES)));
 			return 0;
 		}
 		final MinecraftServer server = context.getSource().getServer();
@@ -115,8 +119,11 @@ public final class WorldRules {
 			tell(player);
 		}
 		NanotechBody.LOG.info("[nanotech] {} switched {} {} for this world", context.getSource().getTextName(), name, on ? "on" : "off");
-		context.getSource().sendSuccess(() -> Component.literal((name.equals("all") ? "Every power" : "The " + name + " power") + " is now "
-			+ (on ? "allowed" : "switched off for everyone") + " in this world.").withStyle(ChatFormatting.AQUA), true);
+		context.getSource().sendSuccess(() -> (name.equals("all")
+			? (on ? Txt.t("world.every_power_allowed", "Every power is now allowed in this world.")
+				: Txt.t("world.every_power_off", "Every power is now switched off for everyone in this world."))
+			: (on ? Txt.t("world.power_allowed", "The %s power is now allowed in this world.", name)
+				: Txt.t("world.power_off", "The %s power is now switched off for everyone in this world.", name))).withStyle(ChatFormatting.AQUA), true);
 		return 1;
 	}
 

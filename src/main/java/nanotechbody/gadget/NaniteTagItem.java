@@ -1,5 +1,6 @@
 package nanotechbody.gadget;
 
+import nanotechbody.Txt;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -25,17 +26,17 @@ public class NaniteTagItem extends Item {
 	@Override
 	public InteractionResult interactLivingEntity(final ItemStack stack, final Player player, final LivingEntity target, final InteractionHand hand) {
 		if (target instanceof Player) {
-			player.sendOverlayMessage(Component.literal("Tags are for creatures (a Tracker Dart works on players)"));
+			player.sendOverlayMessage(Txt.t("nanite_tag_item.tags_are_for_creatures_a", "Tags are for creatures (a Tracker Dart works on players)"));
 			return InteractionResult.FAIL;
 		}
 		if (Trackers.until(target, player.getUUID()) == Trackers.FOREVER) {
-			player.sendOverlayMessage(Component.literal("Your tag's already on it"));
+			player.sendOverlayMessage(Txt.t("nanite_tag_item.your_tags_already_on_it", "Your tag's already on it"));
 			return InteractionResult.FAIL;
 		}
 		if (player.level() instanceof ServerLevel level) {
 			Trackers.tag(level, target, player, Trackers.FOREVER);
 			stack.consume(1, player);
-			player.sendOverlayMessage(Component.literal("Tagged: you'll see this ").append(target.getName()).append(" through walls"));
+			player.sendOverlayMessage(Txt.t("nanite_tag_item.tagged", "Tagged: you'll see this %s through walls", target.getName()));
 		}
 		return InteractionResult.SUCCESS;
 	}
@@ -43,9 +44,9 @@ public class NaniteTagItem extends Item {
 	@Override
 	public void appendHoverText(final ItemStack stack, final Item.TooltipContext context, final TooltipDisplay display, final Consumer<Component> builder,
 		final TooltipFlag flag) {
-		builder.accept(Component.literal("Put it on a pet (or any creature): you").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.literal("see it through walls for good (only you).").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.literal("Crouch and right-click it with an empty").withStyle(ChatFormatting.DARK_GRAY));
-		builder.accept(Component.literal("hand to take the tag back.").withStyle(ChatFormatting.DARK_GRAY));
+		builder.accept(Txt.t("nanite_tag_item.put_it_on_a_pet", "Put it on a pet (or any creature): you").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("nanite_tag_item.see_it_through_walls_for", "see it through walls for good (only you).").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("nanite_tag_item.crouch_and_right_click_it", "Crouch and right-click it with an empty").withStyle(ChatFormatting.DARK_GRAY));
+		builder.accept(Txt.t("nanite_tag_item.hand_to_take_the_tag", "hand to take the tag back.").withStyle(ChatFormatting.DARK_GRAY));
 	}
 }

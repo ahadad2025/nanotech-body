@@ -1,5 +1,6 @@
 package nanotechbody.gadget;
 
+import nanotechbody.Txt;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
@@ -50,13 +51,13 @@ public class NaniteBrushItem extends Item {
 		}
 		if (!NanitePaint.paintable(context.getLevel().getBlockState(context.getClickedPos()))) {
 			if (!context.getLevel().isClientSide()) {
-				player.sendOverlayMessage(Component.literal("Nanite Paint takes on wool, carpet, concrete, terracotta, glass and candles"));
+				player.sendOverlayMessage(Txt.t("nanite_brush_item.nanite_paint_takes_on_wool", "Nanite Paint takes on wool, carpet, concrete, terracotta, glass and candles"));
 			}
 			return InteractionResult.FAIL;
 		}
 		if (dye(player, context.getHand()) == null) {
 			if (!context.getLevel().isClientSide()) {
-				player.sendOverlayMessage(Component.literal("Hold a dye in your other hand"));
+				player.sendOverlayMessage(Txt.t("nanite_brush_item.hold_a_dye_in_your", "Hold a dye in your other hand"));
 			}
 			return InteractionResult.FAIL;
 		}
@@ -103,9 +104,9 @@ public class NaniteBrushItem extends Item {
 	@Override
 	public void appendHoverText(final ItemStack stack, final Item.TooltipContext context, final TooltipDisplay display, final Consumer<Component> builder,
 		final TooltipFlag flag) {
-		builder.accept(Component.literal("With a dye in your other hand, hold").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.literal("right-click on wool, carpet, concrete,").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.literal("terracotta, glass or candles: they take").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.literal("its color, 3 by 3 at a time (a dye each).").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("nanite_brush_item.with_a_dye_in_your", "With a dye in your other hand, hold").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("nanite_brush_item.right_click_on_wool_carpet", "right-click on wool, carpet, concrete,").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("nanite_brush_item.terracotta_glass_or_candles_they", "terracotta, glass or candles: they take").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("nanite_brush_item.its_color_3_by_3", "its color, 3 by 3 at a time (a dye each).").withStyle(ChatFormatting.GRAY));
 	}
 }

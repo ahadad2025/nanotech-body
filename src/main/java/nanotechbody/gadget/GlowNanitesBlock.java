@@ -1,5 +1,6 @@
 package nanotechbody.gadget;
 
+import nanotechbody.Txt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -64,7 +65,7 @@ public class GlowNanitesBlock extends MultifaceBlock {
 			level.setBlock(pos, state.setValue(LEVEL, next), Block.UPDATE_ALL);
 			level.playSound(null, pos, next == 0 ? SoundEvents.COPPER_BULB_TURN_OFF : SoundEvents.COPPER_BULB_TURN_ON, SoundSource.BLOCKS, 0.5F,
 				1.3F + next * 0.12F);
-			player.sendOverlayMessage(Component.literal("Glow Nanites: " + NAMES[next]));
+			player.sendOverlayMessage(Txt.t("glow.level", "Glow Nanites: %s", Txt.t("glow.level." + NAMES[next], NAMES[next])));
 		}
 		return InteractionResult.SUCCESS;
 	}

@@ -1,5 +1,6 @@
 package nanotechbody.gadget;
 
+import nanotechbody.Txt;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -64,7 +65,7 @@ public class RecallTonicItem extends Item {
 		final Vec3 moved = player.position().subtract(start);
 		if (moved.horizontalDistance() > 0.35 || Math.abs(moved.y) > 0.6) {
 			player.stopUsingItem();
-			player.sendOverlayMessage(Component.literal("Stand still while the nanites take you home"));
+			player.sendOverlayMessage(Txt.t("recall_tonic_item.stand_still_while_the_nanites", "Stand still while the nanites take you home"));
 		}
 	}
 
@@ -76,7 +77,7 @@ public class RecallTonicItem extends Item {
 		STARTED.remove(player.getUUID());
 		final TeleportTransition home = player.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING);
 		Recall.move(player, home.newLevel(), home.position(), home.yRot(), home.xRot());
-		player.sendOverlayMessage(Component.literal("The nanites put you back together at home"));
+		player.sendOverlayMessage(Txt.t("recall_tonic_item.the_nanites_put_you_back", "The nanites put you back together at home"));
 		if (player.getAbilities().instabuild) {
 			return stack;
 		}
@@ -92,7 +93,7 @@ public class RecallTonicItem extends Item {
 	@Override
 	public void appendHoverText(final ItemStack stack, final Item.TooltipContext context, final TooltipDisplay display, final Consumer<Component> builder,
 		final TooltipFlag flag) {
-		builder.accept(Component.literal("Drink it and stand still: the nanites take").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.literal("you home to your bed (one use).").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("recall_tonic_item.drink_it_and_stand_still", "Drink it and stand still: the nanites take").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("recall_tonic_item.you_home_to_your_bed", "you home to your bed (one use).").withStyle(ChatFormatting.GRAY));
 	}
 }

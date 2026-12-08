@@ -241,6 +241,11 @@ public final class PlayerFrame {
 			? BodyGlow.resting(this.entityId, state.ageInTicks / 20.0F, FormClock.gameSecondsSinceLookChange(this.entityId, state.ageInTicks),
 				state.boundingBoxHeight, root.pose().m31(), this.kinetic)
 			: BodyGlow.NONE;
+		if (nanoState.suited()) {
+			// suited up, the light between the cubes is the suit's lights' color
+			final Integer colors = ((FabricRenderState) state).getData(CloudRegistry.SUIT_COLORS);
+			this.glow = this.glow.withTint(nanotechbody.form.SuitColors.lightColor(nanotechbody.form.SuitColors.lights(colors != null ? colors : 0)));
+		}
 		// (blended in: what you hold, a cape or wings would give you away)
 		this.hideExtras = !nanoState.form().bodyShaped() || this.dying || this.blending && !this.gui;
 		if (this.cloudMode) {

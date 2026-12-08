@@ -11,7 +11,7 @@ body:
     attributes:
       label: Nanotech Body version
       description: You can see it in Mod Menu, or in the jar's file name.
-      placeholder: "1.2.1"
+      placeholder: "1.4.0"
     validations:
       required: true
   - type: input

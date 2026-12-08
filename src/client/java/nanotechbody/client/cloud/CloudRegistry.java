@@ -32,6 +32,8 @@ public final class CloudRegistry {
 	public static final RenderStateDataKey<Integer> NANITE_ARMOR = RenderStateDataKey.create(() -> "nanotechbody nanite armor");
 	/** Suited up: which nanite pieces carry suit enchantments (bits from SuitRules.bit), so they shimmer. */
 	public static final RenderStateDataKey<Integer> SUIT_GLINT = RenderStateDataKey.create(() -> "nanotechbody suit glint");
+	/** The suit's colors (SuitColors, packed: plates and lights). */
+	public static final RenderStateDataKey<Integer> SUIT_COLORS = RenderStateDataKey.create(() -> "nanotechbody suit colors");
 	/** Just soaked an enchanted book in: how bright the suit's violet flash is (0 to 1). */
 	public static final RenderStateDataKey<Float> SUIT_FLASH = RenderStateDataKey.create(() -> "nanotechbody suit flash");
 	/** A change of skin running down (or up) the body, after copying someone's skin or going back to your own. */

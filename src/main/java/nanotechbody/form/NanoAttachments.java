@@ -95,6 +95,17 @@ public final class NanoAttachments {
 					AttachmentSyncPredicate.all())
 		);
 
+	/**
+	 * The suit's colors (see SuitColors), as its owner picked them on the powers screen: sent by their game on joining
+	 * and whenever they change, and synced to everyone so they all see the same suit. Not saved: it comes back on joining.
+	 */
+	public static final AttachmentType<Integer> SUIT_COLORS = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "suit_colors"),
+		builder -> builder
+			.copyOnDeath()
+			.syncWith(net.minecraft.network.codec.ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all())
+	);
+
 	public static int charge(final Player player) {
 		final Integer charge = player.getAttached(CHARGE);
 		return charge != null ? charge : 0;

@@ -1,5 +1,6 @@
 package nanotechbody.gadget;
 
+import nanotechbody.Txt;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -19,9 +20,9 @@ public class GlowNanitesItem extends BlockItem {
 	@Override
 	public void appendHoverText(final ItemStack stack, final Item.TooltipContext context, final TooltipDisplay display, final Consumer<Component> builder,
 		final TooltipFlag flag) {
-		builder.accept(Component.literal("A patch of glowing nanites for any wall,").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.literal("floor or ceiling: a cool white light, as").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.literal("bright as light gets, underwater too.").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.literal("Right-click one with an empty hand to dim it.").withStyle(ChatFormatting.DARK_GRAY));
+		builder.accept(Txt.t("glow_nanites_item.a_patch_of_glowing_nanites", "A patch of glowing nanites for any wall,").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("glow_nanites_item.floor_or_ceiling_a_cool", "floor or ceiling: a cool white light, as").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("glow_nanites_item.bright_as_light_gets_underwater", "bright as light gets, underwater too.").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("glow_nanites_item.right_click_one_with_an", "Right-click one with an empty hand to dim it.").withStyle(ChatFormatting.DARK_GRAY));
 	}
 }

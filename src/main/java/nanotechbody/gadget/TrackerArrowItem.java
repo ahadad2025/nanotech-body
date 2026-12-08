@@ -1,5 +1,6 @@
 package nanotechbody.gadget;
 
+import nanotechbody.Txt;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
@@ -37,7 +38,7 @@ public class TrackerArrowItem extends ArrowItem {
 	@Override
 	public void appendHoverText(final ItemStack stack, final Item.TooltipContext context, final TooltipDisplay display, final Consumer<Component> builder,
 		final TooltipFlag flag) {
-		builder.accept(Component.literal("Whatever it hits, you see through walls").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.literal("for 3 minutes (only you).").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("tracker_arrow_item.whatever_it_hits_you_see", "Whatever it hits, you see through walls").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("tracker_arrow_item.for_3_minutes_only_you", "for 3 minutes (only you).").withStyle(ChatFormatting.GRAY));
 	}
 }

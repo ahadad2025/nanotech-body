@@ -1,5 +1,6 @@
 package nanotechbody.seed;
 
+import nanotechbody.Txt;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -464,7 +465,7 @@ public final class NaniteMass extends Entity {
 	 */
 	@Nullable Component placeAt(final ServerLevel level, final BlockHitResult hit, final java.util.function.Predicate<BlockPos> allowed) {
 		final BlockPos anchor = hit.getBlockPos().relative(hit.getDirection());
-		final Component noRoom = Component.literal("No room for it there");
+		final Component noRoom = Txt.t("nanite_mass.no_room_for_it_there", "No room for it there");
 		if (this.blocks().water()) {
 			if (!SeedRules.roomAt(level, anchor)) {
 				return noRoom;
@@ -518,7 +519,7 @@ public final class NaniteMass extends Entity {
 					final BlockState state = blocks.state(i).rotate(rotation);
 					if (!state.canSurvive(level, spot) && !this.besideOwnPart(spot, taken)) {
 						fits = false;
-						refused = Component.empty().append(state.getBlock().getName()).append(" can't stay there");
+						refused = Txt.t("seed.cant_stay", "%s can't stay there", state.getBlock().getName());
 					}
 				}
 			}

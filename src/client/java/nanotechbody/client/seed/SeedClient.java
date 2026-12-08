@@ -1,5 +1,6 @@
 package nanotechbody.client.seed;
 
+import nanotechbody.Txt;
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import java.util.ArrayDeque;
 import nanotechbody.client.NanoInput;
@@ -287,24 +288,27 @@ public final class SeedClient {
 		if (mass != null) {
 			final int count = mass.blocks().count();
 			final boolean water = mass.blocks().water();
-			lines.add(new String[] {use, water ? "pour it where you look" : "set it down where you look"});
-			lines.add(new String[] {attack, "throw it"});
-			lines.add(new String[] {crouch + " + " + attack, "send it back"});
-			lines.add(new String[] {"Mouse wheel", "nearer / farther"});
-			return new Hint("Carrying " + count + " block" + (count == 1 ? "" : "s") + (water ? " of water" : ""), lines);
+			lines.add(new String[] {use, water ? Txt.s("hint.seed.pour", "pour it where you look") : Txt.s("hint.seed.set_down", "set it down where you look")});
+			lines.add(new String[] {attack, Txt.s("hint.seed.throw", "throw it")});
+			lines.add(new String[] {crouch + " + " + attack, Txt.s("hint.seed.send_back", "send it back")});
+			lines.add(new String[] {Txt.s("hint.seed.mouse_wheel", "Mouse wheel"), Txt.s("hint.seed.nearer_farther", "nearer / farther")});
+			return new Hint(water ? (count == 1 ? Txt.s("hint.seed.carrying_water_one", "Carrying 1 block of water")
+				: Txt.s("hint.seed.carrying_water", "Carrying %s blocks of water", count))
+				: (count == 1 ? Txt.s("hint.seed.carrying_one", "Carrying 1 block") : Txt.s("hint.seed.carrying", "Carrying %s blocks", count)), lines);
 		}
 		if (target == null) {
 			return null;
 		}
 		if (targetWater) {
-			lines.add(new String[] {use, "lift " + liftAmount() + " of " + Math.min(SeedRules.MOST_LIFTED, targetSize) + " blocks"});
-			lines.add(new String[] {"Mouse wheel", "more / less"});
-			return new Hint("Your nanite water", lines);
+			lines.add(new String[] {use, Txt.s("hint.seed.lift_water", "lift %s of %s blocks", liftAmount(), Math.min(SeedRules.MOST_LIFTED, targetSize))});
+			lines.add(new String[] {Txt.s("hint.seed.mouse_wheel", "Mouse wheel"), Txt.s("hint.seed.more_less", "more / less")});
+			return new Hint(Txt.s("hint.seed.your_water", "Your nanite water"), lines);
 		}
 		final boolean opens = opens(minecraft, target) && minecraft.player.isWithinBlockInteractionRange(target, 0.0);
-		final String what = targetSize >= SeedRules.MOST_LIFTED ? "lift the nearest " + SeedRules.MOST_LIFTED : targetSize == 1 ? "lift it" : "lift them";
+		final String what = targetSize >= SeedRules.MOST_LIFTED ? Txt.s("hint.seed.lift_nearest", "lift the nearest %s", SeedRules.MOST_LIFTED)
+			: targetSize == 1 ? Txt.s("hint.seed.lift_it", "lift it") : Txt.s("hint.seed.lift_them", "lift them");
 		lines.add(new String[] {opens ? crouch + " + " + use : use, what});
-		return new Hint("Your nanite block" + (targetSize == 1 ? "" : "s"), lines);
+		return new Hint(targetSize == 1 ? Txt.s("hint.seed.your_block", "Your nanite block") : Txt.s("hint.seed.your_blocks", "Your nanite blocks"), lines);
 	}
 
 	/** Gone with the world. */

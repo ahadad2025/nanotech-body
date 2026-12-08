@@ -3,6 +3,7 @@ package nanotechbody.client.look;
 import java.util.ArrayList;
 import java.util.List;
 import nanotechbody.NanotechBody;
+import nanotechbody.Txt;
 import nanotechbody.client.NanoInput;
 import nanotechbody.client.NanoSettings;
 import nanotechbody.form.DecoyRules;
@@ -76,122 +77,122 @@ public final class ControlHints {
 			&& NanoAttachments.charge(player) >= KineticRules.MIN_RELEASE;
 		switch (state.form()) {
 			case CLIMB -> {
-				title.append("Wall climber");
-				lines.add(new Line("Move keys", "climb"));
-				lines.add(new Line(jump, "leap off"));
-				lines.add(new Line(crouch, "let go"));
+				title.append(Txt.s("hint.title.wall_climber", "Wall climber"));
+				lines.add(new Line(Txt.s("hint.keys.move_keys", "Move keys"), Txt.s("hint.does.climb", "climb")));
+				lines.add(new Line(jump, Txt.s("hint.does.leap_off", "leap off")));
+				lines.add(new Line(crouch, Txt.s("hint.does.let_go", "let go")));
 				if (state.feature(NanoFeatures.CHAMELEON)) {
-					lines.add(new Line("Hold still", "blend into the wall"));
+					lines.add(new Line(Txt.s("hint.keys.hold_still", "Hold still"), Txt.s("hint.does.blend_into_the_wall", "blend into the wall")));
 				}
 				if (tools) {
-					lines.add(new Line("Empty hand", "dig"));
+					lines.add(new Line(Txt.s("hint.keys.empty_hand", "Empty hand"), Txt.s("hint.does.dig", "dig")));
 				}
 			}
 			case GLIDER -> {
-				title.append("Glider");
-				lines.add(new Line("Look down / up", "dive / float"));
+				title.append(Txt.s("hint.title.glider", "Glider"));
+				lines.add(new Line(Txt.s("hint.keys.look_down_up", "Look down / up"), Txt.s("hint.does.dive_float", "dive / float")));
 				if (state.feature(NanoFeatures.THRUST)) {
 					final String start = starter(nanotechbody.form.Gestures.THRUST, jump, NanoInput.THRUST_KEY);
 					if (start != null) {
 						lines.add(new Line(start, nanotechbody.form.EnergyRules.affords(player, nanotechbody.form.EnergyRules.THRUST_START)
-							? "thrusters" : "thrusters (not enough energy)"));
+							? Txt.s("hint.does.thrusters", "thrusters") : Txt.s("hint.does.thrusters_no_energy", "thrusters (not enough energy)")));
 					}
 				}
 				if (landing) {
-					lines.add(new Line("Hold " + crouch + " as you land", "superhero landing"));
+					lines.add(new Line(Txt.s("hint.keys.hold_as_you_land", "Hold %s as you land", crouch), Txt.s("hint.does.superhero_landing", "superhero landing")));
 				}
 				if (state.feature(NanoFeatures.CLIMB) && NanoSettings.gesture(nanotechbody.form.Gestures.CLIMB)) {
-					lines.add(new Line("Fly into a wall holding " + key(keys.keyUp), "grab it"));
+					lines.add(new Line(Txt.s("hint.keys.fly_into_wall", "Fly into a wall holding %s", key(keys.keyUp)), Txt.s("hint.does.grab_it", "grab it")));
 				}
 			}
 			case THRUST -> {
-				title.append("Thrusters");
-				lines.add(new Line(jump + " / " + crouch, "up / down"));
-				lines.add(new Line(key(keys.keySprint), "boost"));
-				lines.add(new Line(jump + " twice", "thrusters off"));
+				title.append(Txt.s("hint.title.thrusters", "Thrusters"));
+				lines.add(new Line(jump + " / " + crouch, Txt.s("hint.does.up_down", "up / down")));
+				lines.add(new Line(key(keys.keySprint), Txt.s("hint.does.boost", "boost")));
+				lines.add(new Line(Txt.s("hint.keys.twice", "%s twice", jump), Txt.s("hint.does.thrusters_off", "thrusters off")));
 				if (landing) {
-					lines.add(new Line("Hold " + crouch + " as you land", "superhero landing"));
+					lines.add(new Line(Txt.s("hint.keys.hold_as_you_land", "Hold %s as you land", crouch), Txt.s("hint.does.superhero_landing", "superhero landing")));
 				}
 				if (tools) {
-					lines.add(new Line("Empty hand", "dig"));
+					lines.add(new Line(Txt.s("hint.keys.empty_hand", "Empty hand"), Txt.s("hint.does.dig", "dig")));
 				}
 			}
 			case BALL -> {
-				title.append("Ball");
-				lines.add(new Line("Hold " + jump, "bounce higher"));
-				lines.add(new Line("Hold " + crouch, "brake"));
-				lines.add(new Line("Tap " + crouch, "stand up"));
+				title.append(Txt.s("hint.title.ball", "Ball"));
+				lines.add(new Line(Txt.s("hint.keys.hold", "Hold %s", jump), Txt.s("hint.does.bounce_higher", "bounce higher")));
+				lines.add(new Line(Txt.s("hint.keys.hold", "Hold %s", crouch), Txt.s("hint.does.brake", "brake")));
+				lines.add(new Line(Txt.s("hint.keys.tap", "Tap %s", crouch), Txt.s("hint.does.stand_up", "stand up")));
 				if (state.feature(NanoFeatures.KINETIC) && NanoAttachments.charge(player) >= KineticRules.MIN_RELEASE) {
-					lines.add(new Line("Roll into something", "kinetic blast"));
+					lines.add(new Line(Txt.s("hint.keys.roll_into_something", "Roll into something"), Txt.s("hint.does.kinetic_blast", "kinetic blast")));
 				}
 			}
 			case SWARM -> {
-				title.append("Scout swarm");
-				lines.add(new Line(jump + " / " + crouch, "up / down"));
-				lines.add(new Line(crouch + " + " + jump, "pull back together"));
+				title.append(Txt.s("hint.title.scout_swarm", "Scout swarm"));
+				lines.add(new Line(jump + " / " + crouch, Txt.s("hint.does.up_down", "up / down")));
+				lines.add(new Line(crouch + " + " + jump, Txt.s("hint.does.pull_back_together", "pull back together")));
 			}
 			case BLOCK -> {
-				title.append("Block disguise");
-				lines.add(new Line("Tap " + crouch, "lock to the block grid"));
-				lines.add(new Line("Double-tap " + crouch, "change back"));
+				title.append(Txt.s("hint.title.block_disguise", "Block disguise"));
+				lines.add(new Line(Txt.s("hint.keys.tap", "Tap %s", crouch), Txt.s("hint.does.lock_to_the_block_grid", "lock to the block grid")));
+				lines.add(new Line(Txt.s("hint.keys.double_tap", "Double-tap %s", crouch), Txt.s("hint.does.change_back", "change back")));
 			}
 			case SQUEEZE -> {
-				title.append("Squeeze");
-				lines.add(new Line("Let go of " + crouch, "stand up (with room)"));
+				title.append(Txt.s("hint.title.squeeze", "Squeeze"));
+				lines.add(new Line(Txt.s("hint.keys.let_go_of", "Let go of %s", crouch), Txt.s("hint.does.stand_up_with_room", "stand up (with room)")));
 				if (tools) {
-					lines.add(new Line("Empty hand", "dig on ahead"));
+					lines.add(new Line(Txt.s("hint.keys.empty_hand", "Empty hand"), Txt.s("hint.does.dig_on_ahead", "dig on ahead")));
 				}
 			}
 			case BOAT -> {
-				title.append("Boat");
-				lines.add(new Line(jump, "get out and swim"));
-				lines.add(new Line(crouch, "dive under and swim"));
+				title.append(Txt.s("hint.title.boat", "Boat"));
+				lines.add(new Line(jump, Txt.s("hint.does.get_out_and_swim", "get out and swim")));
+				lines.add(new Line(crouch, Txt.s("hint.does.dive_under_and_swim", "dive under and swim")));
 			}
 			case MOB -> {
-				title.append("Mob copy");
-				lines.add(new Line("Double-tap " + crouch + " looking away", "change back"));
+				title.append(Txt.s("hint.title.mob_copy", "Mob copy"));
+				lines.add(new Line(Txt.s("hint.keys.double_tap_away", "Double-tap %s looking away", crouch), Txt.s("hint.does.change_back", "change back")));
 				if (tools) {
-					lines.add(new Line("Empty hand", "dig"));
+					lines.add(new Line(Txt.s("hint.keys.empty_hand", "Empty hand"), Txt.s("hint.does.dig", "dig")));
 				}
 			}
 			case WALL -> {
-				title.append("Shield wall");
+				title.append(Txt.s("hint.title.shield_wall", "Shield wall"));
 				if (!NanoInput.WALL_KEY.isUnbound()) {
-					lines.add(new Line("Let go of " + key(NanoInput.WALL_KEY), "pull it back in"));
+					lines.add(new Line(Txt.s("hint.keys.let_go_of", "Let go of %s", key(NanoInput.WALL_KEY)), Txt.s("hint.does.pull_it_back_in", "pull it back in")));
 				}
 			}
 			case BRIDGE -> {
-				title.append("Bridge");
-				lines.add(new Line("Walk across", "it pulls in behind you"));
+				title.append(Txt.s("hint.title.bridge", "Bridge"));
+				lines.add(new Line(Txt.s("hint.keys.walk_across", "Walk across"), Txt.s("hint.does.it_pulls_in_behind_you", "it pulls in behind you")));
 			}
 			case GRAPPLE -> {
-				title.append("Grapple arm");
-				lines.add(new Line(jump + " or " + crouch, "let go"));
+				title.append(Txt.s("hint.title.grapple_arm", "Grapple arm"));
+				lines.add(new Line(Txt.s("hint.keys.or", "%s or %s", jump, crouch), Txt.s("hint.does.let_go", "let go")));
 			}
 			default -> {
 				// your own body: only what's worth knowing right now
 			}
 		}
 		if (blast) {
-			final String start = starter(nanotechbody.form.Gestures.BLAST, crouch + " + punch", NanoInput.BLAST_KEY);
+			final String start = starter(nanotechbody.form.Gestures.BLAST, Txt.s("hint.keys.punch", "%s + punch", crouch), NanoInput.BLAST_KEY);
 			if (start != null) {
-				lines.add(new Line(start, "kinetic blast"));
+				lines.add(new Line(start, Txt.s("hint.does.kinetic_blast", "kinetic blast")));
 			}
 		}
 		final boolean own = state.form() == NanoForm.HUMAN;
 		if (!NanoInput.DECOY_KEY.isUnbound()) {
 			if (DecoyRules.out(player)) {
-				lines.add(new Line(key(NanoInput.DECOY_KEY), "call your decoy back"));
+				lines.add(new Line(key(NanoInput.DECOY_KEY), Txt.s("hint.does.call_your_decoy_back", "call your decoy back")));
 			} else if (decoy && !own) {
-				lines.add(new Line(key(NanoInput.DECOY_KEY), "send out a decoy"));
+				lines.add(new Line(key(NanoInput.DECOY_KEY), Txt.s("hint.does.send_out_a_decoy", "send out a decoy")));
 			}
 		}
 		if (!NanoInput.SIZE_KEY.isUnbound()) {
 			if (SizeRules.size(player) != SizeRules.NORMAL) {
-				lines.add(new Line(key(NanoInput.SIZE_KEY), "back to your own size"));
+				lines.add(new Line(key(NanoInput.SIZE_KEY), Txt.s("hint.does.back_to_your_own_size", "back to your own size")));
 			} else if (grow) {
 				lines.add(new Line(key(NanoInput.SIZE_KEY), state.form() == NanoForm.GLIDER
-					? "giant (" + crouch + " + " + key(NanoInput.SIZE_KEY) + ": tiny)" : "giant"));
+					? Txt.s("hint.does.giant_tiny", "giant (%s + %s: tiny)", crouch, key(NanoInput.SIZE_KEY)) : Txt.s("hint.does.giant", "giant")));
 			}
 		}
 		// nanite-ed blocks or water: carrying some, or looking at your own (first, and named, in your own body)
@@ -216,26 +217,26 @@ public final class ControlHints {
 			if (held != null && nanotechbody.form.SuitEnchants.merge(nanotechbody.form.SuitEnchants.of(player),
 				held.getOrDefault(net.minecraft.core.component.DataComponents.STORED_ENCHANTMENTS,
 					net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY)).any()) {
-				book = new Line(key(NanoInput.SUIT_KEY), "soak this book into your suit");
+				book = new Line(key(NanoInput.SUIT_KEY), Txt.s("hint.does.soak_this_book_into_your", "soak this book into your suit"));
 			}
 		}
 		if (own && !lines.isEmpty() && seeds == null) {
-			title.append(SizeRules.size(player) != SizeRules.NORMAL ? SizeRules.name(SizeRules.size(player))
-				: DecoyRules.out(player) ? "Decoy out" : "Charged up");
+			title.append(SizeRules.size(player) != SizeRules.NORMAL ? SizeRules.label(SizeRules.size(player))
+				: DecoyRules.out(player) ? Txt.s("hint.title.decoy_out", "Decoy out") : Txt.s("hint.title.charged", "Charged up"));
 		}
 		if (book != null) {
 			if (title.isEmpty()) {
-				title.append("Enchanted book");
+				title.append(Txt.s("hint.title.enchanted_book", "Enchanted book"));
 			}
 			lines.add(0, book);
 		}
 		if (own && lines.isEmpty() && !NanoSettings.wheelUsed && !NanoInput.WHEEL_KEY.isUnbound()) {
 			// new to the powers: where to find them all (until the wheel's been opened once)
-			title.append("Nanotech Body");
-			lines.add(new Line(key(NanoInput.MENU_KEY), "your powers, and how to use them"));
+			title.append(Txt.s("hint.title.nanotech_body", "Nanotech Body"));
+			lines.add(new Line(key(NanoInput.MENU_KEY), Txt.s("hint.does.your_powers_and_how_to", "your powers, and how to use them")));
 		}
 		if (!lines.isEmpty() && !NanoInput.WHEEL_KEY.isUnbound()) {
-			lines.add(new Line("Hold " + key(NanoInput.WHEEL_KEY), "power wheel"));
+			lines.add(new Line(Txt.s("hint.keys.hold", "Hold %s", key(NanoInput.WHEEL_KEY)), Txt.s("hint.does.power_wheel", "power wheel")));
 		}
 		return lines;
 	}

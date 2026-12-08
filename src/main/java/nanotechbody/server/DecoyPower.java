@@ -1,5 +1,6 @@
 package nanotechbody.server;
 
+import nanotechbody.Txt;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -127,7 +128,7 @@ public final class DecoyPower {
 		} else if (level.noCollision(player, standing)) {
 			at = player.position();
 		} else {
-			player.sendOverlayMessage(Component.literal("No room for a decoy here"));
+			player.sendOverlayMessage(Txt.t("decoy_power.no_room_for_a_decoy", "No room for a decoy here"));
 			return;
 		}
 		body.snapTo(at.x, at.y, at.z, yaw, 0.0F);

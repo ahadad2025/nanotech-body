@@ -1,5 +1,6 @@
 package nanotechbody.client;
 
+import nanotechbody.Txt;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.ChatFormatting;
 import com.mojang.brigadier.arguments.FloatArgumentType;
@@ -86,7 +87,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Slam.TYPE, (payload, context) -> {
 			CloudRegistry.slam(payload.entityId(), payload.power(), payload.radius());
 			if (context.player() != null && context.player().getId() == payload.entityId()) {
-				NanoInput.label("Superhero landing");
+				NanoInput.label(Txt.s("label.landing", "Superhero landing"));
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.SoftLanding.TYPE, (payload, context) ->
@@ -113,10 +114,11 @@ public class NanotechBodyClient implements ClientModInitializer {
 		for (net.minecraft.client.KeyMapping key : NanoInput.GESTURE_KEYS) {
 			net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(key);
 		}
-		// the world checks two gestures itself (the bridge, the wall climber): tell it which are on, on joining
+		// on joining, tell the world which gestures are on (it checks the bridge's and the wall climber's itself) and the suit's colors
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register(
 			(handler, sender, client) -> client.execute(() -> {
 				NanoInput.sendGestures();
+				NanoInput.sendSuitColors();
 				KeyClash.check(client); // keys shared with another mod: said once, the first world each time
 			}));
 		// a "Nanotech Body" button in the corner of the pause menu opens the powers screen too
@@ -124,9 +126,9 @@ public class NanotechBodyClient implements ClientModInitializer {
 			if (screen instanceof net.minecraft.client.gui.screens.PauseScreen
 				&& !net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(screen).isEmpty()) {
 				net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(screen).add(net.minecraft.client.gui.components.Button.builder(
-						Component.literal("Nanotech Body"), button -> client.gui.setScreen(new NanoScreen(screen)))
+						Txt.t("screen.title", "Nanotech Body"), button -> client.gui.setScreen(new NanoScreen(screen)))
 					.bounds(6, 6, 98, 20)
-					.tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Your powers: switch each one on or off, and"
+					.tooltip(net.minecraft.client.gui.components.Tooltip.create(Txt.t("pause.button_tip", "Your powers: switch each one on or off, and"
 						+ " see how to use it")))
 					.build());
 			}
@@ -137,13 +139,13 @@ public class NanotechBodyClient implements ClientModInitializer {
 		// what the nanites item is for, on its tooltip
 		net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, tooltipContext, flag, lines) -> {
 			if (stack.is(nanotechbody.item.NanoItems.NANITES)) {
-				lines.add(Component.literal("Right-click to absorb them:").withStyle(ChatFormatting.GRAY));
-				lines.add(Component.literal("your body becomes nanite cubes").withStyle(ChatFormatting.GRAY));
+				lines.add(Txt.t("tooltip.nanites.absorb", "Right-click to absorb them:").withStyle(ChatFormatting.GRAY));
+				lines.add(Txt.t("tooltip.nanites.becomes", "your body becomes nanite cubes").withStyle(ChatFormatting.GRAY));
 				// what's enchanted onto them, by the suit pieces it works on, each once (the game's own list is hidden)
 				final net.minecraft.world.item.enchantment.ItemEnchantments enchantments = nanotechbody.form.SuitEnchants.of(stack);
 				if (!enchantments.isEmpty()) {
 					lines.add(Component.empty());
-					lines.add(Component.literal("Suit enchantments:").withStyle(ChatFormatting.DARK_PURPLE));
+					lines.add(Txt.t("tooltip.nanites.enchantments", "Suit enchantments:").withStyle(ChatFormatting.DARK_PURPLE));
 					lines.addAll(nanotechbody.form.SuitEnchants.describe(enchantments, nanotechbody.form.SuitEnchants.offOn(stack)));
 				}
 			}
@@ -223,7 +225,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 						.executes(ctx -> {
 							final String name = StringArgumentType.getString(ctx, "picture").toLowerCase(java.util.Locale.ROOT);
 							if (!BodyText.PICTURES.contains(name)) {
-								ctx.getSource().sendError(Component.literal("No picture called \"" + name + "\". Try: " + String.join(", ", BodyText.PICTURES)));
+								ctx.getSource().sendError(Txt.t("command.no_picture", "No picture called \"%s\". Try: %s", name, String.join(", ", BodyText.PICTURES)));
 								return 0;
 							}
 							return say(ctx, "*" + name);
@@ -245,27 +247,28 @@ public class NanotechBodyClient implements ClientModInitializer {
 		final String name = StringArgumentType.getString(ctx, "name");
 		final int bit = NanoFeatures.byName(name);
 		if (bit == 0) {
-			ctx.getSource().sendError(Component.literal("No power called \"" + name + "\". Try: all, " + String.join(", ", NanoFeatures.NAMES)));
+			ctx.getSource().sendError(Txt.t("command.no_power", "No power called \"%s\". Try: all, %s", name, String.join(", ", NanoFeatures.NAMES)));
 			return 0;
 		}
 		if (!NanoInput.worldHasMod()) {
-			ctx.getSource().sendError(Component.literal("This world doesn't have Nanotech Body, so powers can't be used here (the cube look still works)."));
+			ctx.getSource().sendError(Txt.t("command.no_mod", "This world doesn't have Nanotech Body, so powers can't be used here (the cube look still works)."));
 			return 0;
 		}
 		NanoInput.send(new NanoPayloads.Toggle(bit, on));
-		ctx.getSource().sendFeedback(Component.literal((name.equals("all") ? "All powers" : "Power \"" + name + "\"") + " switched " + word(on)));
+		ctx.getSource().sendFeedback((name.equals("all") ? (on ? Txt.t("command.all_on", "All powers switched on") : Txt.t("command.all_off", "All powers switched off"))
+			: (on ? Txt.t("command.power_on", "Power \"%s\" switched on", name) : Txt.t("command.power_off", "Power \"%s\" switched off", name))));
 		return 1;
 	}
 
 	/** Body text: sends it to the world (which checks it again), and remembers it for the emote key. */
 	private static int say(final CommandContext<FabricClientCommandSource> ctx, final String raw) {
 		if (!NanoInput.worldHasMod()) {
-			ctx.getSource().sendError(Component.literal("This world doesn't have Nanotech Body, so powers can't be used here (the cube look still works)."));
+			ctx.getSource().sendError(Txt.t("command.no_mod", "This world doesn't have Nanotech Body, so powers can't be used here (the cube look still works)."));
 			return 0;
 		}
 		final String text = BodyText.clean(raw);
 		if (text.isEmpty()) {
-			ctx.getSource().sendError(Component.literal("Nothing to spell out: use letters, numbers and a few marks (<3 makes a heart)."));
+			ctx.getSource().sendError(Txt.t("command.nothing_to_say", "Nothing to spell out: use letters, numbers and a few marks (<3 makes a heart)."));
 			return 0;
 		}
 		NanoInput.say(text);
@@ -274,7 +277,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 
 	private static int expel(final CommandContext<FabricClientCommandSource> ctx) {
 		if (!NanoInput.worldHasMod()) {
-			ctx.getSource().sendError(Component.literal("This world doesn't have Nanotech Body, so there are no nanites to take out."));
+			ctx.getSource().sendError(Txt.t("command.no_mod_expel", "This world doesn't have Nanotech Body, so there are no nanites to take out."));
 			return 0;
 		}
 		NanoInput.send(new NanoPayloads.Action(NanoPayloads.Action.EXPEL));
@@ -287,13 +290,14 @@ public class NanotechBodyClient implements ClientModInitializer {
 			return 0;
 		}
 		final NanoState state = NanoAttachments.get(player);
-		final StringBuilder text = new StringBuilder("Powers: all " + word((state.features() & NanoFeatures.MASTER) != 0));
+		final StringBuilder text = new StringBuilder(Txt.s("command.powers_all", "Powers: all %s", word((state.features() & NanoFeatures.MASTER) != 0)));
 		for (String name : NanoFeatures.NAMES) {
 			text.append(" | ").append(name).append(' ').append(word((state.features() & NanoFeatures.byName(name)) != 0));
 		}
-		text.append(" | right now: ").append(state.absorbed() ? state.form().name().toLowerCase() : "no nanites absorbed");
+		text.append(Txt.s("command.right_now", " | right now: %s", state.absorbed() ? state.form().name().toLowerCase()
+			: Txt.s("command.none_absorbed", "no nanites absorbed")));
 		if (!NanoInput.worldHasMod()) {
-			text.append(" (this world doesn't have the mod, so powers are off here)");
+			text.append(Txt.s("command.world_without_mod", " (this world doesn't have the mod, so powers are off here)"));
 		}
 		ctx.getSource().sendFeedback(Component.literal(text.toString()));
 		return 1;
@@ -319,36 +323,37 @@ public class NanotechBodyClient implements ClientModInitializer {
 	 */
 	private static int help(final CommandContext<FabricClientCommandSource> context) {
 		final String menuKey = NanoInput.MENU_KEY.getTranslatedKeyMessage().getString();
-		context.getSource().sendFeedback(Component.literal("Nanotech Body powers (point at one for more, or press " + menuKey
-			+ " for the powers screen):").withStyle(ChatFormatting.AQUA));
+		context.getSource().sendFeedback(Txt.t("help.title", "Nanotech Body powers (point at one for more, or press %s for the powers screen):", menuKey).withStyle(ChatFormatting.AQUA));
 		if (!NanoInput.WHEEL_KEY.isUnbound()) {
-			context.getSource().sendFeedback(Component.literal("Hold " + NanoInput.WHEEL_KEY.getTranslatedKeyMessage().getString()
-				+ " for the power wheel: everything you can do right now, around your crosshair.").withStyle(ChatFormatting.WHITE));
+			context.getSource().sendFeedback(Txt.t("help.wheel", "Hold %s for the power wheel: everything you can do right now, around your crosshair.",
+				NanoInput.WHEEL_KEY.getTranslatedKeyMessage().getString()).withStyle(ChatFormatting.WHITE));
 		}
 		final net.minecraft.client.player.LocalPlayer me = net.minecraft.client.Minecraft.getInstance().player;
 		if (me != null && nanotechbody.form.EnergyRules.fair(me)) {
-			context.getSource().sendFeedback(Component.literal("Energy: powers cost some (point at one to see how much).")
+			context.getSource().sendFeedback(Txt.t("help.energy", "Energy: powers cost some (point at one to see how much).")
 				.withStyle(ChatFormatting.WHITE)
 				.withStyle(style -> style.withHoverEvent(new HoverEvent.ShowText(Component.literal(PowerGuide.energy())))));
 		}
 		net.minecraft.network.chat.MutableComponent line = null;
-		int length = 0;
+		String lineText = "";
+		// two share a line only if they fit across the chat (in letters, and in width: Chinese characters are wider)
+		final net.minecraft.client.gui.Font font = net.minecraft.client.Minecraft.getInstance().font;
 		for (PowerGuide.Power power : PowerGuide.powers()) {
 			final String text = power.name() + ": " + power.how();
 			final net.minecraft.network.chat.MutableComponent part = Component.literal(power.name() + ": ").withStyle(ChatFormatting.WHITE)
 				.append(Component.literal(power.how()).withStyle(ChatFormatting.GRAY))
 				.withStyle(style -> style.withHoverEvent(new HoverEvent.ShowText(Component.literal(power.more()))));
-			if (line != null && length + text.length() <= 56) {
+			if (line != null && lineText.length() + text.length() <= 56 && font.width(lineText + "   " + text) <= 310) {
 				line.append(Component.literal("   ")).append(part);
 				context.getSource().sendFeedback(line);
 				line = null;
-				length = 0;
+				lineText = "";
 			} else {
 				if (line != null) {
 					context.getSource().sendFeedback(line);
 				}
 				line = Component.empty().append(part);
-				length = text.length();
+				lineText = text;
 			}
 		}
 		if (line != null) {
@@ -377,7 +382,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 	private static int status(final CommandContext<FabricClientCommandSource> ctx) {
 		NanoSettings.save();
 		ctx.getSource().sendFeedback(Component.literal(
-			"Nanotech body: " + word(NanoSettings.enabled)
+			Txt.s("status.title", "Nanotech body: %s", word(NanoSettings.enabled))
 				+ " | shimmer " + word(NanoSettings.shimmer)
 				+ " | glow " + word(NanoSettings.glow)
 				+ " | climb view " + word(NanoSettings.climbView)
@@ -388,13 +393,13 @@ public class NanotechBodyClient implements ClientModInitializer {
 				+ " | armor " + word(NanoSettings.cubeArmor)
 				+ " | fill " + String.format("%.2f", NanoSettings.cubeFill)
 				+ " | quality " + VoxelLevels.NAMES[NanoSettings.quality]
-				+ "   (everything in one place: press " + NanoInput.MENU_KEY.getTranslatedKeyMessage().getString()
-				+ " or /nano menu; controls: /nano help)"
+				+ Txt.s("status.where", "   (everything in one place: press %s or /nano menu; controls: /nano help)",
+					NanoInput.MENU_KEY.getTranslatedKeyMessage().getString())
 		));
 		return 1;
 	}
 
 	private static String word(final boolean value) {
-		return value ? "on" : "off";
+		return value ? Txt.s("word.on", "on") : Txt.s("word.off", "off");
 	}
 }

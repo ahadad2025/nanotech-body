@@ -5,11 +5,12 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.3**. Your body bec
 - **Needs:** Fabric Loader 0.19.3 or newer, Fabric API 0.166.2 or newer, Java 25 (the game's own)
 - **Install it on:** the computer you play on, and on the server too if you play on one (the powers are worked out by the world: on a server without the mod you get the cube look but no powers)
 - **Optional:** Mod Menu (its Configure button opens the powers screen)
+- **Languages:** English, Spanish, Portuguese, German, French, Russian and Simplified Chinese (it follows the game's language setting)
 
 ## Getting started
 1. The first time you join a world you get a **Nanites** item (unless the world has that switched off; then craft one, below). Right-click with it to absorb it: your body turns into cubes.
 2. **Hold Left Alt** for the **power wheel**: everything you can do right now sits in a ring around your crosshair. Point at one and let go. It also shows how to do each one without the wheel.
-3. **Press I** for the **powers screen**: every power with an on/off switch and a line on how to use it, the gesture switches, and the look settings. (Also in the pause menu, top-left, and in Mod Menu.)
+3. **Press I** for the **powers screen**: every power with an on/off switch and a line on how to use it, the gesture switches, your suit's colors, and the look settings. (Also in the pause menu, top-left, and in Mod Menu.)
 4. `/nano help` lists every power in chat.
 
 **Crafting nanites:** iron block, diamond, iron block / gold nugget, redstone, gold nugget / iron nugget, redstone repeater, iron nugget. `/nano expel` (or the powers screen) takes your nanites back out as the item.
@@ -33,7 +34,7 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.3**. Your body bec
 | Shield wall | Hold Z | A 3 by 2 wall that stops arrows, mobs and players |
 | Bridge | Crouch at an edge and keep pushing forward | A bridge out the way you look, up to 28 blocks: across a gap or water, or a ramp up or down |
 | Scan | Press V | Ores and creatures nearby light up through walls (only you see it) |
-| Suit | Press N | Armor in your empty armor slots, a mask with air and night vision, and a heads-up display. Hold an enchanted book and press N to soak it into your nanites (see Suit enchantments below) |
+| Suit | Press N | Armor in your empty armor slots, a mask with air and night vision, and a heads-up display. Hold an enchanted book and press N to soak it into your nanites (see Suit enchantments below). Pick its colors on the powers screen |
 | Say it big | `/nano say GG`, or press B to repeat | Your body spells it out in giant letters (`/nano emote heart` for a picture) |
 | Chameleon | Crouch and hold still | You take on the colors behind you and nearly vanish |
 | Superhero landing | Hold crouch as you land a big fall | Land on one knee with a shockwave that throws mobs back |
@@ -135,6 +136,9 @@ Everything is on the powers screen (I). The look settings only change what you s
 ## Building it yourself
 You need Java 25. In this folder, run `./gradlew build` (on Windows, `gradlew build`). The mod ends up in `build/libs/`.
 
+## Translations
+Every word the mod shows lives in `src/main/resources/assets/nanotechbody/lang/`, one file per language (`en_us.json` is the English). If a line reads wrong in your language, open an issue with the "A translation reads wrong" form, or send a pull request that fixes the file.
+
 ## License
 Nanotech Body is open source under the MIT license (see the LICENSE file): you're free to use, change and share the code, as long as the copyright notice and license stay with it. Its pictures and sounds were all made for this mod.
 
@@ -144,6 +148,17 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures and sounds were made with the help of Claude, an AI assistant.
 
 ## Version history
+### 1.4.0: suit colors
+- **New: pick your suit's colors.** On the powers screen, under Suit colors: one color for the plates (the armor pieces, the mask and the gauntlets) and one for the lights (the light lines, the eye slits, the glow and the heads-up display). Each can be the suit's own (graphite plates, nanite-cyan lights) or any of the 16 dye colors. Everyone sees your colors, on any server with the mod, and your game remembers them
+- Suited up, the light between your cubes takes the lights' color too
+- Includes everything in 1.3.0
+
+### 1.3.0: in six more languages
+- **New: the mod speaks Spanish, Portuguese, German, French, Russian and Simplified Chinese.** Every word it shows (the power wheel, the powers screen, the control hints, `/nano help`, item names and tooltips, chat messages and subtitles) follows the game's own language setting. Spanish is used for every Spanish the game offers, Portuguese for Brazil and Portugal, German for Germany, Austria and Switzerland, and French for France and Canada. Any other language still shows English
+- The translations were made with the help of Claude, an AI assistant. The names of blocks, mobs, enchantments and keys were matched to the game's own words in each language, and every screen was checked in the game for words that don't fit. If something reads wrong in your language, please say so on GitHub (Issues): corrections are welcome
+- `/nano help` keeps two short powers on one line only when they really fit across the chat
+- Includes everything in 1.2.1
+
 ### 1.2.1: the mod's own pictures
 - The Tracker Arrow (in your hand and in flight), the Nanite Brush, the suit's pieces in the armor slots and the nano tool in the hotbar have new pictures, drawn from scratch for this mod. They used to be the game's own pictures, recolored
 ### 1.2.0: everything is made of nanites

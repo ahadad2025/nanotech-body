@@ -1,5 +1,6 @@
 package nanotechbody.seed;
 
+import nanotechbody.Txt;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -52,11 +53,11 @@ public final class SeedMagnet {
 			return InteractionResult.FAIL;
 		}
 		if (seed == null || seed.water() || seed.open().isPresent()) {
-			player.sendOverlayMessage(Component.literal("No nanites in that"));
+			player.sendOverlayMessage(Txt.t("seed_magnet.no_nanites_in_that", "No nanites in that"));
 			return InteractionResult.FAIL;
 		}
 		if (!mayPull(player, seed)) {
-			player.sendOverlayMessage(Component.literal("Those are someone else's nanites"));
+			player.sendOverlayMessage(Txt.t("seed_magnet.those_are_someone_elses_nanites", "Those are someone else's nanites"));
 			return InteractionResult.FAIL;
 		}
 		seeds.remove(level, pos.asLong());
@@ -75,11 +76,11 @@ public final class SeedMagnet {
 			return InteractionResult.FAIL;
 		}
 		if (seed == null || !seed.water()) {
-			player.sendOverlayMessage(Component.literal("No nanites in this water"));
+			player.sendOverlayMessage(Txt.t("seed_magnet.no_nanites_in_this_water", "No nanites in this water"));
 			return InteractionResult.FAIL;
 		}
 		if (!mayPull(player, seed)) {
-			player.sendOverlayMessage(Component.literal("Those are someone else's nanites"));
+			player.sendOverlayMessage(Txt.t("seed_magnet.those_are_someone_elses_nanites", "Those are someone else's nanites"));
 			return InteractionResult.FAIL;
 		}
 		// the whole body of their seeded water this is part of

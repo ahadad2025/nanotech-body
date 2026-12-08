@@ -1,5 +1,6 @@
 package nanotechbody.gadget;
 
+import nanotechbody.Txt;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
@@ -106,7 +107,7 @@ public final class Recall {
 					if (back.until <= now) {
 						stack.remove(RETURN);
 					} else if (server.getTickCount() % 20 == 0) {
-						player.sendOverlayMessage(Component.literal("Use the Recall Vial again to go back: " + (back.until - now + 19) / 20 + " s"));
+						player.sendOverlayMessage(Txt.t("recall.go_back_seconds", "Use the Recall Vial again to go back: %s s", (back.until - now + 19) / 20));
 					}
 				}
 			}

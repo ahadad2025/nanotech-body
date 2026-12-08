@@ -37,6 +37,9 @@ public final class NanoSettings {
 		String quality = "normal";
 		/** Has the power wheel been opened yet (until then, your own body shows a reminder of its key)? */
 		boolean wheelUsed = false;
+		/** The suit's colors (SuitColors numbers: 0 the suit's own, 1 to 16 the dyes white to black). */
+		int suitPlates = 0;
+		int suitLights = 0;
 	}
 
 	/** Reads the saved settings (if there are any). */
@@ -63,6 +66,8 @@ public final class NanoSettings {
 			cubeHands = saved.cubeHands;
 			cubeArmor = saved.cubeArmor;
 			cubeMannequins = saved.cubeMannequins;
+			suitPlates = nanotechbody.form.SuitColors.valid(saved.suitPlates);
+			suitLights = nanotechbody.form.SuitColors.valid(saved.suitLights);
 			final int level = nanotechbody.client.voxel.VoxelLevels.byName(saved.quality == null ? "" : saved.quality);
 			quality = level >= 0 ? level : nanotechbody.client.voxel.VoxelLevels.NORMAL;
 		} catch (IOException | RuntimeException e) {
@@ -86,6 +91,8 @@ public final class NanoSettings {
 		saved.cubeHands = cubeHands;
 		saved.cubeArmor = cubeArmor;
 		saved.cubeMannequins = cubeMannequins;
+		saved.suitPlates = suitPlates;
+		saved.suitLights = suitLights;
 		saved.quality = nanotechbody.client.voxel.VoxelLevels.NAMES[quality];
 		try {
 			Files.createDirectories(FILE.getParent());
@@ -125,6 +132,17 @@ public final class NanoSettings {
 	public static volatile boolean wheelUsed = false;
 	/** The gestures that start powers with the game's own keys, each switched on or off (Gestures bits). */
 	public static volatile int gestures = nanotechbody.form.Gestures.ALL;
+
+	/** The suit's colors, plates and lights (SuitColors numbers); everyone sees them. */
+	public static volatile int suitPlates = 0;
+	public static volatile int suitLights = 0;
+
+	/** Picks the suit's colors: kept here, and the world told (so everyone sees them). */
+	public static void setSuitColors(final int plates, final int lights) {
+		suitPlates = nanotechbody.form.SuitColors.valid(plates);
+		suitLights = nanotechbody.form.SuitColors.valid(lights);
+		NanoInput.sendSuitColors();
+	}
 
 	public static boolean gesture(final int bit) {
 		return (gestures & bit) != 0;

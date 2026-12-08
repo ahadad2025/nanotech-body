@@ -1,5 +1,6 @@
 package nanotechbody.seed;
 
+import nanotechbody.Txt;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.util.ArrayDeque;
@@ -104,14 +105,14 @@ public final class SeedServer {
 			return InteractionResult.FAIL;
 		}
 		if (!SeedRules.seedableBlock(level, pos, state)) {
-			player.sendOverlayMessage(Component.literal("Nanites can't get into that"));
+			player.sendOverlayMessage(Txt.t("seed_server.nanites_cant_get_into_that", "Nanites can't get into that"));
 			return InteractionResult.FAIL;
 		}
 		final SeedData seeds = SeedData.of(level);
 		final SeedData.Seed already = seeds.get(pos.asLong());
 		if (already != null) {
-			player.sendOverlayMessage(Component.literal(already.owner().equals(player.getUUID()) ? "Your nanites are already in that"
-				: "Someone else's nanites are already in that"));
+			player.sendOverlayMessage((already.owner().equals(player.getUUID()) ? Txt.t("seed.already_yours", "Your nanites are already in that")
+				: Txt.t("seed.already_someones", "Someone else's nanites are already in that")));
 			return InteractionResult.FAIL;
 		}
 		seeds.put(level, pos.asLong(), new SeedData.Seed(player.getUUID(), false, Optional.empty()));
@@ -119,7 +120,7 @@ public final class SeedServer {
 		level.playSound(null, pos, NanoSounds.ABSORB, SoundSource.PLAYERS, 0.45F, 1.6F + player.getRandom().nextFloat() * 0.2F);
 		effect(level, pos, SeedPayloads.Effect.SEEDED, Block.getId(state));
 		if (!NanoAttachments.get(player).absorbed()) {
-			player.sendOverlayMessage(Component.literal("In it. (Nanites like these only answer to someone with nanites of their own)"));
+			player.sendOverlayMessage(Txt.t("seed_server.in_it_nanites_like_these", "In it. (Nanites like these only answer to someone with nanites of their own)"));
 		}
 		NanotechBody.event("[nanotech] {} put seed nanites into {} at {}", player.getName().getString(), state.getBlock().getName().getString(), pos.toShortString());
 		return InteractionResult.SUCCESS;
@@ -134,8 +135,8 @@ public final class SeedServer {
 		final SeedData seeds = SeedData.of(level);
 		final SeedData.Seed already = seeds.get(pos.asLong());
 		if (already != null) {
-			player.sendOverlayMessage(Component.literal(already.owner().equals(player.getUUID()) ? "Your nanites are already in this water"
-				: "Someone else's nanites are already in this water"));
+			player.sendOverlayMessage((already.owner().equals(player.getUUID()) ? Txt.t("seed.water_already_yours", "Your nanites are already in this water")
+				: Txt.t("seed.water_already_someones", "Someone else's nanites are already in this water")));
 			return InteractionResult.FAIL;
 		}
 		final List<BlockPos> body = new ArrayList<>();
@@ -160,8 +161,8 @@ public final class SeedServer {
 		level.playSound(null, pos, NanoSounds.ABSORB, SoundSource.PLAYERS, 0.5F, 1.4F);
 		level.playSound(null, pos, net.minecraft.sounds.SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT, SoundSource.BLOCKS, 0.8F, 1.2F);
 		effect(level, pos, SeedPayloads.Effect.SEEDED, Block.getId(level.getBlockState(pos)));
-		player.sendOverlayMessage(Component.literal("Nanites spread through " + body.size() + " blocks of water"
-			+ (NanoAttachments.get(player).absorbed() ? "" : " (they only answer to someone with nanites of their own)")));
+		player.sendOverlayMessage((NanoAttachments.get(player).absorbed() ? Txt.t("seed.water_spread", "Nanites spread through %s blocks of water", body.size())
+			: Txt.t("seed.water_spread_not_yours", "Nanites spread through %s blocks of water (they only answer to someone with nanites of their own)", body.size())));
 		NanotechBody.event("[nanotech] {} put seed nanites into {} blocks of water at {}", player.getName().getString(), body.size(), pos.toShortString());
 		return InteractionResult.SUCCESS;
 	}
@@ -346,7 +347,7 @@ public final class SeedServer {
 		final Vec3 eye = player.getEyePosition();
 		final BlockHitResult hit = SeedRules.aim(level, player, eye, eye.add(player.getLookAngle().scale(SeedRules.REACH)), ClipContext.Fluid.NONE);
 		if (hit.getType() == HitResult.Type.MISS) {
-			player.sendOverlayMessage(Component.literal("Look at where it should go"));
+			player.sendOverlayMessage(Txt.t("seed_server.look_at_where_it_should", "Look at where it should go"));
 			return;
 		}
 		if (!level.mayInteract(player, hit.getBlockPos().relative(hit.getDirection()))) {

@@ -1,5 +1,6 @@
 package nanotechbody.client;
 
+import nanotechbody.Txt;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -34,8 +35,8 @@ public final class KeyClash {
 					|| other.getCategory() == KeyMapping.Category.DEBUG || other.getCategory() == KeyMapping.Category.SPECTATOR) {
 					continue;
 				}
-				shared.add(ours.getTranslatedKeyMessage().getString() + ": " + Component.translatable(ours.getName()).getString()
-					+ " and " + Component.translatable(other.getName()).getString());
+				shared.add(Txt.s("key_clash.line", "%s: %s and %s", ours.getTranslatedKeyMessage().getString(),
+					Component.translatable(ours.getName()).getString(), Component.translatable(other.getName()).getString()));
 			}
 		}
 		return shared;
@@ -50,15 +51,13 @@ public final class KeyClash {
 		if (shared.isEmpty()) {
 			return;
 		}
-		minecraft.gui.hud.getChat().addClientSystemMessage(Component.literal("Nanotech Body: some keys are also used by something else,"
-			+ " so pressing one does both:").withStyle(ChatFormatting.AQUA));
+		minecraft.gui.hud.getChat().addClientSystemMessage(Txt.t("key_clash.title", "Nanotech Body: some keys are also used by something else, so pressing one does both:").withStyle(ChatFormatting.AQUA));
 		for (String line : shared) {
 			minecraft.gui.hud.getChat().addClientSystemMessage(Component.literal("  " + line).withStyle(ChatFormatting.GRAY));
 		}
-		minecraft.gui.hud.getChat().addClientSystemMessage(Component.literal("[Change keys]").withStyle(style -> style
+		minecraft.gui.hud.getChat().addClientSystemMessage(Txt.t("key_clash.change_keys", "[Change keys]").withStyle(style -> style
 			.withColor(ChatFormatting.YELLOW).withUnderlined(true)
 			.withClickEvent(new ClickEvent.RunCommand("/nano keys"))
-			.withHoverEvent(new HoverEvent.ShowText(Component.literal("Opens Controls > Key Binds (Nanotech Body's keys are under"
-				+ " their own heading)")))));
+			.withHoverEvent(new HoverEvent.ShowText(Txt.t("key_clash.tip", "Opens Controls > Key Binds (Nanotech Body's keys are under their own heading)")))));
 	}
 }

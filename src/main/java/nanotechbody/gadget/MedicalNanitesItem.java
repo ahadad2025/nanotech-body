@@ -1,5 +1,6 @@
 package nanotechbody.gadget;
 
+import nanotechbody.Txt;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -54,8 +55,8 @@ public class MedicalNanitesItem extends Item {
 	@Override
 	public void appendHoverText(final ItemStack stack, final Item.TooltipContext context, final TooltipDisplay display, final Consumer<Component> builder,
 		final TooltipFlag flag) {
-		builder.accept(Component.literal("Swallow one: it clears poison, wither and").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.literal("every other harmful effect, and heals you").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.literal("(2 hearts at once, 2 more over 10 seconds).").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("medical_nanites_item.swallow_one_it_clears_poison", "Swallow one: it clears poison, wither and").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("medical_nanites_item.every_other_harmful_effect_and", "every other harmful effect, and heals you").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("medical_nanites_item.2_hearts_at_once_2", "(2 hearts at once, 2 more over 10 seconds).").withStyle(ChatFormatting.GRAY));
 	}
 }

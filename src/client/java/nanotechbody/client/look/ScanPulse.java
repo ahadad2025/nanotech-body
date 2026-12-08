@@ -1,5 +1,6 @@
 package nanotechbody.client.look;
 
+import nanotechbody.Txt;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -84,8 +85,8 @@ public final class ScanPulse {
 		}
 		final boolean fair = nanotechbody.form.EnergyRules.fair(player);
 		if (!nanotechbody.form.EnergyRules.affords(player, nanotechbody.form.EnergyRules.SCAN)) {
-			minecraft.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.literal("Not enough energy (needs "
-				+ (int) nanotechbody.form.EnergyRules.SCAN + ", you have " + (int) nanotechbody.form.NanoAttachments.energy(player) + ")"), false);
+			minecraft.gui.hud.setOverlayMessage(nanotechbody.Txt.t("energy.not_enough", "Not enough energy (needs %s, you have %s)", (int) nanotechbody.form.EnergyRules.SCAN,
+				(int) nanotechbody.form.NanoAttachments.energy(player)), false);
 			level.playLocalSound(player.getX(), player.getEyeY(), player.getZ(), NanoSounds.ENERGY_LOW, SoundSource.PLAYERS, 0.6F, 1.0F, false);
 			return false;
 		}

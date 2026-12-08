@@ -125,6 +125,9 @@ public class ActionScreenshots implements FabricClientGameTest {
 			if (wants.test("suit")) {
 				suit(context, server);
 			}
+			if (wants.test("suitcolors")) {
+				suitColors(context, server);
+			}
 			if (wants.test("thrust")) {
 				thrust(context, server);
 			}
@@ -184,6 +187,9 @@ public class ActionScreenshots implements FabricClientGameTest {
 			}
 			if (wants.test("world")) {
 				world(context, server);
+			}
+			if (only.contains("lang")) {
+				lang(context, server);
 			}
 			if (wants.test("energy")) {
 				energy(context, server);
@@ -1739,6 +1745,135 @@ public class ActionScreenshots implements FabricClientGameTest {
 	 * Suiting up: the plating ripples out from the chest (from the front, then the side), the display in first
 	 * person, never running out of air under water, and the suit coming back off.
 	 */
+	/** The suit's colors as the world and this game see them, and what the powers screen says. */
+	private static void logSuitColors(final ClientGameTestContext context, final TestServerContext server, final String when) {
+		final int[] world = {-1};
+		server.runOnServer(s -> s.getPlayerList().getPlayers().forEach(p -> world[0] = nanotechbody.form.SuitColors.of(p)));
+		final int here = context.computeOnClient(client -> nanotechbody.form.SuitColors.of(client.player));
+		System.out.printf("[nanotech-test] suit colors: %s: the world has plates %d lights %d, this game sees plates %d lights %d,"
+				+ " settings plates %d lights %d%n", when, nanotechbody.form.SuitColors.plates(world[0]), nanotechbody.form.SuitColors.lights(world[0]),
+			nanotechbody.form.SuitColors.plates(here), nanotechbody.form.SuitColors.lights(here),
+			context.computeOnClient(client -> nanotechbody.client.NanoSettings.suitPlates), context.computeOnClient(client -> nanotechbody.client.NanoSettings.suitLights));
+	}
+
+	/**
+	 * Suit colors: the suit in its own colors, then a few picked ones (plates and lights), with the cube look off too, at
+	 * night (the lights glow in their own color), in first person (gauntlets and display), and the powers screen's buttons.
+	 */
+	private static void suitColors(final ClientGameTestContext context, final TestServerContext server) {
+		setFormEverywhere(server, NanoForm.HUMAN);
+		server.runCommand("time set noon");
+		server.runCommand("tp @a " + (SUIT_X + 0.5) + " " + GROUND + " 0.5 0 0");
+		context.waitTicks(10);
+		server.runCommand("fill " + (SUIT_X - 4) + " " + GROUND + " -4 " + (SUIT_X + 4) + " " + (GROUND + 5) + " 6 minecraft:air");
+		context.runOnClient(client -> {
+			nanotechbody.client.NanoSettings.setSuitColors(0, 0);
+			setHud(client, false);
+			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		FixedCamera.set(SUIT_X + 0.5 + 0.8, GROUND + 1.25, 0.5 + 3.1, 165.0F, 4.0F);
+		context.waitTicks(10);
+		if (!context.computeOnClient(client -> NanoAttachments.get(client.player).suited())) {
+			context.getInput().pressKey(nanotechbody.client.NanoInput.SUIT_KEY);
+		}
+		context.waitTicks(50);
+		logSuitColors(context, server, "own colors");
+		snap(context, "suitcolor-own");
+		final int[][] picks = {{15, 5}, {16, 15}, {1, 4}, {11, 6}, {2, 10}};
+		final String[] names = {"red-yellow", "black-red", "white-lightblue", "purple-lime", "orange-cyan"};
+		for (int i = 0; i < picks.length; i++) {
+			final int plates = picks[i][0];
+			final int lights = picks[i][1];
+			context.runOnClient(client -> nanotechbody.client.NanoSettings.setSuitColors(plates, lights));
+			context.waitTicks(8);
+			logSuitColors(context, server, names[i]);
+			snap(context, "suitcolor-" + names[i]);
+		}
+		// from the side and the back, red and yellow
+		context.runOnClient(client -> nanotechbody.client.NanoSettings.setSuitColors(15, 5));
+		FixedCamera.set(SUIT_X + 0.5 + 3.0, GROUND + 1.3, 0.5 + 0.4, 90.0F, 4.0F);
+		context.waitTicks(6);
+		snap(context, "suitcolor-side");
+		FixedCamera.set(SUIT_X + 0.5 - 1.2, GROUND + 1.4, 0.5 - 2.8, -20.0F, 6.0F);
+		context.waitTicks(4);
+		snap(context, "suitcolor-back");
+		// the cube look off: plain armor, painted the same way
+		FixedCamera.set(SUIT_X + 0.5 + 0.8, GROUND + 1.25, 0.5 + 3.1, 165.0F, 4.0F);
+		context.runOnClient(client -> nanotechbody.client.NanoSettings.enabled = false);
+		context.waitTicks(6);
+		snap(context, "suitcolor-plain-red-yellow");
+		context.runOnClient(client -> nanotechbody.client.NanoSettings.setSuitColors(0, 0));
+		context.waitTicks(6);
+		snap(context, "suitcolor-plain-own");
+		context.runOnClient(client -> nanotechbody.client.NanoSettings.enabled = true);
+		// at night, the lights glow in their own color
+		server.runCommand("time set midnight");
+		context.runOnClient(client -> nanotechbody.client.NanoSettings.setSuitColors(16, 15));
+		context.waitTicks(10);
+		snap(context, "suitcolor-night-black-red");
+		context.runOnClient(client -> nanotechbody.client.NanoSettings.setSuitColors(0, 0));
+		context.waitTicks(6);
+		snap(context, "suitcolor-night-own");
+		server.runCommand("time set noon");
+		// in a form, the armor's cubes go along in their colors (the ball)
+		context.runOnClient(client -> nanotechbody.client.NanoSettings.setSuitColors(11, 6));
+		setFormEverywhere(server, NanoForm.BALL);
+		context.waitTicks(25);
+		snap(context, "suitcolor-ball");
+		setFormEverywhere(server, NanoForm.HUMAN);
+		context.waitTicks(20);
+		// first person: the gauntlets and the display, in red and yellow
+		context.runOnClient(client -> nanotechbody.client.NanoSettings.setSuitColors(15, 5));
+		FixedCamera.active = false;
+		context.runOnClient(client -> {
+			client.options.setCameraType(CameraType.FIRST_PERSON);
+			setHud(client, true);
+		});
+		server.runCommand("tp @a " + (SUIT_X + 0.5) + " " + GROUND + " 0.5 10 8");
+		context.waitTicks(20);
+		snap(context, "suitcolor-first");
+		// the powers screen: the two buttons, and a click on the plates' one (the suit's own, then the first dye)
+		context.runOnClient(client -> nanotechbody.client.NanoSettings.setSuitColors(0, 0));
+		context.waitTicks(4);
+		context.runOnClient(client -> client.gui.setScreen(new nanotechbody.client.NanoScreen(null)));
+		context.waitTicks(6);
+		context.getInput().setCursorPos(640, 400);
+		context.getInput().scroll(-100);
+		context.waitTicks(3);
+		context.getInput().scroll(3);
+		context.waitTicks(5);
+		context.takeScreenshot("suitcolor-screen");
+		clickWidget(context, "Plates");
+		context.waitTicks(10);
+		logSuitColors(context, server, "after a click on the plates' button");
+		final double[] lightsAt = context.computeOnClient(client -> {
+			final net.minecraft.client.gui.components.AbstractWidget widget = findWidget(client, "Lights");
+			return widget == null ? null : centerOf(client, widget);
+		});
+		if (lightsAt != null) {
+			context.getInput().setCursorPos(lightsAt[0], lightsAt[1]);
+			context.waitTicks(25);
+		}
+		context.takeScreenshot("suitcolor-screen-tip");
+		System.out.println("[nanotech-test] suit colors: the buttons say \"" + context.computeOnClient(client -> {
+			final net.minecraft.client.gui.components.AbstractWidget plates = findWidget(client, "Plates");
+			final net.minecraft.client.gui.components.AbstractWidget lights = findWidget(client, "Lights");
+			return (plates == null ? "(none)" : plates.getMessage().getString()) + "\" and \"" + (lights == null ? "(none)" : lights.getMessage().getString());
+		}) + "\"");
+		context.runOnClient(client -> client.gui.setScreen(null));
+		context.waitTicks(3);
+		// back to the suit's own colors, and the suit off
+		context.runOnClient(client -> {
+			nanotechbody.client.NanoSettings.setSuitColors(0, 0);
+			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			setHud(client, false);
+		});
+		context.waitTicks(4);
+		logSuitColors(context, server, "back to its own");
+		context.getInput().pressKey(nanotechbody.client.NanoInput.SUIT_KEY);
+		context.waitTicks(30);
+	}
+
 	private static void suit(final ClientGameTestContext context, final TestServerContext server) {
 		setFormEverywhere(server, NanoForm.HUMAN);
 		server.runCommand("tp @a " + (SUIT_X + 0.5) + " " + GROUND + " 0.5 0 0");
@@ -7832,6 +7967,107 @@ public class ActionScreenshots implements FabricClientGameTest {
 		context.runOnClient(client -> System.out.println("[nanotech-test] " + when + ": form="
 			+ NanoAttachments.get(client.player).form() + " pos=" + client.player.position()
 			+ " health=" + client.player.getHealth()));
+	}
+
+	/**
+	 * The mod in other languages (NANOTECH_ONLY=lang, not in the full run): for each one, the power wheel, the powers
+	 * screen, the glider's control hints and /nano help, and whether any of the mod's words came out as a raw key.
+	 */
+	private static void lang(final ClientGameTestContext context, final TestServerContext server) {
+		context.runOnClient(client -> setHud(client, true));
+		final String[] codes = System.getenv().getOrDefault("NANOTECH_LANGS", "es_es pt_br de_de fr_fr ru_ru zh_cn").trim().split("\\s+");
+		for (String code : java.util.stream.Stream.concat(java.util.Arrays.stream(codes), java.util.stream.Stream.of("en_us")).toList()) {
+			context.runOnClient(client -> {
+				client.options.languageCode = code;
+				client.getLanguageManager().setSelected(code);
+				client.reloadResourcePacks();
+			});
+			context.waitTicks(5);
+			context.waitFor(client -> client.gui.overlay() == null, 2400);
+			context.waitTicks(20);
+			final String title = context.computeOnClient(client -> net.minecraft.locale.Language.getInstance().getOrDefault("nanotechbody.wheel.title", "(missing)"));
+			System.out.println("[nanotech-test] lang " + code + ": wheel title \"" + title + "\", guide: "
+				+ context.computeOnClient(client -> nanotechbody.client.PowerGuide.powers().get(0).name() + " / " + nanotechbody.client.PowerGuide.powers().get(0).how()));
+			if ("en_us".equals(code)) {
+				break;
+			}
+			// the power wheel
+			context.runOnClient(client -> client.gui.hud.getChat().clearMessages(false));
+			context.getInput().holdKey(nanotechbody.client.NanoInput.WHEEL_KEY);
+			context.waitTicks(8);
+			context.takeScreenshot("lang-" + code + "-1-wheel");
+			context.getInput().releaseKey(nanotechbody.client.NanoInput.WHEEL_KEY);
+			context.waitTicks(3);
+			if (context.computeOnClient(client -> client.gui.screen() != null)) {
+				context.runOnClient(client -> client.gui.setScreen(null));
+				context.waitTicks(2);
+			}
+			// the powers screen
+			context.runOnClient(client -> client.gui.setScreen(new nanotechbody.client.NanoScreen(null)));
+			context.waitTicks(8);
+			context.takeScreenshot("lang-" + code + "-2-screen");
+			// every button on the powers screen whose words are wider than the button (they would scroll)
+			final String tooWide = context.computeOnClient(client -> {
+				final java.util.List<String> wide = new java.util.ArrayList<>();
+				final java.util.ArrayDeque<net.minecraft.client.gui.components.events.GuiEventListener> todo = new java.util.ArrayDeque<>(client.gui.screen().children());
+				int seen = 0;
+				while (!todo.isEmpty()) {
+					final net.minecraft.client.gui.components.events.GuiEventListener next = todo.pop();
+					if (next instanceof net.minecraft.client.gui.components.AbstractWidget widget) {
+						seen++;
+						final int words = client.font.width(widget.getMessage());
+						if (words > widget.getWidth() - 8) {
+							wide.add("\"" + widget.getMessage().getString() + "\" " + words + "/" + (widget.getWidth() - 8));
+						}
+					}
+					if (next instanceof net.minecraft.client.gui.components.events.ContainerEventHandler container) {
+						todo.addAll(container.children());
+					}
+				}
+				return seen + " buttons, too wide: " + (wide.isEmpty() ? "none" : String.join(", ", wide));
+			});
+			System.out.println("[nanotech-test] lang " + code + " screen: " + tooWide);
+			// the suit color buttons, with every color they can show (the widest names decide)
+			System.out.println("[nanotech-test] lang " + code + " suit colors: " + context.computeOnClient(client -> {
+				int widest = 0;
+				String which = "";
+				for (int i = 0; i < nanotechbody.form.SuitColors.COUNT; i++) {
+					final net.minecraft.world.item.DyeColor dye = nanotechbody.form.SuitColors.dye(i);
+					for (boolean plates : new boolean[] {true, false}) {
+						final net.minecraft.network.chat.Component word = dye != null
+							? net.minecraft.network.chat.Component.translatable("color.minecraft." + dye.getName())
+							: plates ? nanotechbody.Txt.t("screen.suit_color.graphite", "Graphite") : nanotechbody.Txt.t("screen.suit_color.nanite_cyan", "Nanite cyan");
+						final net.minecraft.network.chat.Component label = net.minecraft.network.chat.CommonComponents.optionNameValue(
+							plates ? nanotechbody.Txt.t("screen.suit_plates", "Plates") : nanotechbody.Txt.t("screen.suit_lights", "Lights"),
+							net.minecraft.network.chat.Component.literal("■ ").append(word));
+						final int width = client.font.width(label);
+						if (width > widest) {
+							widest = width;
+							which = label.getString();
+						}
+					}
+				}
+				return "widest \"" + which + "\" " + widest + " (a button fits 142)";
+			}));
+			context.runOnClient(client -> client.gui.setScreen(null));
+			context.waitTicks(3);
+			// /nano help in chat
+			context.runOnClient(client -> client.player.connection.sendCommand("nano help"));
+			context.waitTicks(6);
+			context.takeScreenshot("lang-" + code + "-3-help");
+			// the glider, with its control hints
+			final net.minecraft.world.phys.Vec3 at = context.computeOnClient(client -> client.player.position());
+			context.runOnClient(client -> client.gui.hud.getChat().clearMessages(false));
+			server.runCommand(String.format(Locale.ROOT, "tp @a %.2f %.2f %.2f", at.x, at.y + 30.0, at.z));
+			context.waitTicks(3);
+			jumpOnceFalling(context);
+			context.waitTicks(14);
+			System.out.println("[nanotech-test] lang " + code + " glider: " + formNow(server) + ", "
+				+ context.computeOnClient(client -> String.format(Locale.ROOT, "%.1f blocks above where it started", client.player.getY() - at.y)));
+			context.takeScreenshot("lang-" + code + "-4-glider");
+			server.runCommand(String.format(Locale.ROOT, "tp @a %.2f %.2f %.2f", at.x, at.y, at.z));
+			context.waitTicks(30);
+		}
 	}
 
 	static void setHud(final Minecraft client, final boolean visible) {

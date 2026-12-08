@@ -1,5 +1,6 @@
 package nanotechbody.gadget;
 
+import nanotechbody.Txt;
 import java.util.function.Consumer;
 import nanotechbody.NanoSounds;
 import nanotechbody.seed.SeedPayloads;
@@ -79,7 +80,7 @@ public class RecallVialItem extends Item {
 		// some of your nanites stream out of you into the block
 		SeedServer.effect(server, pos, SeedPayloads.Effect.HUB_SET, serverPlayer.getId());
 		server.playSound(null, pos, NanoSounds.ABSORB, SoundSource.PLAYERS, 0.7F, 1.2F);
-		player.sendOverlayMessage(Component.literal("Your recall hub is in the ").append(block.getBlock().getName()).append(" now"));
+		player.sendOverlayMessage(Txt.t("recall_vial_item.hub_is_in", "Your recall hub is in the %s now", block.getBlock().getName()));
 		return InteractionResult.SUCCESS;
 	}
 
@@ -88,7 +89,7 @@ public class RecallVialItem extends Item {
 	public InteractionResult use(final Level level, final Player player, final InteractionHand hand) {
 		if (!this.placed) {
 			if (!level.isClientSide()) {
-				player.sendOverlayMessage(Component.literal("Right-click a block to put the hub into it: that's where the vial will take you"));
+				player.sendOverlayMessage(Txt.t("recall_vial_item.right_click_a_block_to", "Right-click a block to put the hub into it: that's where the vial will take you"));
 			}
 			return InteractionResult.FAIL;
 		}
@@ -105,23 +106,23 @@ public class RecallVialItem extends Item {
 				vial.remove(Recall.RETURN);
 				Recall.move(serverPlayer, there, new Vec3(back.x(), back.y(), back.z()), back.yaw(), back.pitch());
 				player.getCooldowns().addCooldown(vial, Recall.AFTER_UNDO);
-				player.sendOverlayMessage(Component.literal("Back where you were"));
+				player.sendOverlayMessage(Txt.t("recall_vial_item.back_where_you_were", "Back where you were"));
 			}
 			return InteractionResult.SUCCESS;
 		}
 		final GlobalPos hub = vial.get(Recall.HUB);
 		final ServerLevel hubLevel = hub == null ? null : server.getServer().getLevel(hub.dimension());
 		if (hub == null || hubLevel == null || hubLevel.getBlockState(hub.pos()).isAir()) {
-			player.sendOverlayMessage(Component.literal("Your hub's block is gone: crouch and right-click a block to put the hub there"));
+			player.sendOverlayMessage(Txt.t("recall_vial_item.your_hubs_block_is_gone", "Your hub's block is gone: crouch and right-click a block to put the hub there"));
 			return InteractionResult.FAIL;
 		}
 		if (hub.dimension() == level.dimension() && player.blockPosition().closerThan(hub.pos(), 4.0)) {
-			player.sendOverlayMessage(Component.literal("You're at your hub"));
+			player.sendOverlayMessage(Txt.t("recall_vial_item.youre_at_your_hub", "You're at your hub"));
 			return InteractionResult.FAIL;
 		}
 		final Vec3 spot = Recall.standNear(hubLevel, serverPlayer, hub.pos());
 		if (spot == null) {
-			player.sendOverlayMessage(Component.literal("There's no room to stand at your hub"));
+			player.sendOverlayMessage(Txt.t("recall_vial_item.theres_no_room_to_stand", "There's no room to stand at your hub"));
 			return InteractionResult.FAIL;
 		}
 		vial.set(Recall.RETURN, new Recall.Return(level.dimension(), player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(),
@@ -134,18 +135,18 @@ public class RecallVialItem extends Item {
 	public void appendHoverText(final ItemStack stack, final Item.TooltipContext context, final TooltipDisplay display, final Consumer<Component> builder,
 		final TooltipFlag flag) {
 		if (!this.placed) {
-			builder.accept(Component.literal("Right-click a block to leave the hub in it").withStyle(ChatFormatting.GRAY));
-			builder.accept(Component.literal("(a bed, a crafting table, a flower...):").withStyle(ChatFormatting.GRAY));
-			builder.accept(Component.literal("the vial will take you there, at once.").withStyle(ChatFormatting.GRAY));
+			builder.accept(Txt.t("recall_vial_item.right_click_a_block_to_2", "Right-click a block to leave the hub in it").withStyle(ChatFormatting.GRAY));
+			builder.accept(Txt.t("recall_vial_item.a_bed_a_crafting_table", "(a bed, a crafting table, a flower...):").withStyle(ChatFormatting.GRAY));
+			builder.accept(Txt.t("recall_vial_item.the_vial_will_take_you", "the vial will take you there, at once.").withStyle(ChatFormatting.GRAY));
 			return;
 		}
 		final GlobalPos hub = stack.get(Recall.HUB);
-		builder.accept(Component.literal("Right-click: to your hub, at once. Again").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.literal("within 10 seconds: back where you were.").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.literal("Crouch and right-click a block: move the hub.").withStyle(ChatFormatting.DARK_GRAY));
+		builder.accept(Txt.t("recall_vial_item.right_click_to_your_hub", "Right-click: to your hub, at once. Again").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("recall_vial_item.within_10_seconds_back_where", "within 10 seconds: back where you were.").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("recall_vial_item.crouch_and_right_click_a", "Crouch and right-click a block: move the hub.").withStyle(ChatFormatting.DARK_GRAY));
 		if (hub != null) {
-			builder.accept(Component.literal("Hub: " + hub.pos().getX() + ", " + hub.pos().getY() + ", " + hub.pos().getZ() + " ("
-				+ hub.dimension().identifier().getPath().replace('_', ' ') + ")").withStyle(ChatFormatting.DARK_AQUA));
+			builder.accept(Txt.t("recall_vial_item.hub_at", "Hub: %s, %s, %s (%s)", hub.pos().getX(), hub.pos().getY(), hub.pos().getZ(),
+				hub.dimension().identifier().getPath().replace('_', ' ')).withStyle(ChatFormatting.DARK_AQUA));
 		}
 	}
 }

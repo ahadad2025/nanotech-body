@@ -49,6 +49,15 @@ public final class SizeRules {
 		return NanoAttachments.size(player);
 	}
 
+	/** The size's name in the player's language (on their computer). */
+	public static String label(final int size) {
+		return switch (size) {
+			case GIANT -> nanotechbody.Txt.s("size.giant", "Giant");
+			case TINY -> nanotechbody.Txt.s("size.tiny", "Tiny");
+			default -> nanotechbody.Txt.s("size.own", "Your own size");
+		};
+	}
+
 	public static String name(final int size) {
 		return switch (size) {
 			case GIANT -> "Giant";

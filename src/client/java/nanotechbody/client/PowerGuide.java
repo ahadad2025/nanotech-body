@@ -1,6 +1,7 @@
 package nanotechbody.client;
 
 import java.util.List;
+import nanotechbody.Txt;
 import nanotechbody.form.NanoFeatures;
 
 /**
@@ -22,7 +23,11 @@ public final class PowerGuide {
 
 	/** How to use a power with its own key: "press V", or (with no key set) the power wheel. */
 	private static String press(final net.minecraft.client.KeyMapping key) {
-		return key.isUnbound() ? "pick it on the power wheel" : "press " + key(key);
+		return key.isUnbound() ? wheel() : Txt.s("guide.press", "press %s", key(key));
+	}
+
+	private static String wheel() {
+		return Txt.s("guide.pick_on_wheel", "pick it on the power wheel");
 	}
 
 	/**
@@ -34,7 +39,7 @@ public final class PowerGuide {
 		if (player != null && !nanotechbody.form.EnergyRules.fair(player)) {
 			return "";
 		}
-		return " Survival: " + cost;
+		return Txt.s("guide.survival", " Survival: %s", cost);
 	}
 
 	private static String amount(final float value) {
@@ -46,19 +51,23 @@ public final class PowerGuide {
 	 * "1 energy, then 1 every 4 seconds".
 	 */
 	static String energy(final float start, final float perSecond) {
-		final String first = amount(start) + " energy";
 		if (perSecond <= 0.0F) {
-			return first;
+			return Txt.s("guide.energy", "%s energy", amount(start));
 		}
-		return first + ", then " + (perSecond >= 1.0F ? amount(perSecond) + " a second" : "1 every " + amount(1.0F / perSecond) + " seconds");
+		return perSecond >= 1.0F ? Txt.s("guide.energy_then_per_second", "%s energy, then %s a second", amount(start), amount(perSecond))
+			: Txt.s("guide.energy_then_every", "%s energy, then 1 every %s seconds", amount(start), amount(1.0F / perSecond));
 	}
 
 	/** What energy is, in a line (for the powers screen and /nano help). */
 	public static String energy() {
-		return "In survival, powers run on nanite energy (the bar above your hunger): 100 at most. Quick powers take a lump, the"
+		return Txt.s("guide.energy_about", "In survival, powers run on nanite energy (the bar above your hunger): 100 at most. Quick powers take a lump, the"
 			+ " ones you stay in take a little every second. It refills when you stop using powers and stand on something, a bit"
 			+ " slower when you're hungry, and it uses up food like sprinting does. In creative, or with /nanoworld costs off,"
-			+ " everything is free.";
+			+ " everything is free.");
+	}
+
+	private static Power power(final int bit, final String id, final String name, final String how, final String more, final String cost) {
+		return new Power(bit, Txt.s("power." + id, name), how, Txt.s("power." + id + ".more", more) + (cost != null ? cost(cost) : ""));
 	}
 
 	/** The powers, roughly from the ones you'll meet first to the newest. */
@@ -66,142 +75,155 @@ public final class PowerGuide {
 		final float second = 20.0F;
 		final String wallKey = key(NanoInput.WALL_KEY);
 		final String emoteKey = key(NanoInput.EMOTE_KEY);
-		final String scanKey = key(NanoInput.SCAN_KEY);
 		final String suitKey = key(NanoInput.SUIT_KEY);
 		final String decoyKey = key(NanoInput.DECOY_KEY);
 		final String sizeKey = key(NanoInput.SIZE_KEY);
+		final String bridgeKey = key(NanoInput.BRIDGE_KEY);
 		return List.of(
-			new Power(NanoFeatures.GLIDER, "Glider", "jump while falling",
+			power(NanoFeatures.GLIDER, "glider", "Glider", Txt.s("power.glider.how", "jump while falling"),
 				"A wing of cubes catches the air and you sail where you look. Look down to dive faster, up to float slower. Landing ends it."
-					+ " (A real elytra wins.)"),
-			new Power(NanoFeatures.CUSHION, "Soft landing", "happens by itself",
+					+ " (A real elytra wins.)", null),
+			power(NanoFeatures.CUSHION, "cushion", "Soft landing", Txt.s("power.cushion.how", "happens by itself"),
 				"Land a fall of more than 3 blocks and your cubes soak it up: you dip, a ripple runs out across the ground, and you keep"
-					+ " going without getting hurt."
-					+ cost(heartCost() + "; without enough, the rest of the fall hurts.")),
-			new Power(NanoFeatures.BOAT, "Boat", "happens by itself in water",
+					+ " going without getting hurt.",
+				Txt.s("power.cushion.cost", "%s; without enough, the rest of the fall hurts.", heartCost())),
+			power(NanoFeatures.BOAT, "boat", "Boat", Txt.s("power.boat.how", "happens by itself in water"),
 				"Floating at the top of water, you become a boat with oars and move fast. Press jump to get out and swim as yourself (a"
-					+ " quick tap of jump gets you back in), or crouch to dive. It ends on dry land."),
-			new Power(NanoFeatures.TOOLS, "Bare-hand tools", "dig or hit with an empty hand",
+					+ " quick tap of jump gets you back in), or crouch to dive. It ends on dry land.", null),
+			power(NanoFeatures.TOOLS, "tools", "Bare-hand tools", Txt.s("power.tools.how", "dig or hit with an empty hand"),
 				"Your arm becomes the right tool for the block (pickaxe, axe, shovel, hoe), or a blade when you hit a mob. Works on a"
 					+ " wall, on thrusters, on the grapple, squeezed into a gap and as a mob copy too, and digs as fast in the air as"
-					+ " on the ground."
-					+ cost("your arm copies the best tool (or sword) you carry, enchantments and all, and that tool wears down as if you"
-						+ " used it (never its last use). Carrying none, it works like stone tools.")),
-			new Power(NanoFeatures.CLIMB, "Wall climber", "jump at a wall while holding forward",
+					+ " on the ground.",
+				Txt.s("power.tools.cost", "your arm copies the best tool (or sword) you carry, enchantments and all, and that tool wears down as if you"
+					+ " used it (never its last use). Carrying none, it works like stone tools.")),
+			power(NanoFeatures.CLIMB, "climb", "Wall climber", Txt.s("power.climb.how", "jump at a wall while holding forward"),
 				"Your body grips the wall: climb up, down and sideways. Crouch lets go, jump leaps off, or climb over the top."
-					+ " Gliding into a wall while holding forward grabs it too."),
-			new Power(NanoFeatures.SQUEEZE, "Squeeze", "crouch-walk into a gap too low for you",
-				"You become a small cube that fits through 1-block-high gaps. Stop crouching once there's room to stand."),
-			new Power(NanoFeatures.BALL, "Ball", "crouch while sprinting",
+					+ " Gliding into a wall while holding forward grabs it too.", null),
+			power(NanoFeatures.SQUEEZE, "squeeze", "Squeeze", Txt.s("power.squeeze.how", "crouch-walk into a gap too low for you"),
+				"You become a small cube that fits through 1-block-high gaps. Stop crouching once there's room to stand.", null),
+			power(NanoFeatures.BALL, "ball", "Ball", Txt.s("power.ball.how", "crouch while sprinting"),
 				"You roll up into a ball that keeps its speed, steers with the move keys (even in the air), rolls up steps and bounces"
 					+ " without getting hurt. Hold jump and every bounce goes higher, up to over 20 blocks; hold crouch to brake, crouch"
-					+ " again to stand up. (At the edge of a drop, crouching just stops you the way it always does.)"
-					+ cost("a big bounce takes energy, like a soft landing.")),
-			new Power(NanoFeatures.BLOCK, "Block disguise", "double-tap crouch at a block",
+					+ " again to stand up. (At the edge of a drop, crouching just stops you the way it always does.)",
+				Txt.s("power.ball.cost", "a big bounce takes energy, like a soft landing.")),
+			power(NanoFeatures.BLOCK, "block", "Block disguise", Txt.s("power.block.how", "double-tap crouch at a block"),
 				"You become a copy of the full block you're looking at (up to 16 blocks away). A single tap locks you onto the block grid."
-					+ " Mobs that didn't see you change ignore you. Double-tap crouch again to change back."),
-			new Power(NanoFeatures.MIMIC, "Copy a player", "double-tap crouch at a player",
-				"Your cubes copy their skin (a mannequin works too). Double-tap crouch looking away for your own skin again."),
-			new Power(NanoFeatures.COPY_NAME, "Copy their name too", "goes with copying a player",
-				"When you copy someone, the name over your head becomes theirs as well. Off: your own name stays."),
-			new Power(NanoFeatures.MOB_COPY, "Copy a mob", "double-tap crouch at a mob",
+					+ " Mobs that didn't see you change ignore you. Double-tap crouch again to change back.", null),
+			power(NanoFeatures.MIMIC, "mimic", "Copy a player", Txt.s("power.mimic.how", "double-tap crouch at a player"),
+				"Your cubes copy their skin (a mannequin works too). Double-tap crouch looking away for your own skin again.", null),
+			power(NanoFeatures.COPY_NAME, "copyname", "Copy their name too", Txt.s("power.copyname.how", "goes with copying a player"),
+				"When you copy someone, the name over your head becomes theirs as well. Off: your own name stays.", null),
+			power(NanoFeatures.MOB_COPY, "mobcopy", "Copy a mob", Txt.s("power.mobcopy.how", "double-tap crouch at a mob"),
 				"You become a copy of it (up to iron golem size): its size, color and sounds too, and mobs of that kind leave you alone,"
-					+ " unless you hit one or it saw you change. Double-tap crouch looking away to change back."
-					+ cost(energy(nanotechbody.form.EnergyRules.MOB_START, nanotechbody.form.EnergyRules.MOB * second) + ".")),
-			new Power(NanoFeatures.SWARM, "Scout swarm", "hold crouch and press jump",
+					+ " unless you hit one or it saw you change. Double-tap crouch looking away to change back.",
+				Txt.s("guide.cost_line", "%s.", energy(nanotechbody.form.EnergyRules.MOB_START, nanotechbody.form.EnergyRules.MOB * second))),
+			power(NanoFeatures.SWARM, "swarm", "Scout swarm", Txt.s("power.swarm.how", "hold crouch and press jump"),
 				"Your body becomes a flying cloud of its cubes that fits through one-block holes; mobs can't target you. Jump rises,"
-					+ " crouch sinks. The same keys again pull you back together."
-					+ cost(energy(nanotechbody.form.EnergyRules.SWARM_START, nanotechbody.form.EnergyRules.SWARM * second) + ".")),
-			new Power(NanoFeatures.THRUST, "Thrusters", "jump twice quickly",
+					+ " crouch sinks. The same keys again pull you back together.",
+				Txt.s("guide.cost_line", "%s.", energy(nanotechbody.form.EnergyRules.SWARM_START, nanotechbody.form.EnergyRules.SWARM * second))),
+			power(NanoFeatures.THRUST, "thrust", "Thrusters", Txt.s("power.thrust.how", "jump twice quickly"),
 				"Jets of nanites fire from your palms and feet (jump while gliding works too; right above the ground, hold the second"
 					+ " jump a moment). Fly where you look; jump climbs, crouch"
-					+ " sinks, sprint boosts, let go to hover. Land, or jump twice again, to stop."
-					+ cost(energy(nanotechbody.form.EnergyRules.THRUST_START, nanotechbody.form.EnergyRules.THRUST * second) + " ("
-						+ amount(nanotechbody.form.EnergyRules.THRUST_BOOST * second) + " boosting). If it runs out in the air, the glider"
-						+ " catches you.")),
-			new Power(NanoFeatures.GRAPPLE, "Grapple arm", "right-click a far block with an empty hand",
+					+ " sinks, sprint boosts, let go to hover. Land, or jump twice again, to stop.",
+				Txt.s("power.thrust.cost", "%s (%s boosting). If it runs out in the air, the glider catches you.",
+					energy(nanotechbody.form.EnergyRules.THRUST_START, nanotechbody.form.EnergyRules.THRUST * second),
+					amount(nanotechbody.form.EnergyRules.THRUST_BOOST * second))),
+			power(NanoFeatures.GRAPPLE, "grapple", "Grapple arm", Txt.s("power.grapple.how", "right-click a far block with an empty hand"),
 				"Your arm shoots out as a strand of cubes, grabs on and reels you in (up to 32 blocks). At a ledge you're pulled up over"
-					+ " the edge. Jump or crouch lets go." + cost(amount(nanotechbody.form.EnergyRules.GRAPPLE) + " energy a shot.")),
-			new Power(NanoFeatures.WALL, "Shield wall", NanoInput.WALL_KEY.isUnbound() ? "pick it on the power wheel" : "hold " + wallKey,
-				"Your body spreads into a 3 by 2 wall in front of you that stops arrows, mobs and players. Let go to pull it back."
-					+ cost(energy(nanotechbody.form.EnergyRules.WALL_START, nanotechbody.form.EnergyRules.WALL * second) + ".")),
-			new Power(NanoFeatures.BRIDGE, "Bridge", "crouch at an edge and keep pushing forward"
-				+ (NanoInput.BRIDGE_KEY.isUnbound() ? "" : ", or press " + key(NanoInput.BRIDGE_KEY)),
-				"Your body stretches out the way you look as a bridge anyone can walk on, up to " + nanotechbody.server.NanoServer.BRIDGE_SPAN
+					+ " the edge. Jump or crouch lets go.",
+				Txt.s("power.grapple.cost", "%s energy a shot.", amount(nanotechbody.form.EnergyRules.GRAPPLE))),
+			power(NanoFeatures.WALL, "wall", "Shield wall", NanoInput.WALL_KEY.isUnbound() ? wheel() : Txt.s("power.wall.how", "hold %s", wallKey),
+				"Your body spreads into a 3 by 2 wall in front of you that stops arrows, mobs and players. Let go to pull it back.",
+				Txt.s("guide.cost_line", "%s.", energy(nanotechbody.form.EnergyRules.WALL_START, nanotechbody.form.EnergyRules.WALL * second))),
+			power(NanoFeatures.BRIDGE, "bridge", "Bridge", NanoInput.BRIDGE_KEY.isUnbound() ? Txt.s("power.bridge.how", "crouch at an edge and keep pushing forward")
+				: Txt.s("power.bridge.how_key", "crouch at an edge and keep pushing forward, or press %s", bridgeKey),
+				Txt.s("power.bridge.more", "Your body stretches out the way you look as a bridge anyone can walk on, up to %s"
 					+ " blocks: across a gap, over water or lava, or as a ramp up or down to the spot you're looking at. It pulls in"
-					+ " a moment after you step off (it waits while others are on it)."
-					+ (NanoInput.BRIDGE_KEY.isUnbound() ? "" : " " + key(NanoInput.BRIDGE_KEY) + " again pulls it in.")
-					+ cost(perBlock(nanotechbody.form.EnergyRules.BRIDGE_PER_BLOCK) + ".")),
-			new Power(NanoFeatures.SCAN, "Scan", press(NanoInput.SCAN_KEY),
-				"A ring of light sweeps out: ores and creatures within 24 blocks light up through walls for 8 seconds. Only you see it."
-					+ cost(amount(nanotechbody.form.EnergyRules.SCAN) + " energy, and ores show within 16 blocks (diamonds, emeralds and"
-						+ " ancient debris within 8).")),
-			new Power(NanoFeatures.SUIT, "Suit", press(NanoInput.SUIT_KEY),
-				"Your nanites build armor in every armor slot you've left empty (as strong as iron), plus a mask: air under water, night"
-					+ " vision and a heads-up display. " + (NanoInput.SUIT_KEY.isUnbound() ? "The same again" : suitKey + " again")
-					+ " takes it off. Holding an enchanted book, " + (NanoInput.SUIT_KEY.isUnbound() ? "the same key" : suitKey)
+					+ " a moment after you step off (it waits while others are on it).", nanotechbody.server.NanoServer.BRIDGE_SPAN)
+					+ (NanoInput.BRIDGE_KEY.isUnbound() ? "" : Txt.s("power.bridge.more_key", " %s again pulls it in.", bridgeKey)),
+				"", Txt.s("guide.cost_line", "%s.", perBlock(nanotechbody.form.EnergyRules.BRIDGE_PER_BLOCK))),
+			power(NanoFeatures.SCAN, "scan", "Scan", press(NanoInput.SCAN_KEY),
+				"A ring of light sweeps out: ores and creatures within 24 blocks light up through walls for 8 seconds. Only you see it.",
+				Txt.s("power.scan.cost", "%s energy, and ores show within 16 blocks (diamonds, emeralds and ancient debris within 8).",
+					amount(nanotechbody.form.EnergyRules.SCAN))),
+			power(NanoFeatures.SUIT, "suit", "Suit", press(NanoInput.SUIT_KEY),
+				Txt.s("power.suit.more", "Your nanites build armor in every armor slot you've left empty (as strong as iron), plus a mask: air under water, night"
+					+ " vision and a heads-up display. %s takes it off. Holding an enchanted book, %s"
 					+ " soaks its enchantments into your nanites instead, each on the part of you that does that job: armor ones on the"
 					+ " suit, tool and sword ones on your empty hand (Efficiency, Fortune, Silk Touch, Sharpness, Fire Aspect, Looting...),"
 					+ " mace ones on the superhero landing, bow and crossbow ones on the kinetic blast. So do enchanted Nanites when you"
 					+ " absorb them. Ones that can't go together (Sharpness and Smite) are both kept: the power wheel's other pages"
-					+ " switch which one is on."
-					+ cost("the armor is only as strong as gold, and your air lasts twice as long instead of forever.")),
-			new Power(NanoFeatures.SAY, "Say it big", NanoInput.EMOTE_KEY.isUnbound() ? "/nano say GG" : "/nano say GG, or press " + emoteKey,
-				"Your body spells it out in giant letters above you for a few seconds (<3 makes a heart). "
-					+ (NanoInput.EMOTE_KEY.isUnbound() ? "" : emoteKey + " repeats the last one; ") + "moving ends it early."),
-			new Power(NanoFeatures.CHAMELEON, "Chameleon", "crouch and hold still, or hold still on a wall",
+					+ " switch which one is on.",
+					NanoInput.SUIT_KEY.isUnbound() ? Txt.s("power.suit.same_again", "The same again") : Txt.s("power.suit.key_again", "%s again", suitKey),
+					NanoInput.SUIT_KEY.isUnbound() ? Txt.s("power.suit.same_key", "the same key") : suitKey)
+					+ Txt.s("power.suit.colors", " Pick its colors on the powers screen, under Suit colors."),
+				"", Txt.s("power.suit.cost", "the armor is only as strong as gold, and your air lasts twice as long instead of forever.")),
+			power(NanoFeatures.SAY, "say", "Say it big", NanoInput.EMOTE_KEY.isUnbound() ? "/nano say GG" : Txt.s("power.say.how_key", "/nano say GG, or press %s", emoteKey),
+				Txt.s("power.say.more", "Your body spells it out in giant letters above you for a few seconds (<3 makes a heart). %smoving ends it early.",
+					NanoInput.EMOTE_KEY.isUnbound() ? "" : Txt.s("power.say.repeat", "%s repeats the last one; ", emoteKey)), "", null),
+			power(NanoFeatures.CHAMELEON, "chameleon", "Chameleon", Txt.s("power.chameleon.how", "crouch and hold still, or hold still on a wall"),
 				"Your cubes take on the colors of whatever is behind you, so you nearly vanish, and mobs more than 4 blocks away lose"
 					+ " you. On a wall you blend into the wall. Moving, standing up, swinging or getting hurt brings you back. (Not while"
-					+ " you're placing blocks.)"),
-			new Power(NanoFeatures.LANDING, "Superhero landing", "hold crouch as you land a big fall",
+					+ " you're placing blocks.)", null),
+			power(NanoFeatures.LANDING, "landing", "Superhero landing", Txt.s("power.landing.how", "hold crouch as you land a big fall"),
 				"Fall more than 4 blocks holding crouch, or come down out of the sky on thrusters or the glider holding crouch: you"
 					+ " land on one knee with a shockwave that throws back everything near you and hurts monsters. The higher you came"
-					+ " from, the harder it hits. No fall damage." + cost("soaking the fall takes energy, like a soft landing.")),
-			new Power(NanoFeatures.KINETIC, "Kinetic charge", "take hits, then crouch and punch",
+					+ " from, the harder it hits. No fall damage.",
+				Txt.s("power.landing.cost", "soaking the fall takes energy, like a soft landing.")),
+			power(NanoFeatures.KINETIC, "kinetic", "Kinetic charge", Txt.s("power.kinetic.how", "take hits, then crouch and punch"),
 				"Hits you take charge your cubes, in any form, and so do shots that hit your shield wall (they glow violet as it fills)."
 					+ " Crouch and punch to let it all out as a blast in front of you, on the ground, on thrusters or gliding, or roll into"
-					+ " something as a ball. The more you stored, the farther and harder it hits."),
-			new Power(NanoFeatures.DECOY, "Decoy", press(NanoInput.DECOY_KEY),
-				"Half your cubes step off as a running copy of you that monsters chase instead. You're see-through until it comes back"
-					+ " (after 12 seconds, when you " + (NanoInput.DECOY_KEY.isUnbound() ? "call it back" : "press " + decoyKey + " again")
-					+ ", or when it's torn apart). Works while gliding, flying,"
-					+ " climbing or rolling too: it drops to the ground and runs." + cost(amount(nanotechbody.form.EnergyRules.DECOY) + " energy.")),
-			new Power(NanoFeatures.SIZE, "Giant and tiny", NanoInput.SIZE_KEY.isUnbound() ? "pick it on the power wheel"
-				: "press " + sizeKey + " (crouch + " + sizeKey + " for tiny)",
+					+ " something as a ball. The more you stored, the farther and harder it hits.", null),
+			power(NanoFeatures.DECOY, "decoy", "Decoy", press(NanoInput.DECOY_KEY),
+				Txt.s("power.decoy.more", "Half your cubes step off as a running copy of you that monsters chase instead. You're see-through until it comes back"
+					+ " (after 12 seconds, when you %s, or when it's torn apart). Works while gliding, flying,"
+					+ " climbing or rolling too: it drops to the ground and runs.",
+					NanoInput.DECOY_KEY.isUnbound() ? Txt.s("power.decoy.call_back", "call it back") : Txt.s("power.decoy.press_again", "press %s again", decoyKey)),
+				"", Txt.s("guide.energy", "%s energy", amount(nanotechbody.form.EnergyRules.DECOY)) + "."),
+			power(NanoFeatures.SIZE, "size", "Giant and tiny", NanoInput.SIZE_KEY.isUnbound() ? wheel()
+				: Txt.s("power.size.how", "press %1$s (crouch + %1$s for tiny)", sizeKey),
 				"A see-through giant two and a half times as tall: longer strides, step up blocks, reach farther, hit harder. Or a mini"
 					+ " you that fits anywhere. Press it again for your own size. Works gliding and on thrusters too, and a giant who rolls"
-					+ " up is a boulder." + cost("a giant takes " + energy(nanotechbody.form.EnergyRules.GIANT_START, nanotechbody.form.EnergyRules.GIANT * second)
-						+ "; tiny takes " + amount(nanotechbody.form.EnergyRules.TINY_START) + ".")),
-			new Power(NanoFeatures.FLOW, "Flow over rough ground", "happens by itself",
+					+ " up is a boulder.",
+				Txt.s("power.size.cost", "a giant takes %s; tiny takes %s.", energy(nanotechbody.form.EnergyRules.GIANT_START, nanotechbody.form.EnergyRules.GIANT * second),
+					amount(nanotechbody.form.EnergyRules.TINY_START))),
+			power(NanoFeatures.FLOW, "flow", "Flow over rough ground", Txt.s("power.flow.how", "happens by itself"),
 				"Your cubes pour up over what's in your way, so forests and mountainsides go as easily as plains: walking you flow up"
 					+ " a block without jumping, running (or pushing into a ledge a moment) up two, and a jump at a two-block ledge pours"
-					+ " you up over its edge. The ball rolls up steps too. Crouching keeps you to ordinary steps."),
-			new Power(NanoFeatures.SLIP, "Slip through", "walk into bars, a fence, leaves or a door with holes",
+					+ " you up over its edge. The ball rolls up steps too. Crouching keeps you to ordinary steps.", null),
+			power(NanoFeatures.SLIP, "slip", "Slip through", Txt.s("power.slip.how", "walk into bars, a fence, leaves or a door with holes"),
 				"Your cubes stream through the gaps to the other side: iron bars, chains, fences and gates, copper grates, leaves,"
 					+ " and doors and trapdoors with holes in them. Crouch and hold still on a trapdoor or leaves to sink through."
-					+ " Solid doors still stop you."),
-			new Power(NanoFeatures.SEEDS, "Seed Nanites", "use the Seed Nanites item on a block or on water",
+					+ " Solid doors still stop you.", null),
+			power(NanoFeatures.SEEDS, "seeds", "Seed Nanites", Txt.s("power.seeds.how", "use the Seed Nanites item on a block or on water"),
 				"Put a pinch of nanites into a block (one each; blocks side by side are one piece) or into a pond (one for all of"
 					+ " it). Then, with an empty hand, look at it and right-click to lift it: it floats where you look. Right-click to"
 					+ " set it down (or pour the water) where you look, left-click to throw it, crouch + left-click to send it back,"
 					+ " and the mouse wheel moves it nearer or farther (or, looking at your water, picks how much). Your own nanite"
 					+ " walls open to let you through, and your own nanite water holds you up (crouch to sink in). Only you can move"
 					+ " what you put them in. Not chests and other blocks that store things, doors, beds or anything unbreakable."
-					+ " Sand and gravel keep them when they fall. A Nanite Magnet takes them back out."
-					+ cost(amount(nanotechbody.form.EnergyRules.SEED_LIFT) + " energy to lift, plus " + perBlock(nanotechbody.form.EnergyRules.SEED_PER_BLOCK)
-						+ "; " + amount(nanotechbody.form.EnergyRules.SEED_THROW) + " to throw."))
+					+ " Sand and gravel keep them when they fall. A Nanite Magnet takes them back out.",
+				Txt.s("power.seeds.cost", "%s energy to lift, plus %s; %s to throw.", amount(nanotechbody.form.EnergyRules.SEED_LIFT),
+					perBlock(nanotechbody.form.EnergyRules.SEED_PER_BLOCK), amount(nanotechbody.form.EnergyRules.SEED_THROW)))
 		);
+	}
+
+	/** A power whose "more" is already put together in the player's language (key filled in): the same, without looking it up. */
+	private static Power power(final int bit, final String id, final String name, final String how, final String more, final String unused,
+		final String cost) {
+		return new Power(bit, Txt.s("power." + id, name), how, more + (cost != null ? cost(cost) : ""));
 	}
 
 	/** "1 energy for every 4 blocks", or "2 energy a block". */
 	private static String perBlock(final float each) {
-		return each >= 1.0F ? amount(each) + " energy a block" : "1 energy for every " + amount(1.0F / each) + " blocks";
+		return each >= 1.0F ? Txt.s("guide.energy_a_block", "%s energy a block", amount(each))
+			: Txt.s("guide.energy_every_blocks", "1 energy for every %s blocks", amount(1.0F / each));
 	}
 
 	/** What a soft landing costs: "1 energy for each heart it saves", or "2 energy for each half heart it saves". */
 	private static String heartCost() {
 		final float perHalfHeart = nanotechbody.form.EnergyRules.CUSHION_PER_DAMAGE;
-		return perHalfHeart >= 1.0F ? amount(perHalfHeart) + " energy for each half heart it saves"
-			: amount(perHalfHeart * 2.0F) + " energy for each heart it saves";
+		return perHalfHeart >= 1.0F ? Txt.s("guide.energy_half_heart", "%s energy for each half heart it saves", amount(perHalfHeart))
+			: Txt.s("guide.energy_heart", "%s energy for each heart it saves", amount(perHalfHeart * 2.0F));
 	}
 }

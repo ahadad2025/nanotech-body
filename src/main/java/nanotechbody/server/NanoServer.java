@@ -1,5 +1,6 @@
 package nanotechbody.server;
 
+import nanotechbody.Txt;
 import nanotechbody.form.NanoTools;
 import net.minecraft.world.InteractionResult;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -225,6 +226,12 @@ public final class NanoServer {
 			SuitEnchanting.toggle(context.player(), payload.enchantment(), payload.on()));
 		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.GestureBits.TYPE,
 			(payload, context) -> counters(context.player()).gestures = payload.bits() & Gestures.ALL);
+		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.SuitColorPick.TYPE, (payload, context) -> {
+			final int packed = nanotechbody.form.SuitColors.clean(payload.packed());
+			if (nanotechbody.form.SuitColors.of(context.player()) != packed || context.player().getAttached(NanoAttachments.SUIT_COLORS) == null) {
+				context.player().setAttached(NanoAttachments.SUIT_COLORS, packed);
+			}
+		});
 		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.Say.TYPE, (payload, context) -> say(context.player(), payload.text()));
 		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.Mimic.TYPE, (payload, context) -> mimic(context.player(), payload.entityId()));
 		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.Grapple.TYPE, (payload, context) -> grapple(context.player(), payload.point()));
@@ -246,7 +253,7 @@ public final class NanoServer {
 		}
 		final BlockState copied = player.level().getBlockState(pos);
 		if (copied.isAir() || !copied.isCollisionShapeFullBlock(player.level(), pos)) {
-			player.sendOverlayMessage(Component.literal("Nanites can only copy full blocks"));
+			player.sendOverlayMessage(Txt.t("nano_server.nanites_can_only_copy_full", "Nanites can only copy full blocks"));
 			return;
 		}
 		final boolean unnoticed = FormRules.watchingMobs(player, 24.0).isEmpty();
@@ -257,7 +264,7 @@ public final class NanoServer {
 				mob.setTarget(null);
 			}
 		}
-		player.sendOverlayMessage(Component.literal("Disguised: ").append(copied.getBlock().getName()));
+		player.sendOverlayMessage(Txt.t("nano_server.disguised", "Disguised: %s", copied.getBlock().getName()));
 	}
 
 	private static void action(final ServerPlayer player, final int action) {
@@ -272,7 +279,7 @@ public final class NanoServer {
 					if (player.level().noCollision(player, target)) {
 						player.connection.teleport(x, y, z, player.getYRot(), player.getXRot());
 						setForm(player, state.withSnapped(true));
-						player.sendOverlayMessage(Component.literal("Locked to the grid"));
+						player.sendOverlayMessage(Txt.t("nano_server.locked_to_the_grid", "Locked to the grid"));
 					}
 				}
 			}
@@ -281,21 +288,21 @@ public final class NanoServer {
 					if (FormRules.roomToStand(player)) {
 						setForm(player, state.withForm(NanoForm.HUMAN));
 					} else {
-						player.sendOverlayMessage(Component.literal("No room to change back here"));
+						player.sendOverlayMessage(Txt.t("nano_server.no_room_to_change_back", "No room to change back here"));
 					}
 				}
 			}
 			case NanoPayloads.Action.EXPEL -> {
 				if (state.absorbed()) {
 					if (state.form() != NanoForm.HUMAN && !FormRules.roomToStand(player)) {
-						player.sendOverlayMessage(Component.literal("No room to change back here"));
+						player.sendOverlayMessage(Txt.t("nano_server.no_room_to_change_back", "No room to change back here"));
 						return;
 					}
 					setForm(player, state.withAbsorbed(false));
 					// (carrying the suit's enchantments: absorb it again and they're back)
 					giveOrDrop(player, SuitEnchanting.expelled(player));
 					play(player, NanoSounds.EXPEL, 0.9F, 1.0F);
-					player.sendOverlayMessage(Component.literal("Your nanites are back in your inventory"));
+					player.sendOverlayMessage(Txt.t("nano_server.your_nanites_are_back_in", "Your nanites are back in your inventory"));
 				}
 			}
 			case NanoPayloads.Action.SQUEEZE -> {
@@ -334,7 +341,7 @@ public final class NanoServer {
 					if (FormRules.roomToStand(player)) {
 						setForm(player, state.withForm(NanoForm.HUMAN));
 					} else {
-						player.sendOverlayMessage(Component.literal("No room to pull back together here"));
+						player.sendOverlayMessage(Txt.t("nano_server.no_room_to_pull_back", "No room to pull back together here"));
 					}
 				}
 			}
@@ -348,7 +355,7 @@ public final class NanoServer {
 						setForm(player, state.withForm(NanoForm.WALL));
 						spend(player, EnergyRules.WALL_START);
 					} else {
-						player.sendOverlayMessage(Component.literal("No room for a wall here"));
+						player.sendOverlayMessage(Txt.t("nano_server.no_room_for_a_wall", "No room for a wall here"));
 					}
 				}
 			}
@@ -483,7 +490,7 @@ public final class NanoServer {
 					if (raised > 0) {
 						setForm(player, state.withForm(NanoForm.BRIDGE));
 					} else if (raised == 0) {
-						player.sendOverlayMessage(Component.literal("No room for a bridge that way"));
+						player.sendOverlayMessage(Txt.t("nano_server.no_room_for_a_bridge", "No room for a bridge that way"));
 					}
 				}
 			}
@@ -498,7 +505,7 @@ public final class NanoServer {
 						counters.groundTicks = 0;
 						setForm(player, state.withForm(NanoForm.CLIMB));
 					} else {
-						player.sendOverlayMessage(Component.literal("No wall to grab in front of you"));
+						player.sendOverlayMessage(Txt.t("nano_server.no_wall_to_grab_in", "No wall to grab in front of you"));
 					}
 				}
 			}
@@ -507,7 +514,7 @@ public final class NanoServer {
 					if (FormRules.roomToStand(player)) {
 						setForm(player, state.withForm(NanoForm.HUMAN));
 					} else {
-						player.sendOverlayMessage(Component.literal("No room to change back here"));
+						player.sendOverlayMessage(Txt.t("nano_server.no_room_to_change_back", "No room to change back here"));
 					}
 				}
 			}
@@ -516,7 +523,7 @@ public final class NanoServer {
 					if (FormRules.roomToStand(player)) {
 						setForm(player, state.withForm(NanoForm.HUMAN));
 					} else {
-						player.sendOverlayMessage(Component.literal("No room to change back here"));
+						player.sendOverlayMessage(Txt.t("nano_server.no_room_to_change_back", "No room to change back here"));
 					}
 				}
 			}
@@ -533,14 +540,14 @@ public final class NanoServer {
 		}
 		final String text = BodyText.clean(raw);
 		if (text.isEmpty()) {
-			player.sendOverlayMessage(Component.literal("Nothing to spell out (letters, numbers and a few marks only)"));
+			player.sendOverlayMessage(Txt.t("nano_server.nothing_to_spell_out_letters", "Nothing to spell out (letters, numbers and a few marks only)"));
 			return;
 		}
 		if (state.form() != NanoForm.HUMAN && state.form() != NanoForm.SAY) {
 			return; // busy being something else
 		}
 		if (!player.onGround() || player.isPassenger() || player.isFallFlying() || player.isInWater() || player.getAbilities().flying) {
-			player.sendOverlayMessage(Component.literal("Stand on the ground to do that"));
+			player.sendOverlayMessage(Txt.t("nano_server.stand_on_the_ground_to", "Stand on the ground to do that"));
 			return;
 		}
 		counters(player).sayTicks = 0;
@@ -593,7 +600,7 @@ public final class NanoServer {
 			return; // already that
 		}
 		if (FormRules.roomFor(player, copy.dimensions()) == null) {
-			player.sendOverlayMessage(Component.literal("No room to become that here"));
+			player.sendOverlayMessage(Txt.t("nano_server.no_room_to_become_that", "No room to become that here"));
 			return;
 		}
 		if (!affords(player, EnergyRules.MOB_START)) {
@@ -613,7 +620,7 @@ public final class NanoServer {
 			&& mob.hasLineOfSight(player))) {
 			MobCopyRules.expose(player, mob);
 		}
-		player.sendOverlayMessage(Component.literal("Copied: ").append(target.getType().getDescription()));
+		player.sendOverlayMessage(Txt.t("nano_server.copied", "Copied: %s", target.getType().getDescription()));
 		NanotechBody.event("{} copied a {}", player.getName().getString(), target.getType().getDescription().getString());
 	}
 
@@ -716,7 +723,7 @@ public final class NanoServer {
 	}
 
 	private static void tooLow(final ServerPlayer player, final float cost, final float energy) {
-		player.sendOverlayMessage(Component.literal("Not enough energy (needs " + Mth.ceil(cost) + ", you have " + Mth.floor(energy) + ")"));
+		player.sendOverlayMessage(Txt.t("energy.not_enough", "Not enough energy (needs %s, you have %s)", Mth.ceil(cost), Mth.floor(energy)));
 		notify(player, NanoSounds.ENERGY_LOW, 0.6F, 1.0F);
 	}
 
@@ -754,7 +761,7 @@ public final class NanoServer {
 			counters.lastSpend = player.tickCount;
 		}
 		if (soaked < damage - 1.0E-3F) {
-			player.sendOverlayMessage(Component.literal(soaked > 0.0F ? "Not enough energy to soften all of that" : "No energy left to soften that"));
+			player.sendOverlayMessage((soaked > 0.0F ? Txt.t("energy.not_enough_to_soften", "Not enough energy to soften all of that") : Txt.t("energy.none_to_soften", "No energy left to soften that")));
 		}
 		NanotechBody.event("[nanotech] {} softened {} of {} damage with energy ({} left)", player.getName().getString(),
 			String.format("%.1f", soaked), String.format("%.1f", damage), String.format("%.1f", NanoAttachments.energy(player)));
@@ -790,7 +797,7 @@ public final class NanoServer {
 			NanoAttachments.setEnergy(player, energy);
 			if (energy <= EnergyRules.LOW && !counters.lowWarned) {
 				counters.lowWarned = true;
-				player.sendOverlayMessage(Component.literal("Energy low"));
+				player.sendOverlayMessage(Txt.t("energy.low", "Energy low"));
 				notify(player, NanoSounds.ENERGY_LOW, 0.45F, 1.25F);
 			}
 			if (energy <= 0.0F) {
@@ -843,8 +850,8 @@ public final class NanoServer {
 			ended = true;
 		}
 		if (ended) {
-			player.sendOverlayMessage(Component.literal(form == NanoForm.THRUST && state.form() == NanoForm.GLIDER
-				? "Out of energy: the jets cut out, gliding" : "Out of energy"));
+			player.sendOverlayMessage((form == NanoForm.THRUST && state.form() == NanoForm.GLIDER
+				? Txt.t("energy.out_gliding", "Out of energy: the jets cut out, gliding") : Txt.t("energy.out", "Out of energy")));
 			player.level().playSound(null, player.getX(), player.getY(), player.getZ(), NanoSounds.ENERGY_OUT, SoundSource.PLAYERS, 0.8F, 1.0F);
 			NanotechBody.event("[nanotech] {} ran out of energy: {} -> {}", player.getName().getString(), form, state.form());
 		}
@@ -1165,7 +1172,7 @@ public final class NanoServer {
 					return state.withForm(NanoForm.BRIDGE);
 				}
 				if (raised == 0) {
-					player.sendOverlayMessage(Component.literal("No room for a bridge that way"));
+					player.sendOverlayMessage(Txt.t("nano_server.no_room_for_a_bridge", "No room for a bridge that way"));
 				}
 			}
 		} else {
@@ -1202,7 +1209,7 @@ public final class NanoServer {
 				counters.suspicion = seen ? counters.suspicion + 2 : Math.max(0, counters.suspicion - 1);
 				if (counters.suspicion > 30) {
 					state = state.withHidden(false);
-					player.sendOverlayMessage(Component.literal("You've been spotted!"));
+					player.sendOverlayMessage(Txt.t("nano_server.youve_been_spotted", "You've been spotted!"));
 				}
 			}
 		}
@@ -1952,7 +1959,7 @@ public final class NanoServer {
 			if (next.form() == NanoForm.BOAT) {
 				counters(player).boatRetry = player.tickCount + BOAT_RETRY; // a channel too narrow for a boat: you just swim
 			} else {
-				player.sendOverlayMessage(Component.literal("No room to change shape here"));
+				player.sendOverlayMessage(Txt.t("nano_server.no_room_to_change_shape", "No room to change shape here"));
 			}
 			return false;
 		}

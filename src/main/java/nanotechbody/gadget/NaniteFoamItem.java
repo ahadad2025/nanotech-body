@@ -1,5 +1,6 @@
 package nanotechbody.gadget;
 
+import nanotechbody.Txt;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
@@ -48,8 +49,8 @@ public class NaniteFoamItem extends Item implements ProjectileItem {
 	@Override
 	public void appendHoverText(final ItemStack stack, final Item.TooltipContext context, final TooltipDisplay display, final Consumer<Component> builder,
 		final TooltipFlag flag) {
-		builder.accept(Component.literal("Throw it: it swells into a lump of hard").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.literal("foam where it lands (it plugs water and").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.literal("lava too), which crumbles after a minute.").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("nanite_foam_item.throw_it_it_swells_into", "Throw it: it swells into a lump of hard").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("nanite_foam_item.foam_where_it_lands_it", "foam where it lands (it plugs water and").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("nanite_foam_item.lava_too_which_crumbles_after", "lava too), which crumbles after a minute.").withStyle(ChatFormatting.GRAY));
 	}
 }

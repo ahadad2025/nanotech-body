@@ -88,6 +88,8 @@ public final class SuitRenderer {
 		int glint;
 		/** Just soaked an enchanted book in: the whole suit flashes violet (0 to 1). */
 		float flash;
+		/** The suit's colors (SuitColors, packed): the plates' and the lights'. */
+		int colors;
 		private float chestX;
 		private float chestY;
 		private float chestZ;
@@ -195,10 +197,18 @@ public final class SuitRenderer {
 			armor.glint = glint != null ? glint : 0;
 			final Float flash = data.getData(CloudRegistry.SUIT_FLASH);
 			armor.flash = flash != null ? flash : 0.0F;
+			armor.colors = colors(data);
 			return armor;
 		}
-		return new Frame(pose, Set.of(player.hat, player.jacket, player.leftSleeve, player.rightSleeve, player.leftPants, player.rightPants),
+		final Frame skin = new Frame(pose, Set.of(player.hat, player.jacket, player.leftSleeve, player.rightSleeve, player.leftPants, player.rightPants),
 			player.head, Set.of(player.rightArm, player.leftArm), false, false, texture);
+		skin.colors = colors(data);
+		return skin;
+	}
+
+	private static int colors(final FabricRenderState data) {
+		final Integer colors = data.getData(CloudRegistry.SUIT_COLORS);
+		return colors != null ? colors : 0;
 	}
 
 	/** Your own arm in first person (no ripple: the whole arm turns into a gauntlet together). */
@@ -206,7 +216,10 @@ public final class SuitRenderer {
 		if (!pose.any()) {
 			return null;
 		}
-		return new Frame(pose, Set.of(model.leftSleeve, model.rightSleeve), null, Set.of(), true, false, skin);
+		final Frame frame = new Frame(pose, Set.of(model.leftSleeve, model.rightSleeve), null, Set.of(), true, false, skin);
+		final net.minecraft.client.player.LocalPlayer self = net.minecraft.client.Minecraft.getInstance().player;
+		frame.colors = self != null ? nanotechbody.form.SuitColors.of(self) : 0;
+		return frame;
 	}
 
 	/** Around a normal cube pass: the cubes that are plates now are left out of it. */
@@ -337,13 +350,13 @@ public final class SuitRenderer {
 			final float grow = PLATE_FILL * (1.0F + 0.35F * Mth.sin(p * Mth.PI));
 			final int color;
 			if (role == MASK) {
-				color = fine && visor(cx, cy) ? VISOR : FACEPLATE;
+				color = fine && visor(cx, cy) ? visorColor(frame.colors) : plate(frame.colors, FACEPLATE, 0.33F);
 			} else if (cy > box[1] + box[4] - 1.0F) {
-				color = GAUNTLET_SEAM; // the palm and knuckles
+				color = plate(frame.colors, GAUNTLET_SEAM, 0.35F); // the palm and knuckles
 			} else if (Math.abs(cy - WRIST) < 0.5F) {
-				color = GAUNTLET_SEAM;
+				color = plate(frame.colors, GAUNTLET_SEAM, 0.35F);
 			} else {
-				color = edge(cx, cy, cz, box) ? GAUNTLET_EDGE : GAUNTLET_BASE;
+				color = edge(cx, cy, cz, box) ? plate(frame.colors, GAUNTLET_EDGE, 1.0F) : plate(frame.colors, GAUNTLET_BASE, 0.6F);
 			}
 			final float hx = data[o + VoxelCube.HALF] * grow;
 			final float hy = data[o + VoxelCube.HALF + 1] * grow;
@@ -374,6 +387,31 @@ public final class SuitRenderer {
 				}
 			}
 		}
+	}
+
+	/**
+	 * A plate's color: the suit's own shade, or that shade of the player's plate color ({@code level}: how bright the
+	 * shade is next to the plates' brightest edges, the way the armor pieces' gray picture is painted).
+	 */
+	private static int plate(final int colors, final int own, final float level) {
+		final int index = nanotechbody.form.SuitColors.plates(colors);
+		if (index == 0) {
+			return own;
+		}
+		return 0xFF000000 | times(nanotechbody.form.SuitColors.plateTint(index), level);
+	}
+
+	/** Under the eye slits' light: a dark shade of the lights' color. */
+	private static int visorColor(final int colors) {
+		final int index = nanotechbody.form.SuitColors.lights(colors);
+		return index == 0 ? VISOR : 0xFF000000 | times(nanotechbody.form.SuitColors.lightColor(index), 0.2F);
+	}
+
+	private static int times(final int rgb, final float by) {
+		final int r = Math.min(255, Math.round(((rgb >> 16) & 0xFF) * by));
+		final int g = Math.min(255, Math.round(((rgb >> 8) & 0xFF) * by));
+		final int b = Math.min(255, Math.round((rgb & 0xFF) * by));
+		return r << 16 | g << 8 | b;
 	}
 
 	/** On the faceplate: the two eye slits (where a skin's eyes are). */
@@ -437,6 +475,7 @@ public final class SuitRenderer {
 		final float[] box = voxels.box;
 		final boolean fine = voxels.merge == 1;
 		final byte[] lights = role == ARMOR ? lights(voxels, frame.texture) : null;
+		final int lightRgb = nanotechbody.form.SuitColors.lightColor(nanotechbody.form.SuitColors.lights(frame.colors));
 		final float pulse = 0.88F + 0.12F * Mth.sin(time * 0.12F);
 		for (int n = 0; n < voxels.count; n++) {
 			final int o = n * VoxelCube.STRIDE;
@@ -512,7 +551,7 @@ public final class SuitRenderer {
 			axes[0] = xx * hx; axes[1] = xy * hx; axes[2] = xz * hx;
 			axes[3] = yx * hy; axes[4] = yy * hy; axes[5] = yz * hy;
 			axes[6] = zx * hz; axes[7] = zy * hz; axes[8] = zz * hz;
-			Glow.box(buffer, wx, wy, wz, axes, Glow.color(strength, hot, violet));
+			Glow.box(buffer, wx, wy, wz, axes, Glow.color(strength, hot, violet, lightRgb));
 		}
 	}
 
@@ -541,6 +580,7 @@ public final class SuitRenderer {
 		if (texture == null) {
 			return null;
 		}
+		final boolean lightsPicture = NaniteArmor.isLights(texture);
 		return LIGHTS.computeIfAbsent(voxels, v -> {
 			final Pixels.Image image = PICTURES.computeIfAbsent(texture, Pixels::read);
 			final byte[] out = new byte[v.count];
@@ -558,7 +598,7 @@ public final class SuitRenderer {
 					final float w = v.data[o + VoxelCube.UV + face * 2 + 1];
 					final int argb = image.at(Mth.clamp((int) (u * image.width()), 0, image.width() - 1),
 						Mth.clamp((int) (w * image.height()), 0, image.height() - 1));
-					out[n] = (byte) Math.max(out[n], NaniteArmor.light(argb));
+					out[n] = (byte) Math.max(out[n], NaniteArmor.light(argb, lightsPicture));
 				}
 			}
 			return out;

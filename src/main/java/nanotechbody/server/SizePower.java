@@ -1,5 +1,6 @@
 package nanotechbody.server;
 
+import nanotechbody.Txt;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -68,7 +69,7 @@ public final class SizePower {
 		}
 		final int next = current != SizeRules.NORMAL ? SizeRules.NORMAL : tiny ? SizeRules.TINY : SizeRules.GIANT;
 		if (!roomFor(player, next)) {
-			player.sendOverlayMessage(Component.literal(next == SizeRules.NORMAL ? "No room to grow back here" : "No room to grow here"));
+			player.sendOverlayMessage((next == SizeRules.NORMAL ? Txt.t("size.no_room_back", "No room to grow back here") : Txt.t("size.no_room", "No room to grow here")));
 			return;
 		}
 		// growing into a giant or shrinking to tiny takes energy (where powers cost it); back to your own size is free

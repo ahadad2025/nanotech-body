@@ -1,0 +1,39 @@
+name: A translation reads wrong
+description: Point out a word or line that's wrong, awkward or missing in your language.
+labels: ["translation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! The translations were made with the help of an AI, so a native speaker's eye helps a lot.
+  - type: dropdown
+    id: language
+    attributes:
+      label: Which language?
+      options:
+        - Spanish
+        - Portuguese
+        - German
+        - French
+        - Russian
+        - Simplified Chinese
+        - Another language (it shows English, and you'd like it translated)
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where did you see it?
+      description: For example the power wheel, the powers screen, a control hint, /nano help, an item's tooltip or a chat message.
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: What does it say now?
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: What should it say?

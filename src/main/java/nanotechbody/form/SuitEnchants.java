@@ -1,5 +1,6 @@
 package nanotechbody.form;
 
+import nanotechbody.Txt;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -60,7 +61,12 @@ public final class SuitEnchants {
 		}
 
 		public String title() {
-			return this.title;
+			return Txt.s("suit.part." + this.name().toLowerCase(java.util.Locale.ROOT), this.title);
+		}
+
+		/** The part's name, as text to send. */
+		public Component label() {
+			return Txt.t("suit.part." + this.name().toLowerCase(java.util.Locale.ROOT), this.title);
 		}
 	}
 
@@ -149,26 +155,26 @@ public final class SuitEnchants {
 	}
 
 	/** Why the suit won't take one it has no part for (for the message). */
-	private static String whyNot(final Holder<Enchantment> enchantment) {
+	private static Component whyNot(final Holder<Enchantment> enchantment) {
 		if (enchantment.is(EnchantmentTags.CURSE)) {
-			return "curses don't stick to nanites";
+			return Txt.t("suit.why_not.curse", "curses don't stick to nanites");
 		}
 		if (enchantment.is(Enchantments.INFINITY)) {
-			return "nothing in the suit uses up arrows";
+			return Txt.t("suit.why_not.infinity", "nothing in the suit uses up arrows");
 		}
 		if (enchantment.is(Enchantments.LOYALTY)) {
-			return "your nanites always come back to you anyway";
+			return Txt.t("suit.why_not.loyalty", "your nanites always come back to you anyway");
 		}
 		if (enchantment.is(Enchantments.RIPTIDE)) {
-			return "the thrusters already launch you, in water or out";
+			return Txt.t("suit.why_not.riptide", "the thrusters already launch you, in water or out");
 		}
 		if (enchantment.is(Enchantments.LURE) || enchantment.is(Enchantments.LUCK_OF_THE_SEA)) {
-			return "the suit doesn't fish";
+			return Txt.t("suit.why_not.fishing", "the suit doesn't fish");
 		}
 		if (enchantment.is(Enchantments.LUNGE)) {
-			return "the blade swings like a sword, and Lunge is for a spear's jab";
+			return Txt.t("suit.why_not.lunge", "the blade swings like a sword, and Lunge is for a spear's jab");
 		}
-		return "nothing in the suit works like what it's made for";
+		return Txt.t("suit.why_not.other", "nothing in the suit works like what it's made for");
 	}
 
 	/** Two of the same enchantment (by holder, or by name). */
@@ -529,8 +535,8 @@ public final class SuitEnchants {
 			final int level = entry.getIntValue();
 			final Component no;
 			if (part(enchantment) == null) {
-				no = Component.literal("Your suit can't take ").append(Enchantment.getFullname(enchantment, level).copy().withStyle(ChatFormatting.RESET))
-					.append(" (" + whyNot(enchantment) + ")");
+				no = Txt.t("suit.cant_take", "Your suit can't take %s (%s)", Enchantment.getFullname(enchantment, level).copy().withStyle(ChatFormatting.RESET),
+					whyNot(enchantment));
 			} else {
 				final int had = result.getLevel(enchantment);
 				final int max = enchantment.value().getMaxLevel();
@@ -541,7 +547,7 @@ public final class SuitEnchants {
 					took.add(enchantment);
 					continue;
 				}
-				no = Component.literal("Your suit already has ").append(Enchantment.getFullname(enchantment, had).copy().withStyle(ChatFormatting.RESET));
+				no = Txt.t("suit.already_has", "Your suit already has %s", Enchantment.getFullname(enchantment, had).copy().withStyle(ChatFormatting.RESET));
 			}
 			left.set(enchantment, level);
 			if (why == null) {
@@ -618,22 +624,23 @@ public final class SuitEnchants {
 			return null;
 		}
 		final ItemEnchantments all = of(player);
-		final MutableComponent note = Component.literal("");
+		final MutableComponent note = Component.empty();
 		for (int i = 0; i < leftOff.size(); i++) {
 			final Holder<Enchantment> one = leftOff.get(i);
 			if (i > 0) {
 				note.append("; ");
 			}
-			note.append(Enchantment.getFullname(one, all.getLevel(one)).copy().withStyle(ChatFormatting.GRAY)).append(" is off");
-			for (Holder<Enchantment> other : all.keySet()) {
-				if (clash(other, one) && isOn(player, other)) {
-					note.append(" (").append(Enchantment.getFullname(other, all.getLevel(other)).copy().withStyle(ChatFormatting.LIGHT_PURPLE))
-						.append(" is on)");
+			final Component name = Enchantment.getFullname(one, all.getLevel(one)).copy().withStyle(ChatFormatting.GRAY);
+			Component other = null;
+			for (Holder<Enchantment> on : all.keySet()) {
+				if (clash(on, one) && isOn(player, on)) {
+					other = Enchantment.getFullname(on, all.getLevel(on)).copy().withStyle(ChatFormatting.LIGHT_PURPLE);
 					break;
 				}
 			}
+			note.append(other != null ? Txt.t("suit.left_off_because", "%s is off (%s is on)", name, other) : Txt.t("suit.left_off", "%s is off", name));
 		}
-		return note.append(": switch them in the power wheel");
+		return Txt.t("suit.left_off_note", "%s: switch them in the power wheel", note);
 	}
 
 	// ------------------------------------------------------------------ what each does, in plain words
@@ -697,11 +704,11 @@ public final class SuitEnchants {
 	public static String does(final Holder<Enchantment> enchantment) {
 		final String does = enchantment.unwrapKey().map(DOES::get).orElse(null);
 		if (does != null) {
-			return does;
+			return Txt.s("suit.does." + enchantment.unwrapKey().get().identifier().getPath(), does);
 		}
 		final Part part = part(enchantment);
-		return part == Part.ARMOR ? "Works on the suit's armor the way it does on armor."
-			: part == Part.HANDS ? "Works on your empty hand the way it does on a sword or a tool." : "";
+		return part == Part.ARMOR ? Txt.s("suit.does.other_armor", "Works on the suit's armor the way it does on armor.")
+			: part == Part.HANDS ? Txt.s("suit.does.other_hands", "Works on your empty hand the way it does on a sword or a tool.") : "";
 	}
 
 	// ------------------------------------------------------------------ listing them
@@ -716,15 +723,15 @@ public final class SuitEnchants {
 	}
 
 	public static List<Component> describe(final ItemEnchantments all, final List<Holder<Enchantment>> off) {
-		final Map<String, List<Component>> groups = new LinkedHashMap<>();
+		final Map<Object, List<Component>> groups = new LinkedHashMap<>();
 		// the order the groups are listed in: the whole suit, then head to feet, then anything spread over a few pieces,
 		// then the hands, the landing and the blast
 		for (int bits : new int[] {15, 1, 2, 4, 8}) {
-			groups.put(groupName(bits), new ArrayList<>());
+			groups.put(bits, new ArrayList<>());
 		}
-		final Map<String, List<Component>> others = new LinkedHashMap<>();
+		final Map<Object, List<Component>> others = new LinkedHashMap<>();
 		for (Part part : new Part[] {Part.HANDS, Part.LANDING, Part.BLAST}) {
-			others.put(part.title(), new ArrayList<>());
+			others.put(part, new ArrayList<>());
 		}
 		for (Object2IntMap.Entry<Holder<Enchantment>> entry : all.entrySet()) {
 			final Part part = part(entry.getKey());
@@ -735,24 +742,25 @@ public final class SuitEnchants {
 			final MutableComponent name = Enchantment.getFullname(entry.getKey(), entry.getIntValue()).copy()
 				.withStyle(isOff ? ChatFormatting.DARK_GRAY : ChatFormatting.LIGHT_PURPLE);
 			if (isOff) {
-				name.append(Component.literal(" (off)").withStyle(ChatFormatting.DARK_GRAY));
+				name.append(Txt.t("suit.listed_off", " (off)").withStyle(ChatFormatting.DARK_GRAY));
 			}
 			if (part == Part.ARMOR) {
-				groups.computeIfAbsent(groupName(pieces(entry.getKey())), bits -> new ArrayList<>()).add(name);
+				groups.computeIfAbsent(pieces(entry.getKey()), bits -> new ArrayList<>()).add(name);
 			} else {
-				others.get(part.title()).add(name);
+				others.get(part).add(name);
 			}
 		}
 		groups.putAll(others);
 		final List<Component> lines = new ArrayList<>();
-		for (Map.Entry<String, List<Component>> group : groups.entrySet()) {
+		for (Map.Entry<Object, List<Component>> group : groups.entrySet()) {
 			if (group.getValue().isEmpty()) {
 				continue;
 			}
-			final MutableComponent line = Component.literal(" " + group.getKey() + ": ").withStyle(ChatFormatting.GRAY);
+			final Component title = group.getKey() instanceof Part part ? part.label() : groupName((Integer) group.getKey());
+			final MutableComponent line = Txt.t("suit.group", " %s: ", title).withStyle(ChatFormatting.GRAY);
 			for (int i = 0; i < group.getValue().size(); i++) {
 				if (i > 0) {
-					line.append(Component.literal(", ").withStyle(ChatFormatting.GRAY));
+					line.append(Txt.t("list.comma", ", ").withStyle(ChatFormatting.GRAY));
 				}
 				line.append(group.getValue().get(i));
 			}
@@ -762,42 +770,48 @@ public final class SuitEnchants {
 	}
 
 	/** "Whole suit", "Helmet", "Helmet and boots"... */
-	public static String groupName(final int bits) {
+	public static Component groupName(final int bits) {
 		if (bits == 15) {
-			return "Whole suit";
+			return Txt.t("suit.piece.whole", "Whole suit");
 		}
 		if (bits == 0) {
-			return "No piece";
+			return Txt.t("suit.piece.none", "No piece");
 		}
-		final List<String> names = new ArrayList<>();
+		// one piece, or a few (always with a capital first)
+		final List<Component> names = new ArrayList<>();
 		if ((bits & 1) != 0) {
-			names.add("helmet");
+			names.add(names.isEmpty() ? Txt.t("suit.piece.helmet", "Helmet") : Txt.t("suit.piece.helmet_later", "helmet"));
 		}
 		if ((bits & 2) != 0) {
-			names.add("chestplate");
+			names.add(names.isEmpty() ? Txt.t("suit.piece.chestplate", "Chestplate") : Txt.t("suit.piece.chestplate_later", "chestplate"));
 		}
 		if ((bits & 4) != 0) {
-			names.add("leggings");
+			names.add(names.isEmpty() ? Txt.t("suit.piece.leggings", "Leggings") : Txt.t("suit.piece.leggings_later", "leggings"));
 		}
 		if ((bits & 8) != 0) {
-			names.add("boots");
+			names.add(names.isEmpty() ? Txt.t("suit.piece.boots", "Boots") : Txt.t("suit.piece.boots_later", "boots"));
 		}
-		final StringBuilder text = new StringBuilder();
+		return join(names);
+	}
+
+	/** "A, B and C" in the player's language. */
+	private static Component join(final List<Component> names) {
+		final MutableComponent text = Component.empty();
 		for (int i = 0; i < names.size(); i++) {
-			text.append(i == 0 ? "" : i == names.size() - 1 ? " and " : ", ").append(names.get(i));
+			if (i > 0) {
+				text.append(i == names.size() - 1 ? Txt.t("list.and", " and ") : Txt.t("list.comma", ", "));
+			}
+			text.append(names.get(i));
 		}
-		return Character.toUpperCase(text.charAt(0)) + text.substring(1);
+		return text;
 	}
 
 	/** "Protection IV, Respiration III and Swift Sneak II", for messages. */
 	public static Component list(final List<Component> names) {
-		final MutableComponent text = Component.literal("");
-		for (int i = 0; i < names.size(); i++) {
-			if (i > 0) {
-				text.append(i == names.size() - 1 ? " and " : ", ");
-			}
-			text.append(names.get(i).copy().withStyle(ChatFormatting.LIGHT_PURPLE));
+		final List<Component> styled = new ArrayList<>();
+		for (Component name : names) {
+			styled.add(name.copy().withStyle(ChatFormatting.LIGHT_PURPLE));
 		}
-		return text;
+		return join(styled);
 	}
 }

@@ -1,5 +1,6 @@
 package nanotechbody.item;
 
+import nanotechbody.Txt;
 import nanotechbody.NanoSounds;
 import nanotechbody.form.NanoAttachments;
 import nanotechbody.form.NanoState;
@@ -30,7 +31,7 @@ public class NanitesItem extends Item {
 		final NanoState state = NanoAttachments.get(player);
 		if (state.absorbed()) {
 			if (player instanceof ServerPlayer serverPlayer) {
-				serverPlayer.sendOverlayMessage(Component.literal("Your nanites are already part of you"));
+				serverPlayer.sendOverlayMessage(Txt.t("nanites_item.your_nanites_are_already_part", "Your nanites are already part of you"));
 			}
 			return InteractionResult.FAIL;
 		}
@@ -41,17 +42,14 @@ public class NanitesItem extends Item {
 			nanotechbody.server.SuitEnchanting.absorbed(serverPlayer, stack);
 			stack.consume(1, player);
 			level.playSound(null, player.getX(), player.getY(), player.getZ(), NanoSounds.ABSORB, SoundSource.PLAYERS, 1.0F, 1.0F);
-			serverPlayer.sendOverlayMessage(Component.literal("The nanites are part of you now"));
+			serverPlayer.sendOverlayMessage(Txt.t("nanites_item.the_nanites_are_part_of", "The nanites are part of you now"));
 			// (the key shows as whatever the player has it bound to)
-			serverPlayer.sendSystemMessage(Component.literal("Hold ").append(Component.keybind("key.nanotechbody.wheel"))
-				.append(" for the power wheel: everything you can do right now, around your crosshair. Press ")
-				.append(Component.keybind("key.nanotechbody.menu"))
-				.append(" (or Nanotech Body on the pause menu) to see your powers, how to use each one, and switch them on or off."
-					+ " /nano help lists them in chat.")
+			serverPlayer.sendSystemMessage(Txt.t("nanites_item.welcome", "Hold %s for the power wheel: everything you can do right now, around your crosshair. Press %s (or Nanotech Body on the"
+				+ " pause menu) to see your powers, how to use each one, and switch them on or off. /nano help lists them in chat.",
+				Component.keybind("key.nanotechbody.wheel"), Component.keybind("key.nanotechbody.menu"))
 				.withStyle(ChatFormatting.AQUA));
 			if (nanotechbody.form.EnergyRules.fair(serverPlayer)) {
-				serverPlayer.sendSystemMessage(Component.literal("In survival your powers run on nanite energy (the bar over your hunger):"
-					+ " it refills when you stop and stand on something.").withStyle(ChatFormatting.AQUA));
+				serverPlayer.sendSystemMessage(Txt.t("nanites_item.energy_tip", "In survival your powers run on nanite energy (the bar over your hunger): it refills when you stop and stand on something.").withStyle(ChatFormatting.AQUA));
 			}
 		}
 		return InteractionResult.SUCCESS;

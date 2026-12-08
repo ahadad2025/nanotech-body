@@ -626,7 +626,7 @@ public final class VoxelRenderer {
 			final float wz = xz * cx + yz * cy + zz * cz + tz;
 			final float lift = glow.band(wy - glow.feetY()) * 0.8F;
 			if (open > 0.01F) {
-				Glow.box(buffer, wx, wy, wz, axes, Glow.color((glow.core() * CORE_GLOW + lift) * open, lift * 0.5F, glow.violet()));
+				Glow.box(buffer, wx, wy, wz, axes, Glow.color((glow.core() * CORE_GLOW + lift) * open, lift * 0.5F, glow.violet(), glow.tint()));
 			}
 			if (open < 0.99F) {
 				// Farther away the gaps close up, so their light is spread over the whole part instead:
@@ -642,7 +642,7 @@ public final class VoxelRenderer {
 				final float sx = xx * box[0] + yx * box[1] + zx * box[2] + tx;
 				final float sy = xy * box[0] + yy * box[1] + zy * box[2] + ty;
 				final float sz = xz * box[0] + yz * box[1] + zz * box[2] + tz;
-				Glow.box(buffer, sx, sy, sz, shell, Glow.color((glow.core() * CORE_GLOW + lift) * GAP_LIGHT * (1.0F - open), lift * 0.5F, glow.violet()));
+				Glow.box(buffer, sx, sy, sz, shell, Glow.color((glow.core() * CORE_GLOW + lift) * GAP_LIGHT * (1.0F - open), lift * 0.5F, glow.violet(), glow.tint()));
 			}
 		}
 
@@ -682,7 +682,7 @@ public final class VoxelRenderer {
 			axes[0] = xx * hx; axes[1] = xy * hx; axes[2] = xz * hx;
 			axes[3] = yx * hy; axes[4] = yy * hy; axes[5] = yz * hy;
 			axes[6] = zx * hz; axes[7] = zy * hz; axes[8] = zz * hz;
-			Glow.box(buffer, wx, wy, wz, axes, Glow.color(band * 0.75F, band * 0.65F, glow.violet()));
+			Glow.box(buffer, wx, wy, wz, axes, Glow.color(band * 0.75F, band * 0.65F, glow.violet(), glow.tint()));
 		}
 	}
 

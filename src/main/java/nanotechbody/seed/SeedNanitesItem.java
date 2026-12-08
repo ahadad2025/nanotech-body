@@ -1,5 +1,6 @@
 package nanotechbody.seed;
 
+import nanotechbody.Txt;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -77,8 +78,8 @@ public class SeedNanitesItem extends Item {
 	@Override
 	public void appendHoverText(final ItemStack stack, final Item.TooltipContext context, final TooltipDisplay display, final Consumer<Component> builder,
 		final TooltipFlag flag) {
-		builder.accept(Component.literal("Use on a block (one each) or on water (one for the whole pond).").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.literal("With nanites in you, you can then lift it, carry it, set it down, pour it or throw it.")
+		builder.accept(Txt.t("seed_nanites_item.use_on_a_block_one", "Use on a block (one each) or on water (one for the whole pond).").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("seed_nanites_item.with_nanites_in_you_you", "With nanites in you, you can then lift it, carry it, set it down, pour it or throw it.")
 			.withStyle(ChatFormatting.GRAY));
 	}
 }

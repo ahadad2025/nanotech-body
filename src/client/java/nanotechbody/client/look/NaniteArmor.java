@@ -28,7 +28,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The nanite armor: while you're suited up, every armor slot you leave empty gets a nanite piece, drawn the way
- * the game draws any armor (same shapes, with its own picture: dark graphite plates with lines of cyan light),
+ * the game draws any armor (same shapes, with its own pictures: graphite plates with lines of cyan light, or the
+ * colors the player picked, see SuitColors),
  * so with the cube look on it's cubes too, and it ripples into place with the rest of the suit (see SuitRenderer).
  * It isn't an item and never touches your inventory: only the look is drawn here. What it protects is worked
  * out by the world (see SuitRules).
@@ -36,11 +37,13 @@ import org.jspecify.annotations.Nullable;
 public final class NaniteArmor extends RenderLayer<AvatarRenderState, PlayerModel> {
 	public static final ResourceKey<EquipmentAsset> ASSET =
 		ResourceKey.create(EquipmentAssets.ROOT_ID, Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "nanite"));
+	/** The light lines, drawn over the plates in a picture of their own, so each takes its own color (see SuitColors). */
+	public static final ResourceKey<EquipmentAsset> LIGHTS =
+		ResourceKey.create(EquipmentAssets.ROOT_ID, Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "nanite_lights"));
 	/** Drawn in the same order the game draws real armor. */
 	private static final EquipmentSlot[] ORDER = {EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.HEAD};
-	/** The picture's colors that are light (the mod draws them again as light, so they glow in the dark). */
-	private static final int LINE = 0x3FE6FF;
-	private static final int CORE = 0xC8F8FF;
+	/** In the lights' picture: the chest's core (the brightest light); every other pixel there is a light line. */
+	private static final int CORE = 0xFEFEFE;
 
 	private final ArmorModelSet<PlayerModel> models;
 	private final EquipmentLayerRenderer equipment;
@@ -74,26 +77,36 @@ public final class NaniteArmor extends RenderLayer<AvatarRenderState, PlayerMode
 		final Integer glint = ((FabricRenderState) state).getData(CloudRegistry.SUIT_GLINT);
 		final Boolean cubes = ((FabricRenderState) state).getData(CloudRegistry.CUBES);
 		final boolean plain = cubes == null || !cubes;
+		// the plates and the lights each in the player's own color (the pictures are shades of gray, painted the way dyed armor is)
+		final Integer colors = ((FabricRenderState) state).getData(CloudRegistry.SUIT_COLORS);
+		final int packed = colors != null ? colors : 0;
+		final ItemStack lights = paint(nanotechbody.form.SuitColors.lightColor(nanotechbody.form.SuitColors.lights(packed)), false);
 		for (EquipmentSlot slot : ORDER) {
 			if ((build & SuitRules.bit(slot)) != 0) {
 				final boolean shines = plain && glint != null && (glint & SuitRules.bit(slot)) != 0;
-				this.equipment.renderLayers(
-					slot == EquipmentSlot.LEGS ? EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS : EquipmentClientInfo.LayerType.HUMANOID,
-					ASSET, this.models.get(slot), state, shines ? foil() : ItemStack.EMPTY, poseStack, collector, light, state.outlineColor
-				);
+				final EquipmentClientInfo.LayerType type =
+					slot == EquipmentSlot.LEGS ? EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS : EquipmentClientInfo.LayerType.HUMANOID;
+				this.equipment.renderLayers(type, ASSET, this.models.get(slot), state,
+					paint(nanotechbody.form.SuitColors.plateTint(nanotechbody.form.SuitColors.plates(packed)), shines),
+					poseStack, collector, light, null, state.outlineColor, 1);
+				// the lights go on after the plates, so they win where they sit on the same spot
+				this.equipment.renderLayers(type, LIGHTS, this.models.get(slot), state, lights, poseStack, collector, light, null, state.outlineColor, 3);
 			}
 		}
 	}
 
-	/** An item that glints, for the game to draw an enchanted piece's glint with (made on first use). */
-	private static ItemStack foil;
+	/** Stand-in items the game paints the pieces with (a dye color each, and a glint for an enchanted piece). */
+	private static final java.util.Map<Long, ItemStack> PAINTS = new java.util.HashMap<>();
 
-	private static ItemStack foil() {
-		if (foil == null) {
-			foil = new ItemStack(nanotechbody.item.NanoItems.NANITES);
-			foil.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
-		}
-		return foil;
+	private static ItemStack paint(final int rgb, final boolean glint) {
+		return PAINTS.computeIfAbsent((long) rgb << 1 | (glint ? 1L : 0L), key -> {
+			final ItemStack stack = new ItemStack(nanotechbody.item.NanoItems.NANITES);
+			stack.set(net.minecraft.core.component.DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(rgb));
+			if (glint) {
+				stack.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+			}
+			return stack;
+		});
 	}
 
 	/** Is this one of the nanite armor's pictures? */
@@ -101,20 +114,19 @@ public final class NaniteArmor extends RenderLayer<AvatarRenderState, PlayerMode
 		return texture != null && NanotechBody.MOD_ID.equals(texture.getNamespace()) && texture.getPath().startsWith("textures/entity/equipment/");
 	}
 
-	/** How much light a pixel of the nanite armor's picture gives: 2 for the chest's core, 1 for a light line, 0 for plating. */
-	public static int light(final int argb) {
-		if ((argb >>> 24) < 128) {
-			return 0;
-		}
-		final int rgb = argb & 0xFFFFFF;
-		if (close(rgb, CORE)) {
-			return 2;
-		}
-		return close(rgb, LINE) ? 1 : 0;
+	/** Is this the lights' picture (not the plates')? */
+	public static boolean isLights(final @Nullable Identifier texture) {
+		return isNanite(texture) && texture.getPath().endsWith("/nanite_lights.png");
 	}
 
-	private static boolean close(final int a, final int b) {
-		return Math.abs(((a >> 16) & 0xFF) - ((b >> 16) & 0xFF)) < 12 && Math.abs(((a >> 8) & 0xFF) - ((b >> 8) & 0xFF)) < 12
-			&& Math.abs((a & 0xFF) - (b & 0xFF)) < 12;
+	/**
+	 * How much light a pixel of a nanite armor picture gives: 2 for the chest's core, 1 for a light line, 0 for plating
+	 * (everything in the plates' picture).
+	 */
+	public static int light(final int argb, final boolean lights) {
+		if (!lights || (argb >>> 24) < 128) {
+			return 0;
+		}
+		return (argb & 0xFFFFFF) == CORE ? 2 : 1;
 	}
 }

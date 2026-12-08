@@ -1,5 +1,6 @@
 package nanotechbody.gadget;
 
+import nanotechbody.Txt;
 import java.util.function.Consumer;
 import nanotechbody.NanoSounds;
 import net.minecraft.ChatFormatting;
@@ -46,8 +47,8 @@ public class MendingNanitesItem extends Item {
 		final ItemStack target = player.getItemInHand(other(hand));
 		if (!mendable(target)) {
 			if (!level.isClientSide()) {
-				player.sendOverlayMessage(Component.literal(target.isEmpty() ? "Hold something to mend in your other hand"
-					: target.isDamageableItem() && !target.is(this) ? "That isn't worn" : "Nanites can't mend that"));
+				player.sendOverlayMessage((target.isEmpty() ? Txt.t("mending.hold_something", "Hold something to mend in your other hand")
+					: target.isDamageableItem() && !target.is(this) ? Txt.t("mending.not_worn", "That isn't worn") : Txt.t("mending.cant_mend", "Nanites can't mend that")));
 			}
 			return InteractionResult.FAIL;
 		}
@@ -96,8 +97,8 @@ public class MendingNanitesItem extends Item {
 	@Override
 	public void appendHoverText(final ItemStack stack, final Item.TooltipContext context, final TooltipDisplay display, final Consumer<Component> builder,
 		final TooltipFlag flag) {
-		builder.accept(Component.literal("Hold something worn in your other hand").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.literal("and hold right-click: the nanites knit it").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.literal("back together.").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("mending_nanites_item.hold_something_worn_in_your", "Hold something worn in your other hand").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("mending_nanites_item.and_hold_right_click_the", "and hold right-click: the nanites knit it").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("mending_nanites_item.back_together", "back together.").withStyle(ChatFormatting.GRAY));
 	}
 }

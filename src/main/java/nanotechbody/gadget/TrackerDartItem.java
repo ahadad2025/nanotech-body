@@ -1,5 +1,6 @@
 package nanotechbody.gadget;
 
+import nanotechbody.Txt;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
@@ -47,8 +48,8 @@ public class TrackerDartItem extends Item implements ProjectileItem {
 	@Override
 	public void appendHoverText(final ItemStack stack, final Item.TooltipContext context, final TooltipDisplay display, final Consumer<Component> builder,
 		final TooltipFlag flag) {
-		builder.accept(Component.literal("Throw it at a creature or a player: you").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.literal("see them through walls for 3 minutes").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.literal("(only you).").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("tracker_dart_item.throw_it_at_a_creature", "Throw it at a creature or a player: you").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("tracker_dart_item.see_them_through_walls_for", "see them through walls for 3 minutes").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("tracker_dart_item.only_you", "(only you).").withStyle(ChatFormatting.GRAY));
 	}
 }

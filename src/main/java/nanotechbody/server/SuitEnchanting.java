@@ -1,5 +1,6 @@
 package nanotechbody.server;
 
+import nanotechbody.Txt;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -148,7 +149,7 @@ public final class SuitEnchanting {
 			return;
 		}
 		if (!state.absorbed()) {
-			player.sendOverlayMessage(Component.literal("Absorb nanites first: the suit is made of them"));
+			player.sendOverlayMessage(Txt.t("suit.absorb_first", "Absorb nanites first: the suit is made of them"));
 			return;
 		}
 		final ItemStack book = player.getItemInHand(hand);
@@ -156,7 +157,7 @@ public final class SuitEnchanting {
 			java.util.List.of());
 		final SuitEnchants.Merge merge = soaked.merge();
 		if (!merge.any()) {
-			player.sendOverlayMessage(merge.why() != null ? merge.why() : Component.literal("Your suit can't take anything from this book"));
+			player.sendOverlayMessage(merge.why() != null ? merge.why() : Txt.t("suit.nothing_from_book", "Your suit can't take anything from this book"));
 			player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.25F, 0.5F);
 			return;
 		}
@@ -168,15 +169,15 @@ public final class SuitEnchanting {
 		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.9F, 1.15F);
 		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), NanoSounds.ABSORB, SoundSource.PLAYERS, 0.45F, 1.4F);
 		// (each message is made fresh: one already sent mustn't change while it's on its way)
-		final net.minecraft.network.chat.MutableComponent took = Component.literal("Your suit soaked up ").append(SuitEnchants.list(merge.taken()));
+		final net.minecraft.network.chat.MutableComponent took = Txt.t("suit.soaked_up", "Your suit soaked up %s", SuitEnchants.list(merge.taken()));
 		final Component off = SuitEnchants.leftOffNote(player, soaked.leftOff());
 		if (off != null) {
 			// the one it clashes with stays on: say so in chat too (the line over the hotbar is gone in a few seconds)
-			player.sendSystemMessage(Component.literal("Your suit soaked up ").append(SuitEnchants.list(merge.taken())).append(". ").append(off)
+			player.sendSystemMessage(Txt.t("suit.soaked_up_off", "Your suit soaked up %s. %s", SuitEnchants.list(merge.taken()), off)
 				.withStyle(ChatFormatting.GRAY));
-			took.append(Component.literal(" (left off: see chat)").withStyle(ChatFormatting.GRAY));
+			took.append(Txt.t("suit.left_off_see_chat", " (left off: see chat)").withStyle(ChatFormatting.GRAY));
 		} else if (!state.suited() && armorOnly(soaked)) {
-			took.append(Component.literal(" (it works while the suit is on)").withStyle(ChatFormatting.GRAY));
+			took.append(Txt.t("suit.works_while_on", " (it works while the suit is on)").withStyle(ChatFormatting.GRAY));
 		}
 		player.sendOverlayMessage(took);
 		// everyone nearby sees the book's light pour into you
@@ -215,14 +216,14 @@ public final class SuitEnchanting {
 		}
 		final ItemEnchantments all = SuitEnchants.of(player);
 		final net.minecraft.network.chat.MutableComponent text = net.minecraft.world.item.enchantment.Enchantment.getFullname(enchantment,
-			all.getLevel(enchantment)).copy().withStyle(on ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GRAY).append(Component.literal(on ? " on" : " off")
+			all.getLevel(enchantment)).copy().withStyle(on ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GRAY).append((on ? Txt.t("suit.switched_on", " on") : Txt.t("suit.switched_off", " off"))
 			.withStyle(ChatFormatting.WHITE));
 		for (int i = 0; i < made.size(); i++) {
 			text.append(Component.literal(i == 0 ? " (" : ", ").withStyle(ChatFormatting.GRAY))
 				.append(net.minecraft.world.item.enchantment.Enchantment.getFullname(made.get(i), all.getLevel(made.get(i))).copy().withStyle(ChatFormatting.GRAY));
 		}
 		if (!made.isEmpty()) {
-			text.append(Component.literal(" off)").withStyle(ChatFormatting.GRAY));
+			text.append(Txt.t("suit.others_off_end", " off)").withStyle(ChatFormatting.GRAY));
 		}
 		player.sendOverlayMessage(text);
 		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), NanoSounds.ABSORB, SoundSource.PLAYERS, 0.3F, on ? 1.7F : 1.3F);
@@ -270,12 +271,12 @@ public final class SuitEnchanting {
 		final ItemEnchantments on = SuitEnchants.of(nanites);
 		if (!on.isEmpty()) {
 			final SuitEnchants.Soaked soaked = SuitEnchants.soak(player, on, SuitEnchants.offOn(nanites));
-			final net.minecraft.network.chat.MutableComponent text = Component.literal("Your suit has ").append(SuitEnchants.list(soaked.merge().taken()));
+			final net.minecraft.network.chat.MutableComponent text = Txt.t("suit.has", "Your suit has %s", SuitEnchants.list(soaked.merge().taken()));
 			final Component off = SuitEnchants.leftOffNote(player, soaked.leftOff());
 			if (off != null) {
 				text.append(Component.literal(". ").withStyle(ChatFormatting.GRAY)).append(off.copy().withStyle(ChatFormatting.GRAY));
 			}
-			player.sendSystemMessage(text.append(Component.literal(" (").append(Component.keybind("key.nanotechbody.suit")).append(" puts the suit on)")
+			player.sendSystemMessage(text.append(Txt.t("suit.key_puts_it_on", " (%s puts the suit on)", Component.keybind("key.nanotechbody.suit"))
 				.withStyle(ChatFormatting.GRAY)));
 		}
 	}

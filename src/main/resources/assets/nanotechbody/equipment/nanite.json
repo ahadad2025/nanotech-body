@@ -2,12 +2,18 @@
   "layers": {
     "humanoid": [
       {
-        "texture": "nanotechbody:nanite"
+        "texture": "nanotechbody:nanite",
+        "dyeable": {
+          "color_when_undyed": 6450298
+        }
       }
     ],
     "humanoid_leggings": [
       {
-        "texture": "nanotechbody:nanite"
+        "texture": "nanotechbody:nanite",
+        "dyeable": {
+          "color_when_undyed": 6450298
+        }
       }
     ]
   }

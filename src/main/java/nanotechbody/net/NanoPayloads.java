@@ -115,6 +115,18 @@ public final class NanoPayloads {
 	}
 
 	/** Flip one of the /nano switches (feature bit, on or off). */
+	/** The suit's colors as the player picked them (see SuitColors: plates and lights, packed). */
+	public record SuitColorPick(int packed) implements CustomPacketPayload {
+		public static final Type<SuitColorPick> TYPE = new Type<>(id("suit_colors"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, SuitColorPick> CODEC =
+			StreamCodec.composite(ByteBufCodecs.VAR_INT, SuitColorPick::packed, SuitColorPick::new);
+
+		@Override
+		public Type<SuitColorPick> type() {
+			return TYPE;
+		}
+	}
+
 	public record Toggle(int feature, boolean on) implements CustomPacketPayload {
 		public static final Type<Toggle> TYPE = new Type<>(id("toggle"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Toggle> CODEC =
@@ -345,6 +357,7 @@ public final class NanoPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(Toggle.TYPE, Toggle.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SuitEnchant.TYPE, SuitEnchant.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(GestureBits.TYPE, GestureBits.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SuitColorPick.TYPE, SuitColorPick.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Say.TYPE, Say.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Mimic.TYPE, Mimic.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(CopyMob.TYPE, CopyMob.CODEC);

@@ -1,5 +1,6 @@
 package nanotechbody.gadget;
 
+import nanotechbody.Txt;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -78,18 +79,18 @@ public class NaniteDiggerBlockEntity extends BlockEntity {
 		this.setChanged();
 	}
 
-	private static String tunnel(final int seeds) {
-		return "a tunnel 3 wide, 3 tall and " + seeds * PER_SEED + " long";
+	private static Component tunnel(final int seeds) {
+		return Txt.t("digger.tunnel", "a tunnel 3 wide, 3 tall and %s long", seeds * PER_SEED);
 	}
 
 	/** Seed Nanites going in: one, or (crouching) as many as fit. */
 	public void fill(final ServerLevel level, final Player player, final ItemStack stack, final InteractionHand hand) {
 		if (this.running) {
-			player.sendOverlayMessage(Component.literal("It's digging"));
+			player.sendOverlayMessage(Txt.t("nanite_digger_block_entity.its_digging", "It's digging"));
 			return;
 		}
 		if (this.seeds >= MOST) {
-			player.sendOverlayMessage(Component.literal("It's full: " + MOST + " Seed Nanites, " + tunnel(MOST)));
+			player.sendOverlayMessage(Txt.t("digger.full", "It's full: %s Seed Nanites, %s", MOST, tunnel(MOST)));
 			return;
 		}
 		final int add = player.isShiftKeyDown() ? Math.min(MOST - this.seeds, stack.getCount()) : 1;
@@ -101,21 +102,20 @@ public class NaniteDiggerBlockEntity extends BlockEntity {
 		this.setChanged();
 		level.playSound(null, this.worldPosition, NanoSounds.ABSORB, SoundSource.BLOCKS, 0.5F, 1.5F);
 		SeedServer.effect(level, this.worldPosition, SeedPayloads.Effect.DIG_LOADED, player.getId());
-		player.sendOverlayMessage(Component.literal("Nanite Digger: " + this.seeds + " Seed Nanites, " + tunnel(this.seeds)
-			+ ". Right-click it with an empty hand to start"));
+		player.sendOverlayMessage(Txt.t("digger.filled", "Nanite Digger: %s Seed Nanites, %s. Right-click it with an empty hand to start", this.seeds, tunnel(this.seeds)));
 	}
 
 	/** Started by a player (an empty hand) or by redstone (null). */
 	void start(final ServerLevel level, final @Nullable Player player) {
 		if (this.running) {
 			if (player != null) {
-				player.sendOverlayMessage(Component.literal("It's already digging"));
+				player.sendOverlayMessage(Txt.t("nanite_digger_block_entity.its_already_digging", "It's already digging"));
 			}
 			return;
 		}
 		if (this.seeds <= 0) {
 			if (player != null) {
-				player.sendOverlayMessage(Component.literal("Fill it with Seed Nanites first: each one digs a 3 by 3 tunnel 3 blocks further"));
+				player.sendOverlayMessage(Txt.t("nanite_digger_block_entity.fill_it_with_seed_nanites", "Fill it with Seed Nanites first: each one digs a 3 by 3 tunnel 3 blocks further"));
 			}
 			return;
 		}

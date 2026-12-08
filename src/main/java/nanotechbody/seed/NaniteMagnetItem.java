@@ -1,5 +1,6 @@
 package nanotechbody.seed;
 
+import nanotechbody.Txt;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -57,8 +58,8 @@ public class NaniteMagnetItem extends Item {
 	@Override
 	public void appendHoverText(final ItemStack stack, final Item.TooltipContext context, final TooltipDisplay display, final Consumer<Component> builder,
 		final TooltipFlag flag) {
-		builder.accept(Component.literal("Use on a block or water with Seed Nanites in it").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.literal("to pull them back out (a little of what").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.literal("they were made of comes back with them).").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("nanite_magnet_item.use_on_a_block_or", "Use on a block or water with Seed Nanites in it").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("nanite_magnet_item.to_pull_them_back_out", "to pull them back out (a little of what").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("nanite_magnet_item.they_were_made_of_comes", "they were made of comes back with them).").withStyle(ChatFormatting.GRAY));
 	}
 }

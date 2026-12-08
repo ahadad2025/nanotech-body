@@ -32,7 +32,9 @@ public final class SuitHud {
 	private SuitHud() {
 	}
 
-	private static final int CYAN = 0x7FE8FF;
+	private static final int OWN = 0x7FE8FF;
+	/** The display's color this frame: nanite cyan, or the suit's own lights (see SuitColors), made light enough to read. */
+	private static int CYAN = OWN;
 	private static final int AMBER = 0xFFC040;
 	private static final int RED = 0xFF4040;
 	private static final String[] POINTS = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
@@ -61,6 +63,7 @@ public final class SuitHud {
 		if (shown <= 0.0F) {
 			return;
 		}
+		CYAN = hudColor(nanotechbody.form.SuitColors.of(player));
 		final Font font = minecraft.font;
 		final int w = graphics.guiWidth();
 		final int h = graphics.guiHeight();
@@ -146,9 +149,9 @@ public final class SuitHud {
 		String warning = null;
 		int color = RED;
 		if (diving(minecraft, player, state)) {
-			warning = "PULL UP";
+			warning = nanotechbody.Txt.s("hud.pull_up", "PULL UP");
 		} else if (player.getHealth() <= 6.0F) {
-			warning = "LOW HEALTH";
+			warning = nanotechbody.Txt.s("hud.low_health", "LOW HEALTH");
 			color = AMBER;
 		}
 		if (warning != null && flash) {
@@ -157,7 +160,7 @@ public final class SuitHud {
 		// booting up
 		final float boot = pose.seconds() - 0.85F;
 		if (boot < 1.6F) {
-			final String online = "NANOSUIT ONLINE";
+			final String online = nanotechbody.Txt.s("hud.online", "NANOSUIT ONLINE");
 			final float a = smooth(boot / 0.2F) * (1.0F - smooth((boot - 1.1F) / 0.5F));
 			graphics.text(font, online, cx - font.width(online) / 2, h / 2 - 30, alpha(CYAN, a), false);
 		}
@@ -212,5 +215,21 @@ public final class SuitHud {
 			return 1.0F;
 		}
 		return x * x * (3.0F - 2.0F * x);
+	}
+
+	/** The suit's lights as the display's color: a dye's light lifted toward white so it reads; too dark to read (black), cyan. */
+	private static int hudColor(final int colors) {
+		final int index = nanotechbody.form.SuitColors.lights(colors);
+		if (index == 0) {
+			return OWN;
+		}
+		final int rgb = nanotechbody.form.SuitColors.lightColor(index);
+		final int r = (rgb >> 16) & 0xFF;
+		final int g = (rgb >> 8) & 0xFF;
+		final int b = rgb & 0xFF;
+		if (Math.max(r, Math.max(g, b)) < 60) {
+			return OWN;
+		}
+		return (r + (255 - r) * 35 / 100) << 16 | (g + (255 - g) * 35 / 100) << 8 | (b + (255 - b) * 35 / 100);
 	}
 }
