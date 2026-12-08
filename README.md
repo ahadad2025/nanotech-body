@@ -125,11 +125,14 @@ Everything is on the powers screen (I). The look settings only change what you s
 - Tested with Sodium, Iris (with shaders) and Mod Menu, on both of the game's graphics modes (OpenGL and Vulkan)
 - If one of its keys is also another mod's key (a voice chat or map mod, say), the first world you join says so in chat, with a link to change keys
 - On a server, the server and everyone who joins need the mod (it adds an item and a block). Everyone sees everyone's cubes and forms
-- **Skin Deep** (sh4de0's mod, version 0.7.0 or newer) can be installed alongside it:
+- **Skin Deep** (sh4de0's mod) can be installed alongside it, with some limits:
+  - **Not affiliated.** Nanotech Body isn't made by, connected to, or endorsed by Skin Deep or sh4de0, and Skin Deep isn't designed to work with other mods. Please report problems with the two together here, not to Skin Deep
+  - **Made for exactly one version: Skin Deep 0.7.0 for Minecraft 26.3.** That's the only version it was made for and tested with. Any other version might not work, might only partly work, or might lag
+  - **Why it's here:** a player asked for the two mods to work together, in a YouTube comment
   - **One body at a time.** While Skin Deep's swarm is on, it's in charge of your body: our cubes step aside and our powers wait (its key, V, switches it off again). While you're in a Nanotech form, its swarm waits
   - **Nanites unlock Skin Deep's big powers.** Without nanites you get its basics: the swarm, the cube, squeezing through gaps and soft landings. Mob forms, the boat, wings, blocks and water, transfer, carrying and the rest unlock once you've taken in nanites. In creative everything is open, and `/nanoworld skindeep open` opens it all in a world. Skin Deep's own rules and skill tree still apply on top
   - Four keys move off Skin Deep's letters: scan pulse K, size U, emote Y, decoy M (keys you changed yourself stay put)
-  - It works through the hook Skin Deep offers other mods: none of Skin Deep's code or files are copied or changed, and if a future Skin Deep changes that hook, the two simply stop taking turns instead of breaking
+  - Skin Deep has no public way for other mods to work with it, so Nanotech Body finds a few of its parts by name. None of Skin Deep's code or files are copied or changed. If another version changes those parts, the two mods stop taking turns instead of crashing, but then both bodies may show at once
 
 ## Commands (`/nano`, only on your screen)
 - `/nano`: the look settings; `/nano menu`: the powers screen; `/nano help`: every power in chat; `/nano keys`: the key settings
@@ -159,6 +162,7 @@ The idea and design are the author's own. The code, pictures and sounds were mad
 - **Nanites unlock Skin Deep's big powers.** Without nanites you get its basics (the swarm, the cube, squeezing through gaps, soft landings). Mob forms, the boat, wings, blocks and water, transfer, carrying and the rest need nanites. Open in creative, or for everyone with `/nanoworld skindeep open`. If it's nanites a power needs, the game says so
 - With Skin Deep installed, four keys move off its letters: scan pulse K, size U, emote Y, decoy M. The powers screen has a short "With Skin Deep" part
 - Without Skin Deep, nothing changes
+- Made for Skin Deep 0.7.0 (Minecraft 26.3) only; Nanotech Body isn't affiliated with Skin Deep. See Compatibility above
 - Includes everything in 1.4.0
 
 ### 1.4.0: suit colors
