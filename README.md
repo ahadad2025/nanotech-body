@@ -2,6 +2,7 @@
 
 A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.3**. Your body becomes a cloud of tiny cubes, one for every pixel of your skin, and they reshape into whatever you need: wings, jets, a ball, a wall, a bridge, armor, a copy of a mob or a block, and more. And with **Seed Nanites**, the blocks and water around you can be nanite too: lift them, carry them, throw them, walk through your own walls and across your own ponds. It's inspired by the "nanotech body" edits on TikTok.
 
+- **Download:** [Nanotech Body on CurseForge](https://www.curseforge.com/minecraft/mc-mods/nanotech-body), or [the latest release here on GitHub](https://github.com/ahadad2025/nanotech-body/releases/latest). Put the .jar in your `mods` folder.
 - **Needs:** Fabric Loader 0.19.3 or newer, Fabric API 0.166.2 or newer, Java 25 (the game's own)
 - **Install it on:** the computer you play on, and on the server too if you play on one (the powers are worked out by the world: on a server without the mod you get the cube look but no powers)
 - **Optional:** Mod Menu (its Configure button opens the powers screen)
