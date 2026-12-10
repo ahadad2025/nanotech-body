@@ -127,6 +127,20 @@ public final class SkinDeepLook {
 	 * On joining a world: a key of ours still on the letter it had before Skin Deep was installed (never changed by the
 	 * player), that Skin Deep now uses too, moves to its new letter, and the player is told once.
 	 */
+	/** Said once: a Skin Deep we weren't made with (see SkinDeep.madeWith). */
+	private static boolean versionTold;
+
+	/** With a Skin Deep other than the one we were made with: says so once, in chat, the first world you join. */
+	public static void checkVersion(final Minecraft minecraft) {
+		if (versionTold || !SkinDeep.LOADED || SkinDeep.madeWith() || minecraft.player == null) {
+			return;
+		}
+		versionTold = true;
+		minecraft.gui.hud.getChat().addClientSystemMessage(Txt.t("skindeep.other_version", "Nanotech Body: you have Skin Deep %s. Nanotech Body was made"
+			+ " and tested with Skin Deep %s only, so with this version the two may not work well together. If something goes wrong, try the"
+			+ " game with only one of them.", SkinDeep.version(), SkinDeep.MADE_WITH).withStyle(net.minecraft.ChatFormatting.GOLD));
+	}
+
 	public static void settleKeys(final Minecraft minecraft) {
 		if (!SkinDeep.LOADED || minecraft.player == null) {
 			return;

@@ -73,19 +73,39 @@ public final class NanoScreen extends OptionsSubScreen {
 		return Minecraft.getInstance().player != null && NanoInput.worldHasMod();
 	}
 
+	/**
+	 * A gray note, on as many lines as it needs: a long one (or a long translation) would otherwise run off both sides of
+	 * the screen and under the scroll bar. Too long for one line, it breaks after a colon first, then wherever it must.
+	 */
+	private void note(final Component text) {
+		final String plain = text.getString();
+		// (as wide as the buttons, and a little more, but not as far as the scroll bar)
+		final int width = Math.max(150, this.list.getRowWidth() + 14);
+		final int colon = plain.indexOf(": ");
+		final List<String> parts = this.font.width(plain) <= width || colon < 0 ? List.of(plain)
+			: List.of(plain.substring(0, colon + 1), plain.substring(colon + 2));
+		for (String part : parts) {
+			this.font.getSplitter().splitLines(part, width, net.minecraft.network.chat.Style.EMPTY, false,
+				(style, start, end) -> this.list.addHeader(Component.literal(part.substring(start, end).strip()).withStyle(ChatFormatting.GRAY)));
+		}
+	}
+
 	@Override
 	protected void addOptions() {
 		final boolean live = live();
 		this.list.addHeader(Txt.t("screen.powers", "Powers").withStyle(ChatFormatting.AQUA));
 		if (!live) {
-			this.list.addHeader(Txt.t("screen.this_world_doesnt_have_nanotech", "This world doesn't have Nanotech Body, so powers are off here").withStyle(ChatFormatting.GRAY));
+			this.note(Txt.t("screen.this_world_doesnt_have_nanotech", "This world doesn't have Nanotech Body, so powers are off here"));
 		} else if (!NanoAttachments.get(this.minecraft.player).absorbed()) {
-			this.list.addHeader(Txt.t("screen.you_havent_absorbed_any_nanites", "You haven't absorbed any nanites yet (right-click the item)").withStyle(ChatFormatting.GRAY));
+			this.note(Txt.t("screen.you_havent_absorbed_any_nanites", "You haven't absorbed any nanites yet (right-click the item)"));
 		}
 		final var me = this.minecraft.player;
 		if (me == null || nanotechbody.form.EnergyRules.fair(me)) {
-			this.list.addHeader(Txt.t("screen.in_survival_powers_run_on", "In survival, powers run on energy: the bar over your hunger.").withStyle(ChatFormatting.GRAY));
-			this.list.addHeader(Txt.t("screen.it_refills_while_you_rest", "It refills while you rest. Point at a power to see its cost.").withStyle(ChatFormatting.GRAY));
+			this.note(Txt.t("screen.in_survival_powers_run_on", "In survival, powers run on energy: the bar over your hunger."));
+			this.note(Txt.t("screen.it_refills_while_you_rest", "It refills while you rest. Point at a power to see its cost."));
+		}
+		if (!nanotechbody.form.WorldPowers.noChill) {
+			this.note(Txt.t("screen.cold", "Cold (a snowball, powder snow...) chills your nanites: the big reshaping powers stop a moment."));
 		}
 		this.list.addBig(switchFor(NanoFeatures.MASTER, Txt.t("screen.all_powers", "All powers"),
 			Txt.t("screen.every_power_at_once_off", "Every power at once. Off: you keep the cube look, but no forms or powers."), live));
@@ -98,7 +118,7 @@ public final class NanoScreen extends OptionsSubScreen {
 		}
 
 		this.list.addHeader(Txt.t("screen.gestures", "Gestures").withStyle(ChatFormatting.AQUA));
-		this.list.addHeader(Txt.t("screen.off_its_power_only_starts", "Off: its power only starts from its own key").withStyle(ChatFormatting.GRAY));
+		this.note(Txt.t("screen.off_its_power_only_starts", "Off: its power only starts from its own key"));
 		this.list.addSmall(
 			gestureSwitch("taps", "Double-tap crouch", "Copy or disguise as what you're looking at.", "Changing back still takes a double tap.",
 				nanotechbody.form.Gestures.TAPS, NanoInput.COPY_KEY),
@@ -116,6 +136,9 @@ public final class NanoScreen extends OptionsSubScreen {
 			gestureSwitch("bridge", "Crouch at an edge", "Keep pushing forward: a bridge out the way you look.", "",
 				nanotechbody.form.Gestures.BRIDGE, NanoInput.BRIDGE_KEY),
 			gestureSwitch("climb", "Jump at a wall", "Grab the wall and climb.", "", nanotechbody.form.Gestures.CLIMB, NanoInput.CLIMB_KEY));
+		this.list.addSmall(
+			gestureSwitch("swarmshot", "Punch a far mob", "With an empty hand: throw a swarm shot at it.", "",
+				nanotechbody.form.Gestures.SWARM_SHOT, NanoInput.SWARM_SHOT_KEY), null);
 		this.list.addBig(net.minecraft.client.gui.components.Button.builder(Txt.t("screen.keys_for_every_power", "Keys for every power..."),
 				button -> this.minecraft.gui.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(this, this.options)))
 			.tooltip(Tooltip.create(Txt.t("screen.keys_tip", "Every power has a key in Controls, under Nanotech Body. The ones for gestures are"
@@ -126,16 +149,16 @@ public final class NanoScreen extends OptionsSubScreen {
 		if (nanotechbody.compat.SkinDeep.LOADED && live) {
 			// Skin Deep installed too: how the two get along (see compat.SkinDeep)
 			this.list.addHeader(Txt.t("screen.skindeep", "With Skin Deep").withStyle(ChatFormatting.AQUA));
-			this.list.addHeader(Txt.t("screen.skindeep.turns", "Its swarm and your nanite powers take turns.").withStyle(ChatFormatting.GRAY));
+			this.note(Txt.t("screen.skindeep.turns", "Its swarm and your nanite powers take turns."));
 			final boolean open = nanotechbody.form.WorldPowers.skinDeepOpen;
 			final boolean creative = me != null && me.isCreative();
 			final boolean have = me != null && NanoAttachments.get(me).absorbed();
-			this.list.addHeader((open ? Txt.t("screen.skindeep.open", "All of its powers are open in this world.")
+			this.note(open ? Txt.t("screen.skindeep.open", "All of its powers are open in this world.")
 				: creative ? Txt.t("screen.skindeep.creative", "In creative, all of its powers are open.")
 				: have ? Txt.t("screen.skindeep.unlocked", "Your nanites unlock its big powers.")
-				: Txt.t("screen.skindeep.locked", "Take in nanites to unlock its big powers.")).withStyle(ChatFormatting.GRAY));
+				: Txt.t("screen.skindeep.locked", "Take in nanites to unlock its big powers."));
 			if (!open) {
-				this.list.addHeader(Txt.t("screen.skindeep.basics", "Without nanites: its swarm, cube, squeezing and soft landings.").withStyle(ChatFormatting.GRAY));
+				this.note(Txt.t("screen.skindeep.basics", "Without nanites: its swarm, cube, squeezing and soft landings."));
 			}
 		}
 

@@ -52,6 +52,8 @@ public final class EnergyRules {
 	public static final float DECOY = 8.0F;
 	public static final float SCAN = 8.0F;
 	public static final float GRAPPLE = 1.0F;
+	/** A swarm shot (each throw: no cooldown, so this is all that holds it back). */
+	public static final float SWARM_SHOT = 4.0F;
 	public static final float BRIDGE_PER_BLOCK = 0.25F;
 	/** Seeded things: lifting a mass (and a little for each block of it), and throwing it. Carrying it is free. */
 	public static final float SEED_LIFT = 1.0F;

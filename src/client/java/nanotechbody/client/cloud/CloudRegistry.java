@@ -22,6 +22,11 @@ public final class CloudRegistry {
 	public static final RenderStateDataKey<PlayerFrame.Hit> HIT = RenderStateDataKey.create(() -> "nanotechbody hit");
 	/** Whether this player is made of nanites (absorbed them, or the world doesn't have the mod at all). */
 	public static final RenderStateDataKey<Boolean> CUBES = RenderStateDataKey.create(() -> "nanotechbody cubes");
+	/** A nanite mob (its entity id; see NaniteMobLayer). */
+	public static final RenderStateDataKey<Integer> NANITE_MOB = RenderStateDataKey.create(() -> "nanotechbody nanite mob");
+	/** What a nanite slime has swallowed, ready to draw (see SwallowedLook). */
+	public static final RenderStateDataKey<java.util.List<net.minecraft.client.renderer.item.ItemStackRenderState>> SWALLOWED =
+		RenderStateDataKey.create(() -> "nanotechbody swallowed");
 	/** Clinging to a wall: which wall, and how far along the climb (for the pose and the strands). */
 	public static final RenderStateDataKey<ClimbLook.Pose> CLIMB = RenderStateDataKey.create(() -> "nanotechbody climb");
 	/** The nano-tool hand: what shape the empty main hand is in (see ToolLook). */
@@ -96,6 +101,23 @@ public final class CloudRegistry {
 	/** A wall-crash splat arrived from the world; it plays the next time that player is drawn. */
 	public static void splat(final int entityId, final float speed, final float dirX, final float dirZ) {
 		FRAMES.computeIfAbsent(entityId, PlayerFrame::new).pendingSplat = new PlayerFrame.Splat(speed, dirX, dirZ, System.nanoTime());
+	}
+
+	/** The arrows lately shown slipping through someone (player and arrow), so each shows once, whichever side says so first. */
+	private static final java.util.Set<Long> PARTED = java.util.Collections.newSetFromMap(new java.util.LinkedHashMap<>(64, 0.75F, false) {
+		@Override
+		protected boolean removeEldestEntry(final java.util.Map.Entry<Long, Boolean> eldest) {
+			return this.size() > 64;
+		}
+	});
+
+	/** An arrow slipped through this player's body: the cubes part round it the next time they're drawn. */
+	public static void part(final int entityId, final int arrowId, final double x, final double y, final double z, final float dirX, final float dirY,
+		final float dirZ) {
+		if (!PARTED.add(((long) entityId << 32) | (arrowId & 0xFFFFFFFFL))) {
+			return; // (already showing)
+		}
+		FRAMES.computeIfAbsent(entityId, PlayerFrame::new).pendingPart = new PlayerFrame.Part(x, y, z, dirX, dirY, dirZ, System.nanoTime());
 	}
 
 	/** A superhero landing arrived from the world: it plays the next time that player is drawn (and the pose starts now). */

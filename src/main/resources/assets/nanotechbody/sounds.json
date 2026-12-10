@@ -244,5 +244,50 @@
       "nanotechbody:energy_out"
     ],
     "subtitle": "subtitles.nanotechbody.energy_out"
+  },
+  "nanite_swarm.ambient": {
+    "sounds": [
+      {
+        "name": "nanotechbody:swarm",
+        "volume": 0.55,
+        "pitch": 0.8
+      },
+      {
+        "name": "nanotechbody:swarm",
+        "volume": 0.5,
+        "pitch": 0.9
+      }
+    ],
+    "subtitle": "subtitles.nanotechbody.nanite_swarm.ambient"
+  },
+  "nanite_swarm.hurt": {
+    "sounds": [
+      {
+        "name": "nanotechbody:scatter",
+        "volume": 0.8,
+        "pitch": 1.25
+      }
+    ],
+    "subtitle": "subtitles.nanotechbody.nanite_swarm.hurt"
+  },
+  "nanite_swarm.death": {
+    "sounds": [
+      {
+        "name": "nanotechbody:scatter",
+        "volume": 1.0,
+        "pitch": 0.7
+      }
+    ],
+    "subtitle": "subtitles.nanotechbody.nanite_swarm.death"
+  },
+  "nanite_swarm.sting": {
+    "sounds": [
+      {
+        "name": "nanotechbody:hit",
+        "volume": 0.5,
+        "pitch": 1.6
+      }
+    ],
+    "subtitle": "subtitles.nanotechbody.nanite_swarm.sting"
   }
 }

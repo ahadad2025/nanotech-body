@@ -153,8 +153,8 @@ public abstract class LivingEntityMixin {
 		if (lost > 0.15) {
 			NanoServer.onWallCrash(player, lost * 20.0, this.nanotech$lastFlight);
 		}
-		if (NanoAttachments.get(player).feature(NanoFeatures.CUSHION) && !nanotechbody.form.EnergyRules.fair(player)) {
-			ci.cancel(); // free here (where powers cost energy, the crash is paid for: see below)
+		if (NanoAttachments.get(player).feature(NanoFeatures.CUSHION) && !NanoAttachments.get(player).chilled() && !nanotechbody.form.EnergyRules.fair(player)) {
+			ci.cancel(); // free here (where powers cost energy, the crash is paid for, and a chilled body takes part of it: see below)
 		}
 	}
 

@@ -48,6 +48,16 @@ import net.minecraft.network.chat.Component;
  *   /nano emote <picture>        the same with a picture (heart, smile, star, or your own face)
  */
 public class NanotechBodyClient implements ClientModInitializer {
+	@SuppressWarnings({"unchecked", "rawtypes"})
+	private static net.minecraft.client.renderer.entity.layers.RenderLayer naniteLayer(final net.minecraft.client.renderer.entity.LivingEntityRenderer living) {
+		return new nanotechbody.client.look.NaniteMobLayer(living);
+	}
+
+	@SuppressWarnings({"unchecked", "rawtypes"})
+	private static net.minecraft.client.renderer.entity.layers.RenderLayer swallowedLayer(final net.minecraft.client.renderer.entity.SlimeRenderer slime) {
+		return new nanotechbody.client.look.SwallowedLook((net.minecraft.client.renderer.entity.RenderLayerParent) slime);
+	}
+
 	@Override
 	public void onInitializeClient() {
 		FormRules.clientHasPowers = NanoInput::worldHasMod;
@@ -55,6 +65,13 @@ public class NanotechBodyClient implements ClientModInitializer {
 		NanoSettings.load();
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Splat.TYPE, (payload, context) ->
 			CloudRegistry.splat(payload.entityId(), payload.speed(), payload.dirX(), payload.dirZ()));
+		// the grapple arm on a mob: what each player's arm has hold of (see GrappleLook)
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.YankArm.TYPE, (payload, context) ->
+			nanotechbody.client.look.GrappleLook.yank(payload.playerId(), payload.entityId(), payload.start()));
+		// swarm shots: each step as it starts (see SwarmShotLook)
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.SwarmFx.TYPE, (payload, context) -> nanotechbody.client.look.SwarmShotLook.receive(payload));
+		// a nanite spider's strand (see StrandLook)
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Strand.TYPE, (payload, context) -> nanotechbody.client.look.StrandLook.receive(payload));
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Blast.TYPE, (payload, context) ->
 			nanotechbody.client.look.KineticLook.blast(payload.entityId(), payload.power(), payload.reach(), payload.spread(), payload.flame()));
 		// the powers this world has switched off for everyone (forgotten on leaving it)
@@ -70,6 +87,9 @@ public class NanotechBodyClient implements ClientModInitializer {
 			nanotechbody.client.look.Dust.clear();
 			nanotechbody.client.look.GrabLook.clear();
 			nanotechbody.client.look.SoakLook.clear();
+			nanotechbody.client.look.GrappleLook.forgetYanks();
+			nanotechbody.client.look.SwarmShotLook.clear();
+			nanotechbody.client.look.StrandLook.clear();
 			nanotechbody.client.world.FlowEvents.clear();
 			nanotechbody.client.gadget.CoolLight.clear();
 			nanotechbody.form.WorldPowers.off = 0;
@@ -92,16 +112,25 @@ public class NanotechBodyClient implements ClientModInitializer {
 		});
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.SoftLanding.TYPE, (payload, context) ->
 			CloudRegistry.softLanding(payload.entityId(), payload.power()));
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.ArrowThrough.TYPE, (payload, context) ->
+			CloudRegistry.part(payload.entityId(), payload.arrowId(), payload.x(), payload.y(), payload.z(), payload.dirX(), payload.dirY(), payload.dirZ()));
+		// (your own game sees an arrow reach someone the moment it does: the hole opens right then, not when the world says so)
+		nanotechbody.form.ArrowRules.clientParted = (player, arrow, at) -> {
+			final net.minecraft.world.phys.Vec3 way = arrow.getDeltaMovement();
+			CloudRegistry.part(player.getId(), arrow.getId(), at.x, at.y, at.z, (float) way.x, (float) way.y, (float) way.z);
+		};
 		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
 			FormClock.tick(minecraft);
 			NanoInput.tick(minecraft);
 			nanotechbody.client.look.FlowLook.tick(minecraft);
+			nanotechbody.client.look.ChillLook.tick(minecraft);
 			nanotechbody.client.world.FlowEvents.tick(minecraft);
 			nanotechbody.client.seed.SeedClient.tick(minecraft);
 			nanotechbody.client.seed.SeedLook.tick(minecraft);
 			LoopSounds.tick(minecraft);
 			nanotechbody.client.look.ScanPulse.tick(minecraft);
 			nanotechbody.client.look.GrabLook.tick(minecraft);
+			nanotechbody.client.look.SwarmShotLook.tick(minecraft);
 			SkinDeepLook.tick(minecraft);
 		});
 		net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(NanoInput.WALL_KEY);
@@ -121,6 +150,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 				NanoInput.sendGestures();
 				NanoInput.sendSuitColors();
 				SkinDeepLook.settleKeys(client); // with Skin Deep installed: our keys on its letters move (said once)
+				SkinDeepLook.checkVersion(client); // a Skin Deep we weren't made with: said once
 				KeyClash.check(client); // keys shared with another mod: said once, the first world each time
 			}));
 		// a "Nanotech Body" button in the corner of the pause menu opens the powers screen too
@@ -143,6 +173,10 @@ public class NanotechBodyClient implements ClientModInitializer {
 			if (stack.is(nanotechbody.item.NanoItems.NANITES)) {
 				lines.add(Txt.t("tooltip.nanites.absorb", "Right-click to absorb them:").withStyle(ChatFormatting.GRAY));
 				lines.add(Txt.t("tooltip.nanites.becomes", "your body becomes nanite cubes").withStyle(ChatFormatting.GRAY));
+				if (nanotechbody.compat.SkinDeep.LOADED) {
+					// Skin Deep installed too: nanites are what open its big powers (see compat.SkinDeep)
+					lines.add(Txt.t("tooltip.nanites.skindeep", "and they unlock Skin Deep's big powers").withStyle(ChatFormatting.DARK_AQUA));
+				}
 				// what's enchanted onto them, by the suit pieces it works on, each once (the game's own list is hidden)
 				final net.minecraft.world.item.enchantment.ItemEnchantments enchantments = nanotechbody.form.SuitEnchants.of(stack);
 				if (!enchantments.isEmpty()) {
@@ -159,6 +193,13 @@ public class NanotechBodyClient implements ClientModInitializer {
 				helper.register(nanotechbody.client.look.NaniteArmor.layer(jetParent(avatar), context));
 				helper.register(new nanotechbody.client.look.GrappleStrand(jetParent(avatar)));
 				helper.register(new nanotechbody.client.look.GrabStrand(jetParent(avatar)));
+			} else if (renderer instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?, ?> living) {
+				// nanite mobs' loose cubes, on every other kind of creature
+				helper.register(naniteLayer(living));
+				if (renderer instanceof net.minecraft.client.renderer.entity.SlimeRenderer slime) {
+					// what a nanite slime has swallowed, in its jelly
+					helper.register(swallowedLayer(slime));
+				}
 			}
 		});
 		// the grapple arm's strand in first person (your arm is out of sight, so it's drawn out in the world)
@@ -167,6 +208,8 @@ public class NanotechBodyClient implements ClientModInitializer {
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.GrabStrand::draw);
 		// a decoy's cubes flying back, out in the world (they show from anywhere, first person too)
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.DecoyStream::draw);
+		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.SwarmShotLook::draw);
+		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.StrandLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.seed.SeedLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.seed.MassSwarms::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.Dust::draw);
@@ -335,6 +378,11 @@ public class NanotechBodyClient implements ClientModInitializer {
 			context.getSource().sendFeedback(Txt.t("help.energy", "Energy: powers cost some (point at one to see how much).")
 				.withStyle(ChatFormatting.WHITE)
 				.withStyle(style -> style.withHoverEvent(new HoverEvent.ShowText(Component.literal(PowerGuide.energy())))));
+		}
+		if (!nanotechbody.form.WorldPowers.noChill) {
+			context.getSource().sendFeedback(Txt.t("help.cold", "Cold: snowballs and powder snow chill your nanites a moment (point here for more).")
+				.withStyle(ChatFormatting.WHITE)
+				.withStyle(style -> style.withHoverEvent(new HoverEvent.ShowText(Component.literal(PowerGuide.cold())))));
 		}
 		net.minecraft.network.chat.MutableComponent line = null;
 		String lineText = "";

@@ -26,8 +26,12 @@ public final class Gestures {
 	public static final int BRIDGE = 1 << 6;
 	/** Jump at a wall while holding forward: the wall climber (checked by the world). */
 	public static final int CLIMB = 1 << 7;
+	/** Punch at a mob out of reach, with an empty hand: a swarm shot at it. */
+	public static final int SWARM_SHOT = 1 << 8;
 
-	public static final int ALL = TAPS | BALL | SWARM | THRUST | GLIDE | BLAST | BRIDGE | CLIMB;
+	public static final int ALL = TAPS | BALL | SWARM | THRUST | GLIDE | BLAST | BRIDGE | CLIMB | SWARM_SHOT;
+	/** All of them from before the swarm shot's (settings saved then get it switched on, like every gesture starts). */
+	public static final int ALL_BEFORE_SWARM_SHOT = TAPS | BALL | SWARM | THRUST | GLIDE | BLAST | BRIDGE | CLIMB;
 
 	/**
 	 * Is the glider gesture switched on, for the player on this computer? Set by the client from its settings, and only

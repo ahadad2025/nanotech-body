@@ -103,7 +103,9 @@ public final class SizePower {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			final NanoState state = NanoAttachments.get(player);
 			int size = SizeRules.size(player);
-			if (size != SizeRules.NORMAL && (!SizeRules.keepsSize(state.form()) || !state.feature(NanoFeatures.SIZE) || player.isSpectator())) {
+			// (back to your own size where there's room for it: never into a ceiling)
+			if (size != SizeRules.NORMAL && (!SizeRules.keepsSize(state.form()) || !state.feature(NanoFeatures.SIZE) || player.isSpectator())
+				&& roomFor(player, SizeRules.NORMAL)) {
 				size = SizeRules.NORMAL;
 				player.setAttached(NanoAttachments.SIZE, size);
 			}

@@ -49,6 +49,7 @@ public final class FormClock {
 			nanotechbody.client.look.DecoyStream.clear();
 			TextureAlpha.clear();
 			nanotechbody.client.voxel.VoxelCube.clearTextured();
+			nanotechbody.client.look.NaniteMobLayer.clear();
 			TileTextures.clear();
 			return;
 		}

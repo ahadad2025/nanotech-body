@@ -36,6 +36,18 @@ public final class SkinDeep {
 	}
 
 	public static final boolean LOADED = FabricLoader.getInstance().isModLoaded("skindeep");
+	/** The Skin Deep version the two were made and tested together with (the only one we know works). */
+	public static final String MADE_WITH = "0.7.0";
+
+	/** The installed Skin Deep's version ("" without it). */
+	public static String version() {
+		return FabricLoader.getInstance().getModContainer("skindeep").map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse("");
+	}
+
+	/** Is the installed Skin Deep (if any) the version we were made with? */
+	public static boolean madeWith() {
+		return !LOADED || version().equals(MADE_WITH) || version().startsWith(MADE_WITH + "+") || version().startsWith(MADE_WITH + "-");
+	}
 
 	/** Skin Deep's powers anyone can use (by its own names): the swarm, the groups the rest sit in, the cube, squeezing through, soft landings. */
 	static final Set<String> BASIC = Set.of("mod", "swarm", "forms", "movement", "protection", "cube", "squeeze", "falls");
@@ -50,6 +62,10 @@ public final class SkinDeep {
 	public static void init() {
 		if (!LOADED) {
 			return;
+		}
+		if (!madeWith()) {
+			NanotechBody.LOG.warn("[nanotech] Skin Deep {} is installed, but Nanotech Body was made and tested with Skin Deep {} only: the two may not work"
+				+ " well together", version(), MADE_WITH);
 		}
 		try {
 			final Class<?> powerHitbox = Class.forName("fr.skindeep.power.PowerHitbox");

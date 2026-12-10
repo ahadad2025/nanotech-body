@@ -94,7 +94,7 @@ public final class SeedClient {
 	}
 
 	/** The mass you're carrying, if any. */
-	static @Nullable NaniteMass carrying(final Minecraft minecraft) {
+	public static @Nullable NaniteMass carrying(final Minecraft minecraft) {
 		if (minecraft.level == null || minecraft.player == null) {
 			return null;
 		}

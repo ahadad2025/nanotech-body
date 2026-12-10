@@ -18,11 +18,14 @@ public final class WorldPowers {
 	public static volatile boolean noStarter = false;
 	/** With Skin Deep installed too: all of its powers open to everyone, nanites or not (/nanoworld skindeep open; see compat.SkinDeep). */
 	public static volatile boolean skinDeepOpen = false;
+	/** Cold doesn't chill nanites here (/nanoworld chill off; see ChillRules). */
+	public static volatile boolean noChill = false;
 
 	/** Flag bits for the world's settings, as kept and sent. */
 	public static final int FREE_PLAY = 1;
 	public static final int NO_STARTER = 2;
 	public static final int SKIN_DEEP_OPEN = 4;
+	public static final int NO_CHILL = 8;
 
 	/** Does this world let anyone use this power (and powers at all)? */
 	public static boolean allows(final int bit) {
@@ -30,12 +33,13 @@ public final class WorldPowers {
 	}
 
 	public static int flags() {
-		return (freePlay ? FREE_PLAY : 0) | (noStarter ? NO_STARTER : 0) | (skinDeepOpen ? SKIN_DEEP_OPEN : 0);
+		return (freePlay ? FREE_PLAY : 0) | (noStarter ? NO_STARTER : 0) | (skinDeepOpen ? SKIN_DEEP_OPEN : 0) | (noChill ? NO_CHILL : 0);
 	}
 
 	public static void setFlags(final int flags) {
 		freePlay = (flags & FREE_PLAY) != 0;
 		noStarter = (flags & NO_STARTER) != 0;
 		skinDeepOpen = (flags & SKIN_DEEP_OPEN) != 0;
+		noChill = (flags & NO_CHILL) != 0;
 	}
 }

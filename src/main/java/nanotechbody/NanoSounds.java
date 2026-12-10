@@ -90,6 +90,11 @@ public final class NanoSounds {
 	public static final SoundEvent ENERGY_LOW = register("energy_low");
 	/** A power ending because the energy ran out. */
 	public static final SoundEvent ENERGY_OUT = register("energy_out");
+	/** A Nanite Swarm humming, scattering as it's hit, falling apart, and picking at someone. */
+	public static final SoundEvent NANITE_SWARM_AMBIENT = register("nanite_swarm.ambient");
+	public static final SoundEvent NANITE_SWARM_HURT = register("nanite_swarm.hurt");
+	public static final SoundEvent NANITE_SWARM_DEATH = register("nanite_swarm.death");
+	public static final SoundEvent NANITE_SWARM_STING = register("nanite_swarm.sting");
 
 	public static void init() {
 		// the fields above register themselves when this class loads

@@ -49,6 +49,8 @@ public final class CloudDraw {
 
 		int light = FULL_BRIGHT;
 		int overlay = OverlayTexture.NO_OVERLAY;
+		// chilled (see ChillRules): the cubes go a frosty blue
+		final float frost = nanotechbody.client.look.ChillLook.frost(frame.nano);
 		// no red hurt tint on a body that has burst apart (the cubes dim instead, see CubeCloud)
 		final boolean noTint = frame.dying;
 		int outlineColor = 0;
@@ -67,9 +69,10 @@ public final class CloudDraw {
 			final int index = i;
 			final float halfU = layer.tiles != null ? layer.tiles.halfU() : 0.0F;
 			final float halfV = layer.tiles != null ? layer.tiles.halfV() : 0.0F;
-			final int layerOverlay = noTint ? OverlayTexture.NO_OVERLAY : layer.overlay;
+			final int layerOverlay = noTint ? OverlayTexture.NO_OVERLAY : nanotechbody.client.look.ChillLook.frostOverlay(layer.overlay, frost);
+			final int layerColor = nanotechbody.client.look.ChillLook.frosted(layer.color, frost);
 			layer.collector.submitCustomGeometry(rootStack, layer.drawType, (pose, buffer) ->
-				cloud.drawLayer(index, pose, wrap(buffer, layer.uvMapping), layer.light, layerOverlay, layer.color, ticks, halfU, halfV, blendHere));
+				cloud.drawLayer(index, pose, wrap(buffer, layer.uvMapping), layer.light, layerOverlay, layerColor, ticks, halfU, halfV, blendHere));
 		}
 
 		if (cloud.anyFormColors()) {

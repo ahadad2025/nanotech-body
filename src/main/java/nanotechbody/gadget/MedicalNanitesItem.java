@@ -48,6 +48,9 @@ public class MedicalNanitesItem extends Item {
 			server.playSound(null, entity.getX(), entity.getY() + 1.0, entity.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, 1.8F);
 			server.playSound(null, entity.getX(), entity.getY() + 1.0, entity.getZ(), nanotechbody.NanoSounds.ABSORB, SoundSource.PLAYERS, 0.4F, 1.7F);
 			SeedServer.effect(server, entity.blockPosition(), SeedPayloads.Effect.HEALED, entity.getId());
+			if (entity instanceof net.minecraft.server.level.ServerPlayer player) {
+				nanotechbody.server.ChillServer.warm(player, "Medical Nanites"); // and a chilled body warms up
+			}
 		}
 		return super.finishUsingItem(stack, level, entity);
 	}
@@ -58,5 +61,6 @@ public class MedicalNanitesItem extends Item {
 		builder.accept(Txt.t("medical_nanites_item.swallow_one_it_clears_poison", "Swallow one: it clears poison, wither and").withStyle(ChatFormatting.GRAY));
 		builder.accept(Txt.t("medical_nanites_item.every_other_harmful_effect_and", "every other harmful effect, and heals you").withStyle(ChatFormatting.GRAY));
 		builder.accept(Txt.t("medical_nanites_item.2_hearts_at_once_2", "(2 hearts at once, 2 more over 10 seconds).").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("medical_nanites_item.warms", "Warms up chilled nanites, too.").withStyle(ChatFormatting.GRAY));
 	}
 }

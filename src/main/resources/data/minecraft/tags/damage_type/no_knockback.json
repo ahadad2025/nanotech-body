@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "nanotechbody:nanites",
+    "nanotechbody:swarm_sting",
+    "nanotechbody:grapple_squeeze",
+    "nanotechbody:nanites_by",
+    "nanotechbody:swarm_sting_by",
+    "nanotechbody:grapple_squeeze_by",
+    "nanotechbody:nanite_swarm"
+  ]
+}

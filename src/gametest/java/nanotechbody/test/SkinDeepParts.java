@@ -46,6 +46,12 @@ final class SkinDeepParts {
 			return;
 		}
 		keyClashes(context);
+		// the Nanites item says what it does for Skin Deep too
+		final java.util.List<String> tip = context.computeOnClient(client -> new net.minecraft.world.item.ItemStack(nanotechbody.item.NanoItems.NANITES)
+			.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(client.level), client.player, net.minecraft.world.item.TooltipFlag.NORMAL)
+			.stream().map(net.minecraft.network.chat.Component::getString).toList());
+		System.out.println("[nanotech-test] skindeep: the Nanites tooltip: " + tip);
+		check("the Nanites tooltip mentions Skin Deep", tip.stream().anyMatch(line -> line.contains("Skin Deep")));
 		context.runOnClient(client -> System.out.println("[nanotech-test] skindeep: our moved keys: scan "
 			+ nanotechbody.client.NanoInput.SCAN_KEY.saveString() + ", size " + nanotechbody.client.NanoInput.SIZE_KEY.saveString()
 			+ ", emote " + nanotechbody.client.NanoInput.EMOTE_KEY.saveString() + ", decoy " + nanotechbody.client.NanoInput.DECOY_KEY.saveString()));

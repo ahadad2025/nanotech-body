@@ -16,5 +16,7 @@ public abstract class KineticPunchMixin {
 	@Inject(method = "startAttack", at = @At("HEAD"))
 	private void nanotech$kineticPunch(final CallbackInfoReturnable<Boolean> cir) {
 		NanoInput.kineticPunch((Minecraft) (Object) this);
+		// (and a punch at a mob out of reach, not crouching: a swarm shot at it)
+		NanoInput.swarmPunch((Minecraft) (Object) this);
 	}
 }

@@ -1,0 +1,177 @@
+package nanotechbody.mob;
+
+import nanotechbody.NanotechBody;
+import nanotechbody.item.NanoItems;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.monster.warden.Warden;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.gamerules.GameRules;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Nanite-touched mobs: now and then a mob comes into the world partly made of nanites. It's the same mob, but some of
+ * it is loose cubes (with a few cyan glints), its name says so ("Nanite Cow"), it has a trick or two of its own (see
+ * NaniteMobTricks), and it may drop Seed Nanites. They're rare where the sun shines and common deep down: in the deep
+ * dark, a quarter of what's there. Whoever runs the world can change how common they are, or switch them off
+ * (/nanoworld nanitemobs). Whether a mob is one is saved with it, and copied to what it turns into (a cured zombie
+ * villager, a zombie that drowns...).
+ */
+public final class NaniteMobs {
+	private NaniteMobs() {
+	}
+
+	/** Is this mob nanite-touched (no value: not decided)? Saved with it, and everyone's game knows (they draw it). */
+	public static final AttachmentType<Boolean> NANITE = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "nanite_mob"),
+		builder -> builder
+			.persistent(com.mojang.serialization.Codec.BOOL)
+			.copyOnDeath()
+			.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all())
+	);
+	/** How common nanite mobs are in this world, percent of the usual (0: none). Kept on the overworld. */
+	public static final AttachmentType<Integer> RATE = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "nanite_mob_rate"),
+		builder -> builder.persistent(com.mojang.serialization.Codec.INT)
+	);
+
+	/** The usual chances: under the sky (animals and the like, monsters), under cover (shallow, deep), the deep dark, the Nether, the End. */
+	public static final double SURFACE_CREATURE = 0.03;
+	public static final double SURFACE_MONSTER = 0.05;
+	public static final double SHALLOW = 0.07;
+	public static final double CAVES = 0.12;
+	public static final double DEEP_DARK = 0.25;
+	public static final double NETHER = 0.06;
+	public static final double END = 0.08;
+	/** Under cover below this height (overworld), it counts as caves; under cover above it, shallow caves. */
+	public static final int CAVES_BELOW = 0;
+	/** The chance one drops Seed Nanites when it dies, and how much more each level of Looting adds. */
+	public static final double DROP_CHANCE = 0.35;
+	public static final double DROP_PER_LOOTING = 0.1;
+	/** Nanite animals run faster (a fifth faster: they get away a little better). */
+	public static final double ANIMAL_SPEED = 0.2;
+	private static final Identifier ANIMAL_SPEED_ID = Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "nanite_speed");
+
+	/** The world's rate, percent (set from the overworld when it starts; 100 by default). */
+	private static volatile int rate = 100;
+
+	public static void init() {
+		ServerLivingEntityEvents.AFTER_DEATH.register(NaniteMobs::died);
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+			final Integer saved = server.overworld().getAttached(RATE);
+			rate = saved != null ? saved : 100;
+		});
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> rate = 100);
+		NaniteMobTricks.init();
+		NaniteLoot.init();
+		Swarms.init();
+	}
+
+	public static int rate() {
+		return rate;
+	}
+
+	/** Sets how common they are in this world (percent of the usual; 0 switches them off). */
+	public static void setRate(final ServerLevel overworld, final int percent) {
+		rate = Math.max(0, Math.min(400, percent));
+		overworld.setAttached(RATE, rate);
+	}
+
+	/** Is this a nanite mob? */
+	public static boolean is(final @Nullable Entity entity) {
+		return entity != null && Boolean.TRUE.equals(entity.getAttached(NANITE));
+	}
+
+	/** Makes it a nanite mob (or not), with what goes with it. */
+	public static void set(final Mob mob, final boolean nanite) {
+		mob.setAttached(NANITE, nanite);
+		final var speed = mob.getAttribute(Attributes.MOVEMENT_SPEED);
+		if (speed != null) {
+			speed.removeModifier(ANIMAL_SPEED_ID);
+			if (nanite && (mob instanceof Animal || mob instanceof net.minecraft.world.entity.monster.zombie.Drowned)) {
+				// (animals get away better; a drowned swims faster)
+				speed.addPermanentModifier(new AttributeModifier(ANIMAL_SPEED_ID, ANIMAL_SPEED, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+			}
+		}
+	}
+
+	/** Can this kind of mob be one? (Not bosses, nor the warden: they're meant to be what they are; nor a swarm, all nanites already.) */
+	public static boolean canBe(final Mob mob) {
+		return !(mob instanceof EnderDragon || mob instanceof WitherBoss || mob instanceof Warden || mob instanceof NaniteSwarm);
+	}
+
+	/** A mob just came into the world: is it a nanite mob? (Decided once, for mobs that come about on their own.) */
+	public static void spawned(final Mob mob, final ServerLevelAccessor accessor, final EntitySpawnReason reason) {
+		if (mob.getAttached(NANITE) != null) {
+			return;
+		}
+		if (!rolls(reason) || !canBe(mob) || rate <= 0) {
+			return; // (no value: a mob made some other way stays undecided, and plain)
+		}
+		final double chance = chance(mob, accessor) * rate / 100.0;
+		set(mob, mob.getRandom().nextDouble() < chance);
+	}
+
+	/** Spawns that might make a nanite mob: the world's own (not eggs, commands, breeding or buckets). */
+	private static boolean rolls(final EntitySpawnReason reason) {
+		return switch (reason) {
+			case NATURAL, CHUNK_GENERATION, SPAWNER, STRUCTURE, PATROL, REINFORCEMENT, JOCKEY, EVENT, TRIAL_SPAWNER, MOB_SUMMONED -> true;
+			default -> false;
+		};
+	}
+
+	/** The usual chance for a mob coming into the world here. */
+	public static double chance(final Mob mob, final ServerLevelAccessor accessor) {
+		final ServerLevel level = accessor.getLevel();
+		if (level.dimension() == Level.NETHER) {
+			return NETHER;
+		}
+		if (level.dimension() == Level.END) {
+			return END;
+		}
+		final BlockPos pos = mob.blockPosition();
+		if (level.getBiome(pos).is(Biomes.DEEP_DARK)) {
+			return DEEP_DARK;
+		}
+		if (!level.canSeeSky(pos)) {
+			return pos.getY() < CAVES_BELOW ? CAVES : SHALLOW;
+		}
+		return mob.getType().getCategory() == MobCategory.MONSTER ? SURFACE_MONSTER : SURFACE_CREATURE;
+	}
+
+	/** One died: a nanite mob may drop Seed Nanites (more likely with Looting), if the world lets mobs drop things. */
+	private static void died(final LivingEntity entity, final net.minecraft.world.damagesource.DamageSource source) {
+		if (!is(entity) || !(entity.level() instanceof ServerLevel level) || !level.getGameRules().get(GameRules.MOB_DROPS)) {
+			return;
+		}
+		int looting = 0;
+		if (source.getEntity() instanceof LivingEntity killer) {
+			looting = EnchantmentHelper.getEnchantmentLevel(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.LOOTING), killer);
+		}
+		if (entity.getRandom().nextDouble() < DROP_CHANCE + DROP_PER_LOOTING * looting) {
+			entity.spawnAtLocation(level, new ItemStack(NanoItems.SEED_NANITES, 1 + entity.getRandom().nextInt(2 + looting)));
+		}
+	}
+}

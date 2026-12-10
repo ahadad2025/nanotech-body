@@ -290,7 +290,7 @@ public final class NaniteMass extends Entity {
 		for (LivingEntity hit : level.getEntitiesOfClass(LivingEntity.class, box.expandTowards(motion).inflate(0.2),
 			e -> e.isAlive() && e != player && !e.isSpectator() && !this.struck.contains(e.getId()))) {
 			this.struck.add(hit.getId());
-			final DamageSource source = level.damageSources().thrown(this, player);
+			final DamageSource source = nanotechbody.NanoDamage.of(level, nanotechbody.NanoDamage.THROWN_BLOCKS, this, player);
 			if (blocks.water()) {
 				// a wall of water: knocks back, puts out fire, and hurts what water hurts
 				hit.clearFire();
