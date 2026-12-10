@@ -1,11 +1,11 @@
 # Nanotech Body
 
-A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.3**. Your body becomes a cloud of tiny cubes, one for every pixel of your skin, and they reshape into whatever you need: wings, jets, a ball, a wall, a bridge, armor, a copy of a mob or a block, and more. And with **Seed Nanites**, the blocks and water around you can be nanite too: lift them, carry them, throw them, walk through your own walls and across your own ponds. It's inspired by the "nanotech body" edits on TikTok.
+A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), and for **NeoForge** on 26.3. Your body becomes a cloud of tiny cubes, one for every pixel of your skin, and they reshape into whatever you need: wings, jets, a ball, a wall, a bridge, armor, a copy of a mob or a block, and more. And with **Seed Nanites**, the blocks and water around you can be nanite too: lift them, carry them, throw them, walk through your own walls and across your own ponds. It's inspired by the "nanotech body" edits on TikTok.
 
-- **Download:** [Nanotech Body on CurseForge](https://www.curseforge.com/minecraft/mc-mods/nanotech-body), or [the latest release here on GitHub](https://github.com/ahadad2025/nanotech-body/releases/latest). Put the .jar in your `mods` folder.
-- **Needs:** Fabric Loader 0.19.3 or newer, Fabric API 0.166.2 or newer, Java 25 (the game's own)
+- **Download:** [Nanotech Body on CurseForge](https://www.curseforge.com/minecraft/mc-mods/nanotech-body), or [the latest release here on GitHub](https://github.com/ahadad2025/nanotech-body/releases/latest). Pick the file for your Minecraft version and loader (Fabric for 26.4 or 26.3, or NeoForge for 26.3) and put it in your `mods` folder.
+- **Needs:** for Minecraft 26.4, Fabric Loader 0.20.1 or newer and Fabric API 0.169.2 or newer; for 26.3, Fabric Loader 0.19.3 or newer and Fabric API 0.166.2 or newer; on NeoForge (26.3), NeoForge 26.3.0.119 or newer (no Fabric API). Java 25 (the game's own)
 - **Install it on:** the computer you play on, and on the server too if you play on one (the powers are worked out by the world: on a server without the mod you get the cube look but no powers)
-- **Optional:** Mod Menu (its Configure button opens the powers screen)
+- **Optional:** Mod Menu on Fabric (its Configure button opens the powers screen; on NeoForge, the Config button in the Mods list does)
 - **Languages:** English, Spanish, Portuguese, German, French, Russian and Simplified Chinese (it follows the game's language setting)
 
 ## Getting started
@@ -31,7 +31,7 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.3**. Your body bec
 | Copy a mob | Double-tap crouch at a mob | Become a copy of it; mobs of that kind leave you alone |
 | Scout swarm | Hold crouch and press jump | A flying cloud of cubes that fits through tiny gaps |
 | Thrusters | Jump twice quickly | Fly where you look; sprint boosts, let go to hover |
-| Grapple arm | Right-click a far block with an empty hand | Reel yourself to it (up to 32 blocks) |
+| Grapple arm | Right-click a far block or mob with an empty hand | Reel yourself to the block (up to 32 blocks), or grab the mob and reel it in to you (a hostile one takes a little damage while the hand holds it) |
 | Shield wall | Hold Z | A 3 by 2 wall that stops arrows, mobs and players |
 | Bridge | Crouch at an edge and keep pushing forward | A bridge out the way you look, up to 28 blocks: across a gap or water, or a ramp up or down |
 | Scan | Press V | Ores and creatures nearby light up through walls (only you see it) |
@@ -43,10 +43,30 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.3**. Your body bec
 | Decoy | Press H | A running copy of you that monsters chase instead |
 | Giant and tiny | Press J (crouch + J for tiny) | A see-through giant two and a half times as tall, or a mini you |
 | Flow over rough ground | By itself | Walk up a block without jumping and run up two (or jump at it): forests and mountains go like plains |
-| Slip through | Walk into bars, a fence, leaves or a door with holes | Your cubes stream through to the other side |
+| Slip through | Walk into bars, a fence, leaves or any gap | Your cubes stream through to the other side: bars, fences, leaves, doors with holes, and any gap a block leaves (a slab or a stair you can see past, the sliver round a chest, a cauldron's legs) |
+| Swarm shot | Punch a far mob with an empty hand | A ball of your nanites locks on, stings it for a second as a tiny swarm (2 hearts in all) and flies back to you, bringing anything lying there. No cooldown: up to 5 out at once |
+| Arrows pass through | By itself | An arrow opens a hole in your cubes, flies on through and out the other side, and the hole closes behind it (suit on or off; not as a ball or a disguise). Tridents, Tracker Arrows and Nanite Arrows still hit |
 | Seed Nanites | Use the item on a block or on water | Lift, carry, set down, pour and throw what you put them in (see below) |
 
 Every gesture can be switched off on the powers screen, and every power has its own key in Controls (the gesture ones start unset). Powers stack with forms where it makes sense: tools on thrusters or a wall, a decoy from a glide, a giant ball, and so on.
+
+## Cold
+A snowball, a Stray's arrow or powder snow (and on 26.4, a Frostbite's ice ball or freezing touch) chills your nanites for a moment: 2.5 seconds, less if it happens again right away. While you're chilled, the big reshaping powers stop until you warm up: slipping, arrows passing through, size, the ball, the swarm, the bridge, disguises and copies, the chameleon, the shield wall, thrusters, the grapple, the decoy, the swarm shot and climbing. You keep the suit, the glider, your tools and stepping up blocks, and soft landings take in half a fall. Frost shows on your cubes, and a snowflake with a small bar under the energy bar shows how long is left; trying a stopped power says "Too cold to reshape!" Medical Nanites, a kinetic blast, lava, fire or a fall of 8 blocks warms you up at once, and water cuts it short. Just being somewhere snowy does nothing. Mobs know it: zombies, skeletons, illagers and piglins throw snowballs at you while your nanite body is on, from 2 to 14 blocks away, most of all when you're reshaped. Every nanite one does, and about one in four plain ones (half as often). Snowballs stack to 64, and `/nanoworld chill off` turns cold off for a world.
+
+## Nanite mobs and the Nanite Swarm
+Now and then a mob comes into the world partly made of nanites: loose cubes with cyan glints, and a name that says so ("Nanite Cow"). They're rare in the sun and more common underground, the deeper the more (never bosses or wardens). Each kind has a trick, and a way to beat it:
+- **Nanite zombies** sink into the ground when they're badly hurt (or burning in the sun), heal down there, and climb back out near whoever they were after. Hit one while it sinks or climbs out. It only comes up somewhere it could have walked to, so never inside a closed room, and never inside blocks put over its hole
+- **Nanite creepers'** blasts throw up nanite goo that drifts down and eats what it lands on (only where mobs may break blocks)
+- **Nanite spiders** shoot a strand of cubes and reel you in. Hit the spider, or hold a shield up to it, and the strand breaks
+- **Nanite slimes** swallow things lying on the ground, and you can see them inside. Kill one and you get them all back (on Peaceful too)
+- **Nanite skeletons** shoot Nanite Arrows (about every other arrow); a **nanite drowned's** trident leaves nanites in what it hits; **nanite animals** run a fifth faster
+- **Nanite villagers** sell a nanite thing at each level: Seed Nanites, Naniteballs, Nanite Arrows, Tracker Darts, and at master level the Nanites item. **Nanite wandering traders** sell two of the first four
+- Nanite mobs with hands throw snowballs at you, to chill you (see Cold above)
+- They may drop Seed Nanites (more often with Looting). `/nanoworld nanitemobs off`, `on`, or a percent sets how common they are
+
+The **Nanite Swarm** is a mob of its own: a loose cloud of grey cubes, deep in caves (below y 0) and in the deep dark. It comes at you and picks at you, half a heart every half second. It has 5 hearts. Swing anywhere at the cloud on you and you hit it (an iron sword takes two hits); fire burns it twice as fast; water breaks it apart (a splash water bottle takes off 3 hearts, and water or rain keeps hurting it); arrows mostly go through it (half damage). A swarm with nothing to chase may sink into a plain mob nearby and make it a nanite mob. It drops a Seed Nanite or two. Only a few turn up at a time (no more than one within 48 blocks in the deep dark), and none on Peaceful.
+
+Nanite things turn up in chests too, now and then: Seed Nanites, Naniteballs, Nanite Arrows and more, in mineshafts, dungeons, strongholds, nether fortresses, bastions, ancient cities and end cities.
 
 ## Seed Nanites
 A second kind of nanites, made to go into things instead of into you. **Crafting:** iron nugget, redstone, iron nugget / redstone, copper ingot, redstone / iron nugget, redstone, iron nugget makes 8.
@@ -85,6 +105,8 @@ You can also enchant the Nanites item itself, one at a time: at an anvil, at an 
 
 ## Nanite gadgets
 Things made with Seed Nanites, for anyone (no nanites in you needed). Their recipes show in the recipe book once you have Seed Nanites.
+- **Naniteball** (eight snowballs round Seed Nanites make 8): throw it and its nanites eat at what it hits. A creature takes a bite (half a heart) every half second for 2 seconds; a block is slowly eaten away (harder blocks take longer, and nothing an iron pickaxe can't break is eaten). It flies through water, and under water it spreads to the creatures and blocks around it. Fire burns the nanites off a creature, lava at once.
+- **Nanite Arrow** (eight arrows round a Naniteball make 8): shoot it from a bow or a crossbow, and its nanites eat at the creature it hits, like a Naniteball's. Nanite skeletons shoot them too.
 - **Nanite Foam** (Seed Nanites, a slime ball and gunpowder make 3): throw it and it swells into a lump of hard foam about three blocks across where it lands. It fills empty space, water and lava (it plugs a pool from the top, and it puts out fire), but never a block, a plant or anyone standing there: throw it at a mob and the mob ends up in a shell of foam, not inside it. Stand on it, build off it, dig through it in a moment (it gives nothing back); after about a minute it crumbles away on its own. Dispensers fire it too.
 - **Mending Nanites** (Seed Nanites, a diamond, an amethyst shard and a glass bottle): hold the flask in one hand and something worn out in the other (a tool, a weapon, armor, a shield, an elytra) and hold right-click. A stream of nanites crawls over it and knits it back together, 100 points of wear a second. A flask mends 1500 points, about one diamond tool's worth, and is used up as it goes.
 - **Medical Nanites** (Seed Nanites, a glistering melon slice and sugar make 2): swallow a capsule any time, hungry or not. It clears every harmful effect (poison, wither, hunger, slowness, weakness, nausea, blindness and the like, but not the good ones), heals 2 hearts at once and 2 more over the next 10 seconds.
@@ -102,7 +124,7 @@ Things made with Seed Nanites, for anyone (no nanites in you needed). Their reci
 In survival (and adventure), the powers run on **nanite energy**: a bar above your hunger, 100 at most. Creative is free, and so is any world where an op has typed `/nanoworld costs off`.
 
 - **It refills fast** by itself once you stop using powers: 20 a second (empty to full in five seconds), starting half a second after you last spent any, while you're standing on something (not up in the air). It uses a little food, the way sprinting does (a full bar costs about a quarter of a food point). Hungry (6 food or less) it refills at half the speed; starving, not at all.
-- **Quick powers take a small lump:** decoy 8, scan 8, grapple 1 a shot, bridge 1 for every 4 blocks, tiny 1, lifting nanite blocks 1 (plus 1 for every 10 blocks), throwing them 1.
+- **Quick powers take a small lump:** decoy 8, scan 8, grapple 1 a shot, swarm shot 4, an arrow passing through you 4, bridge 1 for every 4 blocks, tiny 1, lifting nanite blocks 1 (plus 1 for every 10 blocks), throwing them 1.
 - **Powers you stay in take a little to start and a trickle every second,** and nothing refills while one is running: thrusters 1 then 1 a second (2.5 on the boosters), scout swarm 1 then 1 every 2 seconds, shield wall 1 then 1 every 4 seconds, mob copy 2 then 1 every 20 seconds, giant 4 then 1 every 5 seconds.
 - **Soft landings cost energy:** a soft landing, a ball's bounce and a superhero landing take 1 energy for each heart of fall damage they save. Without enough, the rest of the fall hurts.
 - **Running out ends what you're in, safely:** thrusters and the swarm turn into the glider if you're up in the air, the wall drops, a mob copy or a giant turns back into you.
@@ -117,13 +139,16 @@ Ops (or anyone with cheats on, in single player) can set these for everyone in t
 - `/nanoworld <power> off` (or `on`) switches a power off for everyone (`all` for every power)
 - `/nanoworld costs off` makes every power free for everyone, as in creative (`on` brings energy back)
 - `/nanoworld starter off` stops new players getting a free Nanites item on their first join (they craft one instead)
+- `/nanoworld chill off` stops cold (snowballs, powder snow...) chilling nanites (`on` brings it back)
+- `/nanoworld nanitemobs off`, `on` or a percent sets how common nanite mobs are (100 is the usual); `/nanoworld nanite <mobs> on` (or `off`) makes those mobs nanite mobs (or plain ones)
 - `/nanoworld skindeep open` (only with Skin Deep installed too) opens all of Skin Deep's powers to everyone, nanites or not (`locked`, the default, keeps its big ones waiting for nanites)
 
 ## Look and settings
 Everything is on the powers screen (I). The look settings only change what you see: the cube body, form names, shimmer, glow, close-up detail, the climbing view, cube hands, cube armor, cube size, quality (fewer cubes for far-away players) and cube mannequins. Control hints in the top-left corner list what your keys do in the form you're in.
 
 ## Compatibility
-- Tested with Sodium, Iris (with shaders) and Mod Menu, on both of the game's graphics modes (OpenGL and Vulkan)
+- Tested with Sodium, Iris (with shaders) and Mod Menu on both game versions, on both of the game's graphics modes (OpenGL and Vulkan): on 26.4, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 22.0.0 (a release candidate), all out the same week as 26.4; on 26.3, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 21.0.2
+- **NeoForge:** from 1.6.0 there's a NeoForge file for Minecraft 26.3 (tested with NeoForge 26.3.0.119), with the same powers. (Skin Deep is a Fabric mod, so that part is Fabric only)
 - If one of its keys is also another mod's key (a voice chat or map mod, say), the first world you join says so in chat, with a link to change keys
 - On a server, the server and everyone who joins need the mod (it adds an item and a block). Everyone sees everyone's cubes and forms
 - **Skin Deep** (sh4de0's mod) can be installed alongside it, with some limits:
@@ -158,6 +183,20 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures and sounds were made with the help of Claude, an AI assistant.
 
 ## Version history
+### 1.6.0: nanite mobs, arrows through you, the cold, and Minecraft 26.4
+- **New: nanite mobs, and the Nanite Swarm.** Mobs partly made of nanites, each kind with a trick of its own (and a way to beat it), and a new mob: a cloud of grey cubes in deep caves. Nanite things turn up in chests too. See Nanite mobs above
+- **New: arrows pass through you.** An arrow that reaches you opens a hole in your cubes, flies on through and out the other side, and the hole closes behind it (suit on or off; not as a ball or a disguise). 4 energy an arrow. Tridents, Tracker Arrows and Nanite Arrows still hit
+- **New: the swarm shot.** Punch a far mob with an empty hand: a ball of your nanites locks on, follows it, stings it for a second as a tiny swarm (2 hearts in all) and flies back into you, bringing anything lying there. No cooldown: 4 energy a throw, up to 5 out at once
+- **New: cold.** Snowballs, a Stray's arrows and powder snow (and on 26.4, a Frostbite's ice balls and freezing touch) chill your nanites for a moment, and the big reshaping powers stop until you warm up. Frost on your cubes and a snowflake bar show it. Mobs with hands throw snowballs at a nanite body: every nanite one, and about one in four plain ones. Snowballs stack to 64, and `/nanoworld chill off` turns cold off for a world. See Cold above
+- **New: Naniteball and Nanite Arrow.** Their nanites eat at what they hit (see Nanite gadgets)
+- **New: slip through any gap** a block leaves: a slab or a stair turned so you can see past it, the sliver round a chest, a cauldron's legs
+- **New: the grapple arm grabs mobs.** Right-click a far mob with an empty hand and your arm shoots out, grabs it and reels it in to just in front of you (up to 32 blocks away). Big, heavy mobs like iron golems and wardens don't budge, and it leaves bosses, other players' pets and mobs on a lead alone
+- **The grapple arm squeezes:** a hostile mob it holds takes a little damage the whole time
+- **New: death messages** for the mod's own kinds of damage: "was eaten by Alex's nanites", "was stung to death by Alex's nanite swarm", "was crushed in Alex's grapple arm", "was blasted apart by Alex's kinetic charge", "was flattened by Alex's landing" and more
+- **New: Minecraft 26.4 ("Deep Freeze"), and NeoForge.** 1.6.0 comes as three files with the same powers: Fabric for 26.4, Fabric for 26.3, and NeoForge for 26.3 (the Frostbite's ice balls and freezing touch are 26.4 only: it's a 26.4 mob)
+- **Fixed:** a few key names in Controls were too long and ran into the key buttons (in some languages, several of them); they're shorter now, in every language
+- **Skin Deep:** the 26.3 file still works with Skin Deep 0.7.0 as before, and if another version of Skin Deep is installed, the first world you join says so in chat (there's no Skin Deep for 26.4 yet)
+
 ### 1.5.0: works with Skin Deep
 - **New: Nanotech Body and Skin Deep (sh4de0's mod) can be installed together.** One body at a time: while Skin Deep's swarm is on, it's in charge of your body (our cubes step aside and our powers wait), and while you're in a Nanotech form, its swarm waits. Its swarm also works properly now with our cube look on
 - **Nanites unlock Skin Deep's big powers.** Without nanites you get its basics (the swarm, the cube, squeezing through gaps, soft landings). Mob forms, the boat, wings, blocks and water, transfer, carrying and the rest need nanites. Open in creative, or for everyone with `/nanoworld skindeep open`. If it's nanites a power needs, the game says so
