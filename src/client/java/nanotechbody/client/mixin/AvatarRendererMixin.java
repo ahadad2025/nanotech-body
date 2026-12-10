@@ -1,5 +1,6 @@
 package nanotechbody.client.mixin;
 
+import nanotechbody.NanoMath;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -67,7 +68,7 @@ public abstract class AvatarRendererMixin {
 	private static final double FLOW_BODY = 0.0;
 
 	@WrapOperation(
-		method = "renderHand",
+		method = "submitHand",
 		at = @At(
 			value = "INVOKE",
 			target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitModelPart(Lnet/minecraft/client/model/geom/ModelPart;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;IILnet/minecraft/client/renderer/texture/UvMapping;)V"
@@ -286,7 +287,7 @@ public abstract class AvatarRendererMixin {
 				climb = new ClimbLook.Pose(wall.dx(), wall.dz(), wall.surface(), (float) ((state.y + along) * 2.4), yaw);
 				final float headYaw = state.bodyRot + state.yRot;
 				state.bodyRot = yaw;
-				state.yRot = Mth.clamp(Mth.wrapDegrees(headYaw - yaw), -80.0F, 80.0F);
+				state.yRot = NanoMath.clamp(Mth.wrapDegrees(headYaw - yaw), -80.0F, 80.0F);
 			}
 		}
 		((FabricRenderState) state).setData(CloudRegistry.CLIMB, climb);

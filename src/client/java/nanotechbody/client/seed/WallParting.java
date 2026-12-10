@@ -1,12 +1,13 @@
 package nanotechbody.client.seed;
 
+import nanotechbody.NanoMath;
 import com.mojang.blaze3d.vertex.PoseStack;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.List;
 import nanotechbody.client.cloud.CloudDraw;
 import nanotechbody.seed.SeedPayloads;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -110,7 +111,7 @@ final class WallParting {
 		OPEN.clear();
 	}
 
-	static void draw(final LevelRenderContext context) {
+	static void draw(final LevelSubmitContext context) {
 		final Minecraft minecraft = Minecraft.getInstance();
 		final ClientLevel level = minecraft.level;
 		if (level == null || OPEN.isEmpty()) {
@@ -149,7 +150,7 @@ final class WallParting {
 			// (the news that it opened can come before the block itself goes: it's gone when it says it closed, or
 			// if the block has been back a good while)
 			final boolean back = (SeedClient.flags(open.pos.asLong()) & SeedPayloads.OPEN) == 0 && !level.getBlockState(open.pos).isAir();
-			open.backFor = back ? open.backFor + (Float.isNaN(open.time) ? 0.0F : Mth.clamp(now - open.time, 0.0F, 0.1F)) : 0.0F;
+			open.backFor = back ? open.backFor + (Float.isNaN(open.time) ? 0.0F : NanoMath.clamp(now - open.time, 0.0F, 0.1F)) : 0.0F;
 			if (open.backFor > 1.5F) {
 				OPEN.remove(open.pos.asLong());
 				continue;
@@ -195,7 +196,7 @@ final class WallParting {
 
 	/** Each nanite heads for its spot in the block, or, if a body is there, the rim of the hole round it. */
 	private static void step(final Opening open, final float now, final List<double[]> bodies) {
-		final float dt = Float.isNaN(open.time) ? 0.0F : Mth.clamp(now - open.time, 0.0F, 0.1F);
+		final float dt = Float.isNaN(open.time) ? 0.0F : NanoMath.clamp(now - open.time, 0.0F, 0.1F);
 		open.time = now;
 		final double ox = open.pos.getX();
 		final double oy = open.pos.getY();
@@ -213,7 +214,7 @@ final class WallParting {
 				final double wx = ox + tx;
 				final double wy = oy + ty;
 				final double wz = oz + tz;
-				final double cy = Mth.clamp(wy, body[1], body[3]);
+				final double cy = NanoMath.clamp(wy, body[1], body[3]);
 				final double dx = wx - body[0];
 				final double dy = wy - cy;
 				final double dz = wz - body[2];

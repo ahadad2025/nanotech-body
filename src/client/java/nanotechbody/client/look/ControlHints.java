@@ -46,7 +46,7 @@ public final class ControlHints {
 
 	public static void register() {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "control_hints"),
-			ControlHints::draw);
+			graphics -> ControlHints.draw(graphics, graphics.deltaTracker()));
 	}
 
 	private static String key(final KeyMapping mapping) {

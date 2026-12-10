@@ -6,8 +6,6 @@
   "environment": "*",
   "entrypoints": {
     "fabric-client-gametest": [
-      "nanotechbody.test.CubeBodyScreenshots",
-      "nanotechbody.test.FormScreenshots",
       "nanotechbody.test.ActionScreenshots"
     ]
   },

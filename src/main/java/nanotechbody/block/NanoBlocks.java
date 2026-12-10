@@ -7,7 +7,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -30,7 +30,7 @@ public final class NanoBlocks {
 			.isRedstoneConductor((state, level, pos) -> false)
 			.isSuffocating((state, level, pos) -> false)
 			.noTerrainParticles()
-			.sound(SoundType.METAL)
+			.sound(BlockSoundSets.METAL)
 			.pushReaction(PushReaction.IMMOVEABLE))
 	);
 
@@ -45,7 +45,7 @@ public final class NanoBlocks {
 			.mapColor(MapColor.TERRACOTTA_WHITE)
 			.noLootTable()
 			.isValidSpawn((state, level, pos, type) -> false)
-			.sound(SoundType.SPONGE)
+			.sound(BlockSoundSets.SPONGE)
 			.pushReaction(PushReaction.POPPED))
 	);
 

@@ -1,5 +1,6 @@
 package nanotechbody.client.look;
 
+import nanotechbody.NanoMath;
 import nanotechbody.client.NanoSettings;
 import net.minecraft.util.Mth;
 
@@ -70,7 +71,7 @@ public record BodyGlow(float core, float scanHeight, float scanWidth, float scan
 		final float boot = sinceAbsorbed - BOOT_AT;
 		if (boot > -0.1F && boot < BOOT_TIME + 0.5F) {
 			// just absorbed: a bright band climbs from the feet to the head, lighting the body up as it goes
-			final float done = Mth.clamp(boot / BOOT_TIME, 0.0F, 1.0F);
+			final float done = NanoMath.clamp(boot / BOOT_TIME, 0.0F, 1.0F);
 			scanHeight = -0.2F + done * (height + 0.45F);
 			scanWidth = 0.17F;
 			scanStrength = 0.85F * (1.0F - smooth((boot - BOOT_TIME) / 0.5F));

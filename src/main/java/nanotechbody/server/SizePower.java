@@ -1,5 +1,6 @@
 package nanotechbody.server;
 
+import nanotechbody.NanoMath;
 import nanotechbody.Txt;
 import java.util.HashMap;
 import java.util.Map;
@@ -17,7 +18,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -103,7 +103,9 @@ public final class SizePower {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			final NanoState state = NanoAttachments.get(player);
 			int size = SizeRules.size(player);
-			if (size != SizeRules.NORMAL && (!SizeRules.keepsSize(state.form()) || !state.feature(NanoFeatures.SIZE) || player.isSpectator())) {
+			// (back to your own size where there's room for it: never into a ceiling)
+			if (size != SizeRules.NORMAL && (!SizeRules.keepsSize(state.form()) || !state.feature(NanoFeatures.SIZE) || player.isSpectator())
+				&& roomFor(player, SizeRules.NORMAL)) {
 				size = SizeRules.NORMAL;
 				player.setAttached(NanoAttachments.SIZE, size);
 			}
@@ -122,7 +124,7 @@ public final class SizePower {
 			final float most = (float) Math.log(2.5) / SizeRules.CHANGE_TICKS;
 			final float logNow = (float) Math.log(was);
 			final float logTarget = (float) Math.log(target);
-			final float now = (float) Math.exp(logNow + Mth.clamp(logTarget - logNow, -most, most));
+			final float now = (float) Math.exp(logNow + NanoMath.clamp(logTarget - logNow, -most, most));
 			final float settled = Math.abs(now - target) < 1.0E-3F ? target : now;
 			apply(player, settled);
 			if (settled == 1.0F) {
@@ -150,8 +152,8 @@ public final class SizePower {
 
 	/** Sets everything that follows from being this big. */
 	private static void apply(final ServerPlayer player, final float scale) {
-		final float grow = scale > 1.0F ? Mth.clamp((scale - 1.0F) / 1.5F, 0.0F, 1.0F) : 0.0F;
-		final float shrink = scale < 1.0F ? Mth.clamp((1.0F - scale) / 0.6F, 0.0F, 1.0F) : 0.0F;
+		final float grow = scale > 1.0F ? NanoMath.clamp((scale - 1.0F) / 1.5F, 0.0F, 1.0F) : 0.0F;
+		final float shrink = scale < 1.0F ? NanoMath.clamp((1.0F - scale) / 0.6F, 0.0F, 1.0F) : 0.0F;
 		modifier(player, Attributes.SCALE, SCALE, scale - 1.0F, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
 		modifier(player, Attributes.MOVEMENT_SPEED, SPEED, 0.5F * grow - 0.25F * shrink, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
 		modifier(player, Attributes.STEP_HEIGHT, STEP, 0.9F * grow, AttributeModifier.Operation.ADD_VALUE);

@@ -2,11 +2,10 @@ package nanotechbody.client.mixin;
 
 import nanotechbody.NanotechBody;
 import nanotechbody.form.NanoTools;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
@@ -24,13 +23,13 @@ public abstract class NaniteHotbarMixin {
 	private static final Identifier TOOL = Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "hud/nanite_tool");
 
 	@Inject(method = "extractItemHotbar", at = @At("TAIL"))
-	private void nanotech$toolInHand(final GuiGraphicsExtractor graphics, final DeltaTracker deltaTracker, final CallbackInfo ci) {
+	private void nanotech$toolInHand(final GuiGraphicsExtractor graphics, final CallbackInfo ci) {
 		final Player player = Minecraft.getInstance().player;
 		if (player == null || Minecraft.getInstance().getCameraEntity() != player || !player.getMainHandItem().isEmpty() || !NanoTools.on(player)) {
 			return;
 		}
 		final int x = graphics.guiWidth() / 2 - 90 + player.getInventory().getSelectedSlot() * 20 + 2;
 		final int y = graphics.guiHeight() - 16 - 3;
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, TOOL, x, y, 16, 16, 0.8F);
+		graphics.blitSprite(GuiPipeline.TEXTURED, TOOL, x, y, 16, 16, 0.8F);
 	}
 }

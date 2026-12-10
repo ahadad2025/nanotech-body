@@ -38,6 +38,8 @@ public class ActionScreenshots implements FabricClientGameTest {
 
 	@Override
 	public void runTest(final ClientGameTestContext context) {
+		// (plain mobs that throw snowballs, picked at random, would make every test's results chance: only the snowball tests turn them on)
+		nanotechbody.mob.NaniteMobTricks.plainThrowers = false;
 		context.getInput().resizeWindow(1280, 720);
 		if (!System.getenv().getOrDefault("NANOTECH_ON_SERVER", "").isEmpty()) {
 			// the same parts on a real dedicated server, the game joined to it over the network: everything your game
@@ -145,6 +147,39 @@ public class ActionScreenshots implements FabricClientGameTest {
 			}
 			if (wants.test("mobcopy")) {
 				mobCopy(context, server);
+			}
+			if (wants.test("yank")) {
+				YankParts.yank(context, server);
+			}
+			if (wants.test("swarmshot")) {
+				SwarmShotParts.swarmShot(context, server);
+			}
+			if (wants.test("naniteball")) {
+				NaniteballParts.naniteball(context, server);
+			}
+			if (wants.test("nanitemobs")) {
+				NaniteMobParts.naniteMobs(context, server);
+			}
+			if (wants.test("naniteswarm")) {
+				NaniteMobParts.swarm(context, server);
+			}
+			if (wants.test("nanitefair")) {
+				NaniteMobParts.fair(context, server);
+			}
+			if (wants.test("chill")) {
+				ChillParts.chill(context, server);
+			}
+			if (wants.test("arrowsthrough")) {
+				ChillParts.arrows(context, server);
+			}
+			if (wants.test("gaps")) {
+				ChillParts.gaps(context, server);
+			}
+			if (wants.test("snowthrow")) {
+				ChillParts.snowThrow(context, server);
+			}
+			if (wants.test("pillagersnow")) {
+				ChillParts.pillagerSnow(context, server);
 			}
 			if (wants.test("chameleon")) {
 				chameleon(context, server);
@@ -6254,6 +6289,101 @@ public class ActionScreenshots implements FabricClientGameTest {
 		}
 		final int bx = ENERGY_X - 100;
 		shaderShots(context, server, bx);
+		shaderNewShots(context, server);
+	}
+
+	/** Where the looks new in 1.6.0 are photographed with a shader pack on (see shaders). */
+	private static final int SHADER_NEW_X = -20300;
+
+	/**
+	 * With a shader pack on (see shaders), the looks new in 1.6.0, to check them under shaders too: a plain cow by a nanite
+	 * one, a nanite creeper and spider and the Nanite Swarm; the frost of a chill and its bar; and an arrow going through you.
+	 */
+	private static void shaderNewShots(final ClientGameTestContext context, final TestServerContext server) {
+		final double x = SHADER_NEW_X + 0.5;
+		server.runCommand(String.format(Locale.ROOT, "tp @a %.1f %d -8.5 0 0", x, GROUND));
+		context.waitTicks(40);
+		ChillParts.ground(server, SHADER_NEW_X, 12, 20);
+		server.runCommand("time set 1000");
+		server.runCommand("gamemode creative @a");
+		setFormEverywhere(server, NanoForm.HUMAN);
+		context.runOnClient(client -> setHud(client, false));
+		// 1. nanite mobs (a plain cow first, to compare) and the Nanite Swarm, standing still
+		final String[] kinds = {"cow", "cow", "creeper", "spider"};
+		for (int i = 0; i < kinds.length; i++) {
+			server.runCommand(String.format(Locale.ROOT,
+				"summon minecraft:%s %.1f %d 5.5 {Tags:[\"shadernew%d\"],NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[180f,0f]}",
+				kinds[i], x - 5.0 + i * 3.0, GROUND, i));
+			if (i > 0) {
+				server.runCommand("nanoworld nanite @e[tag=shadernew" + i + "] on");
+			}
+		}
+		server.runCommand(String.format(Locale.ROOT,
+			"summon nanotechbody:nanite_swarm %.1f %d 5.5 {Tags:[\"shadernew9\"],NoAI:1b,PersistenceRequired:1b}", x + 7.0, GROUND + 1));
+		context.waitTicks(20);
+		lookFrom(x + 1.0, GROUND + 2.6, -2.5, x + 1.0, GROUND + 0.8, 5.5);
+		context.waitTicks(5);
+		snap(context, "shaders-new-mobs");
+		lookFrom(x - 2.0, GROUND + 1.5, 2.7, x - 2.0, GROUND + 0.7, 5.5);
+		context.waitTicks(5);
+		snap(context, "shaders-new-nanite-cow");
+		FixedCamera.active = false;
+		server.runCommand("kill @e[type=!player]");
+		// 1b. a nanite slime with things inside it (drawn as items in its jelly)
+		server.runCommand(String.format(Locale.ROOT,
+			"summon minecraft:slime %.1f %d 4.5 {Tags:[\"shaderslime\"],Size:3,NoAI:1b,PersistenceRequired:1b,Rotation:[200f,0f]}", x, GROUND));
+		server.runCommand("nanoworld nanite @e[tag=shaderslime] on");
+		context.waitTicks(2);
+		server.runOnServer(s -> {
+			final java.util.List<net.minecraft.world.entity.Entity> found = s.overworld().getEntities((net.minecraft.world.entity.Entity) null,
+				new net.minecraft.world.phys.AABB(x - 8, GROUND - 4, -4, x + 8, GROUND + 8, 12), e -> e.entityTags().contains("shaderslime"));
+			for (net.minecraft.world.entity.Entity slime : found) {
+				slime.setAttached(nanotechbody.mob.NaniteMobTricks.SWALLOWED, java.util.List.of(
+					new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 3), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD),
+					new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLDEN_CARROT)));
+			}
+		});
+		context.waitTicks(10);
+		lookFrom(x + 0.6, GROUND + 1.7, 1.2, x, GROUND + 0.9, 4.5);
+		context.waitTicks(5);
+		snap(context, "shaders-new-slime-things");
+		FixedCamera.active = false;
+		server.runCommand("kill @e[type=!player]");
+
+		// 2. the frost of a chill, and its bar under the energy bar
+		server.runCommand(String.format(Locale.ROOT, "tp @a %.1f %d 0.5 0 0", x, GROUND));
+		ChillParts.fresh(server);
+		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		context.waitTicks(30);
+		ChillParts.snowballAt(server);
+		context.waitTicks(13); // (once the red of the hit is gone)
+		snap(context, "shaders-new-frost");
+		context.runOnClient(client -> {
+			client.options.setCameraType(CameraType.FIRST_PERSON);
+			setHud(client, true);
+		});
+		context.waitTicks(3);
+		snap(context, "shaders-new-frost-bar");
+		context.runOnClient(client -> setHud(client, false));
+		context.waitTicks(80); // (it wears off)
+
+		// 3. an arrow going through you, a picture a tick, from in front and off to one side
+		ChillParts.fresh(server);
+		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		lookFrom(x + 1.9, GROUND + 1.35, 0.5 + 2.9, x, GROUND + 1.1, 0.5);
+		context.waitTicks(10);
+		ChillParts.arrowAt(server, "arrow", 9.0, 1.1);
+		for (int t = 0; t < 12; t++) {
+			snap(context, String.format(Locale.ROOT, "shaders-new-arrow-%02d", t));
+		}
+		FixedCamera.active = false;
+		server.runOnServer(s -> System.out.printf(Locale.ROOT, "[nanotech-test] shaders: after the arrow, health %.1f of %.1f%n",
+			s.getPlayerList().getPlayers().getFirst().getHealth(), s.getPlayerList().getPlayers().getFirst().getMaxHealth()));
+		server.runCommand("gamemode creative @a");
+		server.runCommand("kill @e[type=!player]");
+		setFormEverywhere(server, NanoForm.HUMAN);
+		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		context.waitTicks(10);
 	}
 
 	/** Turns on the shader pack named in NANOTECH_SHADER through Iris, if both are there (false if not). */
@@ -6739,6 +6869,52 @@ public class ActionScreenshots implements FabricClientGameTest {
 		return found.isEmpty() ? null : found.getFirst();
 	}
 
+	/** Scrolls the screen's list (if it has one), with the mouse wheel, until the row holding the widget whose text starts with this is in view.
+	 * (It goes by the row: the list keeps its rows' places up to date as it scrolls, while the buttons in a row only move when it's drawn.) */
+	private static void scrollIntoView(final ClientGameTestContext context, final String start) {
+		for (int i = 0; i < 60; i++) {
+			final double[] state = context.computeOnClient(client -> {
+				net.minecraft.client.gui.components.AbstractSelectionList<?> list = null;
+				for (net.minecraft.client.gui.components.events.GuiEventListener child : client.gui.screen().children()) {
+					if (child instanceof net.minecraft.client.gui.components.AbstractSelectionList<?> found) {
+						list = found;
+					}
+				}
+				if (list == null) {
+					return null;
+				}
+				net.minecraft.client.gui.layouts.LayoutElement row = null;
+				for (Object item : list.children()) {
+					if (row == null && item instanceof net.minecraft.client.gui.components.events.ContainerEventHandler container) {
+						for (net.minecraft.client.gui.components.events.GuiEventListener widget : container.children()) {
+							if (widget instanceof net.minecraft.client.gui.components.AbstractWidget w && w.getMessage().getString().startsWith(start)) {
+								row = (net.minecraft.client.gui.layouts.LayoutElement) item;
+							}
+						}
+					}
+				}
+				if (row == null) {
+					return null;
+				}
+				final double scale = client.getWindow().getGuiScale();
+				final boolean inView = row.getY() >= list.getY() && row.getY() + row.getHeight() <= list.getBottom();
+				return new double[] {inView ? 1.0 : 0.0, (list.getX() + list.getWidth() / 2.0) * scale, (list.getY() + list.getHeight() / 2.0) * scale,
+					row.getY() < list.getY() ? 1.0 : -1.0};
+			});
+			if (state == null) {
+				return;
+			}
+			if (state[0] == 1.0) {
+				// drawn once more, so the buttons in the row are where they show
+				context.waitTicks(2);
+				return;
+			}
+			context.getInput().setCursorPos(state[1], state[2]);
+			context.getInput().scroll(state[3]);
+			context.waitTicks(1);
+		}
+	}
+
 	/** Clicks the widget whose text starts with this with the mouse: moves the pointer to its middle and left-clicks. */
 	private static void clickWidget(final ClientGameTestContext context, final String start) {
 		final double[] at = context.computeOnClient(client -> {
@@ -6784,7 +6960,8 @@ public class ActionScreenshots implements FabricClientGameTest {
 		context.runOnClient(client -> System.out.println("[nanotech-test] menu: after clicking it: " + client.gui.screen().getClass().getSimpleName()
 			+ " \"" + client.gui.screen().getTitle().getString() + "\""));
 		context.takeScreenshot("menu-screen");
-		// point at the ball's switch: how to use it shows up
+		// point at the ball's switch: how to use it shows up (scrolled down to it first: the list is longer than the screen)
+		scrollIntoView(context, "Ball");
 		final double[] ball = context.computeOnClient(client -> {
 			final net.minecraft.client.gui.components.AbstractWidget widget = findWidget(client, "Ball");
 			return widget == null ? null : centerOf(client, widget);

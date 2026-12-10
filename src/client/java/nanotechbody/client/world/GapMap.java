@@ -1,5 +1,6 @@
 package nanotechbody.client.world;
 
+import nanotechbody.NanoMath;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
@@ -217,7 +218,9 @@ public final class GapMap {
 		for (int x = x0; x <= x1; x++) {
 			for (int y = y0; y <= y1; y++) {
 				for (int z = z0; z <= z1; z++) {
-					if (NaniteWorld.kind(x, y, z) != NaniteWorld.SLIP) {
+					// bars and the like, or any block with a gap the body can stream through (a stair from the side, a chest...)
+					final int kind = NaniteWorld.kind(x, y, z);
+					if (kind != NaniteWorld.SLIP && (kind != NaniteWorld.SOLID || !SlipRules.slips(NaniteWorld.state(x, y, z)))) {
 						continue;
 					}
 					final float[] b = NaniteWorld.boxes(x, y, z);
@@ -364,8 +367,8 @@ public final class GapMap {
 		final float lv = (float) (v - bv);
 		if (kind == NaniteWorld.SLIP) {
 			final boolean[] see = seeThrough(NaniteWorld.state(x, y, z), x, y, z)[axis];
-			final int iu = Mth.clamp((int) (lu * 16.0F), 0, 15);
-			final int iv = Mth.clamp((int) (lv * 16.0F), 0, 15);
+			final int iu = NanoMath.clamp((int) (lu * 16.0F), 0, 15);
+			final int iv = NanoMath.clamp((int) (lv * 16.0F), 0, 15);
 			// texel order on each side, as BlockPalette lays it out: x sides (y, z), y sides (x, z), z sides (x, y)
 			final int index = switch (axis) {
 				case 0 -> iu * 16 + iv;   // u = z, v = y: index = z * 16 + y

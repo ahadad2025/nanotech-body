@@ -1,5 +1,6 @@
 package nanotechbody.client.seed;
 
+import nanotechbody.NanoMath;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.SplittableRandom;
 import nanotechbody.seed.NaniteMass;
@@ -105,7 +106,7 @@ final class MassSwarm {
 			total += water ? 216 : Grains.of(blocks.state(i), tintAt).count();
 		}
 		final boolean coarse = !water && total > budget;
-		final int dropsPerBlock = water ? Mth.clamp(budget / Math.max(1, count), 8, 216) : 0;
+		final int dropsPerBlock = water ? NanoMath.clamp(budget / Math.max(1, count), 8, 216) : 0;
 		// first count what will be shown (sides against another block of it are hidden inside)
 		int n = 0;
 		for (int i = 0; i < count; i++) {
@@ -247,7 +248,7 @@ final class MassSwarm {
 	// ------------------------------------------------------------------ moving
 
 	void update(final float now) {
-		final float dt = Mth.clamp(now - this.time, 0.0F, 0.1F);
+		final float dt = NanoMath.clamp(now - this.time, 0.0F, 0.1F);
 		this.time = now;
 		if (dt <= 0.0F) {
 			return;

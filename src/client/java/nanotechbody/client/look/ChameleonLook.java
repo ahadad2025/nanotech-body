@@ -1,5 +1,6 @@
 package nanotechbody.client.look;
 
+import nanotechbody.NanoMath;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import nanotechbody.client.cloud.BlockPalette;
@@ -280,7 +281,7 @@ public final class ChameleonLook {
 
 	private static int channel(final float fog, final int value, final float keep) {
 		final float haze = fog * 255.0F;
-		return Mth.clamp(Math.round(haze + (value - haze) * keep), 0, 255);
+		return NanoMath.clamp(Math.round(haze + (value - haze) * keep), 0, 255);
 	}
 
 	private static double ramp(final double value, final double start, final double end) {
@@ -471,8 +472,8 @@ public final class ChameleonLook {
 		/** The texel at {@code (a, b)} (0 to 1 across the side) at a level of detail. */
 		static int get(final int[] mips, final int side, final int level, final double a, final double b) {
 			final int width = BlockPalette.SIZE >> level;
-			final int ia = Mth.clamp((int) (a * width), 0, width - 1);
-			final int ib = Mth.clamp((int) (b * width), 0, width - 1);
+			final int ia = NanoMath.clamp((int) (a * width), 0, width - 1);
+			final int ib = NanoMath.clamp((int) (b * width), 0, width - 1);
 			return mips[side * PER_SIDE + OFFSET[level] + ib * width + ia];
 		}
 	}

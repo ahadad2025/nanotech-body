@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "AAA",
+    "ANA",
+    "AAA"
+  ],
+  "key": {
+    "A": "minecraft:arrow",
+    "N": "nanotechbody:naniteball"
+  },
+  "result": {
+    "id": "nanotechbody:nanite_arrow",
+    "count": 8
+  }
+}

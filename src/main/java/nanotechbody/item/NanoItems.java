@@ -22,7 +22,7 @@ public final class NanoItems {
 		// (enchantable like armor: what's on it goes into the suit when you absorb it, see SuitEnchants; its own tooltip lists
 		// the enchantments by the pieces they work on, so the game's plain list, and its "When on Feet" numbers, are hidden)
 		new NanitesItem(new Item.Properties().setId(NANITES_KEY).stacksTo(16).rarity(Rarity.RARE).enchantable(15)
-			.component(net.minecraft.core.component.DataComponents.TOOLTIP_DISPLAY, new net.minecraft.world.item.component.TooltipDisplay(false,
+			.component(net.minecraft.core.component.DataComponents.TOOLTIP_DISPLAY, new net.minecraft.world.item.component.TooltipDisplay(net.minecraft.world.item.component.TooltipDisplay.DEFAULT.splitLines(), false,
 				new java.util.LinkedHashSet<>(java.util.List.of(net.minecraft.core.component.DataComponents.ENCHANTMENTS,
 					net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS)))))
 	);
@@ -60,7 +60,9 @@ public final class NanoItems {
 		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "nanite_foam"));
 	public static final Item NANITE_FOAM = Registry.register(
 		BuiltInRegistries.ITEM, NANITE_FOAM_KEY,
-		new nanotechbody.gadget.NaniteFoamItem(new Item.Properties().setId(NANITE_FOAM_KEY).stacksTo(16).rarity(Rarity.UNCOMMON))
+		new nanotechbody.gadget.NaniteFoamItem(new Item.Properties().setId(NANITE_FOAM_KEY).stacksTo(16).rarity(Rarity.UNCOMMON)
+			// dispensers fire Nanite Foam the way they fire snowballs
+			.dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.DEFAULT_PROJECTILE))
 	);
 
 	/** A vial of Mending Nanites: they knit a worn tool, weapon or piece of armor in your other hand back together. */
@@ -96,7 +98,5 @@ public final class NanoItems {
 			output.accept(MENDING_NANITES);
 			output.accept(MEDICAL_NANITES);
 		});
-		// dispensers fire Nanite Foam the way they fire snowballs
-		net.minecraft.world.level.block.DispenserBlock.registerProjectileBehavior(NANITE_FOAM);
 	}
 }

@@ -3,11 +3,11 @@ package nanotechbody.client.look;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import nanotechbody.NanotechBody;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import org.jspecify.annotations.Nullable;
@@ -24,16 +24,28 @@ public final class Pixels {
 		}
 	}
 
+	/** Downloaded skins, copied as they were handed to the graphics card (see SkinPixelsMixin), by texture name. */
+	private static final Map<Identifier, Image> DOWNLOADED = new ConcurrentHashMap<>();
+
+	/** Keeps a copy of a downloaded skin's pixels (the game doesn't keep them itself since 26.4). */
+	public static void remember(final Identifier id, final NativeImage image) {
+		try {
+			DOWNLOADED.put(id, copy(image));
+		} catch (RuntimeException e) {
+			NanotechBody.LOG.debug("Couldn't copy the pixels of {}: {}", id, e.toString());
+		}
+	}
+
 	public static @Nullable Image read(final @Nullable Identifier id) {
 		if (id == null) {
 			return null;
 		}
 		final Minecraft minecraft = Minecraft.getInstance();
 		try {
-			// Downloaded skins keep their pixels in memory.
-			final AbstractTexture texture = minecraft.getTextureManager().getTexture(id);
-			if (texture instanceof DynamicTexture dynamic && dynamic.getPixels() != null && !dynamic.getPixels().isClosed()) {
-				return copy(dynamic.getPixels());
+			// Downloaded skins: the copy kept as they were uploaded.
+			final Image downloaded = DOWNLOADED.get(id);
+			if (downloaded != null) {
+				return downloaded;
 			}
 			// Everything else (default skins, armor) comes from the game's resources.
 			final Optional<Resource> resource = minecraft.getResourceManager().getResource(id);

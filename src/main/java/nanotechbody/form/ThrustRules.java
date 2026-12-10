@@ -1,5 +1,6 @@
 package nanotechbody.form;
 
+import nanotechbody.NanoMath;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
@@ -61,6 +62,6 @@ public final class ThrustRules {
 
 	/** How hard the jets are pushing, from how fast you're going: 0 hovering, 1 cruising, 2 on the boosters. */
 	public static float power(final double blocksPerTick) {
-		return (float) Mth.clamp(blocksPerTick / CRUISE, 0.0, 2.0);
+		return (float) NanoMath.clamp(blocksPerTick / CRUISE, 0.0, 2.0);
 	}
 }

@@ -1,5 +1,6 @@
 package nanotechbody.client;
 
+import nanotechbody.NanoMath;
 import java.util.HashMap;
 import java.util.Map;
 import nanotechbody.NanoSounds;
@@ -10,7 +11,6 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import org.jspecify.annotations.Nullable;
 
@@ -56,12 +56,12 @@ public final class LoopSounds {
 	public static float[] level(final Player player) {
 		final NanoForm form = loopFor(player);
 		if (form == NanoForm.BALL) {
-			final double fast = Mth.clamp(speedOf(player, false) / FAST, 0.0, 1.0);
+			final double fast = NanoMath.clamp(speedOf(player, false) / FAST, 0.0, 1.0);
 			final float loudness = player.onGround() ? (float) (0.55 * Math.pow(fast, 0.8)) : 0.0F;
 			return new float[] {loudness, (float) (0.72 + 0.55 * fast)};
 		}
 		if (form == NanoForm.SWARM) {
-			final double fast = Mth.clamp(speedOf(player, true) / SWARM_FAST, 0.0, 1.0);
+			final double fast = NanoMath.clamp(speedOf(player, true) / SWARM_FAST, 0.0, 1.0);
 			return new float[] {(float) (0.16 + 0.34 * fast), (float) (0.88 + 0.32 * fast)};
 		}
 		if (form == NanoForm.THRUST) {
@@ -75,7 +75,7 @@ public final class LoopSounds {
 			if (hold == null || nanotechbody.form.GrappleRules.elapsed(player, hold) < nanotechbody.form.GrappleRules.SHOOT) {
 				return new float[] {0.0F, 1.0F};
 			}
-			final double fast = Mth.clamp(speedOf(player, true) / nanotechbody.form.GrappleRules.REEL, 0.0, 1.0);
+			final double fast = NanoMath.clamp(speedOf(player, true) / nanotechbody.form.GrappleRules.REEL, 0.0, 1.0);
 			return new float[] {(float) (0.22 + 0.5 * fast), (float) (0.78 + 0.5 * fast)};
 		}
 		return new float[] {0.0F, 1.0F};

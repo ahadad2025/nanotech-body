@@ -1,9 +1,10 @@
 package nanotechbody.client.look;
 
+import nanotechbody.NanoMath;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.SplittableRandom;
 import nanotechbody.client.cloud.CloudDraw;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -310,7 +311,7 @@ public final class Dust {
 	}
 
 	/** Moves the grains on and draws them (in the world, with everything else). */
-	public static void draw(final LevelRenderContext context) {
+	public static void draw(final LevelSubmitContext context) {
 		final Minecraft minecraft = Minecraft.getInstance();
 		final ClientLevel level = minecraft.level;
 		if (level == null) {
@@ -318,7 +319,7 @@ public final class Dust {
 			return;
 		}
 		final float t = now(level);
-		final float dt = Float.isNaN(lastTime) ? 0.0F : Mth.clamp(t - lastTime, 0.0F, 0.1F);
+		final float dt = Float.isNaN(lastTime) ? 0.0F : NanoMath.clamp(t - lastTime, 0.0F, 0.1F);
 		lastTime = t;
 		// move on, and drop the ones whose time is up (the last one takes each gap)
 		final float partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
@@ -388,7 +389,7 @@ public final class Dust {
 			final nanotechbody.client.seed.CubeBatch batch = nanotechbody.client.seed.CubeBatch.of(pose);
 			final BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
 			for (int k = 0; k < n && k < count; k++) {
-				final float left = 1.0F - Mth.clamp((t - BORN[k]) / LIFE[k], 0.0F, 1.0F);
+				final float left = 1.0F - NanoMath.clamp((t - BORN[k]) / LIFE[k], 0.0F, 1.0F);
 				// (going home it keeps its size till it's in; otherwise it shrinks away over its last third)
 				float half = HOME[k] >= 0 && t - BORN[k] > HOME_AT[k] ? HALF[k] : HALF[k] * Math.min(1.0F, left * 3.0F);
 				final float rx = (float) (X[k] - eye.x);

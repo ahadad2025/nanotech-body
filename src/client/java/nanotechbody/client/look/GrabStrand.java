@@ -8,7 +8,7 @@ import nanotechbody.client.cloud.CloudRegistry;
 import nanotechbody.client.mixin.ModelPartAccessor;
 import nanotechbody.client.voxel.VoxelStretch;
 import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
@@ -105,7 +105,7 @@ public final class GrabStrand extends RenderLayer<AvatarRenderState, PlayerModel
 	 * Out in the world, for everyone with a grab on: the drop popping up out of the block until the hand catches it,
 	 * drops left behind shrinking away, and (in first person) your own grabbing arm with the drop at the end of it.
 	 */
-	public static void draw(final LevelRenderContext context) {
+	public static void draw(final LevelSubmitContext context) {
 		final Minecraft minecraft = Minecraft.getInstance();
 		final ClientLevel level = minecraft.level;
 		if (level == null || GrabLook.players().isEmpty()) {
@@ -162,7 +162,7 @@ public final class GrabStrand extends RenderLayer<AvatarRenderState, PlayerModel
 	}
 
 	/** Drops drawn the way the game draws an item lying in the world, from {@code at} (where its bottom is), spinning. */
-	private static void drawDrops(final LevelRenderContext context, final ClientLevel level, final Vec3 eye, final Vec3 at, final List<ItemStack> items,
+	static void drawDrops(final LevelSubmitContext context, final ClientLevel level, final Vec3 eye, final Vec3 at, final List<ItemStack> items,
 		final int seed, final float age, final float size) {
 		final Minecraft minecraft = Minecraft.getInstance();
 		final PoseStack poseStack = context.poseStack();

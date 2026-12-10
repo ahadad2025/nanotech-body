@@ -1,5 +1,6 @@
 package nanotechbody.seed;
 
+import nanotechbody.NanoMath;
 import nanotechbody.Txt;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
@@ -177,9 +178,9 @@ public final class NaniteMass extends Entity {
 		for (int i = 0; i < states.size(); i++) {
 			ids[i] = Block.getId(states.get(i));
 			final BlockPos at = from.get(i);
-			offsets[i * 3] = (byte) Mth.clamp(at.getX() - first.getX(), -127, 127);
-			offsets[i * 3 + 1] = (byte) Mth.clamp(at.getY() - first.getY(), -127, 127);
-			offsets[i * 3 + 2] = (byte) Mth.clamp(at.getZ() - first.getZ(), -127, 127);
+			offsets[i * 3] = (byte) NanoMath.clamp(at.getX() - first.getX(), -127, 127);
+			offsets[i * 3 + 1] = (byte) NanoMath.clamp(at.getY() - first.getY(), -127, 127);
+			offsets[i * 3 + 2] = (byte) NanoMath.clamp(at.getZ() - first.getZ(), -127, 127);
 			mass.homes.add(at.immutable());
 		}
 		final Blocks blocks = new Blocks(ids, offsets, water);
@@ -191,7 +192,7 @@ public final class NaniteMass extends Entity {
 		final Vec3 middle = blocks.middle();
 		mass.setPos(first.getX() + middle.x, first.getY() + middle.y, first.getZ() + middle.z);
 		// as far off as it was when you picked it up (within reason)
-		mass.distance = Mth.clamp((float) mass.position().distanceTo(player.getEyePosition()), SeedRules.NEAREST, SeedRules.FARTHEST);
+		mass.distance = NanoMath.clamp((float) mass.position().distanceTo(player.getEyePosition()), SeedRules.NEAREST, SeedRules.FARTHEST);
 		level.addFreshEntity(mass);
 		return mass;
 	}
@@ -290,7 +291,7 @@ public final class NaniteMass extends Entity {
 		for (LivingEntity hit : level.getEntitiesOfClass(LivingEntity.class, box.expandTowards(motion).inflate(0.2),
 			e -> e.isAlive() && e != player && !e.isSpectator() && !this.struck.contains(e.getId()))) {
 			this.struck.add(hit.getId());
-			final DamageSource source = level.damageSources().thrown(this, player);
+			final DamageSource source = nanotechbody.NanoDamage.of(level, nanotechbody.NanoDamage.THROWN_BLOCKS, this, player);
 			if (blocks.water()) {
 				// a wall of water: knocks back, puts out fire, and hurts what water hurts
 				hit.clearFire();
@@ -573,7 +574,7 @@ public final class NaniteMass extends Entity {
 		this.setDown(level, spots, rotation);
 		if (!spots.isEmpty()) {
 			final BlockState first = blocks.state(0);
-			level.playSound(null, spots.getFirst(), first.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 0.9F, 0.9F);
+			level.playSound(null, spots.getFirst(), nanotechbody.NanoSounds.placeOf(level, first), SoundSource.BLOCKS, 0.9F, 0.9F);
 			level.playSound(null, spots.getFirst(), NanoSounds.SHIFT, SoundSource.PLAYERS, 0.5F, 1.2F);
 		}
 		NanotechBody.event("[nanotech] a nanite mass of {} blocks set down at {}", spots.size(), spots.isEmpty() ? "-" : spots.getFirst().toShortString());
@@ -715,7 +716,7 @@ public final class NaniteMass extends Entity {
 			}
 		}
 		this.setDown(level, spots, rotation);
-		level.playSound(null, center, blocks.state(0).getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.0F, 0.8F);
+		level.playSound(null, center, nanotechbody.NanoSounds.placeOf(level, blocks.state(0)), SoundSource.BLOCKS, 1.0F, 0.8F);
 		this.land();
 	}
 
@@ -832,7 +833,7 @@ public final class NaniteMass extends Entity {
 
 	/** Nearer or farther from its owner. */
 	void reach(final float change) {
-		this.distance = Mth.clamp(this.distance + change, SeedRules.NEAREST, SeedRules.FARTHEST);
+		this.distance = NanoMath.clamp(this.distance + change, SeedRules.NEAREST, SeedRules.FARTHEST);
 	}
 
 	// ---------------------------------------------------------------- what it isn't: something to hit, push or pick

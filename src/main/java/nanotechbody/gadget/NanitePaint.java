@@ -130,7 +130,7 @@ public final class NanitePaint {
 			case Z -> new Direction[] {Direction.EAST, Direction.UP};
 		};
 		final long now = level.getGameTime();
-		final int color = dye.getTextureDiffuseColor();
+		final int color = 0xFF000000 | nanotechbody.form.DyeRgb.dyed(dye);
 		int count = 0;
 		for (int u = -1; u <= 1; u++) {
 			for (int v = -1; v <= 1; v++) {

@@ -1,5 +1,6 @@
 package nanotechbody.client.look;
 
+import nanotechbody.NanoMath;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.model.HumanoidModel;
@@ -188,7 +189,7 @@ public final class LandingLook {
 	}
 
 	private static float smooth(final float x) {
-		final float c = Mth.clamp(x, 0.0F, 1.0F);
+		final float c = NanoMath.clamp(x, 0.0F, 1.0F);
 		return c * c * (3.0F - 2.0F * c);
 	}
 

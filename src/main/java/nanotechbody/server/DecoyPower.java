@@ -1,5 +1,6 @@
 package nanotechbody.server;
 
+import nanotechbody.NanoMath;
 import nanotechbody.Txt;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -291,7 +292,7 @@ public final class DecoyPower {
 		body.setYBodyRot(decoy.heading);
 		body.setSprinting(true);
 		// as fast as you'd run at your size (a giant strides, a tiny you scurries)
-		body.setSpeed(DecoyRules.SPEED * (float) Mth.clamp(owner.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)
+		body.setSpeed(DecoyRules.SPEED * (float) NanoMath.clamp(owner.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)
 			/ 0.1, 0.5, 2.0));
 		body.zza = 1.0F;
 		body.xxa = 0.0F;

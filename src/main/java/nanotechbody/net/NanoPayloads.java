@@ -286,6 +286,78 @@ public final class NanoPayloads {
 	}
 
 	/** Right-clicked a far block with an empty hand: the grapple arm grabs this spot (the world checks it can see it). */
+	/** Player to world: the grapple arm at a far mob, to grab it and reel it in (see YankRules). */
+	public record Yank(int entityId) implements CustomPacketPayload {
+		public static final Type<Yank> TYPE = new Type<>(id("yank"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Yank> CODEC =
+			StreamCodec.composite(ByteBufCodecs.VAR_INT, Yank::entityId, Yank::new);
+
+		@Override
+		public Type<Yank> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * World to players: this player's grapple arm has had hold of this mob since this tick (the world's clock) and is
+	 * reeling it in; a mob of -1: it's let go. Everyone sees the arm reach out and pull at the same moment.
+	 */
+	public record YankArm(int playerId, int entityId, long start) implements CustomPacketPayload {
+		public static final Type<YankArm> TYPE = new Type<>(id("yank_arm"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, YankArm> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, YankArm::playerId,
+			ByteBufCodecs.VAR_INT, YankArm::entityId,
+			ByteBufCodecs.VAR_LONG, YankArm::start,
+			YankArm::new
+		);
+
+		@Override
+		public Type<YankArm> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * A nanite spider's strand (see mob.NaniteMobTricks): from the spider ({@code from}) to whoever it shot it at
+	 * ({@code to}), reaching them in {@code shoot} ticks and pulling them in until {@code total} ticks (0: it's let go).
+	 */
+	/** An arrow slipped through a nanite body: which arrow, where it went in (the world) and which way it was going. */
+	public record ArrowThrough(int entityId, int arrowId, float x, float y, float z, float dirX, float dirY, float dirZ) implements CustomPacketPayload {
+		public static final Type<ArrowThrough> TYPE = new Type<>(id("arrow_through"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, ArrowThrough> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, ArrowThrough::entityId,
+			ByteBufCodecs.VAR_INT, ArrowThrough::arrowId,
+			ByteBufCodecs.FLOAT, ArrowThrough::x,
+			ByteBufCodecs.FLOAT, ArrowThrough::y,
+			ByteBufCodecs.FLOAT, ArrowThrough::z,
+			ByteBufCodecs.FLOAT, ArrowThrough::dirX,
+			ByteBufCodecs.FLOAT, ArrowThrough::dirY,
+			ByteBufCodecs.FLOAT, ArrowThrough::dirZ,
+			ArrowThrough::new
+		);
+
+		@Override
+		public Type<ArrowThrough> type() {
+			return TYPE;
+		}
+	}
+
+	public record Strand(int from, int to, int shoot, int total) implements CustomPacketPayload {
+		public static final Type<Strand> TYPE = new Type<>(id("strand"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Strand> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, Strand::from,
+			ByteBufCodecs.VAR_INT, Strand::to,
+			ByteBufCodecs.VAR_INT, Strand::shoot,
+			ByteBufCodecs.VAR_INT, Strand::total,
+			Strand::new
+		);
+
+		@Override
+		public Type<Strand> type() {
+			return TYPE;
+		}
+	}
+
 	public record Grapple(Vec3 point) implements CustomPacketPayload {
 		public static final Type<Grapple> TYPE = new Type<>(id("grapple"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Grapple> CODEC =
@@ -314,6 +386,43 @@ public final class NanoPayloads {
 
 		@Override
 		public Type<Grab> type() {
+			return TYPE;
+		}
+	}
+
+	/** Player to world: throw a swarm shot at this (an entity's id, or -1: at the spot you're looking at). See SwarmShotRules. */
+	public record SwarmShot(int entityId) implements CustomPacketPayload {
+		public static final Type<SwarmShot> TYPE = new Type<>(id("swarm_shot"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, SwarmShot> CODEC =
+			StreamCodec.composite(ByteBufCodecs.VAR_INT, SwarmShot::entityId, SwarmShot::new);
+
+		@Override
+		public Type<SwarmShot> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * World to players: a swarm shot started doing something new (flying out, stinging, flying back, gone: see
+	 * SwarmShotRules), from where it is now; what it's after (an entity's id, or -1), where it's headed when there's no
+	 * entity to follow, and on the way back what it's bringing (up to 3 things, to draw in it).
+	 */
+	public record SwarmFx(int swarm, int ownerId, int targetId, byte phase, Vec3 at, Vec3 point, java.util.List<ItemStack> carried)
+		implements CustomPacketPayload {
+		public static final Type<SwarmFx> TYPE = new Type<>(id("swarm_fx"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, SwarmFx> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, SwarmFx::swarm,
+			ByteBufCodecs.VAR_INT, SwarmFx::ownerId,
+			ByteBufCodecs.VAR_INT, SwarmFx::targetId,
+			ByteBufCodecs.BYTE, SwarmFx::phase,
+			Vec3.STREAM_CODEC, SwarmFx::at,
+			Vec3.STREAM_CODEC, SwarmFx::point,
+			ItemStack.OPTIONAL_STREAM_CODEC.apply(ByteBufCodecs.list(3)), SwarmFx::carried,
+			SwarmFx::new
+		);
+
+		@Override
+		public Type<SwarmFx> type() {
 			return TYPE;
 		}
 	}
@@ -352,6 +461,10 @@ public final class NanoPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(Blast.TYPE, Blast.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(DecoyBack.TYPE, DecoyBack.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(WorldOff.TYPE, WorldOff.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(YankArm.TYPE, YankArm.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Strand.TYPE, Strand.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ArrowThrough.TYPE, ArrowThrough.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(SwarmFx.TYPE, SwarmFx.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Disguise.TYPE, Disguise.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Action.TYPE, Action.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Toggle.TYPE, Toggle.CODEC);
@@ -362,6 +475,8 @@ public final class NanoPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(Mimic.TYPE, Mimic.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(CopyMob.TYPE, CopyMob.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Grapple.TYPE, Grapple.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(Yank.TYPE, Yank.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SwarmShot.TYPE, SwarmShot.CODEC);
 	}
 
 	private static Identifier id(final String path) {

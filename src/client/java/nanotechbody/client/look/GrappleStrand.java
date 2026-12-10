@@ -13,7 +13,7 @@ import nanotechbody.client.voxel.VoxelRenderer;
 import nanotechbody.client.voxel.VoxelStretch;
 import nanotechbody.client.voxel.VoxelSubmit;
 import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
@@ -112,7 +112,7 @@ public final class GrappleStrand extends RenderLayer<AvatarRenderState, PlayerMo
 	private static final float AHEAD = 0.3F;
 
 	/** In first person: your arm's cubes stretched out from the corner of the screen to the spot it grabbed, and their light. */
-	public static void firstPerson(final LevelRenderContext context) {
+	public static void firstPerson(final LevelSubmitContext context) {
 		final Minecraft minecraft = Minecraft.getInstance();
 		final LocalPlayer player = minecraft.player;
 		if (player == null || minecraft.level == null || !minecraft.options.getCameraType().isFirstPerson() || player.isSpectator()) {
@@ -132,7 +132,7 @@ public final class GrappleStrand extends RenderLayer<AvatarRenderState, PlayerMo
 	 * toward a spot, {@code reach} of the way there, with a faint light along it ({@code glint}: how bright, 1 the grapple's).
 	 * Returns where the end of the hand is (in the world), or null when it isn't out far enough to show.
 	 */
-	public static @Nullable Vec3 firstPersonArm(final LevelRenderContext context, final LocalPlayer player, final float partialTicks,
+	public static @Nullable Vec3 firstPersonArm(final LevelSubmitContext context, final LocalPlayer player, final float partialTicks,
 		final boolean left, final Vec3 anchor, final float reach, final float wave, final float clock, final float latch, final float glint,
 		final boolean thick) {
 		final Minecraft minecraft = Minecraft.getInstance();

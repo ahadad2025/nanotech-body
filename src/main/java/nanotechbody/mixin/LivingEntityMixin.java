@@ -1,5 +1,6 @@
 package nanotechbody.mixin;
 
+import nanotechbody.NanoMath;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -123,7 +124,7 @@ public abstract class LivingEntityMixin {
 			return; // climbing out of the water onto a ledge: leave that boost alone
 		}
 		final double depth = player.getFluidHeight(FluidTags.WATER);
-		final double lift = Mth.clamp((depth - FLOAT_DEPTH) * 0.12, -0.03, 0.06);
+		final double lift = NanoMath.clamp((depth - FLOAT_DEPTH) * 0.12, -0.03, 0.06);
 		player.setDeltaMovement(movement.x, movement.y * 0.5 + lift, movement.z);
 	}
 
@@ -153,8 +154,8 @@ public abstract class LivingEntityMixin {
 		if (lost > 0.15) {
 			NanoServer.onWallCrash(player, lost * 20.0, this.nanotech$lastFlight);
 		}
-		if (NanoAttachments.get(player).feature(NanoFeatures.CUSHION) && !nanotechbody.form.EnergyRules.fair(player)) {
-			ci.cancel(); // free here (where powers cost energy, the crash is paid for: see below)
+		if (NanoAttachments.get(player).feature(NanoFeatures.CUSHION) && !NanoAttachments.get(player).chilled() && !nanotechbody.form.EnergyRules.fair(player)) {
+			ci.cancel(); // free here (where powers cost energy, the crash is paid for, and a chilled body takes part of it: see below)
 		}
 	}
 

@@ -1,5 +1,6 @@
 package nanotechbody.client.voxel;
 
+import nanotechbody.NanoMath;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.Collections;
@@ -596,8 +597,8 @@ public final class SuitRenderer {
 					}
 					final float u = v.data[o + VoxelCube.UV + face * 2];
 					final float w = v.data[o + VoxelCube.UV + face * 2 + 1];
-					final int argb = image.at(Mth.clamp((int) (u * image.width()), 0, image.width() - 1),
-						Mth.clamp((int) (w * image.height()), 0, image.height() - 1));
+					final int argb = image.at(NanoMath.clamp((int) (u * image.width()), 0, image.width() - 1),
+						NanoMath.clamp((int) (w * image.height()), 0, image.height() - 1));
 					out[n] = (byte) Math.max(out[n], NaniteArmor.light(argb, lightsPicture));
 				}
 			}

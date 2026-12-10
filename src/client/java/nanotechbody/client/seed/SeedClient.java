@@ -60,7 +60,7 @@ public final class SeedClient {
 			SeedLook.effect(payload.kind(), payload.pos(), payload.state()));
 		// walking on your own seeded water: the water holds you up (see BlockStateSlipMixin)
 		SeedRules.mineWater = (player, pos) -> player.isLocalPlayer() && isMine(pos, true);
-		net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(NaniteMass.TYPE, NaniteMassRenderer::new);
+		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, NaniteMass.TYPE, NaniteMassRenderer::new);
 	}
 
 	/** Is this spot seeded (anyone's)? Its flags, or 0. */
@@ -94,7 +94,7 @@ public final class SeedClient {
 	}
 
 	/** The mass you're carrying, if any. */
-	static @Nullable NaniteMass carrying(final Minecraft minecraft) {
+	public static @Nullable NaniteMass carrying(final Minecraft minecraft) {
 		if (minecraft.level == null || minecraft.player == null) {
 			return null;
 		}

@@ -12,14 +12,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(DeathScreen.class)
 public abstract class DeathScreenMixin {
 	@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
-	private void nanotechTest$hideText(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a, final CallbackInfo ci) {
+	private void nanotechTest$hideText(final GuiGraphicsExtractor graphics, final CallbackInfo ci) {
 		if (FixedCamera.hideDeathScreen) {
 			ci.cancel();
 		}
 	}
 
 	@Inject(method = "extractBackground", at = @At("HEAD"), cancellable = true)
-	private void nanotechTest$hideBackground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a, final CallbackInfo ci) {
+	private void nanotechTest$hideBackground(final GuiGraphicsExtractor graphics, final CallbackInfo ci) {
 		if (FixedCamera.hideDeathScreen) {
 			ci.cancel();
 		}

@@ -1,5 +1,6 @@
 package nanotechbody.client.cloud;
 
+import nanotechbody.NanoMath;
 import java.util.Arrays;
 import java.util.SplittableRandom;
 import nanotechbody.NanoSounds;
@@ -235,7 +236,7 @@ final class ClimbShape implements LiveShape {
 		final ClimbLook.Pose pose = frame.climb;
 		if (pose.active()) {
 			final double toWall = pose.dx() != 0 ? (pose.surface() - frame.worldX) * pose.dx() : (pose.surface() - frame.worldZ) * pose.dz();
-			this.wallDistance = (float) Mth.clamp(toWall, 0.15, 0.7);
+			this.wallDistance = (float) NanoMath.clamp(toWall, 0.15, 0.7);
 		}
 		final float wall = this.wallDistance;
 
@@ -252,8 +253,8 @@ final class ClimbShape implements LiveShape {
 				final float blend = 1.0F - (float) Math.exp(-dt / 0.12F);
 				final float alongNow = (float) ((mx * left.x + mz * left.z) / dt);
 				final float upNow = (float) (my / dt);
-				this.moveLeft += (Mth.clamp(alongNow, -8.0F, 8.0F) - this.moveLeft) * blend;
-				this.moveUp += (Mth.clamp(upNow, -8.0F, 8.0F) - this.moveUp) * blend;
+				this.moveLeft += (NanoMath.clamp(alongNow, -8.0F, 8.0F) - this.moveLeft) * blend;
+				this.moveUp += (NanoMath.clamp(upNow, -8.0F, 8.0F) - this.moveUp) * blend;
 			}
 		}
 		this.lastX = frame.worldX;
@@ -262,8 +263,8 @@ final class ClimbShape implements LiveShape {
 
 		// the mound: trails a little behind the way you move, stretches when you're fast, and breathes
 		final float speed = (float) Math.sqrt(this.moveLeft * this.moveLeft + this.moveUp * this.moveUp);
-		final float centerX = Mth.clamp(-0.035F * this.moveLeft, -0.1F, 0.1F);
-		final float centerY = MASS_Y + Mth.clamp(-0.03F * this.moveUp, -0.1F, 0.1F) + 0.015F * Mth.sin(time * 1.7F);
+		final float centerX = NanoMath.clamp(-0.035F * this.moveLeft, -0.1F, 0.1F);
+		final float centerY = MASS_Y + NanoMath.clamp(-0.03F * this.moveUp, -0.1F, 0.1F) + 0.015F * Mth.sin(time * 1.7F);
 		final float breathe = 1.0F + 0.035F * Mth.sin(time * 1.3F);
 		final float stretchY = 1.0F + 0.08F * Math.min(Math.abs(this.moveUp), 4.0F) / 4.0F;
 		final float stretchX = 1.0F + 0.08F * Math.min(Math.abs(this.moveLeft), 4.0F) / 4.0F;
@@ -331,9 +332,9 @@ final class ClimbShape implements LiveShape {
 				tipX[limb] = gripX;
 				tipY[limb] = gripY;
 				tipZ[limb] = wall;
-				splat[limb] = Mth.clamp((time - this.landedAt[limb]) / 0.1F, 0.0F, 1.0F);
+				splat[limb] = NanoMath.clamp((time - this.landedAt[limb]) / 0.1F, 0.0F, 1.0F);
 			} else {
-				final float u = Mth.clamp((time - this.reachAt[limb]) / REACH_TIME, 0.0F, 1.0F);
+				final float u = NanoMath.clamp((time - this.reachAt[limb]) / REACH_TIME, 0.0F, 1.0F);
 				final float e = u * u * (3.0F - 2.0F * u);
 				final double fx = this.from[limb * 3] - frame.worldX;
 				final double fz = this.from[limb * 3 + 2] - frame.worldZ;
@@ -458,7 +459,7 @@ final class ClimbShape implements LiveShape {
 					final float dyl = endY - rootY;
 					final float dzl = endZ - rootZ;
 					final float length = (float) Math.sqrt(dxl * dxl + dyl * dyl + dzl * dzl);
-					final float thick = Mth.clamp((float) Math.sqrt(LIMB_LENGTH / Math.max(length, 0.05F)), 0.7F, 1.3F);
+					final float thick = NanoMath.clamp((float) Math.sqrt(LIMB_LENGTH / Math.max(length, 0.05F)), 0.7F, 1.3F);
 					final float radius = Mth.lerp(s, ROOT_RADIUS, TIP_RADIUS) * thick;
 					final float a = this.p2[i];
 					final float ca = Mth.cos(a) * radius;

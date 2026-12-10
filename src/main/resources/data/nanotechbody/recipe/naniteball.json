@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "SNS",
+    "SSS"
+  ],
+  "key": {
+    "S": "minecraft:snowball",
+    "N": "nanotechbody:seed_nanites"
+  },
+  "result": {
+    "id": "nanotechbody:naniteball",
+    "count": 8
+  }
+}

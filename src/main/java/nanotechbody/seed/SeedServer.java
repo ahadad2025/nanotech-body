@@ -1,5 +1,6 @@
 package nanotechbody.seed;
 
+import nanotechbody.NanoMath;
 import nanotechbody.Txt;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -250,7 +251,7 @@ public final class SeedServer {
 			return;
 		}
 		final boolean water = seed.water();
-		final int most = water ? Mth.clamp(amount, 1, SeedRules.MOST_LIFTED) : SeedRules.MOST_LIFTED;
+		final int most = water ? NanoMath.clamp(amount, 1, SeedRules.MOST_LIFTED) : SeedRules.MOST_LIFTED;
 		final List<BlockPos> mass = new ArrayList<>();
 		final Set<Long> seen = new HashSet<>();
 		final ArrayDeque<BlockPos> next = new ArrayDeque<>();
@@ -289,7 +290,7 @@ public final class SeedServer {
 		setAll(level, mass, left);
 		final NaniteMass lifted = NaniteMass.lift(level, player, mass, states, water);
 		CARRYING.put(player.getUUID(), lifted.getId());
-		level.playSound(null, pos, water ? net.minecraft.sounds.SoundEvents.BUCKET_FILL : states.getFirst().getSoundType().getBreakSound(),
+		level.playSound(null, pos, water ? net.minecraft.sounds.SoundEvents.BUCKET_FILL : nanotechbody.NanoSounds.breakOf(level, states.getFirst()),
 			SoundSource.BLOCKS, 0.8F, 1.1F);
 		level.playSound(null, pos, NanoSounds.GATHER, SoundSource.PLAYERS, 0.5F, 1.3F);
 		NanotechBody.event("[nanotech] {} lifted {} {} at {}", player.getName().getString(), mass.size(), water ? "blocks of water" : "blocks",

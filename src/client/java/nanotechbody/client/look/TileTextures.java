@@ -15,7 +15,8 @@ import java.util.Optional;
 import nanotechbody.NanotechBody;
 import nanotechbody.client.NanoSettings;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
@@ -178,10 +179,12 @@ public final class TileTextures {
 						picture.setPixel(x, y, pixels[y * lw + x]);
 					}
 				}
-				encoder.writeToTexture(texture, picture, level, 0, 0, 0);
+				picture.writeToGpuTexture(encoder, texture, level, 0, 0, 0);
 			}
 		}
-		Minecraft.getInstance().getTextureManager().register(id, new TileTexture(texture, device));
+		// (handed to the game as a finished texture: its smaller versions are already filled in, sampled without blurring)
+		Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(new TextureResources(
+			texture, device.createTextureView(texture), RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST, true))));
 		REGISTERED.add(id);
 	}
 
@@ -217,12 +220,4 @@ public final class TileTextures {
 		return (color & 0xFF000000) | (r << 16) | (g << 8) | b;
 	}
 
-	/** A texture with its smaller versions already filled in, sampled without blurring. */
-	private static final class TileTexture extends AbstractTexture {
-		TileTexture(final GpuTexture texture, final GpuDevice device) {
-			this.texture = texture;
-			this.textureView = device.createTextureView(texture);
-			this.sampler = RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST, true);
-		}
-	}
 }

@@ -1,6 +1,6 @@
 package nanotechbody.form;
 
-import net.minecraft.util.Mth;
+import nanotechbody.NanoMath;
 
 /**
  * The superhero landing: hold crouch as you land a big fall and you slam down on one knee, your legs bursting out
@@ -18,7 +18,7 @@ public final class LandingRules {
 
 	/** How hard this fall lands (0 = just enough, 1 = as hard as it gets). */
 	public static float power(final double fallDistance) {
-		return (float) Mth.clamp((fallDistance - MIN_FALL) / (FULL_FALL - MIN_FALL), 0.0, 1.0);
+		return (float) NanoMath.clamp((fallDistance - MIN_FALL) / (FULL_FALL - MIN_FALL), 0.0, 1.0);
 	}
 
 	/** How far the shockwave reaches (blocks): 3 to 7. */
@@ -44,7 +44,7 @@ public final class LandingRules {
 
 	/** How deep a soft landing gives (0 = just enough, 1 = from about 15 blocks up). */
 	public static float softPower(final double fallDistance) {
-		return (float) Mth.clamp((fallDistance - SOFT_FALL) / 12.0, 0.0, 1.0);
+		return (float) NanoMath.clamp((fallDistance - SOFT_FALL) / 12.0, 0.0, 1.0);
 	}
 
 	/**

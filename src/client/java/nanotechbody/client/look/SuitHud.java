@@ -1,5 +1,6 @@
 package nanotechbody.client.look;
 
+import nanotechbody.NanoMath;
 import nanotechbody.NanotechBody;
 import nanotechbody.client.NanoSettings;
 import nanotechbody.form.NanoAttachments;
@@ -44,7 +45,7 @@ public final class SuitHud {
 	private static double speed;
 
 	public static void register() {
-		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "suit_hud"), SuitHud::draw);
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "suit_hud"), graphics -> SuitHud.draw(graphics, graphics.deltaTracker()));
 	}
 
 	private static void draw(final GuiGraphicsExtractor graphics, final DeltaTracker delta) {
@@ -132,7 +133,7 @@ public final class SuitHud {
 			graphics.text(font, "THR", left, mid + 33, text, false);
 			final int bx = left + font.width("THR ") + 1;
 			graphics.fill(bx, mid + 34, bx + bar, mid + 40, alpha(CYAN, 0.18F * shown));
-			graphics.fill(bx, mid + 34, bx + Math.max(2, Math.round(bar * Mth.clamp(0.08F + power * 0.92F, 0.0F, 1.0F))), mid + 40,
+			graphics.fill(bx, mid + 34, bx + Math.max(2, Math.round(bar * NanoMath.clamp(0.08F + power * 0.92F, 0.0F, 1.0F))), mid + 40,
 				alpha(power > 0.55F ? AMBER : CYAN, 0.85F * shown));
 		}
 
@@ -204,7 +205,7 @@ public final class SuitHud {
 	}
 
 	private static int alpha(final int rgb, final float a) {
-		return (Math.max(4, Math.round(Mth.clamp(a, 0.0F, 1.0F) * 255.0F)) << 24) | rgb;
+		return (Math.max(4, Math.round(NanoMath.clamp(a, 0.0F, 1.0F) * 255.0F)) << 24) | rgb;
 	}
 
 	private static float smooth(final float x) {

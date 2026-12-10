@@ -1,5 +1,6 @@
 package nanotechbody.client.look;
 
+import nanotechbody.NanoMath;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -54,9 +55,10 @@ public final class GrappleLook {
 	 * @param left the reaching arm is the left one (left-handed players)
 	 * @param latch the flash of the hand grabbing hold: 1 the moment it grabs, fading to 0
 	 * @param time a steady clock in seconds (game time), for the strand's shimmer
+	 * @param pulling it has hold of a mob and is reeling the mob in (you stand your ground), not pulling you
 	 */
-	public record Pose(boolean on, float reach, Vec3 anchor, boolean left, float latch, float time) {
-		public static final Pose OFF = new Pose(false, 0.0F, Vec3.ZERO, false, 0.0F, 0.0F);
+	public record Pose(boolean on, float reach, Vec3 anchor, boolean left, float latch, float time, boolean pulling) {
+		public static final Pose OFF = new Pose(false, 0.0F, Vec3.ZERO, false, 0.0F, 0.0F, false);
 
 		/** Is the arm out at all? */
 		public boolean any() {
@@ -71,12 +73,33 @@ public final class GrappleLook {
 		boolean on;
 		@Nullable Vec3 anchor;
 		boolean left;
+		boolean pulling;
 		double releasedAt;
 		float reachAtRelease;
 		long seenNanos;
 	}
 
 	private static final Map<Integer, State> STATES = new HashMap<>();
+
+	/** A mob a player's arm has hold of (see YankRules): which one, and since when (the world's clock). */
+	private record Yank(int entityId, long start) {
+	}
+
+	private static final Map<Integer, Yank> YANKS = new HashMap<>();
+
+	/** What the world says a player's arm has hold of now (a mob of -1: it's let go). */
+	public static void yank(final int playerId, final int entityId, final long start) {
+		if (entityId < 0) {
+			YANKS.remove(playerId);
+		} else {
+			YANKS.put(playerId, new Yank(entityId, start));
+		}
+	}
+
+	/** A new world: nobody's arm has hold of anything. */
+	public static void forgetYanks() {
+		YANKS.clear();
+	}
 	private static long lastCleanup;
 
 	public static Pose update(final Player player, final float partialTicks) {
@@ -103,20 +126,27 @@ public final class GrappleLook {
 		if (hold != null && player == Minecraft.getInstance().player && GrappleRules.releasedStart == hold.start()) {
 			hold = null; // you've let go: the arm goes back in now, not when the world answers
 		}
-		if (hold != null) {
-			final float shot = (float) ((clock - hold.start()) / GrappleRules.SHOOT);
-			final float reach = smooth(Mth.clamp(shot, 0.0F, 1.0F));
-			state.start = hold.start();
+		// or a mob it's reeling in: the hand stays on the mob as it comes (where the mob is drawn this frame)
+		final Yank yank = hold == null ? YANKS.get(player.getId()) : null;
+		final net.minecraft.world.entity.Entity grabbed = yank != null ? player.level().getEntity(yank.entityId()) : null;
+		final long start = hold != null ? hold.start() : yank != null ? yank.start() : Long.MIN_VALUE;
+		final Vec3 anchor = hold != null ? hold.point() : grabbed != null
+			? grabbed.getPosition(partialTicks).add(0.0, grabbed.getBbHeight() * 0.55, 0.0) : null;
+		if (anchor != null) {
+			final float shot = (float) ((clock - start) / GrappleRules.SHOOT);
+			final float reach = smooth(Math.clamp(shot, 0.0F, 1.0F));
+			state.start = start;
 			state.on = true;
-			state.anchor = hold.point();
+			state.anchor = anchor;
 			state.left = player.getMainArm() == HumanoidArm.LEFT;
+			state.pulling = hold == null;
 			state.reachAtRelease = reach;
 			final float latch = shot >= 1.0F ? Math.max(0.0F, 1.0F - (shot - 1.0F) * GrappleRules.SHOOT / LATCH) : 0.0F;
-			if (shot >= 1.0F && state.splashed != hold.start()) {
-				state.splashed = hold.start();
-				grip(player, hold.point());
+			if (shot >= 1.0F && state.splashed != start) {
+				state.splashed = start;
+				grip(player, anchor);
 			}
-			return new Pose(true, reach, hold.point(), state.left, latch, time);
+			return new Pose(true, reach, anchor, state.left, latch, time, state.pulling);
 		}
 		if (state.on) {
 			state.on = false;
@@ -130,7 +160,7 @@ public final class GrappleLook {
 			state.anchor = null;
 			return Pose.OFF;
 		}
-		return new Pose(false, state.reachAtRelease * smooth(1.0F - back), state.anchor, state.left, 0.0F, time);
+		return new Pose(false, state.reachAtRelease * smooth(1.0F - back), state.anchor, state.left, 0.0F, time, state.pulling);
 	}
 
 	/** The hand's nanites splash out flat over the block where it grabs hold (a claw of them), then sink back in. */
@@ -193,9 +223,9 @@ public final class GrappleLook {
 		}
 		spot.div(length);
 		// the arm hangs along its own +y: point that at the spot
-		final float xRot = -(float) Math.acos(Mth.clamp(spot.y, -1.0F, 1.0F));
+		final float xRot = -(float) Math.acos(NanoMath.clamp(spot.y, -1.0F, 1.0F));
 		final float yRot = (float) Math.atan2(-spot.x, -spot.z);
-		final float w = grapple.on() ? 1.0F : Mth.clamp(grapple.reach() * 1.4F, 0.0F, 1.0F);
+		final float w = grapple.on() ? 1.0F : NanoMath.clamp(grapple.reach() * 1.4F, 0.0F, 1.0F);
 		arm.xRot += (xRot - arm.xRot) * w;
 		arm.yRot += Mth.wrapDegrees((yRot - arm.yRot) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD * w;
 		arm.zRot += (0.0F - arm.zRot) * w;
@@ -204,6 +234,15 @@ public final class GrappleLook {
 		}
 		final float side = grapple.left() ? -1.0F : 1.0F;
 		final ModelPart other = model.getArm(grapple.left() ? HumanoidArm.RIGHT : HumanoidArm.LEFT);
+		if (grapple.pulling()) {
+			// reeling a mob in: you stand your ground (the legs stay as the game has them), the other arm drawn back
+			if (state.swingAnimation <= 0.0F && !state.isUsingItem) {
+				other.xRot = 0.45F + 0.04F * Mth.sin(grapple.time() * 9.0F);
+				other.yRot = 0.0F;
+				other.zRot = side * -0.22F;
+			}
+			return;
+		}
 		if (state.swingAnimation <= 0.0F && !state.isUsingItem) {
 			other.xRot = 0.55F + 0.05F * Mth.sin(grapple.time() * 9.0F);
 			other.yRot = 0.0F;

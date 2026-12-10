@@ -57,14 +57,14 @@ public final class SuitColors {
 		if (dye == null) {
 			return OWN_PLATES;
 		}
-		final int rgb = dye.getTextureDiffuseColor() & 0xFFFFFF;
+		final int rgb = DyeRgb.dyed(dye);
 		return scale(rgb, 1.45F);
 	}
 
 	/** The color the lights shine in (RGB): a dye's bright sign-text color (black lights don't shine at all). */
 	public static int lightColor(final int index) {
 		final DyeColor dye = dye(index);
-		return dye == null ? OWN_LIGHTS : dye.getTextColor() & 0xFFFFFF;
+		return dye == null ? OWN_LIGHTS : DyeRgb.text(dye);
 	}
 
 	/** This player's colors (packed), as the world last heard them; 0 is the suit's own. */

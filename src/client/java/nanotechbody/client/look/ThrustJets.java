@@ -1,5 +1,6 @@
 package nanotechbody.client.look;
 
+import nanotechbody.NanoMath;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.List;
@@ -78,7 +79,7 @@ public final class ThrustJets extends RenderLayer<AvatarRenderState, PlayerModel
 	/** Each jet spits out tiny lit nanite cubes, faster the harder it's firing; they fly out with the plume and are gone. */
 	private static void spray(final int id, final PoseStack.Pose[] poses, final float[][] ends, final ThrustLook.Pose thrust) {
 		final float[] last = SPRAY.computeIfAbsent(id, k -> new float[] {thrust.time(), 0.0F, 0.0F, 0.0F, 0.0F});
-		final float dt = Mth.clamp(thrust.time() - last[0], 0.0F, 0.1F);
+		final float dt = NanoMath.clamp(thrust.time() - last[0], 0.0F, 0.1F);
 		last[0] = thrust.time();
 		if (SPRAY.size() > 64) {
 			SPRAY.clear();
@@ -163,7 +164,7 @@ public final class ThrustJets extends RenderLayer<AvatarRenderState, PlayerModel
 		Glow.streak(buffer, nozzle.x, nozzle.y, nozzle.z, nozzle.x + out.x * jet * 0.75F, nozzle.y + out.y * jet * 0.75F, nozzle.z + out.z * jet * 0.75F,
 			0.32F * scale, Glow.color(0.15F * lit, 0.1F), Glow.clear(Glow.color(0.15F * lit, 0.1F)));
 		// on the boosters: shock diamonds, two bright knots down the plume
-		final float diamonds = Mth.clamp((power - 1.15F) / 0.5F, 0.0F, 1.0F) * lit;
+		final float diamonds = NanoMath.clamp((power - 1.15F) / 0.5F, 0.0F, 1.0F) * lit;
 		if (diamonds > 0.01F) {
 			for (int k = 1; k <= 2; k++) {
 				final float at = jet * (0.22F + 0.25F * k);

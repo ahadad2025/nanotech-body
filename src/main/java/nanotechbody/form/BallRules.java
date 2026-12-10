@@ -1,5 +1,6 @@
 package nanotechbody.form;
 
+import nanotechbody.NanoMath;
 import nanotechbody.NanoSounds;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -54,7 +55,7 @@ public final class BallRules {
 
 	/** How much of the keys' push the ground lets through: 1 on ordinary ground, much less on ice. */
 	public static double grip(final float blockFriction) {
-		return Mth.clamp(slip(blockFriction) / slip(0.6F), 0.15, 1.2);
+		return NanoMath.clamp(slip(blockFriction) / slip(0.6F), 0.15, 1.2);
 	}
 
 	/** Speed kept each tick rolling on this ground: most of it on ordinary ground, nearly all on ice. */
@@ -79,7 +80,7 @@ public final class BallRules {
 		if (Math.abs(gap) > 1.75) {
 			return motion;
 		}
-		final double turned = from + Mth.clamp(gap, -most, most);
+		final double turned = from + NanoMath.clamp(gap, -most, most);
 		return new net.minecraft.world.phys.Vec3(Math.cos(turned) * speed, motion.y, Math.sin(turned) * speed);
 	}
 
@@ -101,14 +102,14 @@ public final class BallRules {
 			return;
 		}
 		final double hit = Math.max(ground, wall);
-		final float volume = (float) Mth.clamp(hit * 0.9, 0.18, 0.9);
-		final float pitch = (float) Mth.clamp(1.35 - hit * 0.45, 0.75, 1.3) + player.getRandom().nextFloat() * 0.08F;
+		final float volume = (float) NanoMath.clamp(hit * 0.9, 0.18, 0.9);
+		final float pitch = (float) NanoMath.clamp(1.35 - hit * 0.45, 0.75, 1.3) + player.getRandom().nextFloat() * 0.08F;
 		// played "except" this player: on your own game that means it plays only for you
 		player.level().playSound(player, player.getX(), player.getY(), player.getZ(), NanoSounds.BOUNCE, SoundSource.PLAYERS, volume, pitch);
 	}
 
 	/** The world's copy of a ground bounce, for everyone near the ball except its player (who already heard it). */
 	public static float landingVolume(final double fallDistance) {
-		return (float) Mth.clamp(fallDistance / 5.0, 0.18, 0.9);
+		return (float) NanoMath.clamp(fallDistance / 5.0, 0.18, 0.9);
 	}
 }

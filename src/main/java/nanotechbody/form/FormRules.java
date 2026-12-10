@@ -1,5 +1,6 @@
 package nanotechbody.form;
 
+import nanotechbody.NanoMath;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import net.minecraft.world.effect.MobEffects;
@@ -107,7 +108,7 @@ public final class FormRules {
 		}
 		headingX /= length;
 		headingZ /= length;
-		final double dive = Mth.clamp(entity.getXRot() / 60.0, -1.0, 1.0);
+		final double dive = NanoMath.clamp(entity.getXRot() / 60.0, -1.0, 1.0);
 		final double speed = dive >= 0.0 ? Mth.lerp(dive, GLIDE_SPEED, DIVE_SPEED) : Mth.lerp(-dive, GLIDE_SPEED, SLOW_SPEED);
 		// a slight downward look costs little height; only a real dive drops you fast
 		final double sink = dive >= 0.0 ? Mth.lerp(dive * dive, GLIDE_SINK, DIVE_SINK) : Mth.lerp(-dive, GLIDE_SINK, SLOW_SINK);

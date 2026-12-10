@@ -1,5 +1,6 @@
 package nanotechbody.client.look;
 
+import nanotechbody.NanoMath;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -161,7 +162,7 @@ public final class GrabLook {
 		}
 		final boolean held = t >= OUT;
 		final float shrinkFrom = TOTAL - BACK * 0.35F;
-		final float size = t > shrinkFrom ? Mth.clamp((TOTAL - t) / (TOTAL - shrinkFrom), 0.0F, 1.0F) : 1.0F;
+		final float size = t > shrinkFrom ? NanoMath.clamp((TOTAL - t) / (TOTAL - shrinkFrom), 0.0F, 1.0F) : 1.0F;
 		final float wave = t < OUT ? 0.45F * (1.0F - t / OUT) : 0.0F;
 		final boolean left = player.getMainArm() == HumanoidArm.RIGHT;
 		final float time = (float) ((clock % 72000.0) / 20.0);
@@ -186,7 +187,7 @@ public final class GrabLook {
 
 	/** How high a drop has popped up out of the block this far into the grab (blocks). */
 	public static double hop(final float t) {
-		final float k = Mth.clamp(t / OUT, 0.0F, 1.0F);
+		final float k = NanoMath.clamp(t / OUT, 0.0F, 1.0F);
 		return HOP * k * (2.0F - k);
 	}
 
@@ -194,7 +195,7 @@ public final class GrabLook {
 	private static float reach(final Grab grab, final float t) {
 		if (t < OUT) {
 			// fast out of the shoulder, easing in as the hand gets there
-			final float k = 1.0F - Mth.clamp(t / OUT, 0.0F, 1.0F);
+			final float k = 1.0F - NanoMath.clamp(t / OUT, 0.0F, 1.0F);
 			return grab.from + (1.0F - grab.from) * (1.0F - k * k * k);
 		}
 		if (t < OUT + GRIP) {
@@ -294,9 +295,9 @@ public final class GrabLook {
 			return;
 		}
 		spot.div(length);
-		final float xRot = -(float) Math.acos(Mth.clamp(spot.y, -1.0F, 1.0F));
+		final float xRot = -(float) Math.acos(NanoMath.clamp(spot.y, -1.0F, 1.0F));
 		final float yRot = (float) Math.atan2(-spot.x, -spot.z);
-		final float w = Mth.clamp(grab.reach() * 3.0F, 0.0F, 1.0F);
+		final float w = NanoMath.clamp(grab.reach() * 3.0F, 0.0F, 1.0F);
 		arm.xRot += (xRot - arm.xRot) * w;
 		arm.yRot += Mth.wrapDegrees((yRot - arm.yRot) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD * w;
 		arm.zRot += (0.0F - arm.zRot) * w;

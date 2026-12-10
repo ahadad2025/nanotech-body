@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 import nanotechbody.client.cloud.CloudDraw;
 import nanotechbody.seed.NaniteMass;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.LightCoordsUtil;
@@ -37,7 +37,7 @@ public final class MassSwarms {
 	}
 
 	/** Moves every swarm on and draws it (in the world, with everything else). */
-	public static void draw(final LevelRenderContext context) {
+	public static void draw(final LevelSubmitContext context) {
 		final Minecraft minecraft = Minecraft.getInstance();
 		final ClientLevel level = minecraft.level;
 		if (level == null) {

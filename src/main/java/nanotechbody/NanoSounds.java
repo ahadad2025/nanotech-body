@@ -1,9 +1,16 @@
 package nanotechbody;
 
+import java.util.Optional;
+import java.util.function.Function;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** The nanites' own sounds (made for this mod: little metallic pings, rushes of air, hums). */
 public final class NanoSounds {
@@ -90,9 +97,43 @@ public final class NanoSounds {
 	public static final SoundEvent ENERGY_LOW = register("energy_low");
 	/** A power ending because the energy ran out. */
 	public static final SoundEvent ENERGY_OUT = register("energy_out");
+	/** A Nanite Swarm humming, scattering as it's hit, falling apart, and picking at someone. */
+	public static final SoundEvent NANITE_SWARM_AMBIENT = register("nanite_swarm.ambient");
+	public static final SoundEvent NANITE_SWARM_HURT = register("nanite_swarm.hurt");
+	public static final SoundEvent NANITE_SWARM_DEATH = register("nanite_swarm.death");
+	public static final SoundEvent NANITE_SWARM_STING = register("nanite_swarm.sting");
 
 	public static void init() {
 		// the fields above register themselves when this class loads
+	}
+
+
+	// A block's own sounds. Since Minecraft 26.4 they're data (a "block sound set" the world looks up), so they need the
+	// world to read them; a block with none falls back to stone's.
+
+	/** The sound of this block being put down. */
+	public static SoundEvent placeOf(final LevelReader level, final BlockState state) {
+		return of(level, state, BlockSoundSet::placeSound, SoundEvents.STONE.placeSound());
+	}
+
+	/** The sound of this block breaking. */
+	public static SoundEvent breakOf(final LevelReader level, final BlockState state) {
+		return of(level, state, BlockSoundSet::breakSound, SoundEvents.STONE.breakSound());
+	}
+
+	/** The sound of hitting this block. */
+	public static SoundEvent hitOf(final LevelReader level, final BlockState state) {
+		return of(level, state, BlockSoundSet::hitSound, SoundEvents.STONE.hitSound());
+	}
+
+	/** The sound of a step on this block. */
+	public static SoundEvent stepOf(final LevelReader level, final BlockState state) {
+		return of(level, state, BlockSoundSet::stepSound, SoundEvents.STONE.stepSound());
+	}
+
+	private static SoundEvent of(final LevelReader level, final BlockState state,
+			final Function<BlockSoundSet, Optional<Holder<SoundEvent>>> which, final Optional<Holder<SoundEvent>> fallback) {
+		return which.apply(state.getSounds(level)).or(() -> fallback).map(Holder::value).orElseThrow();
 	}
 
 	private static SoundEvent register(final String name) {

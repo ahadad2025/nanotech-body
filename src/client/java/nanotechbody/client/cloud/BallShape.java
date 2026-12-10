@@ -1,5 +1,6 @@
 package nanotechbody.client.cloud;
 
+import nanotechbody.NanoMath;
 import java.util.Arrays;
 import net.minecraft.util.Mth;
 import org.joml.Matrix3f;
@@ -181,7 +182,7 @@ final class BallShape implements LiveShape {
 	@Override
 	public void place(final PlayerFrame frame, final float time, final float half,
 		final float[] targetPos, final float[] targetRot, final float[] targetSize) {
-		final float dt = Float.isNaN(this.lastTime) ? 0.0F : Mth.clamp(time - this.lastTime, 0.0F, 0.1F);
+		final float dt = Float.isNaN(this.lastTime) ? 0.0F : NanoMath.clamp(time - this.lastTime, 0.0F, 0.1F);
 		this.lastTime = time;
 
 		// how it's moving, and whether it just hit something
@@ -230,11 +231,11 @@ final class BallShape implements LiveShape {
 			this.squashSpeed += (-SPRING * SPRING * this.squash - 2.0F * SPRING_DAMPING * SPRING * this.squashSpeed) * h;
 			this.squash += this.squashSpeed * h;
 		}
-		this.squash = Mth.clamp(this.squash, -0.3F, 0.4F);
+		this.squash = NanoMath.clamp(this.squash, -0.3F, 0.4F);
 
 		// flying fast: stretched a little along the way it's going
 		final float speed = this.velocity.length();
-		final float stretch = onGround ? 0.0F : Mth.clamp((speed - 5.0F) / 25.0F, 0.0F, 0.16F);
+		final float stretch = onGround ? 0.0F : NanoMath.clamp((speed - 5.0F) / 25.0F, 0.0F, 0.16F);
 		final float stretchX = speed > 1.0E-3F ? this.velocity.x / speed : 0.0F;
 		final float stretchY = speed > 1.0E-3F ? this.velocity.y / speed : 1.0F;
 		final float stretchZ = speed > 1.0E-3F ? this.velocity.z / speed : 0.0F;

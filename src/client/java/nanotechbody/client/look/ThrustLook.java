@@ -1,5 +1,6 @@
 package nanotechbody.client.look;
 
+import nanotechbody.NanoMath;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -115,7 +116,7 @@ public final class ThrustLook {
 		final float yaw = player.getYRot() * Mth.DEG_TO_RAD;
 		final float pitch = player.getXRot() * Mth.DEG_TO_RAD;
 		final double along = vx * -Mth.sin(yaw) * Mth.cos(pitch) + vy * -Mth.sin(pitch) + vz * Mth.cos(yaw) * Mth.cos(pitch);
-		final float wantTilt = on ? (float) Mth.clamp(along / ThrustRules.CRUISE, 0.0, 1.0) * 0.92F : 0.0F;
+		final float wantTilt = on ? (float) NanoMath.clamp(along / ThrustRules.CRUISE, 0.0, 1.0) * 0.92F : 0.0F;
 		state.tilt += (wantTilt - state.tilt) * 0.16F;
 		final float wantPower = on ? ThrustRules.power(speed) : 0.0F;
 		state.power += (wantPower - state.power) * 0.3F;
@@ -153,6 +154,6 @@ public final class ThrustLook {
 		model.leftLeg.zRot = -0.05F;
 		// the body is tipped over by (90 + pitch) degrees times the tilt; turn the head back by as much
 		final float bodyTip = -(90.0F + state.xRot) * tilt;
-		model.head.xRot = Mth.clamp(state.xRot + bodyTip, -62.0F, 65.0F) * Mth.DEG_TO_RAD;
+		model.head.xRot = NanoMath.clamp(state.xRot + bodyTip, -62.0F, 65.0F) * Mth.DEG_TO_RAD;
 	}
 }

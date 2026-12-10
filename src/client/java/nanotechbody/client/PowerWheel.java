@@ -73,6 +73,11 @@ public final class PowerWheel extends Screen {
 		Slot quick(final @Nullable String how) {
 			return new Slot(this.name, this.does, this.whyNot, this.icon, this.use, how, this.lit, this.note);
 		}
+
+		/** The same, but not usable right now, for this reason. */
+		Slot blocked(final String why) {
+			return new Slot(this.name, this.does, why, this.icon, this.use, this.shortcut, this.lit, this.note);
+		}
 	}
 
 	/** One page of the wheel: your powers, or the suit enchantments on one part of you. */
@@ -326,6 +331,11 @@ public final class PowerWheel extends Screen {
 		return this.tabs.stream().map(Tab::title).toList();
 	}
 
+	/** The pages the wheel would have for this player right now (for tests). */
+	public static List<String> tabNames(final LocalPlayer player) {
+		return tabsFor(player).stream().map(Tab::title).toList();
+	}
+
 	/** Shows the page with this name (for tests). */
 	public boolean showTab(final String title) {
 		for (int i = 0; i < this.tabs.size(); i++) {
@@ -393,13 +403,16 @@ public final class PowerWheel extends Screen {
 	}
 
 	@Override
-	public void extractBackground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
+	public void extractBackground(final GuiGraphicsExtractor graphics) {
 		graphics.fill(0, 0, this.width, this.height, 0x28000000);
 		this.minecraft.gui.hud.extractDeferredSubtitles();
 	}
 
 	@Override
-	public void extractRenderState(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
+	public void extractRenderState(final GuiGraphicsExtractor graphics) {
+		final int mouseX = graphics.mouseX();
+		final int mouseY = graphics.mouseY();
+		final float a = graphics.partialTicks();
 		this.hovered = this.pointedAt(mouseX, mouseY);
 		final int cx = this.width / 2;
 		final int cy = this.height / 2;
@@ -654,9 +667,30 @@ public final class PowerWheel extends Screen {
 		java.util.Map.entry(Enchantments.PIERCING, Items.SPECTRAL_ARROW)
 	);
 
-	/** What's on the wheel in the form you're in: getting back to your own body first, then forms, then powers. */
+	/**
+	 * What's on the wheel in the form you're in: getting back to your own body first, then forms, then powers. Chilled
+	 * (see ChillRules), the powers the cold stops still show, greyed out, so you can see what's waiting for you.
+	 */
 	static List<Slot> slotsFor(final LocalPlayer player) {
 		final NanoState state = NanoAttachments.get(player);
+		if (!state.chilled()) {
+			return slotsFor(player, state);
+		}
+		final java.util.Map<String, Slot> working = new java.util.HashMap<>();
+		for (Slot slot : slotsFor(player, state)) {
+			working.putIfAbsent(slot.name(), slot);
+		}
+		final String cold = Txt.s("wheel.busy.chilled", "Too cold: your nanites are chilled");
+		final List<Slot> all = new ArrayList<>();
+		for (Slot slot : slotsFor(player, state.withChill(0L))) {
+			final Slot still = working.remove(slot.name());
+			all.add(still != null ? still : slot.blocked(cold));
+		}
+		all.addAll(working.values());
+		return all;
+	}
+
+	private static List<Slot> slotsFor(final LocalPlayer player, final NanoState state) {
 		final NanoForm form = state.form();
 		final List<Slot> slots = new ArrayList<>();
 		final boolean grounded = player.onGround();
@@ -785,6 +819,16 @@ public final class PowerWheel extends Screen {
 				charged ? null : Txt.s("wheel.blast.why_not", "Take some hits first to charge up"), icon(Items.WIND_CHARGE), () -> act(NanoPayloads.Action.KINETIC_KEY))
 				.quick(quick(Gestures.BLAST, Txt.s("wheel.blast.gesture", "%s + punch", crouch), NanoInput.BLAST_KEY)));
 		}
+		if (state.feature(NanoFeatures.SWARM_SHOT) && nanotechbody.form.SwarmShotRules.throwsFrom(form)) {
+			final int most = nanotechbody.form.SwarmShotRules.MAX_OUT;
+			slots.add(priced(player, new Slot(Txt.s("wheel.swarm_shot", "Swarm shot"),
+				Txt.s("wheel.swarm_shot.does", "Throw a ball of nanites at what you're looking at: a tiny swarm stings it for a second, then flies"
+					+ " back to you, bringing anything lying there."),
+				nanotechbody.client.look.SwarmShotLook.out(player.getId()) >= most ? Txt.s("swarm_shot.all_out", "All %s swarms are out", most) : null,
+				icon(Items.SNOWBALL), () -> NanoInput.swarmShot(player, NanoAttachments.get(player), false))
+				.quick(quick(Gestures.SWARM_SHOT, Txt.s("wheel.swarm_shot.gesture", "punch a far mob with an empty hand"), NanoInput.SWARM_SHOT_KEY)),
+				nanotechbody.form.EnergyRules.SWARM_SHOT, 0.0F));
+		}
 		if (state.feature(NanoFeatures.SCAN)) {
 			slots.add(priced(player, new Slot(Txt.s("wheel.scan", "Scan pulse"), Txt.s("wheel.scan.does", "Light up ores and creatures nearby, through walls."),
 				ScanPulse.ready() ? null : Txt.s("wheel.scan.why_not", "Still recharging"),
@@ -830,7 +874,9 @@ public final class PowerWheel extends Screen {
 	}
 
 	private static String amount(final float value) {
-		return value == Math.rint(value) ? Integer.toString((int) value) : String.format(java.util.Locale.ROOT, "%.1f", value);
+		// (to a tenth first: 1 over 0.05 a second comes out a hair over 20 in floats, and "20.0" reads oddly)
+		final float tenths = Math.round(value * 10.0F) / 10.0F;
+		return tenths == Math.rint(tenths) ? Integer.toString((int) tenths) : String.format(java.util.Locale.ROOT, "%.1f", tenths);
 	}
 
 	/** Copy or disguise as what you're looking at (null if that power is off for whatever it is, or there's nothing to copy as a mob copy). */
@@ -860,7 +906,8 @@ public final class PowerWheel extends Screen {
 				Txt.s("wheel.disguise.does", "Turn into that block. Tap crouch to lock onto the grid."), null, item == Items.AIR ? icon(Items.GRASS_BLOCK) : new ItemStack(item), use);
 		}
 		return new Slot(Txt.s("wheel.copy", "Copy"), Txt.s("wheel.copy.does", "Look at a mob, a player or a block to copy it."),
-			Txt.s("wheel.copy.why_not", "Look at a mob, a player or a block"), icon(Items.PLAYER_HEAD), use);
+			Txt.s("wheel.copy.why_not", "Look at a mob, a player or a block"),
+			icon(Items.PLAYER_HEAD), use);
 	}
 
 	/** Is there a wall in front of you, tall enough and faced squarely enough for the wall climber to take hold? */

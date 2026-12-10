@@ -30,7 +30,9 @@
 		"DeathPoofMixin",
 		"HandStretchMixin",
 		"SlipCameraMixin",
-		"SlipCameraShapeMixin"
+		"SlipCameraShapeMixin",
+		"SkinPixelsMixin",
+		"NaniteMobStateMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

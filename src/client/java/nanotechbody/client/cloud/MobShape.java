@@ -491,13 +491,5 @@ public final class MobShape {
 			final boolean isBlockTranslucent
 		) {
 		}
-
-		@Override
-		public void submitItem(
-			final PoseStack poseStack, final ItemDisplayContext displayContext, final int lightCoords, final int overlayCoords, final int outlineColor,
-			final int[] tintLayers, final ItemQuads quads, final net.fabricmc.fabric.api.client.renderer.v1.mesh.MeshView mesh,
-			final ItemStackRenderState.FoilType foilType
-		) {
-		}
 	}
 }

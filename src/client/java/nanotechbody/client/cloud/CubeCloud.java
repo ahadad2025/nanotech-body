@@ -1,5 +1,6 @@
 package nanotechbody.client.cloud;
 
+import nanotechbody.NanoMath;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.Arrays;
@@ -108,6 +109,8 @@ public final class CubeCloud {
 	private float coreFrom;
 	/** Extra light in the cores right after a hit or a splat (holes show the glow underneath). */
 	private float coreFlare;
+	/** Per core: open until then (an arrow's hole goes right through: no dark insides in its way, so you see through it). */
+	private final float[] coreOpenUntil;
 	/** A band of light sweeping up the shape: when it started, how long it takes, how bright, and from/to what height. */
 	private float scanStart = -100.0F;
 	private float scanTime = 1.0F;
@@ -277,6 +280,7 @@ public final class CubeCloud {
 		this.coreBox = new float[cores * 12];
 		this.coreUv = new float[cores * 2];
 		this.coreLayer = new int[cores];
+		this.coreOpenUntil = new float[cores];
 		this.pos = new float[n * 3];
 		this.vel = new float[n * 3];
 		this.rot = new float[n * 4];
@@ -559,6 +563,9 @@ public final class CubeCloud {
 			if (frame.newSplat != null) {
 				this.splat(frame.newSplat);
 			}
+			if (frame.newPart != null) {
+				this.part(frame, frame.newPart);
+			}
 			if (frame.newSlam != null) {
 				if (frame.newSlam.soft()) {
 					this.softSplash(frame, frame.newSlam);
@@ -631,7 +638,7 @@ public final class CubeCloud {
 		this.blend = wantBlend ? Math.min(1.0F, this.blend + dt / BLEND_IN) : Math.max(0.0F, this.blend - dt / BLEND_OUT);
 		boolean any = false;
 		for (int i = 0; i < this.n; i++) {
-			final float height = Mth.clamp(this.pos[i * 3 + 1] / 1.9F, 0.0F, 1.0F);
+			final float height = NanoMath.clamp(this.pos[i * 3 + 1] / 1.9F, 0.0F, 1.0F);
 			this.blended[i] = this.blend > 0.0F && height < this.blend * 1.2F - 0.1F;
 			any |= this.blended[i];
 		}
@@ -682,7 +689,7 @@ public final class CubeCloud {
 				continue; // knocked loose by a hit just now (or still on its way in): let it come back the way it was going
 			}
 			final float front = (this.targetPos[p] * fx + this.targetPos[p + 2] * fz - lo) / span;
-			final float height = Mth.clamp(this.targetPos[p + 1] / 1.9F, 0.0F, 1.0F);
+			final float height = NanoMath.clamp(this.targetPos[p + 1] / 1.9F, 0.0F, 1.0F);
 			// the head, body and arms rise with you; the legs stream up after them, the feet last (the front foot before
 			// the back one)
 			final float leg = Math.min(1.0F, height / LEG_TOP);
@@ -802,7 +809,7 @@ public final class CubeCloud {
 			}
 			// (a chip off the side it came from, not half the body)
 			final float chance = hit.hasDir()
-				? Mth.clamp(((ox * hit.dirX() + oz * hit.dirZ()) - 0.2F) * 0.3F, 0.0F, 0.22F)
+				? NanoMath.clamp(((ox * hit.dirX() + oz * hit.dirZ()) - 0.2F) * 0.3F, 0.0F, 0.22F)
 				: 0.045F;
 			if (this.random.nextDouble() >= chance) {
 				continue;
@@ -836,14 +843,110 @@ public final class CubeCloud {
 	}
 
 	/**
+	 * An arrow slipping through: the cubes along its way get out of its way to the rim of a round hole right through you,
+	 * the arrow flies through it, and a moment later they flow back and close it (a glint or two where it went in and
+	 * came out).
+	 */
+	private void part(final PlayerFrame frame, final PlayerFrame.Part part) {
+		final float k = Math.max(0.05F, frame.scale);
+		// its line, in the body's own space (from the feet, at normal size)
+		final float ax = (float) ((part.x() - frame.worldX) / k);
+		final float ay = (float) ((part.y() - frame.worldY) / k);
+		final float az = (float) ((part.z() - frame.worldZ) / k);
+		final float length = (float) Math.sqrt(part.dirX() * part.dirX() + part.dirY() * part.dirY() + part.dirZ() * part.dirZ());
+		if (length < 1.0E-4F) {
+			return;
+		}
+		final float dx = part.dirX() / length;
+		final float dy = part.dirY() / length;
+		final float dz = part.dirZ() / length;
+		final float reach = 0.17F; // how far from its line the cubes give way (a hole about as wide as a hand: the rest of you stays put)
+		final float drag = 14.0F; // (stopping at the hole's rim in a couple of ticks)
+		float farthest = 0.0F;
+		for (int i = 0; i < this.n; i++) {
+			if (!this.visible(i) || (this.falls[i] && this.time < this.releaseAt[i])) {
+				continue;
+			}
+			final int p = i * 3;
+			final float rx = this.pos[p] - ax;
+			final float ry = this.pos[p + 1] - ay;
+			final float rz = this.pos[p + 2] - az;
+			final float along = rx * dx + ry * dy + rz * dz;
+			if (along < -0.2F) {
+				continue; // (behind where it went in)
+			}
+			float ox = rx - along * dx;
+			float oy = ry - along * dy;
+			float oz = rz - along * dz;
+			final float off = (float) Math.sqrt(ox * ox + oy * oy + oz * oz);
+			if (off > reach) {
+				continue;
+			}
+			if (off > 1.0E-3F) {
+				ox /= off;
+				oy /= off;
+				oz /= off;
+			} else {
+				// right on its line: any way out at all, square to it
+				ox = -dz;
+				oy = 0.0F;
+				oz = dx;
+			}
+			farthest = Math.max(farthest, along);
+			this.falls[i] = true;
+			this.held[i] = false;
+			this.fallGravity[i] = 0.0F;
+			this.fallDrag[i] = drag;
+			// each goes just past the rim (the ones nearest its line farthest, and fastest), waits there while it goes
+			// through, and flows back a moment later
+			final float out = (reach + 0.06F - off) * drag;
+			this.releaseAt[i] = this.time + 0.3F + 0.03F * along + (float) this.random.nextDouble() * 0.08F;
+			this.latestRelease = Math.max(this.latestRelease, this.releaseAt[i]);
+			this.vel[p] = ox * out + dx * 0.4F + this.jitter(0.1F);
+			this.vel[p + 1] = oy * out + dy * 0.4F + this.jitter(0.1F);
+			this.vel[p + 2] = oz * out + dz * 0.4F + this.jitter(0.1F);
+			this.randomSpin(i, 4.0F);
+		}
+		// the dark insides its way goes through open up too, so the hole is a hole: you see right through it
+		for (int core = 0; core < this.coreN; core++) {
+			final int b = core * 12;
+			final float rx = this.coreBox[b] - ax;
+			final float ry = this.coreBox[b + 1] - ay;
+			final float rz = this.coreBox[b + 2] - az;
+			final float along = rx * dx + ry * dy + rz * dz;
+			final float ox = rx - along * dx;
+			final float oy = ry - along * dy;
+			final float oz = rz - along * dz;
+			// (how far out the core reaches: its longest half-axis)
+			float half = 0.0F;
+			for (int j = 0; j < 3; j++) {
+				half = Math.max(half, (float) Math.sqrt(this.coreBox[b + 3 + j * 3] * this.coreBox[b + 3 + j * 3]
+					+ this.coreBox[b + 4 + j * 3] * this.coreBox[b + 4 + j * 3] + this.coreBox[b + 5 + j * 3] * this.coreBox[b + 5 + j * 3]));
+			}
+			if (along > -0.2F - half && (float) Math.sqrt(ox * ox + oy * oy + oz * oz) < half + reach) {
+				this.coreOpenUntil[core] = this.time + 0.42F;
+			}
+		}
+		nanotechbody.NanotechBody.event("[nanotech] an arrow parted the cubes of {} (way in at {}, {}, {} on the body)", frame.entityId,
+			String.format(java.util.Locale.ROOT, "%.2f", ax), String.format(java.util.Locale.ROOT, "%.2f", ay), String.format(java.util.Locale.ROOT, "%.2f", az));
+		// a glint where it went in, and a few cubes' worth of sparkle out the far side
+		for (int s = 0; s < 6; s++) {
+			final float at = s < 3 ? 0.0F : farthest;
+			final float speed = 1.0F + (float) this.random.nextDouble() * 1.5F;
+			this.sparks.add(ax + dx * at, ay + dy * at, az + dz * at, dx * speed + this.jitter(1.2F), dy * speed + this.jitter(1.2F),
+				dz * speed + this.jitter(1.2F), 0.12F + (float) this.random.nextDouble() * 0.1F);
+		}
+	}
+
+	/**
 	 * Gliding into a wall: the body splats flat against it. Cubes burst out along the wall
 	 * in every direction (and a little back off it), hang in the air like a puff, then fly back
 	 * together. The faster the crash, the more cubes come loose and the farther they go.
 	 */
 	private void splat(final PlayerFrame.Splat splat) {
-		final float strength = Mth.clamp(splat.speed() / 12.0F, 0.3F, 2.2F);
+		final float strength = NanoMath.clamp(splat.speed() / 12.0F, 0.3F, 2.2F);
 		// some cubes always stay put, so there's still a "you" to fly back to
-		final float share = Mth.clamp((splat.speed() - 3.0F) / 13.0F, 0.15F, 0.8F);
+		final float share = NanoMath.clamp((splat.speed() - 3.0F) / 13.0F, 0.15F, 0.8F);
 		final float dirX = splat.dirX();
 		final float dirZ = splat.dirZ();
 		for (int i = 0; i < this.n; i++) {
@@ -1589,7 +1692,7 @@ public final class CubeCloud {
 		final boolean wantCores = this.form == NanoForm.HUMAN && !this.dying && this.time >= this.coreFrom && !flowing;
 		final float rate = wantCores ? 5.0F : this.dying ? 2.2F : flowing ? 25.0F : 12.0F;
 		// see-through (or a decoy still filling in): no dark insides, so you can see through the gaps
-		final float coreTarget = wantCores ? (1.0F - smooth(this.thin)) * Mth.clamp((this.hideAbove - 0.5F) * 2.0F, 0.0F, 1.0F) : 0.0F;
+		final float coreTarget = wantCores ? (1.0F - smooth(this.thin)) * NanoMath.clamp((this.hideAbove - 0.5F) * 2.0F, 0.0F, 1.0F) : 0.0F;
 		this.coreShow += (coreTarget - this.coreShow) * Math.min(1.0F, dt * (this.thin > 0.0F ? 14.0F : rate));
 		this.coreFlare *= (float) Math.exp(-2.6F * dt);
 		this.sparks.step(dt, moveX, moveY, moveZ);
@@ -1597,7 +1700,7 @@ public final class CubeCloud {
 		this.motes.step(dt, moveX, moveY, moveZ);
 		final boolean shaped = this.time > this.latestRelease + LOCK_START + LOCK_LENGTH && !this.dying && dt > 0.0F;
 		final float speed = (float) Math.sqrt(moveX * moveX + moveY * moveY + moveZ * moveZ) / Math.max(dt, 1.0E-4F);
-		this.glideSpeed += (Mth.clamp((speed - 4.0F) / 14.0F, 0.0F, 1.0F) - this.glideSpeed) * Math.min(1.0F, dt * 3.0F);
+		this.glideSpeed += (NanoMath.clamp((speed - 4.0F) / 14.0F, 0.0F, 1.0F) - this.glideSpeed) * Math.min(1.0F, dt * 3.0F);
 		if (dt > 0.0F) {
 			final float ease = Math.min(1.0F, dt * 10.0F);
 			this.bodyVX += (moveX / dt - this.bodyVX) * ease;
@@ -1767,13 +1870,13 @@ public final class CubeCloud {
 		// Form space -> local space: x = the body's left, y = up, z = forward (tilted for the glider).
 		final float yaw = s.turnsWithBody ? frame.bodyYaw * Mth.DEG_TO_RAD : 0.0F;
 		// half of the look angle: enough to read as diving or climbing without ever being seen edge-on from behind
-		final float pitch = s.tiltsWithLook ? Mth.clamp(frame.pitch * 0.5F, -35.0F, 35.0F) * Mth.DEG_TO_RAD : 0.0F;
+		final float pitch = s.tiltsWithLook ? NanoMath.clamp(frame.pitch * 0.5F, -35.0F, 35.0F) * Mth.DEG_TO_RAD : 0.0F;
 		final Vector3f left = new Vector3f(Mth.cos(yaw), 0.0F, Mth.sin(yaw));
 		final Vector3f forward = new Vector3f(-Mth.sin(yaw) * Mth.cos(pitch), -Mth.sin(pitch), Mth.cos(yaw) * Mth.cos(pitch));
 		final Vector3f up = new Vector3f(forward).cross(left);
 		if (this.form == NanoForm.GLIDER) {
 			// lean into turns like a real glider: turning right dips the right wing
-			final float roll = Mth.clamp(frame.turnRate * 0.2F, -35.0F, 35.0F) * Mth.DEG_TO_RAD;
+			final float roll = NanoMath.clamp(frame.turnRate * 0.2F, -35.0F, 35.0F) * Mth.DEG_TO_RAD;
 			final Vector3f leftRolled = new Vector3f(left).mul(Mth.cos(roll)).add(new Vector3f(up).mul(Mth.sin(roll)));
 			up.mul(Mth.cos(roll)).sub(new Vector3f(left).mul(Mth.sin(roll)));
 			left.set(leftRolled);
@@ -2043,10 +2146,10 @@ public final class CubeCloud {
 				// body at work, not a burst: the cubes keeping up with it don't light up)
 				final float behind = (float) Math.sqrt(this.off[p] * this.off[p] + this.off[p + 1] * this.off[p + 1] + this.off[p + 2] * this.off[p + 2]);
 				final float hurry = (float) Math.sqrt(this.vel[p] * this.vel[p] + this.vel[p + 1] * this.vel[p + 1] + this.vel[p + 2] * this.vel[p + 2]);
-				fromSpeed = Mth.clamp((behind - 0.15F) * 0.4F, 0.0F, 0.16F) * Mth.clamp(hurry / 2.0F, 0.0F, 1.0F);
+				fromSpeed = NanoMath.clamp((behind - 0.15F) * 0.4F, 0.0F, 0.16F) * NanoMath.clamp(hurry / 2.0F, 0.0F, 1.0F);
 			} else {
 				// (a glint as they fly, not a blaze: it's the cubes that should show)
-				fromSpeed = settled ? 0.0F : Mth.clamp((speed - 5.5F) / 12.0F, 0.0F, this.form == NanoForm.SWARM ? 0.3F : 0.45F);
+				fromSpeed = settled ? 0.0F : NanoMath.clamp((speed - 5.5F) / 12.0F, 0.0F, this.form == NanoForm.SWARM ? 0.3F : 0.45F);
 			}
 			this.heat[i] = Math.min(heatCap, Math.max(this.heat[i] * cool, fromSpeed));
 		}
@@ -2073,7 +2176,7 @@ public final class CubeCloud {
 				this.off[p + a] -= jump;
 			}
 		}
-		this.off[p + 1] = Mth.clamp(this.off[p + 1] - keepY, -2.6F, 2.6F);
+		this.off[p + 1] = NanoMath.clamp(this.off[p + 1] - keepY, -2.6F, 2.6F);
 		final float rate = this.flowRate[i];
 		for (int sub = 0; sub < steps; sub++) {
 			for (int a = 0; a < 3; a++) {
@@ -2451,8 +2554,8 @@ public final class CubeCloud {
 			if (t <= 0.0F) {
 				return false;
 			}
-			final float la = Mth.clamp(corners[c * 3 + a] * t + offsetA, 0.001F, 0.999F);
-			final float lb = Mth.clamp(corners[c * 3 + b] * t + offsetB, 0.001F, 0.999F);
+			final float la = NanoMath.clamp(corners[c * 3 + a] * t + offsetA, 0.001F, 0.999F);
+			final float lb = NanoMath.clamp(corners[c * 3 + b] * t + offsetB, 0.001F, 0.999F);
 			us[c] = nanotechbody.client.look.BlendTiles.u(tile, la);
 			vs[c] = nanotechbody.client.look.BlendTiles.v(tile, lb);
 			// the side's corners, mixed by how near this spot is to each
@@ -2617,7 +2720,7 @@ public final class CubeCloud {
 			| ((int) (((color >> 8) & 0xFF) * CORE_SHADE) << 8)
 			| (int) ((color & 0xFF) * CORE_SHADE);
 		for (int k = 0; k < this.coreN; k++) {
-			if (this.coreLayer[k] != layerIndex) {
+			if (this.coreLayer[k] != layerIndex || this.coreOpenUntil[k] > this.time) {
 				continue;
 			}
 			final int b = k * 12;
@@ -2747,7 +2850,7 @@ public final class CubeCloud {
 			final int color = Glow.color(strength * this.coreShow, Math.max(Math.min(1.0F, this.coreFlare) * 0.4F, Math.min(1.0F, flash) * 0.8F), violet);
 			for (int k = 0; k < this.coreN; k++) {
 				final int b = k * 12;
-				if (this.coreBox[b + 1] < blendHeight) {
+				if (this.coreBox[b + 1] < blendHeight || this.coreOpenUntil[k] > this.time) {
 					continue;
 				}
 				m.transformPosition(this.coreBox[b], this.coreBox[b + 1], this.coreBox[b + 2], c);

@@ -118,7 +118,7 @@ public final class SeedMagnet {
 		final ServerLevel level = player.level();
 		SeedServer.effect(level, pos, SeedPayloads.Effect.PULLED, player.getId());
 		level.playSound(null, pos, NanoSounds.GATHER, SoundSource.PLAYERS, 0.55F, 1.35F + player.getRandom().nextFloat() * 0.15F);
-		level.playSound(null, pos, net.minecraft.sounds.SoundEvents.CHAIN_HIT, SoundSource.PLAYERS, 0.5F, 1.6F);
+		level.playSound(null, pos, net.minecraft.sounds.SoundEvents.CHAIN.hitSound().orElseThrow(), SoundSource.PLAYERS, 0.5F, 1.6F);
 		final LootTable table = level.getServer().reloadableRegistries().getLootTable(PULLED);
 		for (ItemStack drop : table.getRandomItems(new LootParams.Builder(level).create(LootContextParamSets.EMPTY))) {
 			Block.popResourceFromFace(level, pos, face, drop);

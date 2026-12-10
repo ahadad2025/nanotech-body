@@ -1,5 +1,6 @@
 package nanotechbody.client.gadget;
 
+import nanotechbody.NanoMath;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.pipeline.BlendFactor;
@@ -8,7 +9,7 @@ import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -18,10 +19,10 @@ import java.util.List;
 import nanotechbody.NanotechBody;
 import nanotechbody.gadget.Gadgets;
 import nanotechbody.gadget.GlowNanitesBlock;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.BlockPos;
@@ -85,7 +86,7 @@ public final class CoolLight {
 				.withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
 				.withColorTargetState(new ColorTargetState(new BlendFunction(BlendFactor.DST_COLOR, BlendFactor.SRC_COLOR)))
 				.build();
-			type = RenderType.create("nanotechbody_cool_light", RenderSetup.builder(pipeline).createRenderSetup());
+			type = RenderType.create("nanotechbody_cool_light", RenderSetup.builder(stage -> pipeline).createRenderSetup());
 		}
 		return type;
 	}
@@ -303,12 +304,12 @@ public final class CoolLight {
 
 	/** The game's curve from a light level to how bright it looks. */
 	private static float brightness(final float level) {
-		final float l = Mth.clamp(level / 15.0F, 0.0F, 1.0F);
+		final float l = NanoMath.clamp(level / 15.0F, 0.0F, 1.0F);
 		return l / (4.0F - 3.0F * l);
 	}
 
 	/** Draws the tint (in the world, with the other see-through things). */
-	public static void draw(final LevelRenderContext context) {
+	public static void draw(final LevelSubmitContext context) {
 		final Minecraft minecraft = Minecraft.getInstance();
 		if (minecraft.level == null || broken || !enabled || ShaderCheck.shadersOn()) {
 			return;
@@ -384,18 +385,18 @@ public final class CoolLight {
 		if (nanite <= 0.0F || block <= 0.0F) {
 			return 0xFF808080;
 		}
-		final float share = Mth.clamp(1.0F - (block - nanite) / 3.0F, 0.0F, 1.0F);
+		final float share = NanoMath.clamp(1.0F - (block - nanite) / 3.0F, 0.0F, 1.0F);
 		final float blockBright = brightness(block);
 		final float skyBright = brightness(sky) * day;
 		final float weight = STRENGTH * share * blockBright / (blockBright + skyBright + 0.02F);
-		final float l = Mth.clamp(block / 15.0F, 0.0F, 1.0F);
+		final float l = NanoMath.clamp(block / 15.0F, 0.0F, 1.0F);
 		final float white = 0.9F * (2.0F * l - 1.0F) * (2.0F * l - 1.0F);
 		int rgb = 0;
 		for (int c = 0; c < 3; c++) {
 			final float warm = Mth.lerp(white, WARM[c], 1.0F);
 			final float cool = Mth.lerp(white, COOL[c], 1.0F);
-			final float factor = Mth.clamp(1.0F + weight * (cool / warm - 1.0F), 0.5F, 1.95F);
-			rgb = (rgb << 8) | Mth.clamp(Math.round(factor * 0.5F * 255.0F), 0, 255);
+			final float factor = NanoMath.clamp(1.0F + weight * (cool / warm - 1.0F), 0.5F, 1.95F);
+			rgb = (rgb << 8) | NanoMath.clamp(Math.round(factor * 0.5F * 255.0F), 0, 255);
 		}
 		return 0xFF000000 | rgb;
 	}

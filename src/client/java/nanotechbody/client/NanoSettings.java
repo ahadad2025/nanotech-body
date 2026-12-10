@@ -30,6 +30,8 @@ public final class NanoSettings {
 		boolean hints = true;
 		/** Gestures switched on (Gestures bits); missing in older settings files, so null means all on. */
 		Integer gestures = null;
+		/** Which gestures there were when this was saved: any newer one starts switched on (missing: from before the swarm shot's). */
+		Integer gesturesKnown = null;
 		boolean detail = true;
 		boolean cubeHands = true;
 		boolean cubeArmor = true;
@@ -60,7 +62,9 @@ public final class NanoSettings {
 			labels = saved.labels;
 			hints = saved.hints;
 			wheelUsed = saved.wheelUsed;
-			gestures = saved.gestures == null ? nanotechbody.form.Gestures.ALL : saved.gestures & nanotechbody.form.Gestures.ALL;
+			final int known = saved.gesturesKnown != null ? saved.gesturesKnown : nanotechbody.form.Gestures.ALL_BEFORE_SWARM_SHOT;
+			gestures = saved.gestures == null ? nanotechbody.form.Gestures.ALL
+				: saved.gestures & nanotechbody.form.Gestures.ALL | nanotechbody.form.Gestures.ALL & ~known;
 			nanotechbody.form.Gestures.clientGlide = gesture(nanotechbody.form.Gestures.GLIDE);
 			detail = saved.detail;
 			cubeHands = saved.cubeHands;
@@ -87,6 +91,7 @@ public final class NanoSettings {
 		saved.hints = hints;
 		saved.wheelUsed = wheelUsed;
 		saved.gestures = gestures;
+		saved.gesturesKnown = nanotechbody.form.Gestures.ALL;
 		saved.detail = detail;
 		saved.cubeHands = cubeHands;
 		saved.cubeArmor = cubeArmor;

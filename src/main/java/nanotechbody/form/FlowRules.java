@@ -12,6 +12,9 @@ import net.minecraft.world.entity.player.Player;
  * Jumping at a ledge you could flow up on foot, the body pours up over its edge as you reach it (once a jump), so
  * jumping never gets you stuck where walking wouldn't.
  *
+ * Chilled (see ChillRules), the nanites are too stiff for any of the big pouring: they still flow up a block, but
+ * no ledges and no pouring up over an edge from a jump.
+ *
  * It's how far {@code maxUpStep} lets you go (see LivingEntityMixin); your own game works out the pushing.
  */
 public final class FlowRules {
@@ -79,7 +82,7 @@ public final class FlowRules {
 			return false;
 		}
 		final NanoState state = NanoAttachments.get(player);
-		return state.feature(NanoFeatures.FLOW) && state.form() == NanoForm.HUMAN && !player.isPassenger() && !player.getAbilities().flying
+		return state.feature(NanoFeatures.FLOW) && !state.chilled() && state.form() == NanoForm.HUMAN && !player.isPassenger() && !player.getAbilities().flying
 			&& !player.isSwimming() && !player.isInWater() && !player.isFallFlying() && !player.isSpectator() && !player.onClimbable();
 	}
 
@@ -95,7 +98,7 @@ public final class FlowRules {
 		}
 		final float flow = switch (state.form()) {
 			// (walking your own bridge too: up a ramp of it, every block is a step)
-			case HUMAN, BRIDGE -> player.isSprinting() || player.isLocalPlayer() && ledgeTicks >= LEDGE_AFTER ? SPRINT_STEP : WALK_STEP;
+			case HUMAN, BRIDGE -> !state.chilled() && (player.isSprinting() || player.isLocalPlayer() && ledgeTicks >= LEDGE_AFTER) ? SPRINT_STEP : WALK_STEP;
 			case BALL -> BALL_STEP;
 			default -> 0.0F;
 		};

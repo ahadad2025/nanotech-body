@@ -13,14 +13,14 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 
 /**
  * The nanite gadgets added after the first three (Nanite Foam, Mending and Medical Nanites live in NanoItems): Glow
- * Nanites, the Nanite Digger, the trackers, the Nanite Brush and the recall vials.
+ * Nanites, the Nanite Digger, the trackers, the Naniteball, the Nanite Brush and the recall vials.
  */
 public final class Gadgets {
 	private Gadgets() {
@@ -47,7 +47,7 @@ public final class Gadgets {
 		.mapColor(MapColor.SNOW)
 		.noCollision()
 		.strength(0.2F)
-		.sound(SoundType.COPPER_BULB)
+		.sound(BlockSoundSets.COPPER_BULB)
 		.lightLevel(GlowNanitesBlock::light)
 		.pushReaction(PushReaction.POPPED));
 	public static final Item GLOW_NANITES = item("glow_nanites", properties -> new GlowNanitesItem(GLOW_NANITES_BLOCK, properties),
@@ -60,7 +60,7 @@ public final class Gadgets {
 		.mapColor(MapColor.METAL)
 		.strength(3.5F, 6.0F)
 		.requiresCorrectToolForDrops()
-		.sound(SoundType.COPPER_BULB)
+		.sound(BlockSoundSets.COPPER_BULB)
 		.pushReaction(PushReaction.IMMOVEABLE));
 	public static final Item NANITE_DIGGER = item("nanite_digger", properties -> new NaniteDiggerItem(NANITE_DIGGER_BLOCK, properties),
 		new Item.Properties().useBlockDescriptionPrefix().rarity(Rarity.UNCOMMON));
@@ -74,7 +74,7 @@ public final class Gadgets {
 		.strength(-1.0F, 3600000.0F)
 		.noLootTable()
 		.isValidSpawn((state, level, pos, type) -> false)
-		.sound(SoundType.COPPER_BULB)
+		.sound(BlockSoundSets.COPPER_BULB)
 		.pushReaction(PushReaction.IMMOVEABLE));
 	public static final net.minecraft.world.level.block.entity.BlockEntityType<DiggingNanitesBlockEntity> DIGGING_NANITES_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE, id("digging_nanites"),
@@ -83,19 +83,42 @@ public final class Gadgets {
 	// ---------------------------------------------------------------- the trackers
 
 	/** A Tracker Dart: thrown, it tags what it hits for a few minutes (see Trackers). */
-	public static final Item TRACKER_DART = item("tracker_dart", TrackerDartItem::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
+	public static final Item TRACKER_DART = item("tracker_dart", TrackerDartItem::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)
+		.dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.DEFAULT_PROJECTILE));
 	public static final net.minecraft.world.entity.EntityType<ThrownTrackerDart> TRACKER_DART_ENTITY = entity("tracker_dart",
 		net.minecraft.world.entity.EntityType.Builder.<ThrownTrackerDart>of(ThrownTrackerDart::new, net.minecraft.world.entity.MobCategory.MISC)
 			.sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10));
 
 	/** Tracker Arrows: shot from a bow, they tag what they hit for a few minutes. */
-	public static final Item TRACKER_ARROW = item("tracker_arrow", TrackerArrowItem::new, new Item.Properties().rarity(Rarity.UNCOMMON));
+	public static final Item TRACKER_ARROW = item("tracker_arrow", TrackerArrowItem::new, new Item.Properties().rarity(Rarity.UNCOMMON)
+		.dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.DEFAULT_PROJECTILE));
 	public static final net.minecraft.world.entity.EntityType<TrackerArrow> TRACKER_ARROW_ENTITY = entity("tracker_arrow",
 		net.minecraft.world.entity.EntityType.Builder.<TrackerArrow>of(TrackerArrow::new, net.minecraft.world.entity.MobCategory.MISC)
 			.sized(0.5F, 0.5F).eyeHeight(0.13F).clientTrackingRange(4).updateInterval(20));
 
 	/** A Nanite Tag: put on a creature, it tags it for good. */
 	public static final Item NANITE_TAG = item("nanite_tag", NaniteTagItem::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
+
+	// ---------------------------------------------------------------- the Naniteball
+
+	/** A Naniteball: thrown like a snowball, its nanites eat at what it hits (see NaniteballRules). */
+	public static final Item NANITEBALL = item("naniteball", NaniteballItem::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)
+		.dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.DEFAULT_PROJECTILE));
+	public static final net.minecraft.world.entity.EntityType<Naniteball> NANITEBALL_ENTITY = entity("naniteball",
+		net.minecraft.world.entity.EntityType.Builder.<Naniteball>of(Naniteball::new, net.minecraft.world.entity.MobCategory.MISC)
+			.sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10));
+
+	/** A blob of a nanite creeper's goo (see NaniteGoo): no item of its own. */
+	public static final net.minecraft.world.entity.EntityType<NaniteGoo> NANITE_GOO_ENTITY = entity("nanite_goo",
+		net.minecraft.world.entity.EntityType.Builder.<NaniteGoo>of(NaniteGoo::new, net.minecraft.world.entity.MobCategory.MISC)
+			.sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10));
+
+	/** Nanite Arrows: shot from a bow, their nanites eat at what they hit (nanite skeletons shoot them too). */
+	public static final Item NANITE_ARROW = item("nanite_arrow", NaniteArrowItem::new, new Item.Properties().rarity(Rarity.UNCOMMON)
+		.dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.DEFAULT_PROJECTILE));
+	public static final net.minecraft.world.entity.EntityType<NaniteArrow> NANITE_ARROW_ENTITY = entity("nanite_arrow",
+		net.minecraft.world.entity.EntityType.Builder.<NaniteArrow>of(NaniteArrow::new, net.minecraft.world.entity.MobCategory.MISC)
+			.sized(0.5F, 0.5F).eyeHeight(0.13F).clientTrackingRange(4).updateInterval(20));
 
 	// ---------------------------------------------------------------- the Nanite Brush
 
@@ -123,13 +146,14 @@ public final class Gadgets {
 		Trackers.init();
 		NanitePaint.init();
 		Recall.init();
-		net.minecraft.world.level.block.DispenserBlock.registerProjectileBehavior(TRACKER_DART);
-		net.minecraft.world.level.block.DispenserBlock.registerProjectileBehavior(TRACKER_ARROW);
+		NaniteEating.init();
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> {
 			output.accept(GLOW_NANITES);
 			output.accept(NANITE_DIGGER);
 			output.accept(TRACKER_DART);
 			output.accept(TRACKER_ARROW);
+			output.accept(NANITEBALL);
+			output.accept(NANITE_ARROW);
 			output.accept(NANITE_TAG);
 			output.accept(NANITE_BRUSH);
 			output.accept(RECALL_TONIC);

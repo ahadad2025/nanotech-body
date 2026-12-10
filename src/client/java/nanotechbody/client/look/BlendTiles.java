@@ -5,7 +5,13 @@ import java.util.HashMap;
 import java.util.Map;
 import nanotechbody.NanotechBody;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -23,7 +29,9 @@ public final class BlendTiles {
 	private static final int PER_ROW = SHEET / TILE;
 	private static final int COUNT = PER_ROW * PER_ROW;
 
-	private static DynamicTexture texture;
+	/** The sheet's pixels here, and on the graphics card (sent over by upload()). */
+	private static NativeImage pixels;
+	private static GpuTexture texture;
 	/** Each block's sides at each level of detail: their tile numbers (0 = not on the sheet yet), by block picture. */
 	private static final Map<Object, int[]> TILES = new HashMap<>();
 	private static int used = 1;
@@ -44,7 +52,7 @@ public final class BlendTiles {
 		int[] tiles = TILES.computeIfAbsent(key, k -> new int[6 * ChameleonLook.Mips.LEVELS]);
 		final int slot = side * ChameleonLook.Mips.LEVELS + level;
 		if (tiles[slot] == 0) {
-			final DynamicTexture sheet = sheet();
+			sheet();
 			if (used >= COUNT) {
 				// full: start over (every blended cube looks again)
 				TILES.clear();
@@ -63,7 +71,6 @@ public final class BlendTiles {
 				return 0;
 			}
 			final int tile = used++;
-			final NativeImage pixels = sheet.getPixels();
 			final int x0 = (tile % PER_ROW) * TILE;
 			final int y0 = (tile / PER_ROW) * TILE;
 			for (int row = 0; row < TILE; row++) {
@@ -77,25 +84,28 @@ public final class BlendTiles {
 		return Math.max(0, tiles[slot]);
 	}
 
-	private static DynamicTexture sheet() {
+	private static void sheet() {
 		if (texture == null) {
-			texture = new DynamicTexture(() -> "nanotech chameleon tiles", SHEET, SHEET, true);
+			pixels = new NativeImage(SHEET, SHEET, true);
 			for (int row = 0; row < TILE; row++) {
 				for (int column = 0; column < TILE; column++) {
-					texture.getPixels().setPixel(column, row, 0xFFFFFFFF);
+					pixels.setPixel(column, row, 0xFFFFFFFF);
 				}
 			}
-			Minecraft.getInstance().getTextureManager().register(ID, texture);
+			final GpuDevice device = RenderSystem.getDevice();
+			texture = device.createTexture(() -> "nanotech chameleon tiles", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING,
+				GpuFormat.RGBA8_UNORM, SHEET, SHEET, 1, 1);
+			Minecraft.getInstance().getTextureManager().registerProvider(ID, new ExternalTextureProvider(new TextureResources(
+				texture, device.createTextureView(texture), RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST))));
 			changed = true;
 		}
-		return texture;
 	}
 
 	/** Sends the sheet to the graphics card if anything was added (call before drawing with it). */
 	public static void upload() {
 		sheet();
 		if (changed) {
-			texture.upload();
+			pixels.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), texture);
 			changed = false;
 		}
 	}

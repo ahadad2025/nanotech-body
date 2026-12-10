@@ -80,7 +80,7 @@ public class MendingNanitesItem extends Item {
 		target.setDamageValue(target.getDamageValue() - Math.min(target.getDamageValue(), POINTS));
 		final int age = this.getUseDuration(stack, entity) - ticksRemaining;
 		if (age % 4 == 0) {
-			level.playSound(null, player.getX(), player.getY() + 1.0, player.getZ(), SoundEvents.AMETHYST_CLUSTER_STEP, SoundSource.PLAYERS, 0.5F,
+			level.playSound(null, player.getX(), player.getY() + 1.0, player.getZ(), SoundEvents.AMETHYST_CLUSTER.stepSound().orElseThrow(), SoundSource.PLAYERS, 0.5F,
 				1.6F + level.getRandom().nextFloat() * 0.3F);
 		}
 		if (!target.isDamaged()) {

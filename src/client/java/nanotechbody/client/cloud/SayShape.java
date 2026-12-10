@@ -1,5 +1,6 @@
 package nanotechbody.client.cloud;
 
+import nanotechbody.NanoMath;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -90,7 +91,7 @@ final class SayShape implements LiveShape {
 		}
 		cubes.sort(Comparator.<Integer>comparingDouble(i -> -pos[i * 3 + 1]).thenComparingDouble(i -> pos[i * 3]));
 		final int count = picture.count();
-		final int perPixel = Mth.clamp((int) Math.sqrt(cubes.size() / (double) Math.max(1, count)), 1, MOST_PER_PIXEL);
+		final int perPixel = NanoMath.clamp((int) Math.sqrt(cubes.size() / (double) Math.max(1, count)), 1, MOST_PER_PIXEL);
 		// a second layer behind the first when there are enough cubes (the letters get some thickness)
 		final int layers = cubes.size() >= count * perPixel * perPixel * 2 ? 2 : 1;
 		final float width = picture.width() * perPixel * PX;

@@ -1,5 +1,6 @@
 package nanotechbody.server;
 
+import nanotechbody.NanoMath;
 import nanotechbody.Txt;
 import nanotechbody.form.NanoTools;
 import net.minecraft.world.InteractionResult;
@@ -26,6 +27,7 @@ import nanotechbody.form.GrappleHold;
 import nanotechbody.form.GrappleRules;
 import nanotechbody.form.FormRules;
 import nanotechbody.form.ChameleonRules;
+import nanotechbody.form.ChillRules;
 import nanotechbody.form.EnergyRules;
 import nanotechbody.form.SizeRules;
 import nanotechbody.form.KineticRules;
@@ -45,7 +47,6 @@ import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -194,6 +195,9 @@ public final class NanoServer {
 		});
 		hurtSounds();
 		DecoyPower.init();
+		YankServer.init();
+		ChillServer.init();
+		SwarmShotServer.init();
 		WorldRules.init();
 		ServerPlayerEvents.JOIN.register(player -> {
 			player.refreshDimensions();
@@ -586,8 +590,7 @@ public final class NanoServer {
 	 */
 	public static void copyMob(final ServerPlayer player, final int entityId) {
 		final NanoState state = NanoAttachments.get(player);
-		if (!state.feature(NanoFeatures.MOB_COPY) || player.isSpectator() || player.isPassenger() || player.isFallFlying()
-			|| state.form() != NanoForm.HUMAN && state.form() != NanoForm.MOB) {
+		if (!mayBecomeMob(player, state)) {
 			return;
 		}
 		final net.minecraft.world.entity.Entity target = player.level().getEntity(entityId);
@@ -595,7 +598,17 @@ public final class NanoServer {
 			|| !player.hasLineOfSight(target)) {
 			return;
 		}
-		final MobCopy copy = MobCopy.of((Mob) target);
+		becomeMob(player, state, MobCopy.of((Mob) target));
+	}
+
+	/** Can you turn into a mob copy right now (the power on, as yourself or another mob copy, not riding or gliding)? */
+	private static boolean mayBecomeMob(final ServerPlayer player, final NanoState state) {
+		return state.feature(NanoFeatures.MOB_COPY) && !player.isSpectator() && !player.isPassenger() && !player.isFallFlying()
+			&& (state.form() == NanoForm.HUMAN || state.form() == NanoForm.MOB);
+	}
+
+	/** Turns you into this mob copy, if there's room and energy for it. */
+	private static void becomeMob(final ServerPlayer player, final NanoState state, final MobCopy copy) {
 		if (state.form() == NanoForm.MOB && state.mob().isPresent() && state.mob().get().equals(copy)) {
 			return; // already that
 		}
@@ -620,8 +633,8 @@ public final class NanoServer {
 			&& mob.hasLineOfSight(player))) {
 			MobCopyRules.expose(player, mob);
 		}
-		player.sendOverlayMessage(Txt.t("nano_server.copied", "Copied: %s", target.getType().getDescription()));
-		NanotechBody.event("{} copied a {}", player.getName().getString(), target.getType().getDescription().getString());
+		player.sendOverlayMessage(Txt.t("nano_server.copied", "Copied: %s", copy.type().getDescription()));
+		NanotechBody.event("{} copied a {}", player.getName().getString(), copy.type().getDescription().getString());
 	}
 
 	/**
@@ -713,6 +726,23 @@ public final class NanoServer {
 		return true;
 	}
 
+	/**
+	 * Takes a little energy without a word (an arrow slipping through you, say): false when there isn't enough (the
+	 * caller then doesn't do it).
+	 */
+	public static boolean drain(final ServerPlayer player, final float amount) {
+		if (!EnergyRules.fair(player)) {
+			return true;
+		}
+		final float energy = NanoAttachments.energy(player);
+		if (energy < amount - 1.0E-4F) {
+			return false;
+		}
+		NanoAttachments.setEnergy(player, energy - amount);
+		counters(player).lastSpend = player.tickCount;
+		return true;
+	}
+
 	/** Is there enough for this (paying comes after, once it's sure to happen)? The player is told when there isn't. */
 	static boolean affords(final ServerPlayer player, final float cost) {
 		if (EnergyRules.affords(player, cost)) {
@@ -741,18 +771,25 @@ public final class NanoServer {
 	 * cushion and the ball take falls for free, see applyPowers).
 	 */
 	public static float soften(final ServerPlayer player, final float damage, final boolean crash) {
-		if (damage <= 0.0F || !EnergyRules.fair(player)) {
+		if (damage <= 0.0F) {
 			return damage;
 		}
+		final NanoState state = NanoAttachments.get(player);
+		if (!EnergyRules.fair(player)) {
+			// free here: the cushion takes it all (falls: see applyPowers); chilled nanites only take part of a crash
+			return crash && state.chilled() && state.feature(NanoFeatures.CUSHION) ? damage * (1.0F - ChillRules.CUSHION_SHARE) : damage;
+		}
 		final Counters counters = counters(player);
-		final boolean soft = crash ? NanoAttachments.get(player).feature(NanoFeatures.CUSHION) : counters.softLanding == player.tickCount;
+		final boolean soft = crash ? state.feature(NanoFeatures.CUSHION) : counters.softLanding == player.tickCount;
 		counters.softLanding = -1000;
 		if (!soft) {
 			return damage;
 		}
 		final float energy = NanoAttachments.energy(player);
+		// chilled nanites are stiff: they only soften part of it
+		final float wanted = state.chilled() ? damage * ChillRules.CUSHION_SHARE : damage;
 		// whole points for a fall (the game counts falls in whole points), any amount for a crash
-		float soaked = Math.min(damage, energy / EnergyRules.CUSHION_PER_DAMAGE);
+		float soaked = Math.min(wanted, energy / EnergyRules.CUSHION_PER_DAMAGE);
 		if (!crash) {
 			soaked = (float) Math.floor(soaked);
 		}
@@ -760,7 +797,7 @@ public final class NanoServer {
 			NanoAttachments.setEnergy(player, energy - soaked * EnergyRules.CUSHION_PER_DAMAGE);
 			counters.lastSpend = player.tickCount;
 		}
-		if (soaked < damage - 1.0E-3F) {
+		if (soaked < (crash ? wanted : (float) Math.floor(wanted)) - 1.0E-3F) {
 			player.sendOverlayMessage((soaked > 0.0F ? Txt.t("energy.not_enough_to_soften", "Not enough energy to soften all of that") : Txt.t("energy.none_to_soften", "No energy left to soften that")));
 		}
 		NanotechBody.event("[nanotech] {} softened {} of {} damage with energy ({} left)", player.getName().getString(),
@@ -865,11 +902,13 @@ public final class NanoServer {
 			tickPlayer(player);
 		}
 		DecoyPower.tick(server);
+		SwarmShotServer.tick(server);
 		SizePower.tick(server);
 		DropGrab.forget();
 	}
 
 	private static void tickPlayer(final ServerPlayer player) {
+		ChillServer.tick(player); // (first: what the chill stops, the rest of this sees stopped)
 		NanoState state = NanoAttachments.get(player);
 		final Counters counters = counters(player);
 		final NanoForm form = state.form();
@@ -894,6 +933,7 @@ public final class NanoServer {
 		setForm(player, state);
 		// (what actually happened: a change with no room for it didn't)
 		applyPowers(player, NanoAttachments.get(player));
+		YankServer.tick(player);
 		// a bridge or a wall is the body: any change out of it (into a boat in the water, say) takes it down
 		final NanoForm now = NanoAttachments.get(player).form();
 		if (now != NanoForm.BRIDGE && now != NanoForm.WALL && WORKS.containsKey(player.getUUID())) {
@@ -1221,6 +1261,7 @@ public final class NanoServer {
 	 * crouch, a superhero landing. True when it was a superhero landing (no fall damage then).
 	 */
 	public static boolean onLanding(final ServerPlayer player, final double fallDistance) {
+		ChillServer.landed(player, fallDistance); // a big fall shakes the cold off
 		final NanoState state = NanoAttachments.get(player);
 		final boolean fair = EnergyRules.fair(player);
 		final Counters counters = counters(player);
@@ -1311,6 +1352,7 @@ public final class NanoServer {
 	/** The blast, aimed this way (where you look; for a bowling ball, at what you rolled into). */
 	private static void blast(final ServerPlayer player, final Vec3 look) {
 		final ServerLevel level = player.level();
+		ChillServer.warm(player, "a kinetic blast"); // all that energy let out at once warms the nanites up
 		final int charge = NanoAttachments.charge(player);
 		final float power = KineticRules.power(charge);
 		// the blast's enchantments (see SuitEnchants): Piercing reaches farther, Multishot spreads wider, Power hits harder,
@@ -1328,7 +1370,7 @@ public final class NanoServer {
 		final Vec3 eye = player.getEyePosition();
 		final Vec3 flat = new Vec3(look.x, 0.0, look.z).lengthSqr() > 1.0E-6 ? new Vec3(look.x, 0.0, look.z).normalize() : new Vec3(0.0, 0.0, 1.0);
 		final double cosHalf = Math.cos(Math.toRadians(halfAngle));
-		final net.minecraft.world.damagesource.DamageSource source = player.damageSources().playerAttack(player);
+		final net.minecraft.world.damagesource.DamageSource source = nanotechbody.NanoDamage.of(level, nanotechbody.NanoDamage.KINETIC_BLAST, player, player);
 		int thrown = 0;
 		int bolts = 0;
 		for (net.minecraft.world.entity.LivingEntity target : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
@@ -1417,7 +1459,7 @@ public final class NanoServer {
 		final ServerLevel level = player.level();
 		final float power = LandingRules.power(fallDistance);
 		final double radius = LandingRules.radius(power);
-		final net.minecraft.world.damagesource.DamageSource source = player.damageSources().playerAttack(player);
+		final net.minecraft.world.damagesource.DamageSource source = nanotechbody.NanoDamage.of(level, nanotechbody.NanoDamage.LANDING_SLAM, player, player);
 		// the landing's enchantments (see SuitEnchants): Density hits harder the farther you fell, Breach gets through armor
 		// (the hits count as made with them, so the game works armor out its own way), Wind Burst bounces you back up
 		final ItemStack landing = nanotechbody.form.SuitEnchants.landing(player);
@@ -1506,7 +1548,7 @@ public final class NanoServer {
 				ServerPlayNetworking.send(watcher, splat);
 			}
 		}
-		final float loudness = (float) Mth.clamp(speed / 12.0, 0.3, 1.5);
+		final float loudness = (float) NanoMath.clamp(speed / 12.0, 0.3, 1.5);
 		player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
 			NanoSounds.SPLAT, SoundSource.PLAYERS, loudness, 1.15F - 0.25F * loudness);
 	}
@@ -1654,7 +1696,7 @@ public final class NanoServer {
 		BlockPos last = floor;
 		for (double t = 0.5; t <= reach + 0.25; t += 0.2) {
 			// (never more than a block up or down from the last one: every step of it walkable)
-			final int y = Mth.clamp(floor.getY() + (int) Math.round(slope * t), last.getY() - 1, last.getY() + 1);
+			final int y = NanoMath.clamp(floor.getY() + (int) Math.round(slope * t), last.getY() - 1, last.getY() + 1);
 			final BlockPos at = BlockPos.containing(player.getX() + dirX * t, y, player.getZ() + dirZ * t);
 			if (at.getX() == last.getX() && at.getZ() == last.getZ()) {
 				continue; // (the same column: a slope's new height shows at the next one)
@@ -1850,8 +1892,10 @@ public final class NanoServer {
 		final boolean fair = EnergyRules.fair(player);
 		// Where powers are free, the cushion is a creative toy: with it switched on, falls never hurt. Where they cost
 		// energy, the cushion pays for each fall instead (see soften).
+		// (chilled nanites are stiff: then they only take part of a fall)
 		modifier(player, Attributes.FALL_DAMAGE_MULTIPLIER, CUSHION_FALL,
-			!fair && state.feature(NanoFeatures.CUSHION) ? -1.0 : 0.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+			!fair && state.feature(NanoFeatures.CUSHION) ? (state.chilled() ? -ChillRules.CUSHION_SHARE : -1.0) : 0.0,
+			AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 		// The ball: higher hops, rolls straight up one-block steps, and bouncing doesn't hurt (paid for like the cushion
 		// where powers cost energy).
 		final boolean ball = state.form() == NanoForm.BALL;

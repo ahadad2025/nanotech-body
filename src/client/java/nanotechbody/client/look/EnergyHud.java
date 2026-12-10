@@ -1,5 +1,6 @@
 package nanotechbody.client.look;
 
+import nanotechbody.NanoMath;
 import nanotechbody.NanotechBody;
 import nanotechbody.client.NanoSettings;
 import nanotechbody.form.EnergyRules;
@@ -42,10 +43,32 @@ public final class EnergyHud {
 
 	public static void register() {
 		HudElementRegistry.attachElementAfter(VanillaHudElements.AIR_BAR, Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "energy_bar"),
-			EnergyHud::draw);
+			graphics -> EnergyHud.draw(graphics, graphics.deltaTracker()));
+		HudElementRegistry.attachElementAfter(Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "energy_bar"),
+			Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "chill"), ChillHud::draw);
+	}
+
+	/** Drawn this frame (the chill's row goes above it then: see ChillHud)? */
+	static boolean drawn;
+
+	/** The row the bar sits in: just above hunger (above the air bubbles while they show, and a mount's hearts). */
+	static int rowY(final GuiGraphicsExtractor graphics, final LocalPlayer player) {
+		int y = graphics.guiHeight() - 39 - 8;
+		// a mount's hearts take the hunger row's place (and rows above it)
+		final LivingEntity mount = player.getVehicle() instanceof LivingEntity living && living.showVehicleHealth() ? living : null;
+		if (mount != null) {
+			final int hearts = Math.min(30, (int) (mount.getMaxHealth() + 0.5F) / 2);
+			y -= Math.max(0, Mth.ceil(hearts / 10.0F) - 1) * 10;
+		}
+		// the air bubbles sit just above the hunger row while they show
+		if (player.isEyeInFluid(FluidTags.WATER) || player.getAirSupply() < player.getMaxAirSupply()) {
+			y -= 10;
+		}
+		return y;
 	}
 
 	private static void draw(final GuiGraphicsExtractor graphics, final DeltaTracker delta) {
+		drawn = false;
 		final Minecraft minecraft = Minecraft.getInstance();
 		final LocalPlayer player = minecraft.player;
 		if (player == null || !NanoSettings.enabled || minecraft.gameMode == null || !minecraft.gameMode.canHurtPlayer()) {
@@ -74,7 +97,7 @@ public final class EnergyHud {
 				fullSince = now;
 			}
 			final float since = (now - fullSince) / 1.0E9F;
-			alpha = Mth.clamp((LINGER - since) / FADE, 0.0F, 1.0F);
+			alpha = NanoMath.clamp((LINGER - since) / FADE, 0.0F, 1.0F);
 			if (alpha <= 0.0F) {
 				return;
 			}
@@ -84,17 +107,8 @@ public final class EnergyHud {
 		}
 
 		final int xRight = graphics.guiWidth() / 2 + 91;
-		int y = graphics.guiHeight() - 39 - 8;
-		// a mount's hearts take the hunger row's place (and rows above it)
-		final LivingEntity mount = player.getVehicle() instanceof LivingEntity living && living.showVehicleHealth() ? living : null;
-		if (mount != null) {
-			final int hearts = Math.min(30, (int) (mount.getMaxHealth() + 0.5F) / 2);
-			y -= Math.max(0, Mth.ceil(hearts / 10.0F) - 1) * 10;
-		}
-		// the air bubbles sit just above the hunger row while they show
-		if (player.isEyeInFluid(FluidTags.WATER) || player.getAirSupply() < player.getMaxAirSupply()) {
-			y -= 10;
-		}
+		final int y = rowY(graphics, player);
+		drawn = true;
 
 		final boolean low = energy <= EnergyRules.LOW;
 		final float seconds = (now % 1_000_000_000_000L) / 1.0E9F;
@@ -108,7 +122,7 @@ public final class EnergyHud {
 		final int barLeft = left + 8;
 		final int barRight = xRight - 1;
 		graphics.fill(barLeft - 1, y, barRight + 1, y + 6, ARGB.color((int) (200 * alpha), 0x08, 0x0C, 0x10));
-		final int filled = Math.round((barRight - barLeft) * Mth.clamp(shown / EnergyRules.MAX, 0.0F, 1.0F));
+		final int filled = Math.round((barRight - barLeft) * NanoMath.clamp(shown / EnergyRules.MAX, 0.0F, 1.0F));
 		if (filled > 0) {
 			float glow = 1.0F;
 			if (draining) {

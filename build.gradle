@@ -4,6 +4,11 @@ plugins {
 }
 
 repositories {
+	// A mirror of Maven Central, for when Central itself is busy (it answers "too many requests" now and then)
+	maven {
+		name = "CentralMirror"
+		url = "https://maven-central.storage-download.googleapis.com/maven2/"
+	}
 	// Loom adds the repositories for Minecraft, Fabric Loader and Fabric API by itself.
 	// Mod Menu (an optional dependency) comes from TerraformersMC's repository.
 	maven {
@@ -58,6 +63,7 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
 	it.options.release = 25
+	it.options.compilerArgs += ['-Xmaxerrs', '2000']
 }
 
 java {

@@ -54,7 +54,7 @@ public class DiggingNanitesBlockEntity extends BlockEntity {
 		if (this.seeded) {
 			Block.popResource(level, pos, new ItemStack(NanoItems.SEED_NANITES));
 		}
-		original.spawnAfterBreak(level, pos, tool, true);
+		original.spawnAfterBreak(level, pos, tool, true, null);
 		SeedServer.effect(level, pos, SeedPayloads.Effect.DIG_DISSOLVED, Block.getId(original));
 		if (level.getRandom().nextInt(4) == 0) {
 			level.playSound(null, pos, NanoSounds.SCATTER, SoundSource.BLOCKS, 0.25F, 1.6F + level.getRandom().nextFloat() * 0.3F);

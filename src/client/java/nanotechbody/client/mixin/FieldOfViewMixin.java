@@ -1,5 +1,6 @@
 package nanotechbody.client.mixin;
 
+import nanotechbody.NanoMath;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import nanotechbody.form.BallRules;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -26,7 +27,7 @@ public abstract class FieldOfViewMixin {
 		}
 		final Vec3 motion = player.getDeltaMovement();
 		final double speed = Math.sqrt(motion.x * motion.x + motion.z * motion.z);
-		final float wide = 1.0F + 0.14F * (float) Mth.clamp((speed - 0.12) / 0.3, 0.0, 1.0);
+		final float wide = 1.0F + 0.14F * (float) NanoMath.clamp((speed - 0.12) / 0.3, 0.0, 1.0);
 		return Mth.lerp(effectScale, 1.0F, wide);
 	}
 }

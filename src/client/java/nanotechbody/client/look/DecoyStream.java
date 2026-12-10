@@ -1,11 +1,12 @@
 package nanotechbody.client.look;
 
+import nanotechbody.NanoMath;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
@@ -116,12 +117,12 @@ public final class DecoyStream {
 	}
 
 	private static float smooth(final float x) {
-		final float t = Mth.clamp(x, 0.0F, 1.0F);
+		final float t = NanoMath.clamp(x, 0.0F, 1.0F);
 		return t * t * (3.0F - 2.0F * t);
 	}
 
 	/** Draws every stream in flight (the world's own pass, so it shows wherever the camera is). */
-	public static void draw(final LevelRenderContext context) {
+	public static void draw(final LevelSubmitContext context) {
 		final List<Flight> flights;
 		synchronized (FLIGHTS) {
 			if (FLIGHTS.isEmpty()) {
@@ -171,7 +172,7 @@ public final class DecoyStream {
 				any = true;
 				final float k = Math.max(0.0F, u);
 				final float home = smooth(k * 1.15F - 0.1F);
-				final float out = Mth.sin(Mth.clamp(k * 1.6F, 0.0F, 1.0F) * Mth.PI) * (flight.torn ? 1.0F : 0.6F);
+				final float out = Mth.sin(NanoMath.clamp(k * 1.6F, 0.0F, 1.0F) * Mth.PI) * (flight.torn ? 1.0F : 0.6F);
 				final float curl = Mth.sin(k * Mth.PI) * flight.curl[i] * (float) Math.min(2.5, across * 0.12);
 				final double sx = flight.fromX + flight.start[i * 3];
 				final double sy = flight.fromY + flight.start[i * 3 + 1];
@@ -188,7 +189,7 @@ public final class DecoyStream {
 				final double cz = z - eye.z;
 				// (they shrink as well as fade the last stretch toward the camera: from your own eyes they're coming into
 				// you, and never fill the view)
-				final float near = Mth.clamp((float) (Math.sqrt(cx * cx + cy * cy + cz * cz) - 0.5) / 1.6F, 0.0F, 1.0F);
+				final float near = NanoMath.clamp((float) (Math.sqrt(cx * cx + cy * cy + cz * cz) - 0.5) / 1.6F, 0.0F, 1.0F);
 				final float light = (u < 0.0F ? 0.5F : 1.0F) * (1.0F - smooth((k - 0.8F) / 0.2F)) * near;
 				if (light < 0.02F) {
 					continue;

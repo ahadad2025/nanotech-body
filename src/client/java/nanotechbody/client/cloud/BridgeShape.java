@@ -1,5 +1,6 @@
 package nanotechbody.client.cloud;
 
+import nanotechbody.NanoMath;
 import java.util.Arrays;
 import nanotechbody.block.NanoBlocks;
 import net.minecraft.client.Minecraft;
@@ -222,7 +223,7 @@ final class BridgeShape implements LiveShape {
 			k++;
 		}
 		final double span = Math.max(1.0E-4, this.pathAt[k] - this.pathAt[k - 1]);
-		final double t = Mth.clamp((s - this.pathAt[k - 1]) / span, 0.0, 1.0);
+		final double t = NanoMath.clamp((s - this.pathAt[k - 1]) / span, 0.0, 1.0);
 		out[0] = Mth.lerp(t, this.pathX[k - 1], this.pathX[k]);
 		out[1] = Mth.lerp(t, this.pathY[k - 1], this.pathY[k]);
 		out[2] = Mth.lerp(t, this.pathZ[k - 1], this.pathZ[k]);
@@ -250,7 +251,7 @@ final class BridgeShape implements LiveShape {
 			k++;
 		}
 		final double span = Math.max(1.0E-4, this.pathAt[k] - this.pathAt[k - 1]);
-		final double t = Mth.clamp((s - this.pathAt[k - 1]) / span, 0.0, 1.0);
+		final double t = NanoMath.clamp((s - this.pathAt[k - 1]) / span, 0.0, 1.0);
 		return new double[] {Mth.lerp(t, this.pathX[k - 1], this.pathX[k]), Mth.lerp(t, this.pathY[k - 1], this.pathY[k]),
 			Mth.lerp(t, this.pathZ[k - 1], this.pathZ[k])};
 	}

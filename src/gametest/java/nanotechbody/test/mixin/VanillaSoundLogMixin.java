@@ -23,11 +23,11 @@ public abstract class VanillaSoundLogMixin {
 			return;
 		}
 		final Minecraft minecraft = Minecraft.getInstance();
-		if (minecraft.level == null || instance.getOrResolve((SoundManager) (Object) this) == null) {
+		if (minecraft.level == null || !instance.resolveAndSelectSound((SoundManager) (Object) this)) {
 			return;
 		}
 		final Sound sound = instance.getSound();
-		if (sound == null || sound == SoundManager.EMPTY_SOUND || sound == SoundManager.INTENTIONALLY_EMPTY_SOUND) {
+		if (sound == null || sound.getPath().getPath().contains("empty")) {
 			return;
 		}
 		final float volume = instance.getVolume();

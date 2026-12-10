@@ -4,7 +4,6 @@ import nanotechbody.client.seed.SeedLook;
 import nanotechbody.gadget.MendingNanitesItem;
 import nanotechbody.gadget.ThrownNaniteFoam;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.world.InteractionHand;
@@ -21,9 +20,18 @@ public final class GadgetClient {
 	private static final int[] SILVER = {0xFFE2E8EC, 0xFFC4CCD2, 0xFFA9B2BA, 0xFF8C96A0};
 
 	public static void init() {
-		EntityRendererRegistry.register(ThrownNaniteFoam.TYPE, ThrownItemRenderer::new);
-		EntityRendererRegistry.register(nanotechbody.gadget.Gadgets.TRACKER_DART_ENTITY, ThrownItemRenderer::new);
-		EntityRendererRegistry.register(nanotechbody.gadget.Gadgets.TRACKER_ARROW_ENTITY, TrackerArrowRenderer::new);
+		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ThrownNaniteFoam.TYPE, ThrownItemRenderer::new);
+		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, nanotechbody.gadget.Gadgets.TRACKER_DART_ENTITY, ThrownItemRenderer::new);
+		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, nanotechbody.gadget.Gadgets.TRACKER_ARROW_ENTITY, TrackerArrowRenderer::new);
+		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, nanotechbody.gadget.Gadgets.NANITEBALL_ENTITY, ThrownItemRenderer::new);
+		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, nanotechbody.gadget.Gadgets.NANITE_GOO_ENTITY,
+			context -> new ThrownItemRenderer<>(context, 0.75F, false));
+		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, nanotechbody.gadget.Gadgets.NANITE_ARROW_ENTITY, NaniteArrowRenderer::new);
+		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, nanotechbody.mob.Swarms.NANITE_SWARM,
+			nanotechbody.client.look.NaniteSwarmRenderer::new);
+		// a Naniteball's nanites on creatures
+		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(NaniteCoatLook::draw);
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, minecraft) -> NaniteCoatLook.clear());
 		ClientTickEvents.END_CLIENT_TICK.register(GadgetClient::tick);
 		// Glow Nanites' cool light
 		ClientTickEvents.END_CLIENT_TICK.register(CoolLight::tick);
@@ -35,6 +43,7 @@ public final class GadgetClient {
 			return;
 		}
 		hubs(minecraft);
+		naniteballs(minecraft);
 		for (Player player : minecraft.level.players()) {
 			if (player.isUsingItem() && player.getUseItem().getItem() instanceof nanotechbody.gadget.RecallTonicItem) {
 				tonic(minecraft, player);
@@ -66,6 +75,18 @@ public final class GadgetClient {
 		}
 	}
 
+	/** Naniteballs in flight leave a little trail of grey nanites dropping off them. */
+	private static void naniteballs(final Minecraft minecraft) {
+		final Vec3 eye = minecraft.gameRenderer.mainCamera().position();
+		for (net.minecraft.world.entity.Entity entity : minecraft.level.entitiesForRendering()) {
+			if (entity instanceof nanotechbody.gadget.Naniteball ball && ball.position().distanceToSqr(eye) < 48.0 * 48.0) {
+				final Vec3 at = ball.position().add(0.0, 0.1, 0.0);
+				final Vec3 drop = at.add((Math.random() - 0.5) * 0.12, -0.12 - Math.random() * 0.1, (Math.random() - 0.5) * 0.12);
+				SeedLook.stream(at, drop, 2, nanotechbody.client.seed.SeedLook.GOO, 0.25F, 0.08, 0.0F, 0.35F, 0.022F);
+			}
+		}
+	}
+
 	/** Someone using a Nanite Brush: nanites in the dye's color streaming from the brush to where it touches. */
 	private static void brushing(final Minecraft minecraft, final Player player) {
 		final net.minecraft.world.item.DyeColor dye = nanotechbody.gadget.NaniteBrushItem.dye(player, player.getUsedItemHand());
@@ -78,7 +99,7 @@ public final class GadgetClient {
 		}
 		final boolean close = player == minecraft.player && minecraft.options.getCameraType().isFirstPerson();
 		final Vec3 from = SeedLook.hand(minecraft, player, player.getUsedItemHand() == InteractionHand.MAIN_HAND);
-		final int color = 0xFF000000 | (dye.getTextureDiffuseColor() & 0xFFFFFF);
+		final int color = 0xFF000000 | nanotechbody.form.DyeRgb.dyed(dye);
 		SeedLook.stream(from, hit.getLocation(), close ? 3 : 4, new int[] {color, color, SILVER[0]}, 0.3F, close ? 0.04 : 0.08, 0.05F, 0.25F,
 			close ? 0.014F : 0.03F);
 	}

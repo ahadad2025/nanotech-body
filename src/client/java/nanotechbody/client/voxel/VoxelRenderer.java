@@ -1,5 +1,6 @@
 package nanotechbody.client.voxel;
 
+import nanotechbody.NanoMath;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.List;
@@ -165,7 +166,7 @@ public final class VoxelRenderer {
 
 	/** How far along its own change one cube is (cubes set off at slightly different moments). */
 	private static float cubeT(final float t, final float delay) {
-		return smooth(Mth.clamp((t - delay) / (1.0F - ToolMorph.MAX_DELAY), 0.0F, 1.0F));
+		return smooth(NanoMath.clamp((t - delay) / (1.0F - ToolMorph.MAX_DELAY), 0.0F, 1.0F));
 	}
 
 	/**
@@ -317,7 +318,7 @@ public final class VoxelRenderer {
 			final ToolMorph any = to != null ? to : from;
 			final float cut = from != null && to != null ? Mth.lerp(t, from.coreCutY, to.coreCutY) : any != null ? any.coreCutY : core[1] + core[4];
 			final float top = core[1] - core[4];
-			final float bottom = Mth.lerp(Mth.clamp(state.toolness(), 0.0F, 1.0F), core[1] + core[4], Math.max(top, cut));
+			final float bottom = Mth.lerp(NanoMath.clamp(state.toolness(), 0.0F, 1.0F), core[1] + core[4], Math.max(top, cut));
 			final float ccy = (top + bottom) * 0.5F;
 			final float chy = (bottom - top) * 0.5F;
 			if (chy > 0.01F) {
@@ -575,7 +576,7 @@ public final class VoxelRenderer {
 			return; // (a stretched grapple arm has its own light, along the strand)
 		}
 		final boolean toolArm = inToolArm || tool != null && part == tool.arm();
-		final float toolness = toolArm && tool != null && detail.level() == 0 ? Mth.clamp(tool.pose().toolness(), 0.0F, 1.0F) : 0.0F;
+		final float toolness = toolArm && tool != null && detail.level() == 0 ? NanoMath.clamp(tool.pose().toolness(), 0.0F, 1.0F) : 0.0F;
 		final ModelPartAccessor access = (ModelPartAccessor) (Object) part;
 		final List<ModelPart.Cube> cubes = access.nanotech$getCubes();
 		final Map<String, ModelPart> children = access.nanotech$getChildren();

@@ -1,5 +1,6 @@
 package nanotechbody.client.cloud;
 
+import nanotechbody.NanoMath;
 import java.util.SplittableRandom;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -114,7 +115,7 @@ final class SwarmShape implements LiveShape {
 	@Override
 	public void place(final PlayerFrame frame, final float time, final float half,
 		final float[] targetPos, final float[] targetRot, final float[] targetSize) {
-		final float dt = Float.isNaN(this.lastTime) ? 0.0F : Mth.clamp(time - this.lastTime, 0.0F, 0.1F);
+		final float dt = Float.isNaN(this.lastTime) ? 0.0F : NanoMath.clamp(time - this.lastTime, 0.0F, 0.1F);
 		this.lastTime = time;
 		if (!Double.isNaN(this.lastX) && dt > 1.0E-4F) {
 			final double mx = frame.worldX - this.lastX;
