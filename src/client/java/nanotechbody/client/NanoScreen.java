@@ -30,6 +30,11 @@ public final class NanoScreen extends OptionsSubScreen {
 	private final List<Switch> switches = new ArrayList<>();
 	/** Ticks since the screen opened. */
 	private int ticks;
+	/** The button that takes your nanites out, and when it was first clicked: a second click soon after does it. */
+	private net.minecraft.client.gui.components.@Nullable Button takeOut;
+	private int takeOutAskedAt = NOT_ASKED;
+	private static final int NOT_ASKED = -1000;
+	private static final int TAKE_OUT_WAIT = 60;
 
 	/** A power switch, and when you last clicked it (it's left alone a moment, until the world has answered). */
 	private static final class Switch {
@@ -97,7 +102,7 @@ public final class NanoScreen extends OptionsSubScreen {
 		if (!live) {
 			this.note(Txt.t("screen.this_world_doesnt_have_nanotech", "This world doesn't have Nanotech Body, so powers are off here"));
 		} else if (!NanoAttachments.get(this.minecraft.player).absorbed()) {
-			this.note(Txt.t("screen.you_havent_absorbed_any_nanites", "You haven't absorbed any nanites yet (right-click the item)"));
+			this.note(Txt.t("screen.you_havent_absorbed_any_nanites", "No nanites in you right now (right-click the Nanites item to take them in)"));
 		}
 		final var me = this.minecraft.player;
 		if (me == null || nanotechbody.form.EnergyRules.fair(me)) {
@@ -116,6 +121,7 @@ public final class NanoScreen extends OptionsSubScreen {
 			final AbstractWidget right = i + 1 < powers.size() ? powerSwitch(powers.get(i + 1), live) : null;
 			this.list.addSmall(left, right);
 		}
+		this.list.addBig(this.takeOutButton(live));
 
 		this.list.addHeader(Txt.t("screen.gestures", "Gestures").withStyle(ChatFormatting.AQUA));
 		this.note(Txt.t("screen.off_its_power_only_starts", "Off: its power only starts from its own key"));
@@ -269,10 +275,38 @@ public final class NanoScreen extends OptionsSubScreen {
 			.create(Txt.t("screen.look." + id, name), (button, v) -> setter.accept(v));
 	}
 
+	/** Taking your nanites out: click once, then again to be sure (it's no thing to do by a slip). */
+	private net.minecraft.client.gui.components.Button takeOutButton(final boolean live) {
+		final var me = this.minecraft.player;
+		final boolean have = me != null && NanoAttachments.get(me).absorbed();
+		final net.minecraft.client.gui.components.Button button = net.minecraft.client.gui.components.Button.builder(
+				Txt.t("screen.take_out", "Take your nanites out"), b -> {
+					if (this.ticks - this.takeOutAskedAt > TAKE_OUT_WAIT) {
+						this.takeOutAskedAt = this.ticks;
+						b.setMessage(Txt.t("screen.take_out.again", "Click again to take them out"));
+						return;
+					}
+					NanoInput.send(new NanoPayloads.Action(NanoPayloads.Action.EXPEL));
+					this.onClose();
+				})
+			.tooltip(Tooltip.create(have ? Txt.t("screen.take_out.tip",
+				"Out of your body and into your inventory as the Nanites item, with your suit's enchantments. Right-click it to take them in again.")
+				: Txt.t("screen.take_out.none", "You don't have any nanites in you right now.")))
+			.build();
+		button.active = live && have;
+		this.takeOut = button;
+		return button;
+	}
+
 	@Override
 	public void tick() {
 		super.tick();
 		this.ticks++;
+		if (this.takeOut != null && this.takeOutAskedAt != NOT_ASKED && this.ticks - this.takeOutAskedAt > TAKE_OUT_WAIT) {
+			// not clicked again: back to how it was
+			this.takeOut.setMessage(Txt.t("screen.take_out", "Take your nanites out"));
+			this.takeOutAskedAt = NOT_ASKED;
+		}
 		// the world has the last word: show what it says (a switch it didn't take flips back)
 		if (this.minecraft.player == null || this.ticks % 5 != 0) {
 			return;

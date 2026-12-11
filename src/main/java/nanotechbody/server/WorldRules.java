@@ -28,8 +28,8 @@ import net.minecraft.server.level.ServerPlayer;
  * - /nanoworld <power> off|on switches a power off (or back on) for everyone ("all" for every power);
  * - /nanoworld costs off|on: off makes every power free for everyone, as in creative (on: they cost energy in
  *   survival, the default; see EnergyRules);
- * - /nanoworld starter off|on: off means new players don't get a free Nanites item the first time they join (they
- *   craft them instead);
+ * - /nanoworld starter off|on: on (the default) gives new players who join in creative a free Nanites item the first
+ *   time they join (in survival nobody starts with them: they're crafted); off gives nobody one;
  * - /nanoworld nanitemobs off|on|<percent>: how common nanite mobs are (see mob.NaniteMobs; on is the usual, 100);
  * - /nanoworld chill off|on: off means cold (snowballs, powder snow...) never chills nanites (see ChillRules);
  * - /nanoworld nanite <mobs> on|off: makes mobs nanite mobs (or plain ones);
@@ -108,8 +108,8 @@ public final class WorldRules {
 			? Txt.t("world.free", "Powers are free for everyone here, as in creative. (/nanoworld costs on to make them cost energy in survival)")
 			: Txt.t("world.cost", "Powers cost energy in survival here. (/nanoworld costs off to make them free for everyone)")).withStyle(ChatFormatting.AQUA), false);
 		context.getSource().sendSuccess(() -> (WorldPowers.noStarter
-			? Txt.t("world.no_starter", "New players have to craft their nanites. (/nanoworld starter on to give them a free Nanites item on their first join)")
-			: Txt.t("world.starter", "New players get a free Nanites item on their first join. (/nanoworld starter off to make them craft their own)"))
+			? Txt.t("world.no_starter", "Nobody gets free nanites here: new players craft theirs. (/nanoworld starter on: new players in creative get a Nanites item on their first join)")
+			: Txt.t("world.starter", "New players in creative get a free Nanites item on their first join; in survival they craft them. (/nanoworld starter off: nobody gets one)"))
 			.withStyle(ChatFormatting.AQUA), false);
 		context.getSource().sendSuccess(() -> (WorldPowers.noChill
 			? Txt.t("world.no_chill", "Cold never chills nanites here. (/nanoworld chill on to let snowballs, powder snow and the like stop the big reshaping powers for a moment)")
@@ -172,8 +172,8 @@ public final class WorldRules {
 			: flag == WorldPowers.NO_CHILL
 			? (set ? Txt.t("world.now_no_chill", "Cold no longer chills nanites in this world.")
 				: Txt.t("world.now_chill", "Cold chills nanites again in this world: snowballs, powder snow and the like stop the big reshaping powers for a moment."))
-			: (set ? Txt.t("world.now_no_starter", "New players now have to craft their nanites in this world.")
-				: Txt.t("world.now_starter", "New players now get a free Nanites item on their first join."));
+			: (set ? Txt.t("world.now_no_starter", "Nobody gets free nanites in this world now: new players craft theirs.")
+				: Txt.t("world.now_starter", "New players in creative now get a free Nanites item on their first join (in survival they craft them)."));
 		if (flag == WorldPowers.SKIN_DEEP_OPEN) {
 			nanotechbody.compat.SkinDeep.changedForEveryone(server);
 		}

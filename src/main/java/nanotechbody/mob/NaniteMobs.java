@@ -85,6 +85,8 @@ public final class NaniteMobs {
 		});
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> rate = 100);
 		NaniteMobTricks.init();
+		NaniteAbilities.init();
+		NaniteEggs.init();
 		NaniteLoot.init();
 		Swarms.init();
 	}
@@ -107,13 +109,50 @@ public final class NaniteMobs {
 	/** Makes it a nanite mob (or not), with what goes with it. */
 	public static void set(final Mob mob, final boolean nanite) {
 		mob.setAttached(NANITE, nanite);
+		traits(mob);
+	}
+
+	/** The numbers a nanite mob's abilities change (all taken off again if it isn't one). */
+	private static final Identifier TRAIT_ID = Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "nanite_trait");
+
+	/** Puts a mob's nanite numbers right: added if it's a nanite mob and they're missing, taken off if it isn't. */
+	public static void traits(final Mob mob) {
+		final boolean nanite = is(mob);
 		final var speed = mob.getAttribute(Attributes.MOVEMENT_SPEED);
 		if (speed != null) {
-			speed.removeModifier(ANIMAL_SPEED_ID);
-			if (nanite && (mob instanceof Animal || mob instanceof net.minecraft.world.entity.monster.zombie.Drowned)) {
-				// (animals get away better; a drowned swims faster)
-				speed.addPermanentModifier(new AttributeModifier(ANIMAL_SPEED_ID, ANIMAL_SPEED, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+			final boolean wants = nanite && (mob instanceof Animal || mob instanceof net.minecraft.world.entity.monster.zombie.Drowned);
+			if (wants != speed.hasModifier(ANIMAL_SPEED_ID)) {
+				speed.removeModifier(ANIMAL_SPEED_ID);
+				if (wants) {
+					// (animals get away better; a drowned swims faster)
+					speed.addPermanentModifier(new AttributeModifier(ANIMAL_SPEED_ID, ANIMAL_SPEED, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+				}
 			}
+		}
+		// spring legs; a pig that steps up whole blocks; a faster vindicator; a tougher brute; harder-hitting hoglins;
+		// quicker flyers
+		trait(mob, Attributes.JUMP_STRENGTH, nanite && mob instanceof net.minecraft.world.entity.animal.equine.AbstractHorse, 0.35,
+			AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+		trait(mob, Attributes.STEP_HEIGHT, nanite && mob instanceof net.minecraft.world.entity.animal.pig.Pig, 0.5, AttributeModifier.Operation.ADD_VALUE);
+		trait(mob, Attributes.MOVEMENT_SPEED, nanite && mob instanceof net.minecraft.world.entity.monster.illager.Vindicator, 0.3,
+			AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+		trait(mob, Attributes.ARMOR, nanite && mob instanceof net.minecraft.world.entity.monster.piglin.PiglinBrute, 6.0, AttributeModifier.Operation.ADD_VALUE);
+		final boolean hoglin = mob instanceof net.minecraft.world.entity.monster.hoglin.Hoglin || mob instanceof net.minecraft.world.entity.monster.Zoglin;
+		trait(mob, Attributes.ATTACK_KNOCKBACK, nanite && hoglin, 0.8, AttributeModifier.Operation.ADD_VALUE);
+		trait(mob, Attributes.ATTACK_DAMAGE, nanite && hoglin, 2.0, AttributeModifier.Operation.ADD_VALUE);
+		final boolean flyer = mob instanceof net.minecraft.world.entity.animal.allay.Allay || mob instanceof net.minecraft.world.entity.animal.happyghast.HappyGhast;
+		trait(mob, Attributes.FLYING_SPEED, nanite && flyer, 0.5, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+	}
+
+	private static void trait(final Mob mob, final net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute, final boolean wants,
+		final double amount, final AttributeModifier.Operation operation) {
+		final var instance = mob.getAttribute(attribute);
+		if (instance == null || wants == instance.hasModifier(TRAIT_ID)) {
+			return;
+		}
+		instance.removeModifier(TRAIT_ID);
+		if (wants) {
+			instance.addPermanentModifier(new AttributeModifier(TRAIT_ID, amount, operation));
 		}
 	}
 

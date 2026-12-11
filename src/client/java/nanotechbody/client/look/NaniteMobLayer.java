@@ -65,9 +65,12 @@ public final class NaniteMobLayer<S extends LivingEntityRenderState, M extends E
 	@Override
 	public void submit(final PoseStack poseStack, final SubmitNodeCollector collector, final int light, final S state, final float yRot, final float xRot) {
 		final Integer id = ((FabricRenderState) state).getData(CloudRegistry.NANITE_MOB);
-		if (id == null || state.isInvisible) {
+		if (id == null) {
 			return;
 		}
+		// invisible (a creeper sitting still, a phantom up high, a fox slipping away, a cat pulling itself back together):
+		// only its glints show, a faint shimmer you can catch if you look
+		final boolean shimmer = state.isInvisible;
 		final Identifier texture = this.renderer.getTextureLocation(state);
 		final Pixels.Image image = texture != null ? image(texture) : null;
 		if (image == null || image.width() == 0) {
@@ -87,7 +90,7 @@ public final class NaniteMobLayer<S extends LivingEntityRenderState, M extends E
 		collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(CloudDraw.WHITE), (pose, buffer) -> {
 			final CubeBatch batch = CubeBatch.of(pose);
 			for (Loose cube : cubes) {
-				if (!cube.glint()) {
+				if (!cube.glint() && !shimmer) {
 					batch.cube(buffer, -cube.x(), -cube.y(), cube.z(), cube.half(), cube.color(), light, overlay, true);
 				}
 			}

@@ -17,6 +17,11 @@ public final class Versions {
 	}
 
 	/** An item's properties, made a spawn egg for this kind of creature. */
+	/** What a spawn egg hatches (the game moved where it says between versions). */
+	public static net.minecraft.world.entity.@Nullable EntityType<?> eggType(final net.minecraft.world.item.ItemStack stack) {
+		return net.minecraft.world.item.component.TypedEntityData.getType(stack);
+	}
+
 	public static net.minecraft.world.item.Item.Properties spawnEgg(final net.minecraft.world.item.Item.Properties properties,
 		final net.minecraft.world.entity.EntityType<?> type) {
 		return properties.spawns(type);

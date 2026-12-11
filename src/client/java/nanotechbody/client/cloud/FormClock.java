@@ -102,6 +102,12 @@ public final class FormClock {
 		return false;
 	}
 
+	/** When this player's form last changed (System.nanoTime), as seen on your screen; 0 if never seen changing. */
+	public static long changedNanos(final int entityId) {
+		final Seen seen = SEEN.get(entityId);
+		return seen == null ? 0L : seen.changedNanos;
+	}
+
 	public static float secondsSinceChange(final int entityId) {
 		final Seen seen = SEEN.get(entityId);
 		if (seen == null || seen.changedNanos == 0L) {

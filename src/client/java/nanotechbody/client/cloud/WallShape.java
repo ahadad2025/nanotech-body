@@ -120,28 +120,31 @@ final class WallShape implements LiveShape {
 			return;
 		}
 		final BlockPos feet = BlockPos.containing(frame.worldX, frame.worldY + 0.01, frame.worldZ);
-		// the way with the most wall blocks in front (a side can touch a corner of the wall, too)
+		// the way with the most wall blocks in front (a side can touch a corner of the wall, too); right in front, or one
+		// further out (walking up to something, the wall goes up past the block your body already reaches into)
 		int best = 0;
-		for (Direction dir : Direction.Plane.HORIZONTAL) {
-			final BlockPos front = feet.relative(dir);
-			final Direction side = dir.getClockWise();
-			final boolean[] cells = new boolean[6];
-			int any = 0;
-			for (int y = 0; y < 2; y++) {
-				for (int x = -1; x <= 1; x++) {
-					if (level.getBlockState(front.relative(side, x).above(y)).is(NanoBlocks.NANITE)) {
-						cells[y * 3 + x + 1] = true;
-						any++;
+		for (int out = 1; out <= 2; out++) {
+			for (Direction dir : Direction.Plane.HORIZONTAL) {
+				final BlockPos front = feet.relative(dir, out);
+				final Direction side = dir.getClockWise();
+				final boolean[] cells = new boolean[6];
+				int any = 0;
+				for (int y = 0; y < 2; y++) {
+					for (int x = -1; x <= 1; x++) {
+						if (level.getBlockState(front.relative(side, x).above(y)).is(NanoBlocks.NANITE)) {
+							cells[y * 3 + x + 1] = true;
+							any++;
+						}
 					}
 				}
-			}
-			if (any > best) {
-				best = any;
-				this.facing = dir;
-				this.corner = front.relative(side, -1);
-				this.wide = 3;
-				this.tall = 2;
-				this.filled = cells;
+				if (any > best) {
+					best = any;
+					this.facing = dir;
+					this.corner = front.relative(side, -1);
+					this.wide = 3;
+					this.tall = 2;
+					this.filled = cells;
+				}
 			}
 		}
 		this.found = best > 0;

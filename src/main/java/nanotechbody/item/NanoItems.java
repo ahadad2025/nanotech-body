@@ -38,6 +38,25 @@ public final class NanoItems {
 			.networkSynchronized(net.minecraft.world.item.enchantment.Enchantment.STREAM_CODEC.apply(net.minecraft.network.codec.ByteBufCodecs.list()))
 			.build());
 
+	/**
+	 * On a Nanites item: the kinetic charge (KineticRules, half hearts) its nanites were holding when they came out of you,
+	 * back in you when it's absorbed again.
+	 */
+	/** Nanites taken out while chilled: how long they still take to thaw (see NaniteChill). */
+	public static final net.minecraft.core.component.DataComponentType<NaniteChill.Chill> CHILL = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "chill"),
+		net.minecraft.core.component.DataComponentType.<NaniteChill.Chill>builder()
+			.persistent(NaniteChill.Chill.CODEC)
+			.networkSynchronized(NaniteChill.Chill.STREAM_CODEC)
+			.build());
+
+	public static final net.minecraft.core.component.DataComponentType<Integer> KINETIC_CHARGE = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "kinetic_charge"),
+		net.minecraft.core.component.DataComponentType.<Integer>builder()
+			.persistent(com.mojang.serialization.Codec.INT)
+			.networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT)
+			.build());
+
 	/** Seed Nanites: a pinch of nanites to put into a block or a pond (see nanotechbody.seed.SeedRules). */
 	public static final ResourceKey<Item> SEED_NANITES_KEY = ResourceKey.create(Registries.ITEM,
 		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "seed_nanites"));

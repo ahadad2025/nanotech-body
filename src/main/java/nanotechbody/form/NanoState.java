@@ -198,9 +198,12 @@ public record NanoState(
 			this.grapple, this.mob, this.blending, ends);
 	}
 
-	/** Chilled right now (the big reshaping powers stopped, see ChillRules)? */
+	/**
+	 * Chilled right now (the big reshaping powers stopped, see ChillRules)? Only nanites in you: taken out while chilled,
+	 * the chill goes with them onto the Nanites item, and comes back with them (see NaniteChill).
+	 */
 	public boolean chilled() {
-		return this.chillEnds != 0L;
+		return this.absorbed && this.chillEnds != 0L;
 	}
 
 	/**

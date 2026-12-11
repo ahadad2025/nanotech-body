@@ -847,6 +847,12 @@ public final class PowerWheel extends Screen {
 		if (state.mimic().isPresent()) {
 			slots.add(new Slot(Txt.s("wheel.own_skin", "Your own skin"), Txt.s("wheel.own_skin.does", "Stop copying their skin."), null, icon(Items.NAME_TAG), () -> act(NanoPayloads.Action.UNMIMIC)));
 		}
+		if (form == NanoForm.HUMAN && state.absorbed()) {
+			// last: your nanites out of you, back to the item (NanitesItem.takenOut)
+			slots.add(new Slot(Txt.s("wheel.take_out", "Take nanites out"), Txt.s("wheel.take_out.does",
+				"Out of your body and into your inventory as the Nanites item, with your suit's enchantments. Right-click it to take them in again."),
+				null, icon(nanotechbody.item.NanoItems.NANITES), () -> act(NanoPayloads.Action.EXPEL)));
+		}
 		return slots;
 	}
 

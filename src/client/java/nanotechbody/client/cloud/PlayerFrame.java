@@ -130,6 +130,9 @@ public final class PlayerFrame {
 	public nanotechbody.client.world.@Nullable GapMap gaps;
 	public float lastUpdateTicks = Float.NaN;
 	public long lastSeenNanos;
+	/** The last form change this frame saw (FormClock), and how long unseen counts as having missed one. */
+	private long formChangeSeen;
+	private static final long UNSEEN_NANOS = 250_000_000L;
 	public @Nullable CubeCloud cloud;
 	/** What the layers looked like when the cloud was made (so a change of armor mid-form can be noticed). */
 	private int[] cloudLayers = new int[0];
@@ -162,7 +165,16 @@ public final class PlayerFrame {
 		this.worldZ = state.z;
 		this.open = true;
 		this.invisible = state.isInvisible;
-		this.lastSeenNanos = System.nanoTime();
+		final long now = System.nanoTime();
+		final long formChange = FormClock.changedNanos(this.entityId);
+		if (this.cloud != null && this.lastSeenNanos != 0L && now - this.lastSeenNanos > UNSEEN_NANOS && formChange != this.formChangeSeen) {
+			// The form changed while this player wasn't being drawn (your own player in first person, where the body
+			// isn't drawn, or someone out of sight): the cubes still hold the last shape seen, wherever that was (a shield
+			// wall raised again somewhere else showed up back where the last one stood). Start over from now.
+			this.cloud = null;
+		}
+		this.formChangeSeen = formChange;
+		this.lastSeenNanos = now;
 
 		// Nanites absorbed just now (seen happening, not a player who already had them when they came into view)?
 		final Boolean cubesData = ((FabricRenderState) state).getData(CloudRegistry.CUBES);
