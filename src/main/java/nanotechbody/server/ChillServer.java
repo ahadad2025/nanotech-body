@@ -77,6 +77,17 @@ public final class ChillServer {
 		}
 	}
 
+	/**
+	 * Nanites taken in before they'd thawed (see NaniteChill): the rest of their chill, at the usual speed in you, from
+	 * wherever they got to (warmth ends it early, as always).
+	 */
+	public static void fromNanites(final ServerPlayer player, final int ticks) {
+		if (ticks <= 0 || !coldable(player)) {
+			return;
+		}
+		hold(player, player.level().getGameTime() + ticks, "nanites taken in still chilled");
+	}
+
 	/** Warmed up (Medical Nanites, a kinetic charge let off, lava, fire, a big fall): the chill is over. */
 	public static void warm(final ServerPlayer player, final String why) {
 		final NanoState state = NanoAttachments.get(player);
@@ -96,7 +107,9 @@ public final class ChillServer {
 		final NanoState state = NanoAttachments.get(player);
 		final long now = player.level().getGameTime();
 		if (!state.absorbed() || player.isCreative() || player.isSpectator() || WorldPowers.noChill) {
-			if (state.chilled()) {
+			// (nanites out: a chill they had went out with them, onto the item; creative, spectating or the chill off for
+			// the world: no chill at all)
+			if (state.chillEnds() != 0L) {
 				NanoServer.setForm(player, state.withChill(0L));
 			}
 			return;

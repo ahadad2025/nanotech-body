@@ -129,6 +129,18 @@ public final class NanoAttachments {
 		builder -> builder.syncWith(net.minecraft.network.codec.ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all())
 	);
 
+	/**
+	 * The Nanites item you absorbed, as it was (its name and whatever else was on it), kept until you take your nanites
+	 * out: what comes back is that item, with the suit's enchantments as they are by then (NanitesItem.takenOut). Kept
+	 * through death, like the nanites; only the server needs it.
+	 */
+	public static final AttachmentType<net.minecraft.world.item.ItemStack> ABSORBED_NANITES = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "absorbed_nanites"),
+		builder -> builder
+			.persistent(net.minecraft.world.item.ItemStack.CODEC)
+			.copyOnDeath()
+	);
+
 	/** Giant and tiny: which size you are (SizeRules), kept when you log out, synced so everyone knows. Back to normal on death. */
 	public static final AttachmentType<Integer> SIZE = AttachmentRegistry.create(
 		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "size"),

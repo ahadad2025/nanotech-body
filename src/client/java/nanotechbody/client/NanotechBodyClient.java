@@ -184,6 +184,21 @@ public class NanotechBodyClient implements ClientModInitializer {
 					lines.add(Txt.t("tooltip.nanites.enchantments", "Suit enchantments:").withStyle(ChatFormatting.DARK_PURPLE));
 					lines.addAll(nanotechbody.form.SuitEnchants.describe(enchantments, nanotechbody.form.SuitEnchants.offOn(stack)));
 				}
+				final Integer charge = stack.get(nanotechbody.item.NanoItems.KINETIC_CHARGE);
+				if (charge != null && charge > 0) {
+					lines.add(Txt.t("tooltip.nanites.charge", "Holding a kinetic charge").withStyle(ChatFormatting.LIGHT_PURPLE));
+				}
+				final nanotechbody.item.NaniteChill.Chill chill = stack.get(nanotechbody.item.NanoItems.CHILL);
+				final net.minecraft.client.multiplayer.ClientLevel world = net.minecraft.client.Minecraft.getInstance().level;
+				if (chill != null && world != null) {
+					// (counted as if it's been in your inventory since the world last counted it: near enough to show)
+					final long left = Math.max(0L, chill.left() - Math.round(Math.max(0L, world.getGameTime() - chill.at())
+						* (double) nanotechbody.item.NaniteChill.INVENTORY));
+					final int inventory = Math.max(1, Math.round(nanotechbody.item.NaniteChill.ticksAt((int) left, nanotechbody.item.NaniteChill.INVENTORY) / 1200.0F));
+					final int hand = Math.max(1, Math.round(nanotechbody.item.NaniteChill.ticksAt((int) left, nanotechbody.item.NaniteChill.HAND) / 1200.0F));
+					lines.add(Txt.t("tooltip.nanites.chilled", "Chilled: about %s min to thaw in your inventory, %s in your hand", inventory, hand)
+						.withStyle(ChatFormatting.AQUA));
+				}
 			}
 		});
 		// the thrusters' jets, drawn on every player (and mannequin) the game draws
@@ -409,6 +424,8 @@ public class NanotechBodyClient implements ClientModInitializer {
 		if (line != null) {
 			context.getSource().sendFeedback(line);
 		}
+		context.getSource().sendFeedback(Txt.t("help.take_out", "Taking your nanites out: the power wheel, the powers screen or /nano expel (the Nanites item comes back with your suit's enchantments).")
+			.withStyle(ChatFormatting.GRAY));
 		return 1;
 	}
 

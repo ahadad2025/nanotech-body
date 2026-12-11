@@ -22,6 +22,7 @@ import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Films things that need a camera that stays put: jumping off a tower with and without the
@@ -109,6 +110,9 @@ public class ActionScreenshots implements FabricClientGameTest {
 			if (wants.test("wall")) {
 				wall(context, server);
 			}
+			if (wants.test("wallview")) {
+				wallView(context, server);
+			}
 			if (wants.test("bridge")) {
 				bridge(context, server);
 			}
@@ -156,6 +160,21 @@ public class ActionScreenshots implements FabricClientGameTest {
 			}
 			if (wants.test("naniteball")) {
 				NaniteballParts.naniteball(context, server);
+			}
+			if (wants.test("abilities")) {
+				NaniteAbilityParts.abilities(context, server);
+			}
+			if (wants.test("abilitypics")) {
+				NaniteAbilityParts.pictures(context, server);
+			}
+			if (wants.test("takeout")) {
+				takeOut(context, server);
+			}
+			if (wants.test("nanitesout")) {
+				nanitesOut(context, server);
+			}
+			if (wants.test("nanitechill")) {
+				naniteChill(context, server);
 			}
 			if (wants.test("nanitemobs")) {
 				NaniteMobParts.naniteMobs(context, server);
@@ -1097,6 +1116,114 @@ public class ActionScreenshots implements FabricClientGameTest {
 	}
 
 	// ------------------------------------------------------------------ the shield wall
+
+	/**
+	 * The shield wall seen from your own eyes, raised in first person the way you'd really use it: facing a block
+	 * edge or a slant, after turning your view (your body lags behind your head), looking down, walking, turning
+	 * while it's up, and with a wide view. Every picture should show it right in front of you, lined up with its
+	 * blocks. NANOTECH_ONLY=wallview.
+	 */
+	private static void wallView(final ClientGameTestContext context, final TestServerContext server) {
+		final int z0 = 60;
+		server.runOnServer(s -> s.getPlayerList().getPlayers().forEach(player ->
+			NanoServer.setForm(player, NanoAttachments.get(player).withForm(NanoForm.HUMAN))));
+		server.runCommand("fill " + (WALL_X - 60) + " " + GROUND + " " + (z0 - 4) + " " + (WALL_X - 4) + " " + (GROUND + 5) + " " + (z0 + 6) + " minecraft:air");
+		for (int x = WALL_X - 60; x <= WALL_X - 4; x += 4) {
+			server.runCommand("setblock " + x + " " + (GROUND + 2) + " " + (z0 + 6) + " minecraft:" + COLORS[Math.floorMod(x / 4, COLORS.length)] + "_wool");
+		}
+		playerCamera(context);
+		// yaw, pitch, turn the view by this much right before raising it, walk into it, field of view
+		final float[][] cases = {
+			{0F, 0F, 0F, 0F, 70F}, {35F, 10F, 0F, 0F, 70F}, {0F, 0F, 50F, 0F, 70F}, {0F, 55F, 0F, 0F, 70F},
+			{0F, 0F, 0F, 1F, 70F}, {0F, 0F, 0F, 0F, 110F}, {-90F, -20F, 0F, 0F, 90F},
+		};
+		for (int c = 0; c < cases.length; c++) {
+			final float yaw = cases[c][0];
+			final float pitch = cases[c][1];
+			final float turn = cases[c][2];
+			final boolean walk = cases[c][3] > 0F;
+			final int fov = (int) cases[c][4];
+			final int k = c;
+			final double x = WALL_X - 56 + c * 8 + 0.5;
+			server.runCommand(String.format(java.util.Locale.ROOT, "tp @a %.2f %d %.2f %.1f %.1f", x, GROUND, z0 + 0.5, yaw, pitch));
+			context.runOnClient(client -> client.options.fov().set(fov));
+			context.waitTicks(15);
+			if (turn != 0F) {
+				// turn the view with the mouse: the head turns at once, the body follows later
+				context.runOnClient(client -> client.player.setYRot(client.player.getYRot() + turn));
+				context.waitTicks(2);
+			}
+			if (walk) {
+				context.getInput().holdKey(options -> options.keyUp);
+				context.waitTicks(6);
+			}
+			context.getInput().holdKey(options -> nanotechbody.client.NanoInput.WALL_KEY);
+			for (int f = 0; f < 30; f++) {
+				if (f == 12 && c == 0) {
+					// turning while it's up: the wall stays where it is
+					context.runOnClient(client -> client.player.setYRot(client.player.getYRot() + 40F));
+				}
+				if (f == 3 || f == 10 || f == 20 || f == 29) {
+					snap(context, String.format("wallview-%d-%02d", k, f));
+				} else {
+					context.waitTicks(1);
+				}
+			}
+			context.runOnClient(client -> System.out.printf(java.util.Locale.ROOT,
+				"[nanotech-test] wallview %d: form=%s at %.2f %.2f %.2f, head yaw %.1f, body yaw %.1f, pitch %.1f, fov %d%n", k,
+				NanoAttachments.get(client.player).form(), client.player.getX(), client.player.getY(), client.player.getZ(),
+				client.player.getYRot(), client.player.yBodyRot, client.player.getXRot(), client.options.fov().get()));
+			server.runOnServer(srv -> {
+				final net.minecraft.server.level.ServerPlayer p = srv.getPlayerList().getPlayers().get(0);
+				final StringBuilder cells = new StringBuilder();
+				int count = 0;
+				for (net.minecraft.core.BlockPos b : net.minecraft.core.BlockPos.betweenClosed(p.blockPosition().offset(-3, 0, -3), p.blockPosition().offset(3, 2, 3))) {
+					if (p.level().getBlockState(b).is(nanotechbody.block.NanoBlocks.NANITE)) {
+						count++;
+						cells.append(String.format(java.util.Locale.ROOT, " (%d,%d,%d)", b.getX() - p.getBlockX(), b.getY() - p.getBlockY(), b.getZ() - p.getBlockZ()));
+					}
+				}
+				System.out.printf(java.util.Locale.ROOT, "[nanotech-test] wallview %d server: player z %.2f, wall blocks %d:%s%n", k, p.getZ(), count, cells);
+			});
+			if (walk) {
+				context.getInput().releaseKey(options -> options.keyUp);
+			}
+			context.getInput().releaseKey(options -> nanotechbody.client.NanoInput.WALL_KEY);
+			context.waitTicks(15);
+		}
+		context.runOnClient(client -> client.options.fov().set(70));
+
+		// something right in front when it goes up: a mob gets shoved behind the wall, arrows on the ground don't matter
+		final double wx = WALL_X - 4 + 0.5;
+		server.runCommand(String.format(java.util.Locale.ROOT, "tp @a %.2f %d %.2f 0 0", wx, GROUND, z0 + 0.5));
+		context.waitTicks(10);
+		server.runCommand(String.format(java.util.Locale.ROOT,
+			"summon minecraft:zombie %.2f %d %.2f {NoAI:1b,Silent:1b,PersistenceRequired:1b,Tags:[\"wallview\"]}", wx, GROUND, z0 + 1.9));
+		server.runCommand(String.format(java.util.Locale.ROOT,
+			"summon minecraft:arrow %.2f %d %.2f {inGround:1b,pickup:0b,Tags:[\"wallview\"]}", wx - 1.0, GROUND, z0 + 1.5));
+		context.waitTicks(5);
+		context.getInput().holdKey(options -> nanotechbody.client.NanoInput.WALL_KEY);
+		context.waitTicks(8);
+		snap(context, "wallview-mob-in-front");
+		server.runOnServer(srv -> {
+			final net.minecraft.server.level.ServerPlayer p = srv.getPlayerList().getPlayers().get(0);
+			int count = 0;
+			for (net.minecraft.core.BlockPos b : net.minecraft.core.BlockPos.betweenClosed(p.blockPosition().offset(-1, 0, 1), p.blockPosition().offset(1, 1, 1))) {
+				if (p.level().getBlockState(b).is(nanotechbody.block.NanoBlocks.NANITE)) {
+					count++;
+				}
+			}
+			final java.util.List<net.minecraft.world.entity.monster.zombie.Zombie> zombies = p.level().getEntitiesOfClass(
+				net.minecraft.world.entity.monster.zombie.Zombie.class, p.getBoundingBox().inflate(6.0), e -> e.entityTags().contains("wallview"));
+			System.out.printf(java.util.Locale.ROOT, "[nanotech-test] wallview mob in front: wall blocks %d of 6, zombie z %.2f (wall at %d..%d), zombie health %.1f%n",
+				count, zombies.isEmpty() ? Double.NaN : zombies.get(0).getZ(), p.getBlockZ() + 1, p.getBlockZ() + 2,
+				zombies.isEmpty() ? Double.NaN : zombies.get(0).getHealth());
+		});
+		context.getInput().releaseKey(options -> nanotechbody.client.NanoInput.WALL_KEY);
+		context.waitTicks(10);
+		server.runCommand("kill @e[tag=wallview]");
+	}
+
 
 	private static final int WALL_X = -80;
 
@@ -4575,6 +4702,13 @@ public class ActionScreenshots implements FabricClientGameTest {
 		System.out.println("[nanotech-test] world: the wheel with every power off for the world: " + wheelNow(context));
 		context.getInput().releaseKey(nanotechbody.client.NanoInput.WHEEL_KEY);
 		context.waitTicks(3);
+		// (since 1.7.0 it opens even then, with just "Take nanites out" on it; a quick tap leaves it open: closed again here)
+		context.runOnClient(client -> {
+			if (client.gui.screen() instanceof nanotechbody.client.PowerWheel) {
+				client.gui.setScreen(null);
+			}
+		});
+		context.waitTicks(2);
 		server.runCommand("nanoworld all on");
 		server.runCommand("nanoworld");
 		context.waitTicks(5);
@@ -8257,5 +8391,616 @@ public class ActionScreenshots implements FabricClientGameTest {
 		if (client.gui.hud.isHidden() == visible) {
 			client.gui.hud.toggle();
 		}
+	}
+
+	// ------------------------------------------------------------------ taking the nanites out (1.7.0)
+
+	/**
+	 * Taking your nanites out: from the power wheel, and from the powers screen (a click, then another to be sure). What
+	 * comes back is the item that went in (its name and all), with the suit's enchantments and the kinetic charge it was
+	 * holding; absorbing it again brings it all back. A giant taking them out is back to their own size. And the starter:
+	 * a first join in survival brings no free Nanites; in creative it does, once; with the world's starter off, never.
+	 */
+	private static void takeOut(final ClientGameTestContext context, final TestServerContext server) {
+		everydaySetup(context, server, LIFE_X + 0.5);
+		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+		context.waitTicks(5);
+
+		// 1. a renamed Nanites item with Protection II, holding a kinetic charge: absorbed with a right-click
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			if (NanoAttachments.get(p).absorbed()) {
+				nanotechbody.server.NanoServer.setForm(p, NanoAttachments.get(p).withAbsorbed(false));
+			}
+			p.removeAttached(NanoAttachments.ABSORBED_NANITES);
+			nanotechbody.form.SuitEnchants.set(p, net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY);
+			NanoAttachments.setCharge(p, 0);
+			final ItemStack nanites = new ItemStack(nanotechbody.item.NanoItems.NANITES);
+			nanites.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Spare nanites"));
+			final net.minecraft.world.item.enchantment.ItemEnchantments.Mutable on =
+				new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY);
+			on.set(s.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+				.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PROTECTION), 2);
+			nanites.set(net.minecraft.core.component.DataComponents.ENCHANTMENTS, on.toImmutable());
+			nanites.set(nanotechbody.item.NanoItems.KINETIC_CHARGE, 6);
+			p.getInventory().setSelectedSlot(0);
+			p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, nanites);
+		});
+		context.waitTicks(3);
+		context.runOnClient(client -> client.player.getInventory().setSelectedSlot(0));
+		context.waitTicks(2);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(10);
+		logTakeOut(server, "absorbed the renamed nanites");
+
+		// 2. the wheel, in your own body: "Take nanites out" is on it, and picking it takes them out
+		context.getInput().holdKey(nanotechbody.client.NanoInput.WHEEL_KEY);
+		context.waitTicks(3);
+		System.out.println("[nanotech-test] takeout: the wheel in your own body: " + wheelNow(context));
+		final boolean onWheel = pointAt(context, "Take nanites out");
+		context.waitTicks(3);
+		snap(context, "takeout-wheel");
+		context.getInput().releaseKey(nanotechbody.client.NanoInput.WHEEL_KEY);
+		context.waitTicks(10);
+		System.out.println("[nanotech-test] takeout: pointed at it on the wheel: " + onWheel);
+		logTakeOut(server, "picked Take nanites out on the wheel");
+		context.runOnClient(client -> {
+			for (int i = 0; i < client.player.getInventory().getContainerSize(); i++) {
+				final ItemStack stack = client.player.getInventory().getItem(i);
+				if (stack.is(nanotechbody.item.NanoItems.NANITES)) {
+					for (net.minecraft.network.chat.Component line : stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(client.level),
+						client.player, net.minecraft.world.item.TooltipFlag.NORMAL)) {
+						System.out.println("[nanotech-test] takeout: tooltip: " + line.getString());
+					}
+				}
+			}
+		});
+
+		// 3. back in: the suit has its Protection again, and you hold the charge again
+		takeOutHold(server);
+		context.waitTicks(3);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(10);
+		logTakeOut(server, "absorbed them again");
+
+		// 4. the powers screen: one click asks again; the second takes them out (and closes the screen)
+		context.runOnClient(client -> client.gui.setScreen(new nanotechbody.client.NanoScreen(null)));
+		context.waitTicks(5);
+		scrollIntoView(context, "Take your nanites out");
+		context.takeScreenshot("takeout-screen");
+		clickWidget(context, "Take your nanites out");
+		context.waitTicks(5);
+		context.runOnClient(client -> {
+			final net.minecraft.client.gui.components.AbstractWidget again = findWidget(client, "Click again");
+			System.out.println("[nanotech-test] takeout: after one click the button says: " + (again == null ? "(no \"Click again\")" : again.getMessage().getString()));
+		});
+		logTakeOut(server, "one click on the powers screen");
+		context.takeScreenshot("takeout-screen-again");
+		clickWidget(context, "Click again to take them out");
+		context.waitTicks(10);
+		context.runOnClient(client -> System.out.println("[nanotech-test] takeout: the screen after the second click: "
+			+ (client.gui.screen() == null ? "closed" : client.gui.screen().getClass().getSimpleName())));
+		logTakeOut(server, "clicked again on the powers screen");
+		context.runOnClient(client -> client.gui.setScreen(null));
+		context.waitTicks(3);
+
+		// 5. a giant takes them out: back to their own size
+		takeOutHold(server);
+		context.waitTicks(3);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(10);
+		server.runOnServer(s -> nanotechbody.server.SizePower.toggle(s.getPlayerList().getPlayers().getFirst(), false));
+		context.waitTicks(30);
+		logTakeOut(server, "a giant");
+		context.runOnClient(client -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+			new nanotechbody.net.NanoPayloads.Action(nanotechbody.net.NanoPayloads.Action.EXPEL)));
+		context.waitTicks(30);
+		logTakeOut(server, "the giant took them out");
+
+		// 6. the starter, as if each were a first join: survival gets none; creative one, once; the world's starter off, none
+		final String[] starter = new String[4];
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			p.getInventory().clearContent();
+			p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+			firstJoinAgain(p);
+			nanotechbody.server.NanoServer.giveStarterNanites(p);
+			starter[0] = "survival: " + countNanites(p) + " nanites, decided " + NanoAttachments.get(p).starterGiven();
+			p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+			firstJoinAgain(p);
+			nanotechbody.server.NanoServer.giveStarterNanites(p);
+			starter[1] = "creative: " + countNanites(p) + " nanites";
+			nanotechbody.server.NanoServer.giveStarterNanites(p);
+			starter[2] = "creative, joining again: " + countNanites(p) + " nanites";
+			p.getInventory().clearContent();
+			firstJoinAgain(p);
+			nanotechbody.form.WorldPowers.noStarter = true;
+			nanotechbody.server.NanoServer.giveStarterNanites(p);
+			nanotechbody.form.WorldPowers.noStarter = false;
+			starter[3] = "creative, the world's starter off: " + countNanites(p) + " nanites";
+			p.getInventory().clearContent();
+			p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+			// (back as the other parts expect: nanites in, the starter long given)
+			nanotechbody.server.NanoServer.setForm(p, NanoAttachments.get(p).withAbsorbed(true).withStarterGiven());
+		});
+		for (String line : starter) {
+			System.out.println("[nanotech-test] takeout: starter: " + line);
+		}
+		context.waitTicks(5);
+	}
+
+	// ------------------------------------------------------------------ with the nanites out (1.7.0)
+
+	/**
+	 * With the nanites taken out it's plain Minecraft: no wheel, none of the mod's keys or gestures do anything (and
+	 * nothing pressed meanwhile goes off once they're back), no word on screen but that they're in your inventory, no
+	 * energy bar and no pool filling up. And taking them out and back in gives nothing for free: the energy comes back
+	 * as it was (no refill), a chill is still on, and the suit off and on again doesn't fill anything either.
+	 */
+	private static void nanitesOut(final ClientGameTestContext context, final TestServerContext server) {
+		everydaySetup(context, server, LIFE_X + 0.5);
+		server.runCommand("nanoworld costs on");
+		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+		context.waitTicks(5);
+
+		// 1. nanites in (a fresh handful, right-clicked), then the suit on and a charge held
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			if (NanoAttachments.get(p).absorbed()) {
+				nanotechbody.server.NanoServer.setForm(p, NanoAttachments.get(p).withAbsorbed(false).withChill(0L));
+			}
+			p.removeAttached(NanoAttachments.ABSORBED_NANITES);
+			nanotechbody.form.SuitEnchants.set(p, net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY);
+			NanoAttachments.setCharge(p, 0);
+			p.getInventory().setSelectedSlot(0);
+			p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(nanotechbody.item.NanoItems.NANITES));
+		});
+		context.waitTicks(3);
+		context.runOnClient(client -> client.player.getInventory().setSelectedSlot(0));
+		context.waitTicks(2);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(10);
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			nanotechbody.server.NanoServer.setForm(p, NanoAttachments.get(p).withSuited(true));
+			NanoAttachments.setCharge(p, 6);
+		});
+		context.waitTicks(40);
+		logOut(server, "in, suited, charged");
+
+		// 2. spent down to 30 and chilled, then taken out at once (before the pool would start filling again)
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			nanotechbody.server.NanoServer.spend(p, nanotechbody.form.EnergyRules.MAX - 30.0F);
+			nanotechbody.server.ChillServer.chill(p, "a test snowball");
+		});
+		context.runOnClient(client -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+			new nanotechbody.net.NanoPayloads.Action(nanotechbody.net.NanoPayloads.Action.EXPEL)));
+		context.waitTicks(4);
+		context.runOnClient(client -> System.out.println("[nanotech-test] nanitesout: on screen just after: \"" + overlay(client) + "\""));
+		logOut(server, "taken out (spent to 30 and chilled just before)");
+		logItemChill(context, server, "the item taken out chilled");
+		context.waitTicks(10);
+		context.runOnClient(client -> System.out.println("[nanotech-test] nanitesout: on screen a moment later: \"" + overlay(client) + "\""));
+		snap(context, "nanitesout-1-out");
+
+		// 3. back in at once: still chilled (taking them out didn't shake it off: it carries on from where it got to), and
+		// the pool as it was. (Warmth ends a chill, as always.)
+		takeOutHold(server);
+		context.waitTicks(2);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(3);
+		logOut(server, "back in at once");
+		context.waitTicks(8);
+		context.runOnClient(client -> System.out.println("[nanotech-test] nanitesout: on screen back in: \"" + overlay(client) + "\""));
+		snap(context, "nanitesout-2-back-chilled");
+		server.runOnServer(s -> nanotechbody.server.ChillServer.warm(s.getPlayerList().getPlayers().getFirst(), "a test fire"));
+		context.waitTicks(60);
+		logOut(server, "warmed up, 3 seconds later");
+
+		// 4. the suit off and on, quickly, three times: nothing filled by it
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			nanotechbody.server.NanoServer.spend(p, nanotechbody.form.EnergyRules.energy(p) - 30.0F);
+		});
+		for (int i = 0; i < 6; i++) {
+			context.getInput().pressKey(nanotechbody.client.NanoInput.SUIT_KEY);
+			context.waitTick();
+		}
+		logOut(server, "the suit off and on three times, right after spending down to 30");
+
+		// 5. out again, spent down to 30: three seconds standing on the ground, and the pool doesn't move
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			nanotechbody.server.NanoServer.spend(p, nanotechbody.form.EnergyRules.energy(p) - 30.0F);
+		});
+		context.runOnClient(client -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+			new nanotechbody.net.NanoPayloads.Action(nanotechbody.net.NanoPayloads.Action.EXPEL)));
+		context.waitTicks(5);
+		logOut(server, "out again");
+		context.waitTicks(60);
+		logOut(server, "out, 3 seconds on the ground");
+
+		// 6. every key and gesture of the mod, with the nanites out: nothing happens, and nothing shows
+		final String[] keys = {"wheel", "decoy", "size", "suit", "scan", "emote", "wall"};
+		final net.minecraft.client.KeyMapping[] mappings = {nanotechbody.client.NanoInput.WHEEL_KEY, nanotechbody.client.NanoInput.DECOY_KEY,
+			nanotechbody.client.NanoInput.SIZE_KEY, nanotechbody.client.NanoInput.SUIT_KEY, nanotechbody.client.NanoInput.SCAN_KEY,
+			nanotechbody.client.NanoInput.EMOTE_KEY, nanotechbody.client.NanoInput.WALL_KEY};
+		context.runOnClient(client -> client.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.literal("-"), false));
+		for (int i = 0; i < keys.length; i++) {
+			context.getInput().holdKey(mappings[i]);
+			context.waitTicks(4);
+			final String name = keys[i];
+			context.runOnClient(client -> System.out.println("[nanotech-test] nanitesout: holding the " + name + " key: screen "
+				+ (client.gui.screen() == null ? "none" : client.gui.screen().getClass().getSimpleName()) + ", on screen \"" + overlay(client) + "\""));
+			context.getInput().releaseKey(mappings[i]);
+			context.waitTicks(4);
+		}
+		context.getInput().holdKey(options -> options.keyUp);
+		context.getInput().holdKey(options -> options.keySprint);
+		context.waitTicks(10);
+		context.getInput().pressKey(options -> options.keyShift);
+		context.waitTicks(6);
+		context.getInput().releaseKey(options -> options.keySprint);
+		context.getInput().releaseKey(options -> options.keyUp);
+		context.waitTicks(8);
+		System.out.println("[nanotech-test] nanitesout: sprint + crouch: " + formNow(server));
+		context.getInput().pressKey(options -> options.keyJump);
+		context.waitTicks(3);
+		context.getInput().pressKey(options -> options.keyJump);
+		context.waitTicks(10);
+		System.out.println("[nanotech-test] nanitesout: jump twice: " + formNow(server));
+		context.waitTicks(10);
+		context.getInput().pressKey(options -> options.keyShift);
+		context.waitTicks(2);
+		context.getInput().pressKey(options -> options.keyShift);
+		context.waitTicks(15);
+		System.out.println("[nanotech-test] nanitesout: crouch twice: " + formNow(server));
+		context.runOnClient(client -> System.out.println("[nanotech-test] nanitesout: on screen after all that: \"" + overlay(client) + "\""));
+		logOut(server, "after every key and gesture");
+		snap(context, "nanitesout-3-keys");
+
+		// 7. the powers screen, with them out: what it says, and the button to take them out greyed
+		context.runOnClient(client -> client.gui.setScreen(new nanotechbody.client.NanoScreen(null)));
+		context.waitTicks(5);
+		context.runOnClient(client -> {
+			final net.minecraft.client.gui.components.AbstractWidget note = findWidget(client, "No nanites in you");
+			final net.minecraft.client.gui.components.AbstractWidget button = findWidget(client, "Take your nanites out");
+			System.out.println("[nanotech-test] nanitesout: the powers screen says: " + (note == null ? "(no note)" : "\"" + note.getMessage().getString() + "\"")
+				+ "; its take-out button " + (button == null ? "missing" : button.active ? "can be clicked" : "greyed out"));
+		});
+		context.runOnClient(client -> client.gui.setScreen(null));
+		context.waitTicks(3);
+
+		// 8. back in: nothing pressed while they were out goes off now
+		takeOutHold(server);
+		context.waitTicks(2);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(20);
+		logOut(server, "back in (after the keys)");
+		System.out.println("[nanotech-test] nanitesout: back in, the shape: " + formNow(server));
+		server.runCommand("nanoworld costs off");
+		context.waitTicks(5);
+	}
+
+	/**
+	 * Chilled nanites taken out stay chilled, as an item, and thaw on a timer (3 day-night cycles at the world's speed):
+	 * six times as fast in a hand, twice as fast loose in your inventory, 1.2 times in a bundle or a shulker box there,
+	 * the world's own speed in a chest. A chill is one thawing progress: taken out partly thawed, the item's timer starts
+	 * from that share; taken back in, the rest of the chill carries on at the usual speed (the same share of a whole
+	 * chill); thawed, no chill at all. And a warm spare Nanites item doesn't come in chilled.
+	 */
+	private static void naniteChill(final ClientGameTestContext context, final TestServerContext server) {
+		everydaySetup(context, server, LIFE_X + 0.5);
+		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+		context.waitTicks(5);
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			if (!NanoAttachments.get(p).absorbed()) {
+				nanotechbody.server.NanoServer.setForm(p, NanoAttachments.get(p).withAbsorbed(true));
+			}
+			p.getInventory().clearContent();
+			p.getInventory().setSelectedSlot(0);
+		});
+		context.waitTicks(5);
+
+		// 1. chilled, and taken out: the item has the whole timer
+		server.runOnServer(s -> nanotechbody.server.ChillServer.chill(s.getPlayerList().getPlayers().getFirst(), "a test snowball"));
+		context.runOnClient(client -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+			new nanotechbody.net.NanoPayloads.Action(nanotechbody.net.NanoPayloads.Action.EXPEL)));
+		context.waitTicks(5);
+		context.runOnClient(client -> System.out.println("[nanotech-test] nanitechill: on screen: \"" + overlay(client) + "\""));
+		logItemChill(context, server, "taken out chilled");
+
+		// 2. how fast it thaws where it is: in your hand, loose in your inventory, in your other hand, in a bundle and a
+		// shulker box in your inventory, and in a chest
+		thawWhere(context, server, "in your hand", p -> {
+			final ItemStack it = takeNanites(p);
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), it);
+		});
+		thawWhere(context, server, "loose in your inventory", p -> {
+			final ItemStack it = takeNanites(p);
+			p.getInventory().setItem(9, it);
+		});
+		thawWhere(context, server, "in your other hand", p -> {
+			final ItemStack it = takeNanites(p);
+			p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, it);
+		});
+		thawWhere(context, server, "in a bundle in your inventory", p -> {
+			final ItemStack it = takeNanites(p);
+			final ItemStack bundle = new ItemStack(net.minecraft.world.item.Items.BUNDLE);
+			bundle.set(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS,
+				net.minecraft.world.item.component.BundleContents.EMPTY.copyWithContents(java.util.stream.Stream.of(it)));
+			p.getInventory().setItem(10, bundle);
+		});
+		thawWhere(context, server, "in a shulker box in your inventory", p -> {
+			final ItemStack it = takeNanites(p);
+			final ItemStack box = new ItemStack(net.minecraft.world.item.Items.SHULKER_BOX);
+			box.set(net.minecraft.core.component.DataComponents.CONTAINER,
+				net.minecraft.world.item.component.ItemContainerContents.EMPTY.copyWithContents(java.util.stream.Stream.of(it)));
+			p.getInventory().setItem(11, box);
+		});
+		// a chest: nothing counts it there; once it's back in your inventory, the time it spent there counts at the world's speed
+		final int[] chest = new int[2];
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			final net.minecraft.core.BlockPos at = p.blockPosition().offset(2, 0, 2);
+			s.overworld().setBlockAndUpdate(at, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+			final ItemStack it = takeNanites(p);
+			chest[0] = chillLeft(it);
+			((net.minecraft.world.Container) s.overworld().getBlockEntity(at)).setItem(0, it);
+		});
+		context.waitTicks(60);
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			final net.minecraft.core.BlockPos at = p.blockPosition().offset(2, 0, 2);
+			final net.minecraft.world.Container box = (net.minecraft.world.Container) s.overworld().getBlockEntity(at);
+			final ItemStack it = box.removeItemNoUpdate(0);
+			p.getInventory().setItem(9, it);
+			nanotechbody.item.NaniteChill.tick(p);
+			chest[1] = chillLeft(p.getInventory().getItem(9));
+			s.overworld().setBlockAndUpdate(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+		});
+		System.out.println("[nanotech-test] nanitechill: in a chest for 3 seconds, then back in your inventory: thawed " + (chest[0] - chest[1])
+			+ " (the world's speed for the chest, the inventory's for the last second: about 80)");
+
+		// 3. taken in before they've thawed: the rest of the chill carries on in you at the usual speed (the same share of a
+		// whole chill as is left on the item)
+		final int[] before = new int[1];
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			final ItemStack it = takeNanites(p);
+			before[0] = chillLeft(it);
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), it);
+		});
+		context.waitTicks(2);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(4);
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			final nanotechbody.form.NanoState state = NanoAttachments.get(p);
+			System.out.println("[nanotech-test] nanitechill: taken in with " + before[0] + " left: absorbed " + state.absorbed() + ", chilled "
+				+ state.chilled() + " for " + Math.max(0L, state.chillEnds() - p.level().getGameTime()) + " ticks (the same share of a whole chill: "
+				+ nanotechbody.item.NaniteChill.bodyTicks(before[0]) + ")");
+		});
+		context.runOnClient(client -> System.out.println("[nanotech-test] nanitechill: on screen: \"" + overlay(client) + "\""));
+		server.runOnServer(s -> nanotechbody.server.ChillServer.warm(s.getPlayerList().getPlayers().getFirst(), "a test fire"));
+		context.waitTicks(5);
+
+		// 4. nearly thawed in your hand: a couple of seconds and it's warm, and taken in, no chill
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			nanotechbody.server.ChillServer.chill(p, "a test snowball");
+		});
+		context.runOnClient(client -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+			new nanotechbody.net.NanoPayloads.Action(nanotechbody.net.NanoPayloads.Action.EXPEL)));
+		context.waitTicks(5);
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			final ItemStack it = takeNanites(p);
+			it.set(nanotechbody.item.NanoItems.CHILL, new nanotechbody.item.NaniteChill.Chill(100, s.overworld().getGameTime()));
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), it);
+		});
+		context.waitTicks(45);
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			System.out.println("[nanotech-test] nanitechill: 100 left, two seconds in your hand: " + (findNanites(p) == null ? "no item"
+				: findNanites(p).has(nanotechbody.item.NanoItems.CHILL) ? chillLeft(findNanites(p)) + " left" : "thawed"));
+		});
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(4);
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			System.out.println("[nanotech-test] nanitechill: taken in thawed: absorbed " + NanoAttachments.get(p).absorbed() + ", chilled "
+				+ NanoAttachments.get(p).chilled());
+		});
+
+		// 5. chilled, taken out, and a warm spare taken in instead: not chilled (the chill went with the other handful)
+		server.runOnServer(s -> nanotechbody.server.ChillServer.chill(s.getPlayerList().getPlayers().getFirst(), "a test snowball"));
+		context.runOnClient(client -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+			new nanotechbody.net.NanoPayloads.Action(nanotechbody.net.NanoPayloads.Action.EXPEL)));
+		context.waitTicks(5);
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			final ItemStack cold = takeNanites(p);
+			p.getInventory().setItem(20, cold);
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), new ItemStack(nanotechbody.item.NanoItems.NANITES));
+		});
+		context.waitTicks(2);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(4);
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			System.out.println("[nanotech-test] nanitechill: a warm spare taken in: absorbed " + NanoAttachments.get(p).absorbed() + ", chilled "
+				+ NanoAttachments.get(p).chilled() + "; the chilled handful still has " + chillLeft(p.getInventory().getItem(20)) + " left");
+			p.getInventory().clearContent();
+		});
+		context.waitTicks(5);
+	}
+
+	/** Puts the Nanites item somewhere, then reports how much its timer ran down in three seconds there. */
+	private static void thawWhere(final ClientGameTestContext context, final TestServerContext server, final String where,
+		final java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> put) {
+		final int[] left = new int[2];
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			put.accept(p);
+			nanotechbody.item.NaniteChill.tick(p);
+			left[0] = chillLeft(findNanites(p));
+		});
+		context.waitTicks(60);
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			nanotechbody.item.NaniteChill.tick(p);
+			left[1] = chillLeft(findNanites(p));
+		});
+		System.out.println("[nanotech-test] nanitechill: " + where + ", 3 seconds: thawed " + (left[0] - left[1]) + " (" + left[1] + " left)");
+	}
+
+	/** The Nanites item this player has: loose, in a hand, or in a bundle or a shulker box (a copy, for those). */
+	private static ItemStack findNanites(final net.minecraft.server.level.ServerPlayer p) {
+		for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+			final ItemStack stack = p.getInventory().getItem(i);
+			if (stack.is(nanotechbody.item.NanoItems.NANITES)) {
+				return stack;
+			}
+			for (net.minecraft.core.component.DataComponentType<? extends net.minecraft.world.item.component.ContainerComponent<?>> type
+				: java.util.List.of(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS, net.minecraft.core.component.DataComponents.CONTAINER)) {
+				final net.minecraft.world.item.component.ContainerComponent<?> contents = stack.get(type);
+				if (contents != null) {
+					final java.util.Optional<ItemStack> inside = contents.itemCopies().filter(item -> item.is(nanotechbody.item.NanoItems.NANITES)).findFirst();
+					if (inside.isPresent()) {
+						return inside.get();
+					}
+				}
+			}
+		}
+		return null;
+	}
+
+	/** Takes the Nanites item out of wherever it is in this player's inventory (out of a bundle or a box too). */
+	private static ItemStack takeNanites(final net.minecraft.server.level.ServerPlayer p) {
+		final ItemStack found = findNanites(p);
+		for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+			final ItemStack stack = p.getInventory().getItem(i);
+			if (stack.is(nanotechbody.item.NanoItems.NANITES)
+				|| stack.has(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS) || stack.has(net.minecraft.core.component.DataComponents.CONTAINER)) {
+				if (stack.is(nanotechbody.item.NanoItems.NANITES) || findNanitesIn(stack)) {
+					p.getInventory().setItem(i, ItemStack.EMPTY);
+				}
+			}
+		}
+		return found == null ? ItemStack.EMPTY : found.copy();
+	}
+
+	private static boolean findNanitesIn(final ItemStack stack) {
+		for (net.minecraft.core.component.DataComponentType<? extends net.minecraft.world.item.component.ContainerComponent<?>> type
+			: java.util.List.of(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS, net.minecraft.core.component.DataComponents.CONTAINER)) {
+			final net.minecraft.world.item.component.ContainerComponent<?> contents = stack.get(type);
+			if (contents != null && contents.itemCopies().anyMatch(item -> item.is(nanotechbody.item.NanoItems.NANITES))) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static int chillLeft(final ItemStack stack) {
+		if (stack == null) {
+			return -1;
+		}
+		final nanotechbody.item.NaniteChill.Chill chill = stack.get(nanotechbody.item.NanoItems.CHILL);
+		return chill == null ? 0 : chill.left();
+	}
+
+	/** The Nanites item's timer, and what its tooltip says about it. */
+	private static void logItemChill(final ClientGameTestContext context, final TestServerContext server, final String what) {
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			System.out.println("[nanotech-test] nanitechill: " + what + ": the item's timer " + chillLeft(findNanites(p)) + " of " + nanotechbody.item.NaniteChill.FULL);
+		});
+		context.waitTicks(2);
+		context.runOnClient(client -> {
+			for (int i = 0; i < client.player.getInventory().getContainerSize(); i++) {
+				final ItemStack stack = client.player.getInventory().getItem(i);
+				if (stack.is(nanotechbody.item.NanoItems.NANITES)) {
+					for (net.minecraft.network.chat.Component line : stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(client.level),
+						client.player, net.minecraft.world.item.TooltipFlag.NORMAL)) {
+						if (line.getString().startsWith("Chilled")) {
+							System.out.println("[nanotech-test] nanitechill: " + what + ": tooltip: " + line.getString());
+						}
+					}
+				}
+			}
+		});
+	}
+
+	private static void logOut(final TestServerContext server, final String what) {
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			final nanotechbody.form.NanoState state = NanoAttachments.get(p);
+			final long left = state.chillEnds() == 0L ? 0L : Math.max(0L, state.chillEnds() - p.level().getGameTime());
+			System.out.println(String.format(java.util.Locale.ROOT,
+				"[nanotech-test] nanitesout: %s: absorbed %s, energy %.1f, chilled %s (%d ticks on its clock), suit %s, charge %d, size %d, decoy %s, food %d/%.1f",
+				what, state.absorbed(), NanoAttachments.energy(p), state.chilled(), left, state.suited(), NanoAttachments.charge(p),
+				nanotechbody.form.SizeRules.size(p), nanotechbody.form.DecoyRules.out(p), p.getFoodData().getFoodLevel(),
+				p.getFoodData().getSaturationLevel()));
+		});
+	}
+
+	/** The Nanites item in your inventory into your hand (for a right-click). */
+	private static void takeOutHold(final TestServerContext server) {
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+				final ItemStack stack = p.getInventory().getItem(i);
+				if (stack.is(nanotechbody.item.NanoItems.NANITES)) {
+					p.getInventory().setItem(i, ItemStack.EMPTY);
+					p.getInventory().setSelectedSlot(0);
+					p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+					return;
+				}
+			}
+			p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(nanotechbody.item.NanoItems.NANITES));
+		});
+	}
+
+	/** This player as if they'd never joined: no nanites in, the starter not decided yet. */
+	private static void firstJoinAgain(final net.minecraft.server.level.ServerPlayer p) {
+		final nanotechbody.form.NanoState was = NanoAttachments.get(p);
+		NanoAttachments.set(p, new nanotechbody.form.NanoState(was.form(), was.block(), was.snapped(), was.hidden(), was.features(), false, false,
+			was.text(), false, was.mimic(), was.grapple(), was.mob(), was.blending(), was.chillEnds()));
+	}
+
+	private static int countNanites(final net.minecraft.server.level.ServerPlayer p) {
+		int count = 0;
+		for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+			final ItemStack stack = p.getInventory().getItem(i);
+			if (stack.is(nanotechbody.item.NanoItems.NANITES)) {
+				count += stack.getCount();
+			}
+		}
+		return count;
+	}
+
+	private static String enchantList(final net.minecraft.world.item.enchantment.ItemEnchantments enchantments) {
+		return enchantments.keySet().stream().map(e -> e.value().description().getString() + " " + enchantments.getLevel(e)).toList().toString();
+	}
+
+	private static void logTakeOut(final TestServerContext server, final String what) {
+		server.runOnServer(s -> {
+			final net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			final StringBuilder items = new StringBuilder();
+			for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+				final ItemStack stack = p.getInventory().getItem(i);
+				if (stack.is(nanotechbody.item.NanoItems.NANITES)) {
+					items.append(String.format(java.util.Locale.ROOT, " [slot %d: \"%s\", enchantments %s, charge %s]", i, stack.getHoverName().getString(),
+						enchantList(nanotechbody.form.SuitEnchants.of(stack)), stack.get(nanotechbody.item.NanoItems.KINETIC_CHARGE)));
+				}
+			}
+			final ItemStack kept = p.getAttached(NanoAttachments.ABSORBED_NANITES);
+			System.out.printf(java.util.Locale.ROOT, "[nanotech-test] takeout: %s: absorbed %s, suit %s, charge %d, kept item %s, scale %.2f; nanites in inventory:%s%n",
+				what, NanoAttachments.get(p).absorbed(), enchantList(nanotechbody.form.SuitEnchants.of(p)), NanoAttachments.charge(p),
+				kept == null ? "none" : "\"" + kept.getHoverName().getString() + "\"", p.getScale(), items.length() == 0 ? " none" : items);
+		});
 	}
 }

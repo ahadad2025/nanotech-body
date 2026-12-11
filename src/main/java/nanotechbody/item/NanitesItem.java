@@ -19,7 +19,8 @@ import net.minecraft.world.level.Level;
 
 /**
  * A handful of nanites. Right-click once to absorb them: they flow into you and your body
- * becomes nanite cubes, with every power that comes with it. (/nano expel gives them back.)
+ * becomes nanite cubes, with every power that comes with it. Taking them out again (the power wheel, the powers
+ * screen or /nano expel) gives this same item back, with what the suit has by then (takenOut).
  */
 public class NanitesItem extends Item {
 	public NanitesItem(final Properties properties) {
@@ -38,11 +39,15 @@ public class NanitesItem extends Item {
 		if (player instanceof ServerPlayer serverPlayer) {
 			NanoServer.setForm(serverPlayer, state.withAbsorbed(true));
 			final ItemStack stack = player.getItemInHand(hand);
-			// what's enchanted onto them goes into the suit
+			// what's enchanted onto them goes into the suit, a kinetic charge they were holding goes back into you, and
+			// the item itself is kept as it was, for when you take them out again
 			nanotechbody.server.SuitEnchanting.absorbed(serverPlayer, stack);
+			final int chilled = takenIn(serverPlayer, stack);
 			stack.consume(1, player);
 			level.playSound(null, player.getX(), player.getY(), player.getZ(), NanoSounds.ABSORB, SoundSource.PLAYERS, 1.0F, 1.0F);
-			serverPlayer.sendOverlayMessage(Txt.t("nanites_item.the_nanites_are_part_of", "The nanites are part of you now"));
+			serverPlayer.sendOverlayMessage(chilled > 0
+				? Txt.t("nanites_item.part_of_you_chilled", "The nanites are part of you now, still chilled for a moment")
+				: Txt.t("nanites_item.the_nanites_are_part_of", "The nanites are part of you now"));
 			// (the key shows as whatever the player has it bound to)
 			serverPlayer.sendSystemMessage(Txt.t("nanites_item.welcome", "Hold %s for the power wheel: everything you can do right now, around your crosshair. Press %s (or Nanotech Body on the"
 				+ " pause menu) to see your powers, how to use each one, and switch them on or off. /nano help lists them in chat.",
@@ -53,5 +58,52 @@ public class NanitesItem extends Item {
 			}
 		}
 		return InteractionResult.SUCCESS;
+	}
+
+	/**
+	 * Absorbing: the item is kept (less what goes into you: the enchantments, the charge, a chill), its charge goes into
+	 * you, and nanites that haven't thawed yet carry on thawing in you, at the usual speed, from wherever they got to.
+	 * Returns how long that chill is (ticks; 0 for none).
+	 */
+	private static int takenIn(final ServerPlayer player, final ItemStack stack) {
+		final long now = player.level().getServer().overworld().getGameTime();
+		final int cold = NaniteChill.count(stack, now, NaniteChill.HAND); // (it's in your hand)
+		final ItemStack kept = stack.copyWithCount(1);
+		kept.remove(net.minecraft.core.component.DataComponents.ENCHANTMENTS);
+		kept.remove(NanoItems.SUIT_OFF);
+		kept.remove(NanoItems.CHILL);
+		final Integer charge = kept.remove(NanoItems.KINETIC_CHARGE);
+		player.setAttached(NanoAttachments.ABSORBED_NANITES, kept);
+		if (charge != null && charge > 0) {
+			NanoAttachments.setCharge(player, Math.max(NanoAttachments.charge(player), charge));
+		}
+		if (cold <= 0) {
+			return 0;
+		}
+		final int ticks = NaniteChill.bodyTicks(cold);
+		nanotechbody.server.ChillServer.fromNanites(player, ticks);
+		return NanoAttachments.get(player).chilled() ? ticks : 0;
+	}
+
+	/**
+	 * Taking your nanites out: the Nanites item you absorbed (a new one if they went in some other way), carrying the
+	 * suit's enchantments (which ones are off too, see SuitEnchanting.expelled) and the kinetic charge you were holding.
+	 */
+	public static ItemStack takenOut(final ServerPlayer player, final int chilled) {
+		final ItemStack kept = player.removeAttached(NanoAttachments.ABSORBED_NANITES);
+		final ItemStack nanites = kept != null && kept.is(NanoItems.NANITES) ? kept.copyWithCount(1) : new ItemStack(NanoItems.NANITES);
+		nanotechbody.server.SuitEnchanting.expelled(player, nanites);
+		final int charge = NanoAttachments.charge(player);
+		nanites.remove(NanoItems.KINETIC_CHARGE);
+		if (charge > 0) {
+			nanites.set(NanoItems.KINETIC_CHARGE, charge);
+			NanoAttachments.setCharge(player, 0);
+		}
+		nanites.remove(NanoItems.CHILL);
+		if (chilled > 0) {
+			// taken out chilled: they keep thawing from where they'd got to, far more slowly out of you (see NaniteChill)
+			NaniteChill.chill(nanites, player.level().getServer().overworld().getGameTime(), chilled);
+		}
+		return nanites;
 	}
 }

@@ -34,7 +34,15 @@
 		"ProjectileNaniteMixin",
 		"ServerFlightMixin",
 		"SuitEnchantMixin",
-		"WardenMixin"
+		"WardenMixin",
+		"BeeAccessor",
+		"FoxAccessor",
+		"NaniteAbilityMixin",
+		"NaniteAxolotlMixin",
+		"NaniteSnowballMixin",
+		"NaniteBreedMixin",
+		"NaniteEggMixin",
+		"NaniteBarterMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

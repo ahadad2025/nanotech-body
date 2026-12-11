@@ -208,6 +208,48 @@ public final class NanoInput {
 	/** Ticks without getting any closer before the grapple arm gives up (something's in the way). */
 	private static final int GRAPPLE_STUCK = 8;
 
+	/** When the nanites last went back in (a tick number; NOT_BACK while they're out), and how long that stays quiet. */
+	private static int backAt;
+	private static final int NOT_BACK = Integer.MIN_VALUE;
+	private static final int BACK_QUIET = 20;
+
+	/**
+	 * A tick with no nanites in you: it's as if the mod weren't there. None of its keys or gestures do anything, and
+	 * nothing pressed meanwhile is saved up for when they're back. What went with the nanites (the suit, a giant's
+	 * size, a charge, a shape, a copied skin) goes without a word, so what shows is the world's own message, that
+	 * they're back in your inventory. This only keeps up with how things are.
+	 */
+	private static void withoutNanites(final Minecraft minecraft, final LocalPlayer player, final NanoState state) {
+		backAt = NOT_BACK;
+		lastForm = state.form();
+		lastBlending = state.blending();
+		lastMimic = state.mimic();
+		lastSuited = state.suited();
+		lastDecoy = nanotechbody.form.DecoyRules.out(player);
+		lastSize = nanotechbody.form.SizeRules.size(player);
+		lastCharge = NanoAttachments.charge(player);
+		for (KeyMapping key : ALL_KEYS) {
+			if (key != MENU_KEY) {
+				while (key.consumeClick()) {
+					// (nothing)
+				}
+			}
+		}
+		while (minecraft.options.keyJump.consumeClick()) {
+			// (the game's own jump doesn't go by these clicks)
+		}
+		jumpWasDown = minecraft.options.keyJump.isDown();
+		wallWasDown = WALL_KEY.isDown();
+		taps = 0;
+		tapsEnd = -1;
+		thrustPending = -1;
+		thrustAfterHop = -1;
+		lastJumpTap = -100;
+		if (!minecraft.options.keyUse.isDown()) {
+			useFresh = true;
+		}
+	}
+
 	public static void tick(final Minecraft minecraft) {
 		tick++;
 		final LocalPlayer player = minecraft.player;
@@ -243,6 +285,13 @@ public final class NanoInput {
 		}
 
 		final NanoState state = NanoAttachments.get(player);
+		if (!state.absorbed()) {
+			withoutNanites(minecraft, player, state);
+			return;
+		}
+		if (backAt == NOT_BACK) {
+			backAt = tick; // (just taken in: see the charge, below)
+		}
 		if (state.form() != lastForm) {
 			final NanoForm previous = lastForm;
 			lastForm = state.form();
@@ -326,7 +375,10 @@ public final class NanoInput {
 		}
 		final int charge = NanoAttachments.charge(player);
 		if (charge != lastCharge) {
-			if (charge > lastCharge && state.feature(NanoFeatures.KINETIC)) {
+			if (tick - backAt <= BACK_QUIET) {
+				// just taken in, with a charge the Nanites item was holding: back without a word (the world's welcome
+				// back is what shows)
+			} else if (charge > lastCharge && state.feature(NanoFeatures.KINETIC)) {
 				label(charge >= nanotechbody.form.KineticRules.MAX ? Txt.s("label.fully_charged", "Fully charged: crouch and punch")
 					: Txt.s("label.charge", "Charge %s%%", Math.round(100.0F * nanotechbody.form.KineticRules.power(charge))));
 			} else if (charge == 0 && lastCharge >= nanotechbody.form.KineticRules.MIN_RELEASE && player.isAlive()) {

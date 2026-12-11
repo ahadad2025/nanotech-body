@@ -301,11 +301,16 @@ public final class NanoServer {
 						player.sendOverlayMessage(Txt.t("nano_server.no_room_to_change_back", "No room to change back here"));
 						return;
 					}
+					// (chilled: how much of the chill was left: they keep thawing from there, out of you)
+					final int chilled = state.chilled() ? (int) Math.max(1L, state.chillEnds() - player.level().getGameTime()) : 0;
 					setForm(player, state.withAbsorbed(false));
-					// (carrying the suit's enchantments: absorb it again and they're back)
-					giveOrDrop(player, SuitEnchanting.expelled(player));
+					// (the item that went in, carrying the suit's enchantments, any kinetic charge, and a chill if they had
+					// one: absorb it again and they're back)
+					giveOrDrop(player, nanotechbody.item.NanitesItem.takenOut(player, chilled));
 					play(player, NanoSounds.EXPEL, 0.9F, 1.0F);
-					player.sendOverlayMessage(Txt.t("nano_server.your_nanites_are_back_in", "Your nanites are back in your inventory"));
+					player.sendOverlayMessage(chilled > 0
+						? Txt.t("nano_server.your_nanites_are_back_in_chilled", "Your nanites are back in your inventory, still chilled: they thaw fastest in your hand")
+						: Txt.t("nano_server.your_nanites_are_back_in", "Your nanites are back in your inventory"));
 				}
 			}
 			case NanoPayloads.Action.SQUEEZE -> {
@@ -823,6 +828,11 @@ public final class NanoServer {
 			counters.lowWarned = false;
 			return state;
 		}
+		if (!state.absorbed()) {
+			// No nanites in you: nothing fills or spends the pool (and it takes nothing from your food). It's kept just as
+			// it was for when they're back, so taking them out and in again never fills it.
+			return state;
+		}
 		float energy = NanoAttachments.energy(player);
 		final int size = SizeRules.size(player);
 		final Input input = player.getLastClientInput();
@@ -908,6 +918,9 @@ public final class NanoServer {
 
 	private static void tickPlayer(final ServerPlayer player) {
 		ChillServer.tick(player); // (first: what the chill stops, the rest of this sees stopped)
+		if (player.tickCount % nanotechbody.item.NaniteChill.EVERY == 0) {
+			nanotechbody.item.NaniteChill.tick(player); // chilled Nanites items thawing
+		}
 		NanoState state = NanoAttachments.get(player);
 		final Counters counters = counters(player);
 		final NanoForm form = state.form();
@@ -1167,7 +1180,7 @@ public final class NanoServer {
 		if (form == NanoForm.WALL) {
 			final Works works = WORKS.get(player.getUUID());
 			if (works == null || !state.feature(NanoFeatures.WALL) || works.dimension() != player.level().dimension()
-				|| player.position().distanceTo(works.anchor()) > 0.75 || player.isPassenger()) {
+				|| horizontal(player.position(), works.anchor()) > 0.75 || player.isPassenger()) {
 				takeDown(player);
 				return state.withForm(NanoForm.HUMAN);
 			}
@@ -1563,7 +1576,7 @@ public final class NanoServer {
 		final ServerLevel level = player.level();
 		final Direction facing = player.getDirection();
 		final Direction side = facing.getClockWise();
-		final BlockPos front = player.blockPosition().relative(facing);
+		final BlockPos front = wallFront(player, facing);
 		final Set<BlockPos> placed = new HashSet<>();
 		final List<BlockPos> cells = new ArrayList<>();
 		for (int up = 0; up < 2; up++) {
@@ -1572,7 +1585,7 @@ public final class NanoServer {
 			}
 		}
 		for (BlockPos pos : cells) {
-			if (level.getBlockState(pos).isAir() && level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new AABB(pos)).isEmpty()) {
+			if (level.getBlockState(pos).isAir() && clearForWall(level, player, pos, facing)) {
 				placed.add(pos.immutable());
 			}
 		}
@@ -1585,6 +1598,63 @@ public final class NanoServer {
 			level.setBlock(pos, NanoBlocks.NANITE.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
 		}
 		return true;
+	}
+
+	/**
+	 * Makes room in one of the wall's spaces: a mob standing there (the one you're fighting, most likely) gets shoved
+	 * out the far side, so it ends up behind the wall instead of leaving a hole in it. Arrows, drops and the like don't
+	 * count (an arrow lying in front of you used to leave a hole). Another player there keeps the space empty, and
+	 * so does a mob with nowhere to go.
+	 */
+	private static boolean clearForWall(final ServerLevel level, final ServerPlayer player, final BlockPos pos, final Direction facing) {
+		final AABB cell = new AABB(pos);
+		if (!level.getEntitiesOfClass(net.minecraft.world.entity.player.Player.class, cell, p -> p != player && !p.isSpectator()).isEmpty()) {
+			return false;
+		}
+		for (net.minecraft.world.entity.LivingEntity mob : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, cell,
+			e -> !(e instanceof net.minecraft.world.entity.player.Player) && e.isAlive())) {
+			final AABB box = mob.getBoundingBox();
+			final double need = 0.05 + switch (facing) {
+				case SOUTH -> cell.maxZ - box.minZ;
+				case NORTH -> box.maxZ - cell.minZ;
+				case EAST -> cell.maxX - box.minX;
+				case WEST -> box.maxX - cell.minX;
+				default -> 0.0;
+			};
+			final double dx = facing.getStepX() * need;
+			final double dz = facing.getStepZ() * need;
+			if (!level.noCollision(mob, box.move(dx, 0.0, dz))) {
+				return false;
+			}
+			mob.teleportTo(mob.getX() + dx, mob.getY(), mob.getZ() + dz);
+			mob.push(facing.getStepX() * 0.25, 0.1, facing.getStepZ() * 0.25);
+			mob.needsSync = true;
+		}
+		return true;
+	}
+
+	/** How far apart two places are across the ground (up and down doesn't count: a wall raised mid-hop stays up as you land). */
+	private static double horizontal(final net.minecraft.world.phys.Vec3 a, final net.minecraft.world.phys.Vec3 b) {
+		return Math.hypot(a.x - b.x, a.z - b.z);
+	}
+
+	/**
+	 * Where the wall's middle bottom block goes: the first block wholly in front of the player's body. Walking up to
+	 * something, your body can already reach into the next block; a wall there used to skip the spaces you were in,
+	 * leaving a hole right in front of you (and you slid into it). Then it goes one further out.
+	 */
+	static BlockPos wallFront(final net.minecraft.world.entity.player.Player player, final Direction facing) {
+		final BlockPos next = player.blockPosition().relative(facing);
+		final AABB body = player.getBoundingBox();
+		final AABB cell = new AABB(next);
+		final boolean reaches = switch (facing) {
+			case SOUTH -> body.maxZ > cell.minZ + 1.0E-4;
+			case NORTH -> body.minZ < cell.maxZ - 1.0E-4;
+			case EAST -> body.maxX > cell.minX + 1.0E-4;
+			case WEST -> body.minX < cell.maxX - 1.0E-4;
+			default -> false;
+		};
+		return reaches ? next.relative(facing) : next;
 	}
 
 	/** How long to lean over an edge before the bridge goes across (ticks), and the longest bridge (blocks, along the ground). */
@@ -1864,14 +1934,17 @@ public final class NanoServer {
 
 	// ---------------------------------------------------------------- items
 
-	/** New nanite users get one handful of nanites, once (unless the world has switched that off: /nanoworld starter off). */
-	private static void giveStarterNanites(final ServerPlayer player) {
+	/**
+	 * A first join: in creative, one handful of nanites to start with (unless the world has switched that off:
+	 * /nanoworld starter off). In survival nobody starts with them: they're crafted. Decided once, on that first join.
+	 */
+	public static void giveStarterNanites(final ServerPlayer player) {
 		final NanoState state = NanoAttachments.get(player);
 		if (state.starterGiven() || nanotechbody.form.WorldPowers.noStarter) {
 			return;
 		}
 		NanoAttachments.set(player, state.withStarterGiven());
-		if (!state.absorbed()) {
+		if (!state.absorbed() && player.isCreative()) {
 			giveOrDrop(player, new ItemStack(NanoItems.NANITES));
 		}
 	}

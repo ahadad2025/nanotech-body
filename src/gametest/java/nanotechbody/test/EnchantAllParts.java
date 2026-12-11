@@ -709,7 +709,8 @@ final class EnchantAllParts {
 			nanotechbody.server.SuitEnchanting.absorbed(p, nanites);
 			log("absorbed those nanites: the suit has [%s]", names(SuitEnchants.of(p), SuitEnchants.off(p)));
 			// taking them out again: the item carries what's off
-			final ItemStack out = nanotechbody.server.SuitEnchanting.expelled(p);
+			final ItemStack out = new ItemStack(nanotechbody.item.NanoItems.NANITES);
+			nanotechbody.server.SuitEnchanting.expelled(p, out);
 			log("taken out: the nanites carry [%s]; the suit has [%s]", names(SuitEnchants.of(out), SuitEnchants.offOn(out)),
 				names(SuitEnchants.of(p), SuitEnchants.off(p)));
 			nanotechbody.server.SuitEnchanting.absorbed(p, out);

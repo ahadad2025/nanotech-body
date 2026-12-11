@@ -281,9 +281,10 @@ public final class SuitEnchanting {
 		}
 	}
 
-	/** Taking your nanites out: the Nanites item, carrying the suit's enchantments, which ones are off too (the suit has none left). */
-	public static ItemStack expelled(final ServerPlayer player) {
-		final ItemStack nanites = new ItemStack(NanoItems.NANITES);
+	/** Taking your nanites out: onto their Nanites item go the suit's enchantments, which ones are off too (the suit has none left). */
+	public static void expelled(final ServerPlayer player, final ItemStack nanites) {
+		nanites.remove(DataComponents.ENCHANTMENTS);
+		nanites.remove(NanoItems.SUIT_OFF);
 		final ItemEnchantments enchantments = SuitEnchants.of(player);
 		if (!enchantments.isEmpty()) {
 			nanites.set(DataComponents.ENCHANTMENTS, enchantments);
@@ -294,6 +295,5 @@ public final class SuitEnchanting {
 			SuitEnchants.set(player, ItemEnchantments.EMPTY);
 			SuitEnchants.setOff(player, java.util.List.of());
 		}
-		return nanites;
 	}
 }
