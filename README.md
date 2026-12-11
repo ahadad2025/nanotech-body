@@ -9,12 +9,13 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 - **Languages:** English, Spanish, Portuguese, German, French, Russian and Simplified Chinese (it follows the game's language setting)
 
 ## Getting started
-1. The first time you join a world you get a **Nanites** item (unless the world has that switched off; then craft one, below). Right-click with it to absorb it: your body turns into cubes.
+1. Get a **Nanites** item: in survival, craft one (below); in creative it's in the Tools tab, and you're given one the first time you join a world. Right-click with it to absorb it: your body turns into cubes.
 2. **Hold Left Alt** for the **power wheel**: everything you can do right now sits in a ring around your crosshair. Point at one and let go. It also shows how to do each one without the wheel.
 3. **Press I** for the **powers screen**: every power with an on/off switch and a line on how to use it, the gesture switches, your suit's colors, and the look settings. (Also in the pause menu, top-left, and in Mod Menu.)
 4. `/nano help` lists every power in chat.
+5. Cheat sheets to keep open: [controls](media/reference/controls.png), [energy costs](media/reference/energy.png), [commands](media/reference/commands.png) and [every recipe](media/reference/all-recipes.png).
 
-**Crafting nanites:** iron block, diamond, iron block / gold nugget, redstone, gold nugget / iron nugget, redstone repeater, iron nugget. `/nano expel` (or the powers screen) takes your nanites back out as the item.
+**Crafting nanites:** iron block, diamond, iron block / gold nugget, redstone, gold nugget / iron nugget, redstone repeater, iron nugget. **Taking them out again:** "Take nanites out" on the power wheel, the button on the powers screen, or `/nano expel`. You get back the same Nanites item that went in (its name too), carrying your suit's enchantments and any kinetic charge. With them out it's plain Minecraft (none of the mod's keys or gestures do anything), and putting them back in gives nothing for free: your energy is as you left it, and nanites taken out while chilled keep thawing, just far more slowly out of you (fastest in your hand), then carry on at the usual speed once they're back in.
 
 ## The powers
 | Power | How | What it does |
@@ -54,15 +55,61 @@ Every gesture can be switched off on the powers screen, and every power has its 
 A snowball, a Stray's arrow or powder snow (and on 26.4, a Frostbite's ice ball or freezing touch) chills your nanites for a moment: 2.5 seconds, less if it happens again right away. While you're chilled, the big reshaping powers stop until you warm up: slipping, arrows passing through, size, the ball, the swarm, the bridge, disguises and copies, the chameleon, the shield wall, thrusters, the grapple, the decoy, the swarm shot and climbing. You keep the suit, the glider, your tools and stepping up blocks, and soft landings take in half a fall. Frost shows on your cubes, and a snowflake with a small bar under the energy bar shows how long is left; trying a stopped power says "Too cold to reshape!" Medical Nanites, a kinetic blast, lava, fire or a fall of 8 blocks warms you up at once, and water cuts it short. Just being somewhere snowy does nothing. Mobs know it: zombies, skeletons, illagers and piglins throw snowballs at you while your nanite body is on, from 2 to 14 blocks away, most of all when you're reshaped. Every nanite one does, and about one in four plain ones (half as often). Snowballs stack to 64, and `/nanoworld chill off` turns cold off for a world.
 
 ## Nanite mobs and the Nanite Swarm
-Now and then a mob comes into the world partly made of nanites: loose cubes with cyan glints, and a name that says so ("Nanite Cow"). They're rare in the sun and more common underground, the deeper the more (never bosses or wardens). Each kind has a trick, and a way to beat it:
-- **Nanite zombies** sink into the ground when they're badly hurt (or burning in the sun), heal down there, and climb back out near whoever they were after. Hit one while it sinks or climbs out. It only comes up somewhere it could have walked to, so never inside a closed room, and never inside blocks put over its hole
-- **Nanite creepers'** blasts throw up nanite goo that drifts down and eats what it lands on (only where mobs may break blocks)
-- **Nanite spiders** shoot a strand of cubes and reel you in. Hit the spider, or hold a shield up to it, and the strand breaks
-- **Nanite slimes** swallow things lying on the ground, and you can see them inside. Kill one and you get them all back (on Peaceful too)
-- **Nanite skeletons** shoot Nanite Arrows (about every other arrow); a **nanite drowned's** trident leaves nanites in what it hits; **nanite animals** run a fifth faster
+Now and then a mob comes into the world partly made of nanites: loose cubes with cyan glints, and a name that says so ("Nanite Cow"). They're rare in the sun and more common underground, the deeper the more (never bosses or wardens). Each kind has an ability that's what that animal or monster already does, made better by its nanites.
+
+**Farm animals**
+- **Cow and mooshroom:** milk one for **Nanite Milk**, which takes away only bad effects (your good ones stay)
+- **Sheep:** its wool slowly takes on the color of what it stands on (dye it and it keeps your color), and grows back in about 20 seconds, no grass needed
+- **Pig:** roots up potatoes, carrots, seeds, iron and gold nuggets, flint, bones, and once in a while an emerald, from grass and dirt; it steps up whole blocks (ride one and it climbs them)
+- **Chicken:** hurt, it flies up as high as a roof instead of just running; one egg in four is an iron nugget instead
+- **Horse, donkey, mule, camel and llama:** jumps higher, and neither it nor its rider takes fall damage
+- **Rabbit:** hurt, it dives into the ground and pops up 8 to 12 blocks away
+- **Goat:** climbs straight up walls, and its ram throws you twice as far
+- **Llama:** its spit coats you in nanites and slows you
+
+**Pets and helpers**
+- **Wolf:** pounces at what it's after from up to 8 blocks away; a tame one slowly heals itself
+- **Cat and ocelot:** nine lives. Killed, it bursts into cubes and pulls back together (8 times)
+- **Parrot:** monsters going for anyone near it light up
+- **Bat:** its squeaks light up the monsters around it, through walls
+- **Fox:** attacked, it leaves a cube copy of itself running one way while it slips off unseen the other way
+- **Bee:** doesn't die after stinging, and grows crops near it while it carries pollen
+- **Iron golem:** mends itself between fights, and throws what it hits higher still
+- **Snow golem:** its snowballs slow and freeze what they hit
+- **Axolotl:** its thanks for your help is Regeneration II
+- **Dolphin:** swim near it for Water Breathing and a stronger Dolphin's Grace
+- **Turtle:** arrows bounce off its shell, and it sheds a scute now and then
+- **Armadillo:** sheds scutes twice as often
+- **Frog:** a magma cube it eats gives two froglights
+- **Squid:** hit, its ink blinds anyone near and whatever was after it loses track; a **glow squid's** ink makes everything around it glow
+- **Polar bear:** water freezes under its paws (and melts back), and its swipe chills you
+- **Strider:** whoever rides it can't burn
+- **Allay and happy ghast:** fly half again as fast
+
+**Monsters**
+- **Zombies** (husks, drowned, zombie villagers and zombified piglins too) sink into the ground when they're badly hurt (or burning in the sun), heal down there, and climb back out near whoever they were after. Hit one while it sinks or climbs out. It only comes up somewhere it could have walked to, so never inside a closed room, and never inside blocks put over its hole. And it **won't stay down**: the first time one is killed, it pulls back together with half its health (not if fire got it)
+- **Skeletons, strays and bogged** shoot Nanite Arrows (about every other arrow), and their arrows curve a little toward you
+- **Creepers:** sitting still, one fades to a faint shimmer (it shows again as you get close); its blast throws up nanite goo that drifts down and eats what it lands on (only where mobs may break blocks)
+- **Spiders** shoot a strand of cubes and reel you in. Hit the spider, or hold a shield up to it, and the strand breaks
+- **Slimes and magma cubes** swallow things lying on the ground, and you can see them inside (kill one and you get them all back, on Peaceful too); and its little ones crawl back together into a bigger one if you don't finish them
+- **Endermen** throw the block they're carrying at you (without one, a Naniteball), and if you climb out of reach on a pillar, they teleport you down next to them
+- **Witches'** potions split into three on the way
+- **Phantoms** can't be seen until they come down at you
+- **Pillagers'** bolts pin you in place for a moment; **vindicators** are faster; **evokers** call nanite swarms instead of vexes
+- **Guardians'** beams pull you in while they charge
+- **Blazes'** rods block arrows from in front; **ghasts'** fireballs split into three
+- **Piglins** give more for your gold; **brutes** are tougher; **hoglins and zoglins** hit harder
+- **Wither skeletons** wear your armor out faster; **shulkers** fire three bullets at a time
+- A **nanite drowned's** trident leaves nanites in what it hits
 - **Nanite villagers** sell a nanite thing at each level: Seed Nanites, Naniteballs, Nanite Arrows, Tracker Darts, and at master level the Nanites item. **Nanite wandering traders** sell two of the first four
 - Nanite mobs with hands throw snowballs at you, to chill you (see Cold above)
-- They may drop Seed Nanites (more often with Looting). `/nanoworld nanitemobs off`, `on`, or a percent sets how common they are
+
+**Making them yourself**
+- Use **Seed Nanites** on a mob (right-click it) to make it a nanite mob (not bosses or wardens)
+- **Nanite spawn eggs** for every mob are in the Spawn Eggs tab, after the plain ones
+- Two nanite parents always have a nanite baby (one nanite parent: half the time)
+
+They may drop Seed Nanites (more often with Looting). `/nanoworld nanitemobs off`, `on`, or a percent sets how common they are.
 
 The **Nanite Swarm** is a mob of its own: a loose cloud of grey cubes, deep in caves (below y 0) and in the deep dark. It comes at you and picks at you, half a heart every half second. It has 5 hearts. Swing anywhere at the cloud on you and you hit it (an iron sword takes two hits); fire burns it twice as fast; water breaks it apart (a splash water bottle takes off 3 hearts, and water or rain keeps hurting it); arrows mostly go through it (half damage). A swarm with nothing to chase may sink into a plain mob nearby and make it a nanite mob. It drops a Seed Nanite or two. Only a few turn up at a time (no more than one within 48 blocks in the deep dark), and none on Peaceful.
 
@@ -138,7 +185,7 @@ Ops (or anyone with cheats on, in single player) can set these for everyone in t
 - `/nanoworld` lists what's set
 - `/nanoworld <power> off` (or `on`) switches a power off for everyone (`all` for every power)
 - `/nanoworld costs off` makes every power free for everyone, as in creative (`on` brings energy back)
-- `/nanoworld starter off` stops new players getting a free Nanites item on their first join (they craft one instead)
+- `/nanoworld starter off` stops new players in creative getting a free Nanites item on their first join (in survival nobody gets one: they craft it)
 - `/nanoworld chill off` stops cold (snowballs, powder snow...) chilling nanites (`on` brings it back)
 - `/nanoworld nanitemobs off`, `on` or a percent sets how common nanite mobs are (100 is the usual); `/nanoworld nanite <mobs> on` (or `off`) makes those mobs nanite mobs (or plain ones)
 - `/nanoworld skindeep open` (only with Skin Deep installed too) opens all of Skin Deep's powers to everyone, nanites or not (`locked`, the default, keeps its big ones waiting for nanites)
@@ -166,7 +213,7 @@ Everything is on the powers screen (I). The look settings only change what you s
 - `/nano shimmer|glow|detail|hands|armor|mannequins|climbview|labels|hints on|off`, `/nano fill 0.5-1`, `/nano quality low|normal|high`
 - `/nano power <name> on|off`: switch one of your powers
 - `/nano say <text>`, `/nano emote <heart|smile|star|face>`
-- `/nano expel`: take your nanites out
+- `/nano expel`: take your nanites out (so do "Take nanites out" on the power wheel and the button on the powers screen)
 
 ## Building it yourself
 You need Java 25. In this folder, run `./gradlew build` (on Windows, `gradlew build`). The mod ends up in `build/libs/`.
@@ -183,6 +230,15 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures and sounds were made with the help of Claude, an AI assistant.
 
 ## Version history
+### 1.7.0: every nanite mob has an ability, and shield wall fixes
+- **New: an ability for every nanite mob.** Each kind does what that animal or monster already does, made better by its nanites: chameleon wool, a pig that roots up nuggets, a cat's nine lives, an enderman that throws its block and pulls you off your pillar, a zombie that won't stay down, potions and fireballs that split in three, and more. See Nanite mobs above
+- **New: make nanite mobs yourself.** Use Seed Nanites on a mob; nanite spawn eggs for every mob in the Spawn Eggs tab; two nanite parents have a nanite baby
+- **New: Nanite Milk** from a nanite cow: takes away only bad effects
+- **New: take your nanites out from the power wheel or the powers screen.** "Take nanites out" on the wheel, or the button on the powers screen (click it twice). You get back the same Nanites item that went in, its name too, carrying your suit's enchantments and any kinetic charge. Right-click it to take them in again (`/nano expel` still works too). With them out, it's plain Minecraft: none of the mod's keys or gestures do anything, and your energy stays as it was. Taking them out and back in gives nothing for free: your energy is as you left it, and nanites taken out while chilled keep thawing, just far more slowly out of you (a whole chill would take about 10 minutes in your hand, 30 loose in your inventory, 50 in a bundle or shulker box there, an hour in a chest). Put back in, they carry on at the usual speed from wherever they got to
+- **Changed: no free nanites in survival.** A new survival world doesn't start you with a Nanites item any more: craft one. In creative you still get one the first time you join (`/nanoworld starter off` stops that too)
+- **Fixed: the shield wall in first person.** Raised again soon after somewhere else, it showed up back where the last one stood (smaller, and off to one side)
+- **Fixed: the shield wall had holes.** Raised while walking, your body reached into the next block and the wall left a gap there (you slid into it). A mob standing in front, or even an arrow lying there, left a gap too. Now it goes up past your body, a mob in the way is shoved out behind it, and arrows and drops don't count
+
 ### 1.6.0: nanite mobs, arrows through you, the cold, and Minecraft 26.4
 - **New: nanite mobs, and the Nanite Swarm.** Mobs partly made of nanites, each kind with a trick of its own (and a way to beat it), and a new mob: a cloud of grey cubes in deep caves. Nanite things turn up in chests too. See Nanite mobs above
 - **New: arrows pass through you.** An arrow that reaches you opens a hole in your cubes, flies on through and out the other side, and the hole closes behind it (suit on or off; not as a ball or a disguise). 4 energy an arrow. Tridents, Tracker Arrows and Nanite Arrows still hit
