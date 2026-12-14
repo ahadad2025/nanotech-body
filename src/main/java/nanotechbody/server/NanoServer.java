@@ -97,6 +97,7 @@ public final class NanoServer {
 	private static final Identifier CUSHION_FALL = id("cushion_fall");
 	private static final Identifier BALL_JUMP = id("ball_jump");
 	private static final Identifier BALL_STEP = id("ball_step");
+	private static final Identifier BRIDGE_STEP = id("bridge_step");
 	private static final Identifier BALL_FALL = id("ball_fall");
 	/** The wall climber: how squarely you must face the wall (1 = straight at it), and how long you push into it in the air before it grabs on (ticks). */
 	public static final double CLIMB_FACING = 0.7;
@@ -113,8 +114,8 @@ public final class NanoServer {
 	private static final int BALL_AFTER_SPRINT = 6;
 	/** A ball stays a ball at least this long (ticks), so the second tap of a quick double tap doesn't undo it. */
 	private static final int BALL_MIN_TICKS = 7;
-	/** How long body text lasts (ticks): about a second to flow up, three to read, then it pours back. */
-	private static final int SAY_TICKS = 90;
+	/** How long body text lasts (ticks): a second and a half for the show to fly up, three and a half to read, then it pours back. */
+	private static final int SAY_TICKS = 100;
 	/** Moving ends body text early, but not in the first moment (keys still held from before). */
 	private static final int SAY_GRACE = 12;
 
@@ -130,6 +131,15 @@ public final class NanoServer {
 		/** When anything was last on your bridge (or you, still at your end), and whether anyone else has used it. */
 		int bridgeBusy;
 		boolean bridgeShared;
+		/** Riding the bridge's wave (see BridgeRide): where it starts and the way it runs, and how many of its blocks have rolled up behind. */
+		boolean bridgeRiding;
+		/** In a shield wall: the way it faces, its middle (where you are, in it), and when it last slid a step forward. */
+		Direction wallFacing = Direction.NORTH;
+		BlockPos wallMiddle = BlockPos.ZERO;
+		int wallSlid;
+		Vec3 bridgeStart = Vec3.ZERO;
+		double bridgeDirX;
+		double bridgeDirZ;
 		int sayTicks;
 		/** How long this flight on thrusters has lasted, and how many ticks in a row it's been touching the ground. */
 		int thrustTicks;
@@ -202,6 +212,7 @@ public final class NanoServer {
 		ServerPlayerEvents.JOIN.register(player -> {
 			player.refreshDimensions();
 			giveStarterNanites(player);
+			nanotechbody.form.Inside.set(player, nanotechbody.form.Inside.of(player)); // (what everyone sees of what's inside you)
 		});
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
 			// A new life counts its ticks from 0 again, so times kept from the last life (when the boat may try again,
@@ -213,6 +224,7 @@ public final class NanoServer {
 			}
 			SizePower.forget(newPlayer);
 			SuitEnchanting.forget(newPlayer);
+			nanotechbody.form.Inside.set(newPlayer, nanotechbody.form.Inside.of(newPlayer));
 			setForm(newPlayer, NanoAttachments.get(newPlayer).withForm(NanoForm.HUMAN).withSuited(false).withMimic(java.util.Optional.empty()));
 		});
 		ServerPlayerEvents.LEAVE.register(player -> {
@@ -220,6 +232,10 @@ public final class NanoServer {
 			DecoyPower.end(player.level().getServer(), player.getUUID(), DecoyPower.Ending.GONE);
 			SizePower.forget(player);
 			SuitEnchanting.forget(player);
+			InsideServer.forget(player);
+			HandUseServer.forget(player);
+			PocketServer.forget(player);
+			ElytraServer.forget(player);
 			COUNTERS.remove(player.getUUID());
 		});
 
@@ -234,6 +250,12 @@ public final class NanoServer {
 			final int packed = nanotechbody.form.SuitColors.clean(payload.packed());
 			if (nanotechbody.form.SuitColors.of(context.player()) != packed || context.player().getAttached(NanoAttachments.SUIT_COLORS) == null) {
 				context.player().setAttached(NanoAttachments.SUIT_COLORS, packed);
+			}
+		});
+		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.LookPick.TYPE, (payload, context) -> {
+			final int packed = nanotechbody.form.Looks.clean(payload.packed());
+			if (nanotechbody.form.Looks.of(context.player()) != packed || context.player().getAttached(NanoAttachments.LOOKS) == null) {
+				context.player().setAttached(NanoAttachments.LOOKS, packed);
 			}
 		});
 		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.Say.TYPE, (payload, context) -> say(context.player(), payload.text()));
@@ -296,7 +318,7 @@ public final class NanoServer {
 					}
 				}
 			}
-			case NanoPayloads.Action.EXPEL -> {
+			case NanoPayloads.Action.EXPEL, NanoPayloads.Action.EXPEL_DROP, NanoPayloads.Action.EXPEL_KEEP -> {
 				if (state.absorbed()) {
 					if (state.form() != NanoForm.HUMAN && !FormRules.roomToStand(player)) {
 						player.sendOverlayMessage(Txt.t("nano_server.no_room_to_change_back", "No room to change back here"));
@@ -306,14 +328,26 @@ public final class NanoServer {
 					final int chilled = state.chilled() ? (int) Math.max(1L, state.chillEnds() - player.level().getGameTime()) : 0;
 					setForm(player, state.withAbsorbed(false));
 					// (the item that went in, carrying the suit's enchantments, any kinetic charge, and a chill if they had
-					// one: absorb it again and they're back)
-					giveOrDrop(player, nanotechbody.item.NanitesItem.takenOut(player, chilled));
+					// one: absorb it again and they're back); what was inside them comes out too, or stays with them
+					final net.minecraft.world.item.ItemStack nanites = nanotechbody.item.NanitesItem.takenOut(player, chilled);
+					final net.minecraft.network.chat.Component things = InsideServer.out(player, nanites,
+						action == NanoPayloads.Action.EXPEL_DROP ? InsideServer.Leftovers.DROP
+							: action == NanoPayloads.Action.EXPEL_KEEP ? InsideServer.Leftovers.KEEP : InsideServer.Leftovers.KEEP_UNASKED);
+					giveOrDrop(player, nanites);
 					play(player, NanoSounds.EXPEL, 0.9F, 1.0F);
-					player.sendOverlayMessage(chilled > 0
+					final net.minecraft.network.chat.MutableComponent said = chilled > 0
 						? Txt.t("nano_server.your_nanites_are_back_in_chilled", "Your nanites are back in your inventory, still chilled: they thaw fastest in your hand")
-						: Txt.t("nano_server.your_nanites_are_back_in", "Your nanites are back in your inventory"));
+						: Txt.t("nano_server.your_nanites_are_back_in", "Your nanites are back in your inventory");
+					if (things != null) {
+						// (a longer message: in chat too, the line over the hotbar is gone in a few seconds)
+						player.sendSystemMessage(Txt.t("nano_server.back_in_and", "%s, and %s", said.copy(), things).withStyle(net.minecraft.ChatFormatting.GRAY));
+					}
+					player.sendOverlayMessage(said);
 				}
 			}
+			case NanoPayloads.Action.TAKE_IN -> InsideServer.takeIn(player);
+			case NanoPayloads.Action.ELYTRA_BOOST -> ElytraServer.boost(player);
+			case NanoPayloads.Action.BRIDGE_STAND -> counters(player).bridgeRiding = false;
 			case NanoPayloads.Action.SQUEEZE -> {
 				if (state.form() == NanoForm.HUMAN && state.feature(NanoFeatures.SQUEEZE) && player.isShiftKeyDown() && gapAhead(player)) {
 					setForm(player, state.withForm(NanoForm.SQUEEZE));
@@ -363,6 +397,7 @@ public final class NanoServer {
 					if (raiseWall(player)) {
 						setForm(player, state.withForm(NanoForm.WALL));
 						spend(player, EnergyRules.WALL_START);
+						stepIn(player);
 					} else {
 						player.sendOverlayMessage(Txt.t("nano_server.no_room_for_a_wall", "No room for a wall here"));
 					}
@@ -370,7 +405,7 @@ public final class NanoServer {
 			}
 			case NanoPayloads.Action.UNWALL -> {
 				if (state.form() == NanoForm.WALL) {
-					takeDown(player);
+					pullBack(player);
 					setForm(player, state.withForm(NanoForm.HUMAN));
 				}
 			}
@@ -717,6 +752,22 @@ public final class NanoServer {
 	 * Pays for a power where powers cost energy: true when paid (or when nothing costs anything here), false (and the
 	 * player is told what it takes) when there isn't enough.
 	 */
+	/**
+	 * The nanites' own shots (the swarm shot, throwing lifted blocks): with Infinity on the blast (the suit's, or lent by
+	 * a bow inside), free, though there has to be that much in the bar; otherwise spent like anything else.
+	 */
+	public static boolean spendShot(final ServerPlayer player, final float cost) {
+		if (nanotechbody.form.SuitEnchants.level(player, nanotechbody.form.SuitEnchants.Part.BLAST,
+			net.minecraft.world.item.enchantment.Enchantments.INFINITY) > 0) {
+			if (!EnergyRules.fair(player) || NanoAttachments.energy(player) >= cost - 1.0E-3F) {
+				return true;
+			}
+			tooLow(player, cost, NanoAttachments.energy(player));
+			return false;
+		}
+		return spend(player, cost);
+	}
+
 	public static boolean spend(final ServerPlayer player, final float cost) {
 		if (cost <= 0.0F || !EnergyRules.fair(player)) {
 			return true;
@@ -855,9 +906,13 @@ public final class NanoServer {
 		if (energy > EnergyRules.LOW + 10.0F) {
 			counters.lowWarned = false;
 		}
-		if (energy < EnergyRules.MAX && player.tickCount - counters.lastSpend >= EnergyRules.REFILL_DELAY && grounded(player, state)) {
+		final boolean grounded = grounded(player, state);
+		// (gliding refills too, slower: the glider, or an elytra)
+		final boolean gliding = !grounded && (state.form() == NanoForm.GLIDER || player.isFallFlying());
+		if (energy < EnergyRules.MAX && player.tickCount - counters.lastSpend >= EnergyRules.REFILL_DELAY && (grounded || gliding)) {
 			final int food = player.getFoodData().getFoodLevel();
-			final float rate = food <= 0 ? 0.0F : food <= EnergyRules.HUNGRY ? EnergyRules.REFILL * EnergyRules.HUNGRY_SHARE : EnergyRules.REFILL;
+			final float full = grounded ? EnergyRules.REFILL : EnergyRules.GLIDE_REFILL;
+			final float rate = food <= 0 ? 0.0F : food <= EnergyRules.HUNGRY ? full * EnergyRules.HUNGRY_SHARE : full;
 			if (rate > 0.0F) {
 				final float added = Math.min(rate, EnergyRules.MAX - energy);
 				NanoAttachments.setEnergy(player, energy + added);
@@ -889,7 +944,7 @@ public final class NanoServer {
 				ended = true;
 			}
 		} else if (form == NanoForm.WALL) {
-			takeDown(player);
+			pullBack(player);
 			state = state.withForm(NanoForm.HUMAN);
 			ended = true;
 		} else if (form == NanoForm.MOB && FormRules.roomToStand(player)) {
@@ -913,6 +968,7 @@ public final class NanoServer {
 		}
 		DecoyPower.tick(server);
 		SwarmShotServer.tick(server);
+		ElytraServer.tick(server);
 		SizePower.tick(server);
 		DropGrab.forget();
 	}
@@ -1054,6 +1110,7 @@ public final class NanoServer {
 		}
 		if (form == NanoForm.GLIDER) {
 			counters.flightY[counters.flightCount++ % counters.flightY.length] = player.getY();
+			ElytraServer.wear(player); // (gliding on an elytra inside wears it)
 			// gliding into a tall wall while pushing toward it: catch hold of it and climb (glide, grab, climb in one go)
 			if (player.getLastClientInput().forward() && state.feature(NanoFeatures.CLIMB) && (counters.gestures & Gestures.CLIMB) != 0
 				&& !player.isPassenger() && !player.isInWater() && FormRules.roomToStandUp(player)) {
@@ -1176,14 +1233,18 @@ public final class NanoServer {
 			return state;
 		}
 
-		// The shield wall: stays while the wall key is held (see the WALL request). Pushed away from it,
-		// moved to another world, or the power switched off: it comes down.
+		// The shield wall: you're in it, its middle, while the wall key is held (see the WALL request). Walking forward
+		// slides it on a step at a time, shoving mobs. Pushed out of it, moved to another world, or the power switched
+		// off: it comes down.
 		if (form == NanoForm.WALL) {
 			final Works works = WORKS.get(player.getUUID());
 			if (works == null || !state.feature(NanoFeatures.WALL) || works.dimension() != player.level().dimension()
-				|| horizontal(player.position(), works.anchor()) > 0.75 || player.isPassenger()) {
+				|| horizontal(player.position(), Vec3.atBottomCenterOf(counters.wallMiddle)) > 0.75 || player.isPassenger()) {
 				takeDown(player);
 				return state.withForm(NanoForm.HUMAN);
+			}
+			if (input.forward() && !input.backward() && player.tickCount - counters.wallSlid >= WALL_SLIDE) {
+				slideWall(player, works, counters);
 			}
 			return state;
 		}
@@ -1197,6 +1258,13 @@ public final class NanoServer {
 				|| player.getAbilities().flying || !nearBridge(player, works, BRIDGE_LEASH)) {
 				takeDown(player);
 				return state.withForm(NanoForm.HUMAN);
+			}
+			if (counters.bridgeRiding) {
+				if (input.jump()) {
+					counters.bridgeRiding = false; // (popped out: standing on it)
+				} else {
+					rollUp(player, works, counters);
+				}
 			}
 			final boolean atStart = player.position().distanceTo(works.anchor()) < 1.3 && player.onGround();
 			final boolean ownerOn = onBridge(player, works);
@@ -1386,6 +1454,16 @@ public final class NanoServer {
 		final net.minecraft.world.damagesource.DamageSource source = nanotechbody.NanoDamage.of(level, nanotechbody.NanoDamage.KINETIC_BLAST, player, player);
 		int thrown = 0;
 		int bolts = 0;
+		// what an arrow would hit besides creatures, in front of you: an end crystal blows up, a shulker bullet breaks, a
+		// fireball or a wind charge turns where you look (see ShotHits)
+		for (net.minecraft.world.entity.Entity thing : level.getEntities(player, player.getBoundingBox().inflate(range),
+			nanotechbody.form.ShotHits::hittable)) {
+			final Vec3 to = thing.getBoundingBox().getCenter().subtract(eye);
+			final double distance = to.length();
+			if (distance <= range && (distance <= 1.5 || to.normalize().dot(look) >= cosHalf)) {
+				nanotechbody.form.ShotHits.hit(level, thing, source);
+			}
+		}
 		for (net.minecraft.world.entity.LivingEntity target : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
 			player.getBoundingBox().inflate(range), e -> e != player && e.isAlive() && !e.isSpectator()
 				&& !(e instanceof net.minecraft.world.entity.decoration.ArmorStand))) {
@@ -1471,18 +1549,21 @@ public final class NanoServer {
 	private static void slam(final ServerPlayer player, final double fallDistance) {
 		final ServerLevel level = player.level();
 		final float power = LandingRules.power(fallDistance);
-		final double radius = LandingRules.radius(power);
+		// with a mace inside: a real smash (see MaceSmash), its damage the mace's own, over an area that grows with the fall
+		final ItemStack mace = MaceSmash.mace(player);
+		final boolean smash = !mace.isEmpty();
+		final double radius = smash ? MaceSmash.radius(fallDistance) : LandingRules.radius(power);
 		final net.minecraft.world.damagesource.DamageSource source = nanotechbody.NanoDamage.of(level, nanotechbody.NanoDamage.LANDING_SLAM, player, player);
 		// the landing's enchantments (see SuitEnchants): Density hits harder the farther you fell, Breach gets through armor
 		// (the hits count as made with them, so the game works armor out its own way), Wind Burst bounces you back up
-		final ItemStack landing = nanotechbody.form.SuitEnchants.landing(player);
+		final ItemStack landing = smash ? MaceSmash.weapon(player, mace) : nanotechbody.form.SuitEnchants.landing(player);
 		final int density = nanotechbody.form.SuitEnchants.level(player, nanotechbody.form.SuitEnchants.Part.LANDING,
 			net.minecraft.world.item.enchantment.Enchantments.DENSITY);
 		int thrown = 0;
 		nanotechbody.form.SuitEnchants.strike(player, landing);
 		try {
 			for (net.minecraft.world.entity.LivingEntity target : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
-				player.getBoundingBox().inflate(radius, 2.0, radius), e -> e != player && e.isAlive() && !e.isSpectator()
+				player.getBoundingBox().inflate(radius, 2.5, radius), e -> smash ? MaceSmash.hits(player, e) : e != player && e.isAlive() && !e.isSpectator()
 					&& !(e instanceof net.minecraft.world.entity.decoration.ArmorStand))) {
 				final double dx = target.getX() - player.getX();
 				final double dz = target.getZ() - player.getZ();
@@ -1491,8 +1572,9 @@ public final class NanoServer {
 					continue;
 				}
 				final double near = 1.0 - distance / radius;
-				final float damage = LandingRules.damage(power, near) + LandingRules.density(density, fallDistance, near);
-				if (target instanceof net.minecraft.world.entity.monster.Enemy || target instanceof net.minecraft.world.entity.player.Player) {
+				final float damage = smash ? MaceSmash.damage(mace, fallDistance, density, near)
+					: LandingRules.damage(power, near) + LandingRules.density(density, fallDistance, near);
+				if (smash || target instanceof net.minecraft.world.entity.monster.Enemy || target instanceof net.minecraft.world.entity.player.Player) {
 					target.hurtServer(level, source, damage);
 				}
 				// thrown away from where you landed, and up off the ground
@@ -1508,6 +1590,13 @@ public final class NanoServer {
 		if (landing != null && thrown > 0) {
 			windBurst(player, landing); // (like a mace's, only when it hits something: no bouncing on forever on empty ground)
 		}
+		if (smash) {
+			if (thrown > 0) {
+				MaceSmash.wear(player, mace);
+			}
+			MaceSmash.crater(player, fallDistance);
+			MaceSmash.sound(player, fallDistance);
+		}
 		// (the ground's dust and the ring of nanites racing out over it are drawn by players' games, see LandingLook)
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), NanoSounds.LANDING_SLAM, SoundSource.PLAYERS,
 			0.9F + 0.6F * power, 1.05F - 0.2F * power);
@@ -1519,8 +1608,9 @@ public final class NanoServer {
 				ServerPlayNetworking.send(watcher, slam);
 			}
 		}
-		NanotechBody.event("[nanotech] {} made a superhero landing after falling {} blocks: power {}, reach {} blocks, threw {}",
-			player.getName().getString(), String.format("%.1f", fallDistance), String.format("%.2f", power), String.format("%.1f", radius), thrown);
+		NanotechBody.event("[nanotech] {} made a superhero landing{} after falling {} blocks: power {}, reach {} blocks, threw {}",
+			player.getName().getString(), smash ? " (a mace smash)" : "", String.format("%.1f", fallDistance), String.format("%.2f", power),
+			String.format("%.1f", radius), thrown);
 	}
 
 	/**
@@ -1570,14 +1660,18 @@ public final class NanoServer {
 
 	/**
 	 * Raises a shield wall: nanite blocks in the 3 wide, 2 tall panel right in front of the player, facing the
-	 * way they look. Only empty spaces with nothing in them get one. False if there's no room for a wall.
+	 * way they look, that the player then steps into (its middle, see stepIn). Only empty spaces with nothing in them
+	 * get one, and its middle has to have room for you. False if there's no room for a wall.
 	 */
 	private static boolean raiseWall(final ServerPlayer player) {
 		takeDown(player);
 		final ServerLevel level = player.level();
 		final Direction facing = player.getDirection();
 		final Direction side = facing.getClockWise();
-		final BlockPos front = wallFront(player, facing);
+		final BlockPos front = player.blockPosition().relative(facing);
+		if (!level.getBlockState(front).isAir() || !level.getBlockState(front.above()).isAir()) {
+			return false;
+		}
 		final Set<BlockPos> placed = new HashSet<>();
 		final List<BlockPos> cells = new ArrayList<>();
 		for (int up = 0; up < 2; up++) {
@@ -1590,7 +1684,7 @@ public final class NanoServer {
 				placed.add(pos.immutable());
 			}
 		}
-		if (placed.size() < 2) {
+		if (!placed.contains(front) || !placed.contains(front.above())) {
 			return false;
 		}
 		// claim them first, so their own checks find them held up
@@ -1598,7 +1692,126 @@ public final class NanoServer {
 		for (BlockPos pos : placed) {
 			level.setBlock(pos, NanoBlocks.NANITE.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
 		}
+		final Counters counters = counters(player);
+		counters.wallFacing = facing;
+		counters.wallMiddle = front;
+		counters.wallSlid = player.tickCount;
 		return true;
+	}
+
+	/** How often the wall slides a step forward while you walk (ticks): 2.5 blocks a second, slowly. */
+	private static final int WALL_SLIDE = 8;
+
+	/** Into the wall you've just raised: its middle (its blocks there let you through, see NaniteBlock). */
+	private static void stepIn(final ServerPlayer player) {
+		final BlockPos middle = counters(player).wallMiddle;
+		player.connection.teleport(middle.getX() + 0.5, player.getY(), middle.getZ() + 0.5, player.getYRot(), player.getXRot());
+	}
+
+	/** Letting go: the wall comes down and you pull back out of it, onto the spot you stood on (if there's still room). */
+	private static void pullBack(final ServerPlayer player) {
+		final Works works = WORKS.get(player.getUUID());
+		takeDown(player);
+		if (works == null || works.dimension() != player.level().dimension()) {
+			return;
+		}
+		final Vec3 spot = works.anchor();
+		if (player.level().noCollision(player, player.getBoundingBox().move(spot.subtract(player.position())))) {
+			player.connection.teleport(spot.x, spot.y, spot.z, player.getYRot(), player.getXRot());
+		}
+	}
+
+	/**
+	 * Walking forward in a wall: it slides a step on, you in it, shoving any mob in its way on ahead (or stopping where
+	 * something won't move: the ground, another player). The spot you'd pull back onto moves with it.
+	 */
+	private static void slideWall(final ServerPlayer player, final Works works, final Counters counters) {
+		final ServerLevel level = player.level();
+		final Direction facing = counters.wallFacing;
+		final BlockPos next = counters.wallMiddle.relative(facing);
+		final Set<BlockPos> wanted = new HashSet<>();
+		for (BlockPos pos : works.blocks()) {
+			final BlockPos ahead = pos.relative(facing);
+			final BlockState there = level.getBlockState(ahead);
+			if (there.isAir() || works.blocks().contains(ahead) && there.is(NanoBlocks.NANITE)) {
+				if (clearForWall(level, player, ahead, facing)) {
+					wanted.add(ahead.immutable());
+				}
+			}
+		}
+		// your part of it (its middle) has to go on, or none of it does
+		if (!wanted.contains(next) || !wanted.contains(next.above())
+			|| !affords(player, EnergyRules.WALL_SLIDE)) {
+			counters.wallSlid = player.tickCount; // (try again in a moment)
+			return;
+		}
+		spend(player, EnergyRules.WALL_SLIDE);
+		final Works moved = new Works(works.dimension(), wanted, works.anchor().add(facing.getStepX(), 0.0, facing.getStepZ()));
+		WORKS.put(player.getUUID(), moved); // (claimed first, so the blocks' own checks find them held up)
+		for (BlockPos pos : works.blocks()) {
+			if (!wanted.contains(pos) && level.getBlockState(pos).is(NanoBlocks.NANITE)) {
+				level.removeBlock(pos, false);
+			}
+		}
+		for (BlockPos pos : wanted) {
+			if (!level.getBlockState(pos).is(NanoBlocks.NANITE)) {
+				level.setBlock(pos, NanoBlocks.NANITE.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+			}
+		}
+		counters.wallMiddle = next;
+		counters.wallSlid = player.tickCount;
+		player.connection.teleport(next.getX() + 0.5, player.getY(), next.getZ() + 0.5, player.getYRot(), player.getXRot());
+		level.playSound(null, next.getX() + 0.5, next.getY() + 1.0, next.getZ() + 0.5, NanoSounds.WALL_UP, SoundSource.PLAYERS, 0.45F, 1.3F);
+	}
+
+	/**
+	 * A hit on you in your shield wall (a mob's, a player's, a shot, a blast) is a hit on the wall: it costs energy
+	 * instead of health (where powers cost energy; where they're free, nothing). Out of energy, the wall caves in and you
+	 * pour back out of it (that hit's soaked up all the same). True: the hit's soaked up.
+	 */
+	private static boolean wallTakesHit(final ServerPlayer player, final net.minecraft.world.damagesource.DamageSource source, final float amount) {
+		if (NanoAttachments.get(player).form() != NanoForm.WALL || source.getEntity() == player
+			|| source.getEntity() == null && !source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) {
+			return false;
+		}
+		final BlockPos middle = counters(player).wallMiddle;
+		player.level().playSound(null, middle.getX() + 0.5, middle.getY() + 1.0, middle.getZ() + 0.5, NanoSounds.WALL_HIT, SoundSource.PLAYERS, 0.8F,
+			0.85F + player.getRandom().nextFloat() * 0.3F);
+		player.level().sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, middle.getX() + 0.5, middle.getY() + 1.0,
+			middle.getZ() + 0.5, 8, 0.5, 0.5, 0.5, 0.05);
+		chargeUp(player, source, amount); // (hits you take charge your cubes, in any form)
+		wallPays(player, amount);
+		return true;
+	}
+
+	/**
+	 * A hit on your shield wall (on you in it, or a shot into it) costs energy instead of health, as much as landing a
+	 * fall does (where powers cost energy; where they're free, nothing). Out of energy, the wall caves in and you pour
+	 * back out of it (that hit's soaked up all the same).
+	 */
+	private static void wallPays(final ServerPlayer player, final float damage) {
+		if (!EnergyRules.fair(player)) {
+			return;
+		}
+		final float cost = damage * EnergyRules.WALL_HIT;
+		if (NanoAttachments.energy(player) >= cost) {
+			spend(player, cost);
+			return;
+		}
+		pullBack(player);
+		setForm(player, NanoAttachments.get(player).withForm(NanoForm.HUMAN));
+		player.sendOverlayMessage(Txt.t("energy.wall_caved_in", "Out of energy: your wall caved in"));
+		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), NanoSounds.ENERGY_OUT, SoundSource.PLAYERS, 0.8F, 1.0F);
+		NanotechBody.event("[nanotech] {}'s shield wall caved in (out of energy)", player.getName().getString());
+	}
+
+	/** Whether that block is part of the shield wall someone's in (seeing it is seeing them: see WallSightMixin). */
+	public static boolean partOfWall(final net.minecraft.world.entity.Entity target, final BlockPos pos) {
+		if (!(target instanceof ServerPlayer player) || NanoAttachments.get(player).form() != NanoForm.WALL) {
+			return false;
+		}
+		final Works works = WORKS.get(player.getUUID());
+		return works != null && works.dimension() == player.level().dimension() && works.blocks().contains(pos);
 	}
 
 	/**
@@ -1811,10 +2024,50 @@ public final class NanoServer {
 		final Counters counters = counters(player);
 		counters.bridgeBusy = player.tickCount;
 		counters.bridgeShared = false;
+		// you ride its wave (your game moves you along it, see BridgeRide): the way it runs, for rolling it up behind you
+		counters.bridgeRiding = true;
+		counters.bridgeStart = player.position();
+		counters.bridgeDirX = dirX;
+		counters.bridgeDirZ = dirZ;
+		final BlockPos lastBlock = span.stream().reduce((a, b) -> b).orElse(floor);
+		final double runs = (lastBlock.getX() + 0.5 - player.getX()) * dirX + (lastBlock.getZ() + 0.5 - player.getZ()) * dirZ + 0.5;
+		if (ServerPlayNetworking.canSend(player, NanoPayloads.BridgeRide.TYPE)) {
+			ServerPlayNetworking.send(player, new NanoPayloads.BridgeRide(player.position(), (float) dirX, (float) dirZ, (float) runs, new ArrayList<>(span)));
+		}
 		NanotechBody.event("[nanotech] {} stretched a bridge {} blocks long, rising {} (slope {}){}", player.getName().getString(), span.size(),
 			span.isEmpty() ? 0 : ((BlockPos) span.toArray()[span.size() - 1]).getY() - floor.getY(), String.format("%.2f", slope),
 			originals.isEmpty() ? "" : ", over " + originals.size() + " blocks of water, lava or plants");
 		return 1;
+	}
+
+	/** How far behind the wave its bridge rolls up (blocks): a little way back is still there to back up onto. */
+	private static final double ROLL_BEHIND = 2.2;
+
+	/**
+	 * Riding the bridge's wave: the bridge rolls up behind you, block by block from your end, as you go (only what's well
+	 * behind you; and it waits where someone else is standing).
+	 */
+	private static void rollUp(final ServerPlayer player, final Works works, final Counters counters) {
+		final double along = (player.getX() - counters.bridgeStart.x) * counters.bridgeDirX + (player.getZ() - counters.bridgeStart.z) * counters.bridgeDirZ;
+		final ServerLevel level = player.level();
+		final java.util.Iterator<BlockPos> blocks = works.blocks().iterator();
+		while (blocks.hasNext()) {
+			final BlockPos pos = blocks.next();
+			final double at = (pos.getX() + 0.5 - counters.bridgeStart.x) * counters.bridgeDirX + (pos.getZ() + 0.5 - counters.bridgeStart.z) * counters.bridgeDirZ;
+			if (at > along - ROLL_BEHIND || !level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(pos).inflate(0.4, 2.0, 0.4),
+				e -> e != player && e.isAlive() && !e.isSpectator()).isEmpty()) {
+				return; // (not yet behind you, or someone's on it: it waits)
+			}
+			blocks.remove();
+			if (level.getBlockState(pos).is(NanoBlocks.NANITE)) {
+				final BlockState was = works.originals().get(pos);
+				if (was != null) {
+					level.setBlock(pos, was, net.minecraft.world.level.block.Block.UPDATE_ALL);
+				} else {
+					level.removeBlock(pos, false);
+				}
+			}
+		}
 	}
 
 	/** What a bridge block can go in besides air (and comes back afterwards): water, lava, grass, flowers, snow. */
@@ -1846,9 +2099,17 @@ public final class NanoServer {
 		return null;
 	}
 
-	/** Is this player standing on their own bridge? */
+	/** Is this player on their own bridge (standing on it, or just above it: a hop on it doesn't count as leaving)? */
 	private static boolean onBridge(final ServerPlayer player, final Works works) {
-		return player.onGround() && works.blocks().contains(player.getOnPos());
+		if (player.onGround() && works.blocks().contains(player.getOnPos())) {
+			return true;
+		}
+		for (int down = 1; down <= 3; down++) {
+			if (works.blocks().contains(BlockPos.containing(player.getX(), player.getY() - down + 0.01, player.getZ()))) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** Is anyone else (a player, a mob, a horse) standing on this player's bridge? */
@@ -1916,9 +2177,12 @@ public final class NanoServer {
 			final ServerPlayer owner = level.getServer().getPlayerList().getPlayer(entry.getKey());
 			if (owner != null && NanoAttachments.get(owner).form() == NanoForm.WALL && projectile.getOwner() != owner) {
 				// how hard it would have hit: an arrow by its speed, anything else a little
-				final float damage = projectile instanceof net.minecraft.world.entity.projectile.arrow.AbstractArrow
-					? (float) Math.max(2.0, 2.0 * Math.min(3.0, projectile.getDeltaMovement().length())) : 2.0F;
+				final boolean arrow = projectile instanceof net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+				final float damage = arrow ? (float) Math.max(2.0, 2.0 * Math.min(3.0, projectile.getDeltaMovement().length())) : 2.0F;
 				chargeUp(owner, level.damageSources().thrown(projectile, projectile.getOwner()), damage);
+				if (arrow) {
+					wallPays(owner, damage); // (an arrow or a trident in your wall is a hit on you: a snowball isn't)
+				}
 			}
 			return;
 		}
@@ -1974,12 +2238,18 @@ public final class NanoServer {
 		final boolean ball = state.form() == NanoForm.BALL;
 		modifier(player, Attributes.JUMP_STRENGTH, BALL_JUMP, ball ? 0.35 : 0.0, AttributeModifier.Operation.ADD_VALUE);
 		modifier(player, Attributes.STEP_HEIGHT, BALL_STEP, ball ? 0.45 : 0.0, AttributeModifier.Operation.ADD_VALUE);
+		// on your own bridge: up its slope a block at a time without a jump (riding its wave, and walking it)
+		modifier(player, Attributes.STEP_HEIGHT, BRIDGE_STEP, state.form() == NanoForm.BRIDGE ? 0.5 : 0.0, AttributeModifier.Operation.ADD_VALUE);
 		modifier(player, Attributes.FALL_DAMAGE_MULTIPLIER, BALL_FALL, ball && !fair ? -1.0 : 0.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 		// Nano tools: an empty hand that hits becomes a blade: the best sword you carry (a stone one with none) where tools
-		// have to be earned; where powers are free, as strong as a netherite sword and as quick as a bare fist.
+		// have to be earned; where powers are free, as strong as a netherite sword and as quick as a bare fist. With a
+		// spear inside that the left-click jabs with, the spear: its own hit, its own pace (see NanoUse).
 		final boolean blade = NanoTools.active(player);
-		modifier(player, Attributes.ATTACK_DAMAGE, BLADE_DAMAGE, blade ? NanoTools.bladeDamage(player) : 0.0, AttributeModifier.Operation.ADD_VALUE);
-		modifier(player, Attributes.ATTACK_SPEED, BLADE_SPEED, blade ? NanoTools.bladeSpeed(player) : 0.0, AttributeModifier.Operation.ADD_VALUE);
+		final ItemStack spear = blade ? nanotechbody.form.NanoUse.jabSpear(player) : ItemStack.EMPTY;
+		modifier(player, Attributes.ATTACK_DAMAGE, BLADE_DAMAGE, !blade ? 0.0 : spear.isEmpty() ? NanoTools.bladeDamage(player) : NanoTools.added(spear, true),
+			AttributeModifier.Operation.ADD_VALUE);
+		modifier(player, Attributes.ATTACK_SPEED, BLADE_SPEED, !blade ? 0.0 : spear.isEmpty() ? NanoTools.bladeSpeed(player) : NanoTools.added(spear, false),
+			AttributeModifier.Operation.ADD_VALUE);
 		// The suit: armor plating, a sealed helmet and night vision. Where powers are free, plating like iron and you never run
 		// out of air; where they cost energy, plating like gold and your air lasts twice as long.
 		final boolean suit = state.suited() && state.feature(NanoFeatures.SUIT);
@@ -1994,8 +2264,12 @@ public final class NanoServer {
 				&& player.getAirSupply() < player.getMaxAirSupply()) {
 				player.setAirSupply(player.getAirSupply() + 1); // the helmet holds back half of each breath
 			}
-			if (sight == null || sight.getDuration() < SUIT_SIGHT - 100 && sight.isAmbient()) {
+			final boolean wantsSight = nanotechbody.form.Looks.nightVision(nanotechbody.form.Looks.of(player));
+			if (wantsSight && (sight == null || sight.getDuration() < SUIT_SIGHT - 100 && sight.isAmbient())) {
 				player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, SUIT_SIGHT, 0, true, false, true));
+			} else if (!wantsSight && sight != null && sight.isAmbient() && sight.getDuration() <= SUIT_SIGHT && !sight.isVisible()) {
+				// (switched off on the Look page: the suit's own goes; a potion's stays)
+				player.removeEffect(MobEffects.NIGHT_VISION);
 			}
 		} else if (sight != null && sight.isAmbient() && sight.getDuration() <= SUIT_SIGHT && !sight.isVisible()) {
 			// the suit's own night vision goes with it (a potion's stays)
@@ -2003,6 +2277,7 @@ public final class NanoServer {
 		}
 		// what the suit's enchantments do through the body's own numbers (Respiration, Swift Sneak and so on)
 		SuitEnchanting.tick(player);
+		InsideServer.tick(player); // (a minute of play: what's inside might grow)
 	}
 
 	private static void modifier(
@@ -2032,9 +2307,6 @@ public final class NanoServer {
 		if (current.equals(next)) {
 			return;
 		}
-		if (current.form() == NanoForm.HUMAN && next.form() != NanoForm.HUMAN && nanotechbody.compat.SkinDeep.swarmOn(player)) {
-			return; // Skin Deep's swarm is in charge of the body (installed too): our forms wait until it's off
-		}
 		if (!nanotechbody.form.SizeRules.keepsSize(next.form())) {
 			SizePower.resetNow(player); // a form with a shape of its own: your own size first
 		}
@@ -2042,10 +2314,6 @@ public final class NanoServer {
 			return; // no room for that shape here: stay as you are
 		}
 		NanoAttachments.set(player, next);
-		if (current.absorbed() != next.absorbed()
-			|| nanotechbody.compat.SkinDeep.deliberate(current.form()) != nanotechbody.compat.SkinDeep.deliberate(next.form())) {
-			nanotechbody.compat.SkinDeep.changed(player); // (Skin Deep installed too: what it allows goes by both)
-		}
 		if (!current.mob().equals(next.mob())) {
 			MobCopyRules.forget(player); // a new copy (or none): every mob is fooled again
 		}
@@ -2132,6 +2400,8 @@ public final class NanoServer {
 
 	/** Getting hurt knocks cubes off (crack), and dying powers the nanites down. */
 	private static void hurtSounds() {
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
+			!(entity instanceof ServerPlayer player && wallTakesHit(player, source, amount)));
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamage, damageTaken, blocked) -> {
 			if (source.getEntity() instanceof ServerPlayer attacker && entity instanceof Mob hit) {
 				final MobCopy copy = MobCopyRules.copying(attacker);

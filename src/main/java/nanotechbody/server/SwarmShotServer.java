@@ -13,6 +13,7 @@ import nanotechbody.form.EnergyRules;
 import nanotechbody.form.NanoAttachments;
 import nanotechbody.form.NanoFeatures;
 import nanotechbody.form.NanoState;
+import nanotechbody.form.ShotHits;
 import nanotechbody.form.SwarmShotRules;
 import nanotechbody.mixin.ItemEntityAccess;
 import nanotechbody.net.NanoPayloads;
@@ -76,6 +77,8 @@ public final class SwarmShotServer {
 		final List<ItemStack> carried = new ArrayList<>();
 		final List<Integer> orbs = new ArrayList<>();
 		boolean stung;
+		/** Thrown at a spot on a block (no target): that block, to hit when it gets there (see ShotHits.blockHit). */
+		@Nullable BlockHitResult wall;
 
 		Swarm(final int id, final ServerPlayer owner, final int target, final Vec3 point, final Vec3 from, final Vec3 speed) {
 			this.id = id;
@@ -120,10 +123,9 @@ public final class SwarmShotServer {
 		});
 	}
 
-	/** Can this player throw one right now (switched on, a form it's thrown from, not Skin Deep's swarm)? */
+	/** Can this player throw one right now (switched on, a form it's thrown from)? */
 	public static boolean free(final ServerPlayer player, final NanoState state) {
-		return state.feature(NanoFeatures.SWARM_SHOT) && SwarmShotRules.throwsFrom(state.form()) && player.isAlive() && !player.isSpectator()
-			&& !nanotechbody.compat.SkinDeep.swarmOn(player);
+		return state.feature(NanoFeatures.SWARM_SHOT) && SwarmShotRules.throwsFrom(state.form()) && player.isAlive() && !player.isSpectator();
 	}
 
 	/** How many of this player's swarms are out. */
@@ -166,13 +168,16 @@ public final class SwarmShotServer {
 		}
 		final Vec3 point = target != null ? SwarmShotRules.middle(target)
 			: blocked != null ? blocked.subtract(look.scale(0.4)) : eye.add(look.scale(SwarmShotRules.RANGE));
-		if (!NanoServer.spend(player, EnergyRules.SWARM_SHOT)) {
+		if (!NanoServer.spendShot(player, EnergyRules.SWARM_SHOT)) {
 			return;
 		}
 		final Vec3 from = SwarmShotRules.hand(player);
 		// out of your hand the way you look, a little up, and on: it curves in to its target from there
 		final Vec3 speed = look.scale(SwarmShotRules.FLY_SPEED).add(0.0, 0.12, 0.0);
 		final Swarm swarm = new Swarm(nextId++, player, target != null ? target.getId() : -1, point, from, speed);
+		if (target == null && blocked != null) {
+			swarm.wall = wall;
+		}
 		SWARMS.add(swarm);
 		tell(level, player, swarm);
 		sound(level, from, NanoSounds.EXPEL, 0.55F, 1.5F);
@@ -232,6 +237,10 @@ public final class SwarmShotServer {
 		final Vec3 next = swarm.pos.add(swarm.speed);
 		if (next.distanceTo(swarm.point) <= SwarmShotRules.ARRIVE || swarm.pos.distanceTo(swarm.point) <= SwarmShotRules.ARRIVE) {
 			swarm.pos = swarm.point;
+			if (target == null && swarm.wall != null) {
+				// at the block it was thrown at: what an arrow would do to it (a target block, a bell)
+				ShotHits.blockHit(level, swarm.wall, owner, swarm.speed);
+			}
 			start(level, owner, swarm, SwarmShotRules.STING);
 			return;
 		}
@@ -243,6 +252,7 @@ public final class SwarmShotServer {
 			if (target == null || target.distanceToSqr(swarm.pos) > 9.0) {
 				swarm.target = -1;
 				swarm.point = swarm.pos;
+				ShotHits.blockHit(level, hit, owner, swarm.speed); // (what an arrow would do to the block it burst on)
 			}
 			start(level, owner, swarm, SwarmShotRules.STING);
 			return;
@@ -266,6 +276,15 @@ public final class SwarmShotServer {
 			swarm.pos = SwarmShotRules.middle(target);
 		} else if (swarm.target >= 0) {
 			// what it was after is gone (killed, picked up): back, with whatever's lying there
+			swarm.target = -1;
+			start(level, owner, swarm, SwarmShotRules.BACK);
+			return;
+		}
+		if (target != null && owner != null && !mob && ShotHits.hittable(target)) {
+			// an end crystal, a shulker bullet, a fireball, a wind charge: one hit, the way an arrow's, and back
+			if (ShotHits.hit(level, target, nanotechbody.NanoDamage.of(level, nanotechbody.NanoDamage.SWARM_STING, null, owner))) {
+				swarm.stung = true;
+			}
 			swarm.target = -1;
 			start(level, owner, swarm, SwarmShotRules.BACK);
 			return;

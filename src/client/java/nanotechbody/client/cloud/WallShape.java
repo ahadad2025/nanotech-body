@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.phys.AABB;
 import org.joml.Matrix3f;
@@ -49,6 +50,7 @@ final class WallShape implements LiveShape {
 	private boolean[] filled;
 	private boolean found;
 	private int lookTries;
+	private int checks;
 
 	/** Arrow hits: where on the wall (across, up, in blocks from its corner) and when. */
 	private final List<float[]> hits = new ArrayList<>();
@@ -62,9 +64,9 @@ final class WallShape implements LiveShape {
 		this.phase = new float[n];
 	}
 
-	static WallShape of(final int n, final float[] pos, final float[] phase, final byte[] priority, final float bodyYaw) {
+	static WallShape of(final int n, final float[] pos, final float[] phase, final byte[] priority, final PlayerFrame frame) {
 		final WallShape shape = new WallShape(n);
-		final float yaw = bodyYaw * Mth.DEG_TO_RAD;
+		final float yaw = frame.bodyYaw * Mth.DEG_TO_RAD;
 		final float rightX = -Mth.cos(yaw);
 		final float rightZ = -Mth.sin(yaw);
 		int m = 0;
@@ -110,20 +112,70 @@ final class WallShape implements LiveShape {
 				shape.up[i] = 1.0F - (row + 0.5F) / rows;
 			}
 		}
+		shape.banner(frame);
 		return shape;
+	}
+
+	/** Colors for the cubes, when the wall wears a banner. */
+	private int @Nullable [] colors;
+	private boolean @Nullable [] colored;
+
+	/**
+	 * A shield with a banner inside you (1.8.0): the wall wears it, a banner down each of its three columns (each one a
+	 * block across and two tall, the way a banner hangs).
+	 */
+	private void banner(final PlayerFrame frame) {
+		final Minecraft minecraft = Minecraft.getInstance();
+		if (minecraft.level == null || !(minecraft.level.getEntity(frame.entityId) instanceof net.minecraft.world.entity.player.Player player)) {
+			return;
+		}
+		final int[] banner = BannerPicture.of(nanotechbody.form.Inside.looksOf(player, nanotechbody.form.InsideKind.SHIELD));
+		if (banner == null) {
+			return;
+		}
+		this.colors = new int[this.n * 6];
+		this.colored = new boolean[this.n];
+		for (int i = 0; i < this.n; i++) {
+			if (this.hidden[i]) {
+				continue;
+			}
+			final float column = this.across[i] * 3.0F;
+			final int u = Math.min(BannerPicture.WIDTH - 1, (int) ((column - (int) column) * BannerPicture.WIDTH));
+			final int v = Math.min(BannerPicture.HEIGHT - 1, (int) ((1.0F - this.up[i]) * BannerPicture.HEIGHT));
+			Arrays.fill(this.colors, i * 6, i * 6 + 6, banner[v * BannerPicture.WIDTH + u]);
+			this.colored[i] = true;
+		}
+	}
+
+	@Override
+	public int @Nullable [] colors() {
+		return this.colors;
+	}
+
+	@Override
+	public boolean @Nullable [] colored() {
+		return this.colored;
 	}
 
 	/** Finds the wall's blocks around the player's feet (they may arrive a moment after the change itself). */
 	private void find(final PlayerFrame frame) {
 		final ClientLevel level = Minecraft.getInstance().level;
+		// (it slides along with you, a step at a time: once its middle's gone from where it was, look again)
+		if (level != null && this.found && this.checks++ % 5 == 0
+			&& !level.getBlockState(this.corner.relative(this.facing.getClockWise(), 1)).is(NanoBlocks.NANITE)
+			&& !level.getBlockState(this.corner.relative(this.facing.getClockWise(), 1).above()).is(NanoBlocks.NANITE)) {
+			this.found = false;
+			this.lookTries = 0;
+		}
 		if (level == null || this.found || this.lookTries++ > 200) {
 			return;
 		}
 		final BlockPos feet = BlockPos.containing(frame.worldX, frame.worldY + 0.01, frame.worldZ);
-		// the way with the most wall blocks in front (a side can touch a corner of the wall, too); right in front, or one
-		// further out (walking up to something, the wall goes up past the block your body already reaches into)
+		// the way with the most wall blocks: you in its middle (either way along it the same blocks: it faces the way you
+		// do), or in front (a side can touch a corner of the wall, too), right there or one further out
+		final Direction yours = Direction.fromYRot(frame.bodyYaw);
 		int best = 0;
-		for (int out = 1; out <= 2; out++) {
+		for (int out = 0; out <= 2; out++) {
 			for (Direction dir : Direction.Plane.HORIZONTAL) {
 				final BlockPos front = feet.relative(dir, out);
 				final Direction side = dir.getClockWise();
@@ -137,8 +189,9 @@ final class WallShape implements LiveShape {
 						}
 					}
 				}
-				if (any > best) {
-					best = any;
+				final int score = any * 10 + (out == 0 && any > 0 ? 5 : 0) + (dir == yours ? 1 : 0);
+				if (score > best) {
+					best = score;
 					this.facing = dir;
 					this.corner = front.relative(side, -1);
 					this.wide = 3;

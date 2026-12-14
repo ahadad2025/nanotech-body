@@ -96,20 +96,20 @@ public final class NanoInput {
 	 */
 	public static final KeyMapping WALL_KEY = new KeyMapping("key.nanotechbody.wall", InputConstants.KEY_Z, KEYS);
 	private static boolean wallWasDown;
-	/** The emote key: says your last body text again. (With Skin Deep installed, these four keys move off its letters: see SkinDeepLook.) */
-	public static final KeyMapping EMOTE_KEY = new KeyMapping("key.nanotechbody.emote", SkinDeepLook.key(InputConstants.KEY_B, InputConstants.KEY_Y), KEYS);
+	/** The emote key: says your last body text again. */
+	public static final KeyMapping EMOTE_KEY = new KeyMapping("key.nanotechbody.emote", InputConstants.KEY_B, KEYS);
 	/** The scan pulse key: ores and creatures nearby light up through walls for a few seconds. */
-	public static final KeyMapping SCAN_KEY = new KeyMapping("key.nanotechbody.scan", SkinDeepLook.key(InputConstants.KEY_V, InputConstants.KEY_K), KEYS);
+	public static final KeyMapping SCAN_KEY = new KeyMapping("key.nanotechbody.scan", InputConstants.KEY_V, KEYS);
 	/** The suit key: suit up, or take the suit off. */
 	public static final KeyMapping SUIT_KEY = new KeyMapping("key.nanotechbody.suit", InputConstants.KEY_N, KEYS);
 	/** The decoy key: send a decoy out, or call it back. */
-	public static final KeyMapping DECOY_KEY = new KeyMapping("key.nanotechbody.decoy", SkinDeepLook.key(InputConstants.KEY_H, InputConstants.KEY_M), KEYS);
+	public static final KeyMapping DECOY_KEY = new KeyMapping("key.nanotechbody.decoy", InputConstants.KEY_H, KEYS);
 	/** The menu key: the Nanotech Body screen (every power with an on/off switch, and the look settings). */
 	public static final KeyMapping MENU_KEY = new KeyMapping("key.nanotechbody.menu", InputConstants.KEY_I, KEYS);
 	/** Hold for the power wheel (Left Alt: easy to hold with a thumb while your fingers stay on the movement keys). */
 	public static final KeyMapping WHEEL_KEY = new KeyMapping("key.nanotechbody.wheel", InputConstants.KEY_LALT, KEYS);
 	/** The size key: giant (crouching: tiny), or back to your own size. */
-	public static final KeyMapping SIZE_KEY = new KeyMapping("key.nanotechbody.size", SkinDeepLook.key(InputConstants.KEY_J, InputConstants.KEY_U), KEYS);
+	public static final KeyMapping SIZE_KEY = new KeyMapping("key.nanotechbody.size", InputConstants.KEY_J, KEYS);
 	// Keys for the powers that start with a gesture: unbound until you set them (Controls, under Nanotech Body), for
 	// anyone who switches a gesture off, plays with a controller mod, or just wants a key for it.
 	/** Copy or disguise as what you're looking at; again to change back (a clean double tap of crouch does the same). */
@@ -276,10 +276,6 @@ public final class NanoInput {
 		if (!powers) {
 			return;
 		}
-		if (SkinDeepLook.takesOver(player)) {
-			SkinDeepLook.letKeysGo(minecraft, player); // Skin Deep's swarm is in charge: our keys and gestures wait
-			return;
-		}
 		if (player.isSprinting()) {
 			lastSprint = tick;
 		}
@@ -408,11 +404,25 @@ public final class NanoInput {
 			send(new NanoPayloads.Action(NanoPayloads.Action.UNWALL));
 		}
 		wallWasDown = wallDown;
+		if (!NanoSettings.tookIn && !nanotechbody.form.Inside.of(minecraft.player).isEmpty()) {
+			NanoSettings.tookIn = true; // (something's been taken in: the hint for it has done its job)
+			NanoSettings.save();
+		}
 		while (SUIT_KEY.consumeClick()) {
+			// (the crouch key itself, not the crouching pose: it works with toggled crouching, swimming, flying, in the ball)
+			final boolean crouchKey = minecraft.options.keyShift.isDown();
 			if (state.absorbed() && (nanotechbody.server.SuitEnchanting.isBook(minecraft.player.getMainHandItem())
 				|| nanotechbody.server.SuitEnchanting.isBook(minecraft.player.getOffhandItem()))) {
 				// an enchanted book in hand: the suit soaks it up instead (see SuitEnchanting.soak)
 				send(new NanoPayloads.Action(NanoPayloads.Action.SOAK));
+			} else if (crouchKey && (!minecraft.player.getMainHandItem().isEmpty() || !minecraft.player.getOffhandItem().isEmpty())) {
+				// crouch + the suit key with something in hand: the nanites take it in (the world says if they can't)
+				send(new NanoPayloads.Action(NanoPayloads.Action.TAKE_IN));
+			} else if (crouchKey && state.absorbed()) {
+				// ...with empty hands: what's inside you, on the power wheel
+				PowerWheel.openInside(minecraft, minecraft.player);
+			} else if (crouchKey) {
+				label(Txt.s("inside.absorb_first", "Absorb nanites first: it's your nanites that take things in"));
 			} else if (state.suited() || state.feature(NanoFeatures.SUIT)) {
 				send(new NanoPayloads.Action(NanoPayloads.Action.SUIT));
 			}
@@ -503,6 +513,61 @@ public final class NanoInput {
 	 * A right-click that did nothing else (see GrappleUseMixin): with an empty hand, aimed at a block too far
 	 * away to touch but within the grapple arm's reach, the arm shoots out for it. Fires once per press.
 	 */
+	/** The number of the hand's latest use of something inside, and of the one going on (see NanoUse). */
+	private static int handSeq;
+	private static int handUsing = -1;
+
+	/**
+	 * A right-click that did nothing else, with an empty hand and something inside picked for it on the Inside you page
+	 * (the bow, the crossbow, the shield): the hand uses it (this game at once, the world's told). True if it did (then
+	 * the grapple stays put).
+	 */
+	public static boolean handUseClick(final Minecraft minecraft) {
+		final LocalPlayer player = minecraft.player;
+		if (player == null || minecraft.level == null || !useFresh || !worldHasMod() || player.isUsingItem()
+			|| !ClientPlayNetworking.canSend(NanoPayloads.InsideAct.TYPE)) {
+			return false;
+		}
+		final int choice = nanotechbody.form.NanoUse.choice(player);
+		// gliding on an elytra inside, where the right-click would shoot the grapple: a boost instead
+		if (choice == nanotechbody.form.NanoUse.GRAPPLE && player.isFallFlying() && NanoAttachments.get(player).form() == NanoForm.GLIDER
+			&& !nanotechbody.form.FormRules.elytraInside(player).isEmpty() && player.getMainHandItem().isEmpty()) {
+			useFresh = false;
+			send(new NanoPayloads.Action(NanoPayloads.Action.ELYTRA_BOOST));
+			return true;
+		}
+		final nanotechbody.form.InsideKind kind = nanotechbody.form.NanoUse.kind(choice);
+		if (kind == null || !nanotechbody.form.NanoUse.can(player)) {
+			return false;
+		}
+		useFresh = false;
+		final net.minecraft.world.item.ItemStack real = nanotechbody.form.Inside.of(player).get(kind);
+		if (player.getCooldowns().isOnCooldown(real)) {
+			return true; // (a shield knocked down a moment ago: not yet)
+		}
+		if (!nanotechbody.form.NanoUse.usable(real)) {
+			label(Txt.s("inside.last_use_short", "Your %s is at its last use: mend it to use it again", real.getHoverName().getString()));
+			return true;
+		}
+		final net.minecraft.world.item.ItemStack copy = nanotechbody.form.NanoUse.copyFor(player, kind, real);
+		handSeq = handSeq + 1 & 0xFFFF;
+		nanotechbody.form.NanoUse.with(player, copy, () -> copy.use(minecraft.level, player, net.minecraft.world.InteractionHand.MAIN_HAND));
+		handUsing = player.isUsingItem() && player.getUseItem() == copy ? handSeq : -1;
+		send(new NanoPayloads.InsideAct(NanoPayloads.InsideAct.USE, choice | handSeq << 4));
+		return true;
+	}
+
+	/** The world says this use of the hand's is over (or never began): stop it here too, if it's still going. */
+	public static void handUseStopped(final Minecraft minecraft, final int seq) {
+		final LocalPlayer player = minecraft.player;
+		if (player != null && seq == handUsing) {
+			handUsing = -1;
+			if (player.isUsingItem() && nanotechbody.form.NanoUse.isHands(player.getUseItem())) {
+				player.stopUsingItem();
+			}
+		}
+	}
+
 	public static void grappleClick(final Minecraft minecraft) {
 		final LocalPlayer player = minecraft.player;
 		if (player == null || minecraft.level == null || !useFresh || !worldHasMod() || !player.getMainHandItem().isEmpty()) {
@@ -833,13 +898,15 @@ public final class NanoInput {
 			|| nanotechbody.client.seed.SeedClient.carrying(minecraft) != null) {
 			return; // (carrying a lifted mass, a click throws that)
 		}
-		swarmShot(player, NanoAttachments.get(player), true);
+		// (jabbing with the spear inside: a mob within its reach is the jab's, not a shot's)
+		final net.minecraft.world.item.ItemStack spear = nanotechbody.form.NanoUse.jabSpear(player);
+		swarmShot(player, NanoAttachments.get(player), true, spear.isEmpty() ? 0.0 : player.getAttackRangeWith(spear).effectiveMaxRange(player));
 	}
 
 	/** Can you throw a swarm shot right now (as far as your own game can tell: the world checks again)? */
 	public static boolean swarmShotFree(final LocalPlayer player, final NanoState state) {
 		return state.feature(NanoFeatures.SWARM_SHOT) && nanotechbody.form.SwarmShotRules.throwsFrom(state.form()) && !player.isSpectator()
-			&& ClientPlayNetworking.canSend(NanoPayloads.SwarmShot.TYPE) && !nanotechbody.compat.SkinDeep.swarmOn(player);
+			&& ClientPlayNetworking.canSend(NanoPayloads.SwarmShot.TYPE);
 	}
 
 	/**
@@ -847,6 +914,11 @@ public final class NanoInput {
 	 * From the punch, only at a mob.
 	 */
 	public static void swarmShot(final LocalPlayer player, final NanoState state, final boolean mobsOnly) {
+		swarmShot(player, state, mobsOnly, 0.0);
+	}
+
+	/** (Not at a mob within this reach: that's for something else, a jab.) */
+	public static void swarmShot(final LocalPlayer player, final NanoState state, final boolean mobsOnly, final double notWithin) {
 		if (!swarmShotFree(player, state)) {
 			if (!mobsOnly) {
 				cold(state, NanoFeatures.SWARM_SHOT);
@@ -859,7 +931,7 @@ public final class NanoInput {
 			net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, player));
 		final net.minecraft.world.entity.Entity target = nanotechbody.form.SwarmShotRules.aim(player, eye, look,
 			wall.getType() == HitResult.Type.BLOCK ? wall.getLocation() : null, mobsOnly);
-		if (target == null && mobsOnly) {
+		if (target == null && mobsOnly || target != null && notWithin > 0.0 && target.getBoundingBox().distanceToSqr(eye) <= notWithin * notWithin) {
 			return;
 		}
 		// (the world checks the rest: energy, how many are out; it says so if it can't)
@@ -892,6 +964,13 @@ public final class NanoInput {
 		// (a world with an older version of the mod doesn't know suit colors: nothing to tell it)
 		if (ClientPlayNetworking.canSend(NanoPayloads.SuitColorPick.TYPE)) {
 			ClientPlayNetworking.send(new NanoPayloads.SuitColorPick(nanotechbody.form.SuitColors.pack(NanoSettings.suitPlates, NanoSettings.suitLights)));
+		}
+	}
+
+	/** Tells the world how you look to everyone (the Look page's picks: see Looks). */
+	public static void sendLooks() {
+		if (ClientPlayNetworking.canSend(NanoPayloads.LookPick.TYPE)) {
+			ClientPlayNetworking.send(new NanoPayloads.LookPick(nanotechbody.form.Looks.clean(NanoSettings.looks)));
 		}
 	}
 

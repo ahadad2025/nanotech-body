@@ -26,6 +26,7 @@ public final class NanoSettings {
 		boolean shimmer = true;
 		boolean glow = true;
 		boolean climbView = true;
+		boolean waveView = true;
 		boolean labels = true;
 		boolean hints = true;
 		/** Gestures switched on (Gestures bits); missing in older settings files, so null means all on. */
@@ -39,9 +40,13 @@ public final class NanoSettings {
 		String quality = "normal";
 		/** Has the power wheel been opened yet (until then, your own body shows a reminder of its key)? */
 		boolean wheelUsed = false;
+		/** Has anything been taken into the nanites yet (until then, holding something they can take shows how)? */
+		boolean tookIn = false;
 		/** The suit's colors (SuitColors numbers: 0 the suit's own, 1 to 16 the dyes white to black). */
 		int suitPlates = 0;
 		int suitLights = 0;
+		/** How you look to everyone (Looks, packed: the firework's picture, where what's inside shows, the suit's style...). */
+		int looks = 0;
 	}
 
 	/** Reads the saved settings (if there are any). */
@@ -59,9 +64,11 @@ public final class NanoSettings {
 			shimmer = saved.shimmer;
 			glow = saved.glow;
 			climbView = saved.climbView;
+			waveView = saved.waveView;
 			labels = saved.labels;
 			hints = saved.hints;
 			wheelUsed = saved.wheelUsed;
+			tookIn = saved.tookIn;
 			final int known = saved.gesturesKnown != null ? saved.gesturesKnown : nanotechbody.form.Gestures.ALL_BEFORE_SWARM_SHOT;
 			gestures = saved.gestures == null ? nanotechbody.form.Gestures.ALL
 				: saved.gestures & nanotechbody.form.Gestures.ALL | nanotechbody.form.Gestures.ALL & ~known;
@@ -72,6 +79,7 @@ public final class NanoSettings {
 			cubeMannequins = saved.cubeMannequins;
 			suitPlates = nanotechbody.form.SuitColors.valid(saved.suitPlates);
 			suitLights = nanotechbody.form.SuitColors.valid(saved.suitLights);
+			looks = nanotechbody.form.Looks.clean(saved.looks);
 			final int level = nanotechbody.client.voxel.VoxelLevels.byName(saved.quality == null ? "" : saved.quality);
 			quality = level >= 0 ? level : nanotechbody.client.voxel.VoxelLevels.NORMAL;
 		} catch (IOException | RuntimeException e) {
@@ -87,9 +95,11 @@ public final class NanoSettings {
 		saved.shimmer = shimmer;
 		saved.glow = glow;
 		saved.climbView = climbView;
+		saved.waveView = waveView;
 		saved.labels = labels;
 		saved.hints = hints;
 		saved.wheelUsed = wheelUsed;
+		saved.tookIn = tookIn;
 		saved.gestures = gestures;
 		saved.gesturesKnown = nanotechbody.form.Gestures.ALL;
 		saved.detail = detail;
@@ -98,6 +108,7 @@ public final class NanoSettings {
 		saved.cubeMannequins = cubeMannequins;
 		saved.suitPlates = suitPlates;
 		saved.suitLights = suitLights;
+		saved.looks = looks;
 		saved.quality = nanotechbody.client.voxel.VoxelLevels.NAMES[quality];
 		try {
 			Files.createDirectories(FILE.getParent());
@@ -106,6 +117,9 @@ public final class NanoSettings {
 			NanotechBody.LOG.warn("Couldn't save {}: {}", FILE, e.toString());
 		}
 	}
+
+	/** How you look to everyone (see Looks: packed), picked on the Look page and sent to the world (see NanoInput.sendLooks). */
+	public static volatile int looks = 0;
 
 	/** Master switch: draw players as nanite cubes. */
 	public static volatile boolean enabled = true;
@@ -129,12 +143,16 @@ public final class NanoSettings {
 	public static volatile boolean glow = true;
 	/** Climbing in first person, the view eases back off the wall so you can see your goo crawl. */
 	public static volatile boolean climbView = true;
+	/** Riding your bridge's wave, the view sits just behind and above the wave (off: plain first person). */
+	public static volatile boolean waveView = true;
 	/** Show the form's name for a moment when you change form ("Ball form", "Scout swarm"...). */
 	public static volatile boolean labels = true;
 	/** The list of what your keys do in the form you're in (top-left corner). */
 	public static volatile boolean hints = true;
 	/** The power wheel has been opened at least once (until then the hints remind you of its key, even in your own body). */
 	public static volatile boolean wheelUsed = false;
+	/** Something has been taken into the nanites at least once (until then the hints say how, holding something they can take). */
+	public static volatile boolean tookIn = false;
 	/** The gestures that start powers with the game's own keys, each switched on or off (Gestures bits). */
 	public static volatile int gestures = nanotechbody.form.Gestures.ALL;
 

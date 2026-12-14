@@ -11,12 +11,9 @@ public final class NanoLook {
 	/**
 	 * Players who absorbed nanites. In a world without the mod nobody can absorb anything,
 	 * so there the look is just a cosmetic for everyone (like the early test builds).
-	 * With Skin Deep installed too, it gives way to Skin Deep's swarm and forms.
 	 */
 	public static boolean cubes(final Player player) {
-		return NanoSettings.enabled && (!NanoInput.worldHasMod() || NanoAttachments.get(player).absorbed())
-			// with Skin Deep installed too: not while it's in charge of this body, or taking a picture of it (see SkinDeepLook)
-			&& !SkinDeepLook.capturing() && !SkinDeepLook.drawsBody(player);
+		return NanoSettings.enabled && (!NanoInput.worldHasMod() || NanoAttachments.get(player).absorbed());
 	}
 
 	/**
@@ -33,5 +30,33 @@ public final class NanoLook {
 	 */
 	public static float spread(final float scale) {
 		return scale > 1.02F ? Math.max(0.45F, 1.2F / scale) : 1.0F;
+	}
+
+	// ------------------------------------------------------------------ the game's accessibility settings
+
+	/**
+	 * How fast enchantment shimmers move, from the game's Glint Speed setting (1 at the game's usual setting, 0 when
+	 * it's turned all the way down: the shimmer stays still, the way the game's own glint does).
+	 */
+	public static float glintSpeed() {
+		final net.minecraft.client.Minecraft minecraft = net.minecraft.client.Minecraft.getInstance();
+		return minecraft.options == null ? 1.0F : (float) (minecraft.options.glintSpeed().get() / 0.5);
+	}
+
+	/** How bright enchantment shimmers are, from the game's Glint Strength setting (1 at the usual setting, 0 for none). */
+	public static float glintStrength() {
+		final net.minecraft.client.Minecraft minecraft = net.minecraft.client.Minecraft.getInstance();
+		return minecraft.options == null ? 1.0F : (float) (minecraft.options.glintStrength().get() / 0.75);
+	}
+
+	/** Hide Lightning Flashes is on: big bright flashes (the suit's change, a book soaking in, bursts) are kept soft. */
+	public static boolean calm() {
+		final net.minecraft.client.Minecraft minecraft = net.minecraft.client.Minecraft.getInstance();
+		return minecraft.options != null && minecraft.options.hideLightningFlash().get();
+	}
+
+	/** A flash's brightness, softened when Hide Lightning Flashes is on. */
+	public static float flash(final float strength) {
+		return calm() ? strength * 0.3F : strength;
 	}
 }

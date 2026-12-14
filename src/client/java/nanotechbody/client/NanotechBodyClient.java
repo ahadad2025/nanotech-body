@@ -70,6 +70,11 @@ public class NanotechBodyClient implements ClientModInitializer {
 			nanotechbody.client.look.GrappleLook.yank(payload.playerId(), payload.entityId(), payload.start()));
 		// swarm shots: each step as it starts (see SwarmShotLook)
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.SwarmFx.TYPE, (payload, context) -> nanotechbody.client.look.SwarmShotLook.receive(payload));
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Firework.TYPE, (payload, context) -> nanotechbody.client.look.FireworkLook.receive(payload));
+		// taking things in and out of the nanites (see TakeLook)
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.InsideFx.TYPE, (payload, context) -> nanotechbody.client.look.TakeLook.receive(payload));
+		// an enchantment level grown (see UpgradeLook)
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.UpgradeFx.TYPE, (payload, context) -> nanotechbody.client.look.UpgradeLook.receive(payload));
 		// a nanite spider's strand (see StrandLook)
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Strand.TYPE, (payload, context) -> nanotechbody.client.look.StrandLook.receive(payload));
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Blast.TYPE, (payload, context) ->
@@ -89,12 +94,19 @@ public class NanotechBodyClient implements ClientModInitializer {
 			nanotechbody.client.look.SoakLook.clear();
 			nanotechbody.client.look.GrappleLook.forgetYanks();
 			nanotechbody.client.look.SwarmShotLook.clear();
+			nanotechbody.client.look.FireworkLook.clear();
+			nanotechbody.client.look.TakeLook.clear();
+			nanotechbody.client.look.UpgradeLook.clear();
 			nanotechbody.client.look.StrandLook.clear();
 			nanotechbody.client.world.FlowEvents.clear();
 			nanotechbody.client.gadget.CoolLight.clear();
 			nanotechbody.form.WorldPowers.off = 0;
 			nanotechbody.form.WorldPowers.setFlags(0);
 		});
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.BridgeRide.TYPE, (payload, context) ->
+			context.client().execute(() -> nanotechbody.client.look.BridgeRide.received(context.client(), payload)));
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.HandUseStop.TYPE, (payload, context) ->
+			NanoInput.handUseStopped(context.client(), payload.seq()));
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Soak.TYPE, (payload, context) ->
 			nanotechbody.client.look.SoakLook.start(payload.playerId(), payload.mainHand()));
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Grab.TYPE, (payload, context) ->
@@ -131,7 +143,9 @@ public class NanotechBodyClient implements ClientModInitializer {
 			nanotechbody.client.look.ScanPulse.tick(minecraft);
 			nanotechbody.client.look.GrabLook.tick(minecraft);
 			nanotechbody.client.look.SwarmShotLook.tick(minecraft);
-			SkinDeepLook.tick(minecraft);
+			nanotechbody.client.look.FireworkLook.tick(minecraft);
+			nanotechbody.client.look.TakeLook.tick(minecraft);
+			nanotechbody.client.look.UpgradeLook.tick(minecraft);
 		});
 		net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(NanoInput.WALL_KEY);
 		net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(NanoInput.EMOTE_KEY);
@@ -149,12 +163,12 @@ public class NanotechBodyClient implements ClientModInitializer {
 			(handler, sender, client) -> client.execute(() -> {
 				NanoInput.sendGestures();
 				NanoInput.sendSuitColors();
-				SkinDeepLook.settleKeys(client); // with Skin Deep installed: our keys on its letters move (said once)
-				SkinDeepLook.checkVersion(client); // a Skin Deep we weren't made with: said once
+				NanoInput.sendLooks();
 				KeyClash.check(client); // keys shared with another mod: said once, the first world each time
 			}));
 		// a "Nanotech Body" button in the corner of the pause menu opens the powers screen too
 		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+			PocketButton.add(client, screen); // (and in your inventory, with a shulker box inside you: the pocket's button)
 			if (screen instanceof net.minecraft.client.gui.screens.PauseScreen
 				&& !net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(screen).isEmpty()) {
 				net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(screen).add(net.minecraft.client.gui.components.Button.builder(
@@ -168,21 +182,32 @@ public class NanotechBodyClient implements ClientModInitializer {
 		nanotechbody.client.look.SuitHud.register();
 		nanotechbody.client.look.ControlHints.register();
 		nanotechbody.client.look.EnergyHud.register();
+		nanotechbody.client.look.WallView.register();
 		// what the nanites item is for, on its tooltip
 		net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, tooltipContext, flag, lines) -> {
 			if (stack.is(nanotechbody.item.NanoItems.NANITES)) {
 				lines.add(Txt.t("tooltip.nanites.absorb", "Right-click to absorb them:").withStyle(ChatFormatting.GRAY));
 				lines.add(Txt.t("tooltip.nanites.becomes", "your body becomes nanite cubes").withStyle(ChatFormatting.GRAY));
-				if (nanotechbody.compat.SkinDeep.LOADED) {
-					// Skin Deep installed too: nanites are what open its big powers (see compat.SkinDeep)
-					lines.add(Txt.t("tooltip.nanites.skindeep", "and they unlock Skin Deep's big powers").withStyle(ChatFormatting.DARK_AQUA));
-				}
 				// what's enchanted onto them, by the suit pieces it works on, each once (the game's own list is hidden)
 				final net.minecraft.world.item.enchantment.ItemEnchantments enchantments = nanotechbody.form.SuitEnchants.of(stack);
 				if (!enchantments.isEmpty()) {
 					lines.add(Component.empty());
 					lines.add(Txt.t("tooltip.nanites.enchantments", "Suit enchantments:").withStyle(ChatFormatting.DARK_PURPLE));
 					lines.addAll(nanotechbody.form.SuitEnchants.describe(enchantments, nanotechbody.form.SuitEnchants.offOn(stack)));
+				}
+				// what they carry (taken out with "Keep items with nanites" on, or with no room): back inside you when absorbed
+				final java.util.List<net.minecraft.world.item.ItemStack> carried = nanotechbody.server.InsideServer.carried(stack);
+				if (!carried.isEmpty()) {
+					lines.add(Component.empty());
+					lines.add(Txt.t("tooltip.nanites.carrying", "Carrying (back inside you when absorbed):").withStyle(ChatFormatting.DARK_AQUA));
+					for (net.minecraft.world.item.ItemStack one : carried) {
+						final net.minecraft.network.chat.MutableComponent line = Component.literal(" ").append(one.getHoverName()).withStyle(ChatFormatting.GRAY);
+						if (one.isDamageableItem()) {
+							line.append(Component.literal(" (" + (one.getMaxDamage() - one.getDamageValue()) + "/" + one.getMaxDamage() + ")")
+								.withStyle(ChatFormatting.DARK_GRAY));
+						}
+						lines.add(line);
+					}
 				}
 				final Integer charge = stack.get(nanotechbody.item.NanoItems.KINETIC_CHARGE);
 				if (charge != null && charge > 0) {
@@ -208,6 +233,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 				helper.register(nanotechbody.client.look.NaniteArmor.layer(jetParent(avatar), context));
 				helper.register(new nanotechbody.client.look.GrappleStrand(jetParent(avatar)));
 				helper.register(new nanotechbody.client.look.GrabStrand(jetParent(avatar)));
+				helper.register(new nanotechbody.client.look.InsideOnBody(jetParent(avatar)));
 			} else if (renderer instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?, ?> living) {
 				// nanite mobs' loose cubes, on every other kind of creature
 				helper.register(naniteLayer(living));
@@ -224,6 +250,9 @@ public class NanotechBodyClient implements ClientModInitializer {
 		// a decoy's cubes flying back, out in the world (they show from anywhere, first person too)
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.DecoyStream::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.SwarmShotLook::draw);
+		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.FireworkLook::draw);
+		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.TakeLook::draw);
+		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.UpgradeLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.StrandLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.seed.SeedLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.seed.MassSwarms::draw);
@@ -239,6 +268,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 				.then(onOff("shimmer", value -> NanoSettings.shimmer = value))
 				.then(onOff("glow", value -> NanoSettings.glow = value))
 				.then(onOff("climbview", value -> NanoSettings.climbView = value))
+				.then(onOff("waveview", value -> NanoSettings.waveView = value))
 				.then(onOff("labels", value -> NanoSettings.labels = value))
 				.then(onOff("hints", value -> NanoSettings.hints = value))
 				.then(ClientCommands.literal("help").executes(NanotechBodyClient::help))
@@ -262,11 +292,19 @@ public class NanotechBodyClient implements ClientModInitializer {
 				.then(onOff("hands", value -> NanoSettings.cubeHands = value))
 				.then(onOff("armor", value -> NanoSettings.cubeArmor = value))
 				.then(onOff("mannequins", value -> NanoSettings.cubeMannequins = value))
-				.then(ClientCommands.literal("expel").executes(NanotechBodyClient::expel))
+				.then(ClientCommands.literal("expel").executes(NanotechBodyClient::expel)
+					// (the answers to the question in chat when what's inside them won't all fit, see TakeOutWarning.ask)
+					.then(ClientCommands.literal("drop").executes(ctx -> expelAnswer(ctx, NanoPayloads.Action.EXPEL_DROP)))
+					.then(ClientCommands.literal("keep").executes(ctx -> expelAnswer(ctx, NanoPayloads.Action.EXPEL_KEEP)))
+					.then(ClientCommands.literal("no").executes(ctx -> {
+						ctx.getSource().sendFeedback(Txt.t("command.expel_no", "Your nanites stay in you."));
+						return 1;
+					})))
 				.then(ClientCommands.literal("quality")
 					.then(ClientCommands.literal("high").executes(ctx -> quality(ctx, VoxelLevels.HIGH)))
 					.then(ClientCommands.literal("normal").executes(ctx -> quality(ctx, VoxelLevels.NORMAL)))
-					.then(ClientCommands.literal("low").executes(ctx -> quality(ctx, VoxelLevels.LOW))))
+					.then(ClientCommands.literal("low").executes(ctx -> quality(ctx, VoxelLevels.LOW)))
+					.then(ClientCommands.literal("lowest").executes(ctx -> quality(ctx, VoxelLevels.LOWEST))))
 				.then(ClientCommands.literal("fill")
 					.then(ClientCommands.argument("amount", FloatArgumentType.floatArg(0.5F, 1.0F))
 						.executes(ctx -> {
@@ -340,7 +378,19 @@ public class NanotechBodyClient implements ClientModInitializer {
 			ctx.getSource().sendError(Txt.t("command.no_mod_expel", "This world doesn't have Nanotech Body, so there are no nanites to take out."));
 			return 0;
 		}
+		if (TakeOutWarning.ask(Minecraft.getInstance())) {
+			return 1; // (what's inside them won't all fit: asked in chat first)
+		}
 		NanoInput.send(new NanoPayloads.Action(NanoPayloads.Action.EXPEL));
+		return 1;
+	}
+
+	private static int expelAnswer(final CommandContext<FabricClientCommandSource> ctx, final int action) {
+		if (!NanoInput.worldHasMod()) {
+			ctx.getSource().sendError(Txt.t("command.no_mod_expel", "This world doesn't have Nanotech Body, so there are no nanites to take out."));
+			return 0;
+		}
+		NanoInput.send(new NanoPayloads.Action(action));
 		return 1;
 	}
 
@@ -426,6 +476,9 @@ public class NanotechBodyClient implements ClientModInitializer {
 		}
 		context.getSource().sendFeedback(Txt.t("help.take_out", "Taking your nanites out: the power wheel, the powers screen or /nano expel (the Nanites item comes back with your suit's enchantments).")
 			.withStyle(ChatFormatting.GRAY));
+		context.getSource().sendFeedback(Txt.t("help.take_in", "Taking things in: hold %s and press %s with a tool, a weapon, a shield, a shulker box or an"
+			+ " elytra in your hand (a second of a kind swaps). With empty hands, the same shows what's inside you. What you wear counts as taken in.",
+			Component.keybind("key.sneak"), Component.keybind("key.nanotechbody.suit")).withStyle(ChatFormatting.GRAY));
 		return 1;
 	}
 

@@ -17,22 +17,40 @@ import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Body text ({@code /nano say}, {@code /nano emote}): the whole body flows up into giant pixel letters (or a
- * picture) floating above you, turned to face whoever is looking. Each letter pixel is a little square of
- * cubes. The cubes keep their own colors, high on the body to high in the letters, so the letters come out
- * striped in your colors (hair along the top, shoes along the bottom); pictures take on their own colors
- * (the face takes yours, read off your skin). A shine runs across it now and then, and it sways a little.
+ * Body text ({@code /nano say}, {@code /nano emote}), said big (1.8.0): the body takes off like a drone show. It floats
+ * up as a figure made of lights, then flies apart into giant pixel letters (or a picture) above you, the letters forming
+ * one after another from the left, each cube flashing as it arrives. A ripple runs through them once they're all there,
+ * they twinkle now and then while they're up, and they turn to face whoever is looking (you too: in first person your
+ * view floats out in front of them, see SayView). When it's over they pour back down into you (CubeCloud.pourBack).
  *
- * In your own first-person view it stands in front of you instead, where you were looking when you said it.
+ * The cubes keep their own colors, high on the body to high in the letters, so the letters come out striped in your
+ * colors (hair along the top, shoes along the bottom); pictures take on their own colors (the face takes yours, read
+ * off your skin).
  */
-final class SayShape implements LiveShape {
+public final class SayShape implements LiveShape {
 	private static final float PX = 1.0F / 16.0F;
 	/** How high the bottom of the letters floats above your feet (your name tag sits just under them). */
-	private static final float BOTTOM = 2.55F;
+	public static final float BOTTOM = 2.55F;
 	/** Biggest letter pixel, in cubes across (short words get big letters, long ones smaller). */
 	private static final int MOST_PER_PIXEL = 4;
-	/** First person: how far in front of your eyes it stands (blocks), at the least. */
-	private static final float AHEAD = 2.4F;
+
+	// The drone show, in seconds from when it began.
+	/** Taking off: the body floats up as a figure of lights over this long, its top a moment before its feet. */
+	private static final float LIFT = 0.45F;
+	private static final float LIFT_SPREAD = 0.1F;
+	/** Then each cube flies to its place in the letters, the flights setting off across from the left. */
+	private static final float FLY = 0.6F;
+	private static final float FLY_FROM = LIFT + LIFT_SPREAD;
+	private static final float SWEEP = 0.5F;
+	/** Every cube is in its place by now. */
+	public static final float FORMED = FLY_FROM + SWEEP + 0.05F + FLY;
+	/** The ripple: when it sets off, and how long it takes to run across. */
+	private static final float RIPPLE_AT = FORMED + 0.1F;
+	private static final float RIPPLE = 0.85F;
+
+	/** Your own letters' size (blocks, before any growing or shrinking), for your view of them (see SayView). */
+	private static float ownWidth = 3.0F;
+	private static float ownHeight = 2.0F;
 
 	private final int n;
 	final String text;
@@ -42,15 +60,23 @@ final class SayShape implements LiveShape {
 	private final float[] back;
 	private final boolean[] shown;
 	private final float[] phase;
+	/** Where each cube was on the body when the show began (from the feet), and when it sets off. */
+	private final float[] startX;
+	private final float[] startY;
+	private final float[] startZ;
+	private final float[] liftAt;
+	private final float[] flyAt;
 	/** Colors for the cubes that take one (6 sides per cube; a picture, or a heart in text), or null if none do. */
 	final int @Nullable [] colors;
 	final boolean @Nullable [] colored;
 	final float width;
 	final float height;
-	/** Which way you were looking when you said it (radians), for your own first-person view. */
-	private final float yaw;
+	/** How far into the show it already was when these cubes started on it (seen from afar, joined late). */
+	private final float startedAge;
+	/** The cloud's clock when the show began (NaN until its first frame). */
+	private float born = Float.NaN;
 
-	private SayShape(final int n, final String text, final boolean pictureColors, final float width, final float height, final float yaw) {
+	private SayShape(final int n, final String text, final boolean pictureColors, final float width, final float height, final float startedAge) {
 		this.n = n;
 		this.text = text;
 		this.across = new float[n];
@@ -58,14 +84,22 @@ final class SayShape implements LiveShape {
 		this.back = new float[n];
 		this.shown = new boolean[n];
 		this.phase = new float[n];
+		this.startX = new float[n];
+		this.startY = new float[n];
+		this.startZ = new float[n];
+		this.liftAt = new float[n];
+		this.flyAt = new float[n];
 		this.colors = pictureColors ? new int[n * 6] : null;
 		this.colored = pictureColors ? new boolean[n] : null;
 		this.width = width;
 		this.height = height;
-		this.yaw = yaw;
+		this.startedAge = startedAge;
 	}
 
-	static SayShape of(final int n, final float[] pos, final float[] phase, final byte[] priority, final PlayerFrame frame) {
+	/**
+	 * @param again a new text while the last one's still up: the show starts over from where the cubes are now
+	 */
+	static SayShape of(final int n, final float[] pos, final float[] phase, final byte[] priority, final PlayerFrame frame, final boolean again) {
 		final String text = frame.nano.text();
 		Identifier skin = null;
 		for (Layer layer : frame.layers) {
@@ -98,10 +132,22 @@ final class SayShape implements LiveShape {
 		final float height = picture.height() * perPixel * PX;
 
 		final Minecraft minecraft = Minecraft.getInstance();
-		final float yaw = (minecraft.player != null && frame.entityId == minecraft.player.getId() ? minecraft.player.getYRot() : frame.bodyYaw)
-			* Mth.DEG_TO_RAD;
-		final SayShape shape = new SayShape(n, text, pictureColors, width, height, yaw);
+		if (minecraft.player != null && frame.entityId == minecraft.player.getId()) {
+			ownWidth = width;
+			ownHeight = height;
+		}
+		// seen for the first time partway through (walked into view): it picks up from there
+		final float startedAge = again ? 0.0F : Math.min(30.0F, Math.max(0.0F, FormClock.secondsSinceChange(frame.entityId)));
+		final SayShape shape = new SayShape(n, text, pictureColors, width, height, startedAge);
 		System.arraycopy(phase, 0, shape.phase, 0, n);
+		for (int i = 0; i < n; i++) {
+			shape.startX[i] = pos[i * 3];
+			shape.startY[i] = pos[i * 3 + 1];
+			shape.startZ[i] = pos[i * 3 + 2];
+			// the top of the body lifts off first, its feet last
+			shape.liftAt[i] = LIFT_SPREAD * (1.0F - NanoMath.clamp(pos[i * 3 + 1] / 1.9F, 0.0F, 1.0F));
+			shape.flyAt[i] = FLY_FROM + SWEEP * 0.5F + 0.05F * (phase[i] % 1.0F);
+		}
 
 		// every spot: each picture pixel is a little square of cubes; top rows first, so they get the cubes from high on the body
 		final List<float[]> spots = new ArrayList<>();
@@ -127,6 +173,8 @@ final class SayShape implements LiveShape {
 			shape.up[i] = spot[1];
 			shape.back[i] = spot[2];
 			shape.shown[i] = true;
+			// the letters form one after another from the left, like a drone show drawing them
+			shape.flyAt[i] = FLY_FROM + SWEEP * (spot[0] + width * 0.5F) / Math.max(0.1F, width) + 0.05F * (shape.phase[i] % 1.0F);
 			final int color = picture.colors()[(int) spot[3]];
 			if (shape.colors != null && color != 0) {
 				// this pixel has its own color (a picture, or a heart in text); the rest keep the cube's own
@@ -137,68 +185,104 @@ final class SayShape implements LiveShape {
 		return shape;
 	}
 
-	/** Is this your own body, seen in first person (then it stands in front of you)? */
-	private static boolean ownView(final PlayerFrame frame) {
-		final Minecraft minecraft = Minecraft.getInstance();
-		return minecraft.player != null && frame.entityId == minecraft.player.getId() && minecraft.options.getCameraType().isFirstPerson();
+	@Override
+	public int @Nullable [] colors() {
+		return this.colors;
 	}
 
-	/** Height of the picture's middle above the feet (for the light that sweeps over it as it forms). */
+	@Override
+	public boolean @Nullable [] colored() {
+		return this.colored;
+	}
+
+	/** Your own letters' width and height (blocks, before growing or shrinking), from the last time you said something. */
+	public static float ownWidth() {
+		return ownWidth;
+	}
+
+	public static float ownHeight() {
+		return ownHeight;
+	}
+
+	/** Height of the picture's middle above the feet. */
 	float middleY(final PlayerFrame frame) {
-		return ownView(frame) ? 1.62F + 0.15F : BOTTOM + this.height * 0.5F;
+		return BOTTOM + this.height * 0.5F;
+	}
+
+	/** Seconds into the show. */
+	private float age(final float time) {
+		if (Float.isNaN(this.born)) {
+			this.born = time - this.startedAge;
+		}
+		return time - this.born;
+	}
+
+	/** How much the ripple lifts this cube out toward you right now (0 to 1). */
+	private float ripple(final int i, final float age) {
+		final float run = (age - RIPPLE_AT) / RIPPLE;
+		if (run <= 0.0F || run >= 1.0F) {
+			return 0.0F;
+		}
+		final float front = -this.width * 0.5F - 0.6F + run * (this.width + 1.2F);
+		final float d = (this.across[i] - front) / 0.35F;
+		return (float) Math.exp(-d * d);
 	}
 
 	@Override
 	public void place(final PlayerFrame frame, final float time, final float half, final float[] targetPos, final float[] targetRot, final float[] targetSize) {
-		final boolean own = ownView(frame);
-		final float forwardX = -Mth.sin(this.yaw);
-		final float forwardZ = Mth.cos(this.yaw);
-		final float midX;
-		final float midZ;
+		final float age = this.age(time);
 		final float midY = this.middleY(frame);
-		float faceX;
-		float faceZ;
-		if (own) {
-			// in front of you, facing back at you
-			final float ahead = Math.max(AHEAD, this.width * 0.75F);
-			midX = forwardX * ahead;
-			midZ = forwardZ * ahead;
-			faceX = -forwardX;
-			faceZ = -forwardZ;
+		// turned toward whoever is looking (in first person that's your view out in front of them)
+		final Vec3 camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
+		float faceX = (float) (camera.x - frame.worldX);
+		float faceZ = (float) (camera.z - frame.worldZ);
+		final float length = (float) Math.sqrt(faceX * faceX + faceZ * faceZ);
+		if (length < 0.05F) {
+			final float yaw = frame.bodyYaw * Mth.DEG_TO_RAD;
+			faceX = -Mth.sin(yaw);
+			faceZ = Mth.cos(yaw);
 		} else {
-			// over your head, turned toward whoever is looking
-			midX = 0.0F;
-			midZ = 0.0F;
-			final Vec3 camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
-			faceX = (float) (camera.x - frame.worldX);
-			faceZ = (float) (camera.z - frame.worldZ);
-			final float length = (float) Math.sqrt(faceX * faceX + faceZ * faceZ);
-			if (length < 0.05F) {
-				faceX = forwardX;
-				faceZ = forwardZ;
-			} else {
-				faceX /= length;
-				faceZ /= length;
-			}
+			faceX /= length;
+			faceZ /= length;
 		}
 		// right (as the viewer sees it) = up x facing
 		final Vector3f right = new Vector3f(faceZ, 0.0F, -faceX);
 		final Vector3f upAxis = new Vector3f(0.0F, 1.0F, 0.0F);
 		final Vector3f facing = new Vector3f(faceX, 0.0F, faceZ);
 		final Quaternionf turn = new Matrix3f(right, upAxis, facing).getNormalizedRotation(new Quaternionf());
+		// taking off, the body rises from its middle to the letters' middle
+		final float rise = midY - 1.0F;
 		for (int i = 0; i < this.n; i++) {
 			final int p = i * 3;
-			float x = midX;
-			float y = midY;
-			float z = midZ;
-			float size = 0.0F;
+			// where it ends up: its spot in the letters (the cubes the picture doesn't need tuck away in its middle)
+			float ex = 0.0F;
+			float ey = midY;
+			float ez = 0.0F;
 			if (this.shown[i]) {
-				// a slow sway along it, like a banner
+				// a slow sway along it, like a banner, and the ripple running through
 				final float sway = 0.03F * Mth.sin(time * 2.4F + this.across[i] * 2.0F);
-				x += right.x * this.across[i] - facing.x * this.back[i];
-				y += this.up[i] + sway;
-				z += right.z * this.across[i] - facing.z * this.back[i];
-				size = half;
+				final float bulge = 0.32F * this.ripple(i, age);
+				ex += right.x * this.across[i] - facing.x * (this.back[i] - bulge);
+				ey += this.up[i] + sway + 0.06F * bulge / 0.32F;
+				ez += right.z * this.across[i] - facing.z * (this.back[i] - bulge);
+			}
+			// on its way: up with the body as a figure of lights, then off along a curve to its spot, swinging out
+			// toward whoever's watching as it comes in
+			final float lift = smooth((age - this.liftAt[i]) / LIFT);
+			final float fly = smooth((age - this.flyAt[i]) / FLY);
+			float x = this.startX[i];
+			float y = this.startY[i] + rise * lift;
+			float z = this.startZ[i];
+			if (fly > 0.0F) {
+				final float ly = this.startY[i] + rise;
+				final float u = 1.0F - fly;
+				final float b0 = u * u * u;
+				final float b1 = 3.0F * u * u * fly;
+				final float b2 = 3.0F * u * fly * fly;
+				final float b3 = fly * fly * fly;
+				x = b0 * x + b1 * x + b2 * (ex + facing.x * 0.7F) + b3 * ex;
+				y = b0 * ly + b1 * (ly + 0.4F) + b2 * ey + b3 * ey;
+				z = b0 * z + b1 * z + b2 * (ez + facing.z * 0.7F) + b3 * ez;
 			}
 			targetPos[p] = x;
 			targetPos[p + 1] = y;
@@ -207,20 +291,36 @@ final class SayShape implements LiveShape {
 			targetRot[i * 4 + 1] = turn.y;
 			targetRot[i * 4 + 2] = turn.z;
 			targetRot[i * 4 + 3] = turn.w;
+			final float size = this.shown[i] ? half : half * (1.0F - fly);
 			targetSize[p] = size;
 			targetSize[p + 1] = size;
 			targetSize[p + 2] = size;
 		}
 	}
 
-	/** A shine runs across from left to right every couple of seconds. */
+	/**
+	 * Lit like a drone show: the cubes light up as they take off, flash as each arrives in its place, then keep a faint
+	 * light, twinkling now and then. The ripple carries a band of light across.
+	 */
 	@Override
 	public float glow(final int i, final float time) {
 		if (!this.shown[i]) {
 			return 0.0F;
 		}
-		final float period = 2.2F;
-		final float sweep = -this.width * 0.5F - 0.5F + (time % period) / period * (this.width + 1.0F);
-		return Math.max(0.0F, 1.0F - Math.abs(this.across[i] - sweep) / 0.3F) * 0.6F;
+		final float age = this.age(time);
+		if (age < this.liftAt[i]) {
+			return 0.0F;
+		}
+		final float landed = age - (this.flyAt[i] + FLY);
+		float light = landed < 0.0F ? 0.45F * Math.min(1.0F, (age - this.liftAt[i]) / 0.2F) : 0.12F + 0.75F * (float) Math.exp(-landed * 6.0F);
+		light += 0.8F * this.ripple(i, age);
+		final float twinkle = Math.max(0.0F, Mth.sin(time * 2.1F + this.phase[i] * 40.0F));
+		light += 0.3F * (float) Math.pow(twinkle, 24.0);
+		return light;
+	}
+
+	private static float smooth(final float x) {
+		final float t = NanoMath.clamp(x, 0.0F, 1.0F);
+		return t * t * (3.0F - 2.0F * t);
 	}
 }

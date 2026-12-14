@@ -44,6 +44,10 @@ import org.jspecify.annotations.Nullable;
  *
  * Everything else (the protections, Feather Falling, Thorns, Frost Walker, Soul Speed) the game works out itself: it
  * finds the suit's pieces where it looks for armor (see SuitEnchantMixin).
+ *
+ * Real armor worn with nanites in you counts as taken in, and has the suit's armor enchantments too (see
+ * SuitEnchants.wornWithSuit): what those add to the body's numbers is given here the same way (only what the suit adds:
+ * the game gives the armor's own).
  */
 public final class SuitEnchanting {
 	private SuitEnchanting() {
@@ -57,6 +61,8 @@ public final class SuitEnchanting {
 		final Map<Identifier, Holder<Attribute>> modifiers = new HashMap<>();
 		/** The pieces as they were, to take back anything that started where they walked (Soul Speed's speed, say). */
 		final ItemStack[] worn = new ItemStack[4];
+		/** The real armor worn with the suit as it was (copies): so a change to it is noticed. */
+		final ItemStack[] armor = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
 	}
 
 	private static final Map<UUID, Given> GIVEN = new HashMap<>();
@@ -65,42 +71,71 @@ public final class SuitEnchanting {
 	public static void tick(final ServerPlayer player) {
 		final ItemEnchantments enchantments = SuitEnchants.active(player, SuitEnchants.Part.ARMOR);
 		final int pieces = !enchantments.isEmpty() && SuitEnchants.on(player) ? SuitRules.built(player) : 0;
+		final boolean withSuit = !enchantments.isEmpty() && NanoAttachments.get(player).absorbed() && !player.isSpectator();
 		Given given = GIVEN.get(player.getUUID());
 		if (given == null) {
-			if (pieces == 0) {
+			if (pieces == 0 && !withSuit) {
 				return;
 			}
 			given = new Given();
 			GIVEN.put(player.getUUID(), given);
 		}
-		if (given.pieces == pieces && Objects.equals(given.enchantments, enchantments)) {
+		final ItemStack[] armor = new ItemStack[SuitEnchants.PIECES.length];
+		boolean same = given.pieces == pieces && Objects.equals(given.enchantments, enchantments);
+		for (int i = 0; i < armor.length; i++) {
+			armor[i] = withSuit ? player.getItemBySlot(SuitEnchants.PIECES[i]) : ItemStack.EMPTY;
+			same &= ItemStack.isSameItemSameComponents(given.armor[i], armor[i]);
+		}
+		if (same) {
 			return;
 		}
 		given.enchantments = enchantments;
 		given.pieces = pieces;
+		for (int i = 0; i < armor.length; i++) {
+			given.armor[i] = armor[i].copy();
+		}
 		// what each piece does for the body's own numbers (under our own names, so a real piece put on later never clashes)
 		final Map<Identifier, AttributeModifier> wanted = new HashMap<>();
 		final Map<Identifier, Holder<Attribute>> wantedOn = new HashMap<>();
 		for (int i = 0; i < SuitEnchants.PIECES.length; i++) {
 			final EquipmentSlot slot = SuitEnchants.PIECES[i];
-			final ItemStack piece = (pieces & SuitRules.bit(slot)) != 0 ? SuitEnchants.piece(player, slot) : null;
+			final ItemStack built = (pieces & SuitRules.bit(slot)) != 0 ? SuitEnchants.piece(player, slot) : null;
+			// (or the real armor worn there, with the suit's enchantments too)
+			final ItemStack withArmor = built == null && !armor[i].isEmpty() ? SuitEnchants.wornWithSuit(player, slot, armor[i]) : null;
+			final ItemStack piece = built != null ? built : withArmor;
 			final ItemStack was = given.worn[i];
 			if (was != null && (piece == null || !ItemStack.isSameItemSameComponents(was, piece))) {
 				EnchantmentHelper.stopLocationBasedEffects(was, player, slot);
+				if (piece == null && !player.getItemBySlot(slot).isEmpty()) {
+					// (that stopped what the real armor there starts on its own: start it again)
+					EnchantmentHelper.runLocationChangedEffects(player.level(), player.getItemBySlot(slot), player, slot);
+				}
 			}
 			if (piece != null && (was == null || !ItemStack.isSameItemSameComponents(was, piece))) {
 				EnchantmentHelper.runLocationChangedEffects(player.level(), piece, player, slot);
 			}
 			given.worn[i] = piece;
 			if (piece != null) {
+				// the real armor's own the game gives already: only what the suit adds (or takes away, where one of its
+				// own the suit has switched on wins over one of the armor's)
+				final Map<Identifier, AttributeModifier> own = new HashMap<>();
+				if (withArmor != null) {
+					EnchantmentHelper.forEachModifier(armor[i], slot, (attribute, modifier) -> own.merge(modifier.id(), modifier,
+						(a, b) -> new AttributeModifier(a.id(), a.amount() + b.amount(), a.operation())));
+				}
+				final java.util.Set<Identifier> seen = new java.util.HashSet<>();
 				EnchantmentHelper.forEachModifier(piece, slot, (attribute, modifier) -> {
-					final Identifier id = Identifier.fromNamespaceAndPath(nanotechbody.NanotechBody.MOD_ID,
-						"suit/" + modifier.id().getNamespace() + "/" + modifier.id().getPath());
-					final AttributeModifier mine = new AttributeModifier(id, modifier.amount(), modifier.operation());
-					final AttributeModifier already = wanted.get(id);
-					wanted.put(id, already == null ? mine : new AttributeModifier(id, already.amount() + modifier.amount(), modifier.operation()));
-					wantedOn.put(id, attribute);
+					final AttributeModifier theirs = own.get(modifier.id());
+					seen.add(modifier.id());
+					add(wanted, wantedOn, attribute, modifier, modifier.amount() - (theirs != null ? theirs.amount() : 0.0));
 				});
+				if (withArmor != null) {
+					EnchantmentHelper.forEachModifier(armor[i], slot, (attribute, modifier) -> {
+						if (seen.add(modifier.id())) {
+							add(wanted, wantedOn, attribute, modifier, -own.get(modifier.id()).amount());
+						}
+					});
+				}
 			}
 		}
 		for (Map.Entry<Identifier, Holder<Attribute>> old : given.modifiers.entrySet()) {
@@ -120,9 +155,22 @@ public final class SuitEnchanting {
 				given.modifiers.put(want.getKey(), attribute);
 			}
 		}
-		if (pieces == 0 && given.modifiers.isEmpty()) {
+		if (pieces == 0 && !withSuit && given.modifiers.isEmpty()) {
 			GIVEN.remove(player.getUUID());
 		}
+	}
+
+	/** One body-number change wanted (under our own name, added to any already wanted under it). */
+	private static void add(final Map<Identifier, AttributeModifier> wanted, final Map<Identifier, Holder<Attribute>> wantedOn,
+		final Holder<Attribute> attribute, final AttributeModifier modifier, final double amount) {
+		if (Math.abs(amount) < 1.0E-6) {
+			return;
+		}
+		final Identifier id = Identifier.fromNamespaceAndPath(nanotechbody.NanotechBody.MOD_ID,
+			"suit/" + modifier.id().getNamespace() + "/" + modifier.id().getPath());
+		final AttributeModifier already = wanted.get(id);
+		wanted.put(id, new AttributeModifier(id, (already != null ? already.amount() : 0.0) + amount, modifier.operation()));
+		wantedOn.put(id, attribute);
 	}
 
 	/** A new body (respawned) or gone: start over. */
@@ -246,6 +294,12 @@ public final class SuitEnchanting {
 			return amount;
 		}
 		final java.util.List<ItemStack> worn = new java.util.ArrayList<>();
+		// what's inside your nanites (all of it: it's the nanites' own Mending) and the tools and swords you carry
+		for (ItemStack stack : nanotechbody.form.Inside.of(player).nonEmpty()) {
+			if (stack.isDamaged()) {
+				worn.add(stack);
+			}
+		}
 		for (int slot = 0; slot < net.minecraft.world.entity.player.Inventory.INVENTORY_SIZE; slot++) {
 			final ItemStack stack = player.getInventory().getItem(slot);
 			if (stack.isDamaged() && (stack.is(net.minecraft.tags.ItemTags.PICKAXES) || stack.is(net.minecraft.tags.ItemTags.AXES)
@@ -258,9 +312,13 @@ public final class SuitEnchanting {
 			return amount;
 		}
 		final ItemStack tool = worn.get(player.getRandom().nextInt(worn.size()));
+		final boolean inside = nanotechbody.form.Inside.of(player).holds(tool);
 		final int repair = amount * 2;
 		final int mended = Math.min(repair, tool.getDamageValue());
 		tool.setDamageValue(tool.getDamageValue() - mended);
+		if (inside) {
+			InsideServer.touched(player);
+		}
 		return amount - mended * amount / repair;
 	}
 
@@ -268,6 +326,11 @@ public final class SuitEnchanting {
 
 	/** Absorbing Nanites: what's on them goes into the suit (what was switched off when they came out stays off). */
 	public static void absorbed(final ServerPlayer player, final ItemStack nanites) {
+		// (their luck for growing their enchantments comes back in with them)
+		final Float luck = nanites.get(NanoItems.UPGRADE_LUCK);
+		if (luck != null && player.getAttached(NanoAttachments.SUIT_LUCK) == null) {
+			player.setAttached(NanoAttachments.SUIT_LUCK, luck);
+		}
 		final ItemEnchantments on = SuitEnchants.of(nanites);
 		if (!on.isEmpty()) {
 			final SuitEnchants.Soaked soaked = SuitEnchants.soak(player, on, SuitEnchants.offOn(nanites));
@@ -285,9 +348,17 @@ public final class SuitEnchanting {
 	public static void expelled(final ServerPlayer player, final ItemStack nanites) {
 		nanites.remove(DataComponents.ENCHANTMENTS);
 		nanites.remove(NanoItems.SUIT_OFF);
+		nanites.remove(NanoItems.UPGRADE_LUCK);
 		final ItemEnchantments enchantments = SuitEnchants.of(player);
+		final Float luck = player.getAttached(NanoAttachments.SUIT_LUCK);
+		if (luck != null) {
+			player.removeAttached(NanoAttachments.SUIT_LUCK);
+		}
 		if (!enchantments.isEmpty()) {
 			nanites.set(DataComponents.ENCHANTMENTS, enchantments);
+			if (luck != null) {
+				nanites.set(NanoItems.UPGRADE_LUCK, luck); // (their luck for growing them goes with them)
+			}
 			final java.util.List<Holder<net.minecraft.world.item.enchantment.Enchantment>> off = SuitEnchants.off(player);
 			if (!off.isEmpty()) {
 				nanites.set(NanoItems.SUIT_OFF, java.util.List.copyOf(off));

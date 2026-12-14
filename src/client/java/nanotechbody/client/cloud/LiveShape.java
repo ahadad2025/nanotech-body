@@ -15,4 +15,14 @@ interface LiveShape {
 	default float glow(final int i, final float time) {
 		return 0.0F;
 	}
+
+	/** Colors for the cubes that take one (6 sides per cube: a picture, a banner), or null if they all keep their own. */
+	default int @org.jspecify.annotations.Nullable [] colors() {
+		return null;
+	}
+
+	/** Which cubes take the colors of {@link #colors()} (null: none). */
+	default boolean @org.jspecify.annotations.Nullable [] colored() {
+		return null;
+	}
 }

@@ -1337,6 +1337,8 @@ public final class CubeCloud {
 	}
 
 	private void retarget(final PlayerFrame frame, final NanoForm newForm, final @Nullable BlockState newBlock, final boolean firstTime) {
+		final NanoForm oldForm = this.form;
+		final LiveShape oldLive = this.live;
 		this.form = newForm;
 		this.block = newBlock;
 		this.copy = newForm == NanoForm.MOB ? frame.nano.mob().orElse(null) : null;
@@ -1348,7 +1350,11 @@ public final class CubeCloud {
 				? FormShapes.block(newBlock, BlockPos.containing(frame.worldX, frame.worldY + 0.5, frame.worldZ))
 				: FormShapes.squeeze();
 			case BOAT -> FormShapes.boat();
-			case GLIDER -> FormShapes.glider();
+			case GLIDER -> {
+				// (an elytra inside: its wings, in cubes)
+				final FormShape wings = ElytraShape.forPlayer(frame);
+				yield wings != null ? wings : FormShapes.glider();
+			}
 			case CUSHION -> FormShapes.cushion();
 			case SQUEEZE -> FormShapes.squeeze();
 			case HUMAN, CLIMB, BALL, SWARM, WALL, BRIDGE, SAY, THRUST, GRAPPLE -> null;
@@ -1358,15 +1364,17 @@ public final class CubeCloud {
 			case CLIMB -> ClimbShape.of(this.n, this.pos, this.phase, this.priority, frame.bodyYaw);
 			case BALL -> BallShape.of(this.n, this.pos, this.phase, this.priority, frame.bodyYaw);
 			case SWARM -> SwarmShape.of(this.n, this.phase, this.priority);
-			case WALL -> WallShape.of(this.n, this.pos, this.phase, this.priority, frame.bodyYaw);
+			case WALL -> WallShape.of(this.n, this.pos, this.phase, this.priority, frame);
 			case BRIDGE -> BridgeShape.of(this.n, this.pos, this.phase, this.priority);
-			case SAY -> SayShape.of(this.n, this.pos, this.phase, this.priority, frame);
+			case SAY -> SayShape.of(this.n, this.pos, this.phase, this.priority, frame, oldForm == NanoForm.SAY && !firstTime);
 			default -> null;
 		};
 		this.liveColored = null;
-		if (this.live instanceof SayShape say && say.colors != null) {
-			System.arraycopy(say.colors, 0, this.formColor, 0, this.n * 6);
-			this.liveColored = say.colored;
+		final int[] liveColors = this.live != null ? this.live.colors() : null;
+		if (liveColors != null && this.live.colored() != null) {
+			// (a picture, or the shield wall wearing a banner: those cubes take its colors)
+			System.arraycopy(liveColors, 0, this.formColor, 0, this.n * 6);
+			this.liveColored = this.live.colored();
 		}
 
 		// Hand out the shape's spots: high parts of the body go to high parts of the shape.
@@ -1435,7 +1443,9 @@ public final class CubeCloud {
 		midY /= this.n;
 		midZ /= this.n;
 		farthest = (float) Math.sqrt(farthest);
-		final boolean bursts = newForm == NanoForm.SWARM || newForm == NanoForm.SAY;
+		final boolean bursts = newForm == NanoForm.SWARM;
+		// (saying it big flies its own show, see SayShape: each cube follows it from where it is, nothing thrown loose)
+		final boolean show = newForm == NanoForm.SAY;
 		final float loosen = bursts ? 1.4F : 0.35F;
 		this.latestRelease = this.time + MAX_DELAY;
 		for (int i = 0; i < this.n; i++) {
@@ -1444,10 +1454,13 @@ public final class CubeCloud {
 			final float dy = this.targetPos[p + 1] - this.pos[p + 1];
 			final float dz = this.targetPos[p + 2] - this.pos[p + 2];
 			final float way = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
-			this.releaseAt[i] = this.time + MAX_DELAY * (0.85F * (1.0F - way / farthest) + 0.15F * (float) this.random.nextDouble());
+			this.releaseAt[i] = show ? this.time : this.time + MAX_DELAY * (0.85F * (1.0F - way / farthest) + 0.15F * (float) this.random.nextDouble());
 			this.switchAt[i] = this.time + 0.05F + (float) this.random.nextDouble() * 0.12F;
 			this.falls[i] = false;
 			this.held[i] = false;
+			if (show) {
+				continue;
+			}
 			// off toward the new spot, plus a little loosening (out from the middle for the swarm)
 			float ox = this.pos[p] - midX;
 			float oy = this.pos[p + 1] - midY;
@@ -1522,6 +1535,61 @@ public final class CubeCloud {
 		}
 		// back to normal: the insides light up once the cubes are nearly home, not while they're still flying in
 		this.coreFrom = this.latestRelease + LOCK_START;
+		if (oldLive instanceof SayShape && newForm == NanoForm.HUMAN) {
+			this.pourBack(frame.newHit != null);
+		}
+	}
+
+	/** How fast the letters' cubes fall as they pour back into you (blocks a second, each second). */
+	private static final float POUR_GRAVITY = 16.0F;
+
+	/**
+	 * Said it: the letters pour back down into you (1.8.0). They drain from the bottom up, each cube hanging where it is
+	 * in the world until its turn, then falling in a stream that curves in over you, and into its place on the body.
+	 * Knocked out of the air by a hit, they all come down at once.
+	 */
+	private void pourBack(final boolean knocked) {
+		float low = Float.MAX_VALUE;
+		float high = -Float.MAX_VALUE;
+		for (int i = 0; i < this.n; i++) {
+			if (this.visible(i)) {
+				low = Math.min(low, this.pos[i * 3 + 1]);
+				high = Math.max(high, this.pos[i * 3 + 1]);
+			}
+		}
+		if (low > high) {
+			return;
+		}
+		final float span = Math.max(0.3F, high - low);
+		final float drain = knocked ? 0.12F : 0.55F;
+		float latest = this.time;
+		for (int i = 0; i < this.n; i++) {
+			if (!this.visible(i)) {
+				continue;
+			}
+			final int p = i * 3;
+			this.falls[i] = true;
+			this.held[i] = true;
+			this.launchAt[i] = this.time + drain * (this.pos[p + 1] - low) / span + 0.04F * (float) this.random.nextDouble();
+			this.fallGravity[i] = POUR_GRAVITY;
+			this.fallDrag[i] = AIR_DRAG;
+			// aimed in: by the time it's down to your middle it's over you
+			final float drop = Math.max(0.2F, this.pos[p + 1] - 1.0F);
+			final float fall = (float) Math.sqrt(2.0F * drop / POUR_GRAVITY);
+			this.vel[p] = -this.pos[p] / fall * 0.85F + this.jitter(0.15F);
+			this.vel[p + 1] = -0.4F + this.jitter(0.2F);
+			this.vel[p + 2] = -this.pos[p + 2] / fall * 0.85F + this.jitter(0.15F);
+			this.releaseAt[i] = this.launchAt[i] + fall * 0.85F;
+			this.randomSpin(i, 4.0F);
+			latest = Math.max(latest, this.releaseAt[i]);
+		}
+		for (int i = 0; i < this.n; i++) {
+			if (!this.visible(i)) {
+				this.releaseAt[i] = latest; // (the ones tucked away inside the letters come back last, inside you)
+			}
+		}
+		this.latestRelease = latest;
+		this.coreFrom = latest + LOCK_START;
 	}
 
 	private void startScan(final float at, final float seconds, final float power, final float low, final float high) {
@@ -2038,7 +2106,12 @@ public final class CubeCloud {
 				anyFlow |= this.flowOne(i, steps, h, keepY, t >= this.keepWorldUntil, jumpLimit,
 					baseX - moveX + beforeX, baseY - moveY + beforeY, baseZ - moveZ + beforeZ, baseX, baseY, baseZ, turnBlend);
 			} else if (pulled < 0.0F) {
-				if (this.falls[i]) {
+				if (this.falls[i] && this.held[i] && t < this.launchAt[i]) {
+					// waiting its turn to pour back (the letters drain from the bottom): hanging where it is in the world
+					this.pos[p] -= moveX;
+					this.pos[p + 1] -= moveY;
+					this.pos[p + 2] -= moveZ;
+				} else if (this.falls[i]) {
 					// knocked off: an arc under gravity, staying put in the world while the player moves
 					this.vel[p + 1] -= this.fallGravity[i] * dt;
 					final float drag = this.fallDrag[i] == AIR_DRAG ? airDrag : (float) Math.exp(-this.fallDrag[i] * dt);

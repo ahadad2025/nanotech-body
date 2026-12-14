@@ -4,6 +4,7 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"KineticPunchMixin",
+		"TakeHandsMixin",
 		"ModelPartAccessor",
 		"LivingEntityRendererMixin",
 		"AvatarRendererMixin",
@@ -12,6 +13,7 @@
 		"ClimbCameraMixin",
 		"FieldOfViewMixin",
 		"SwarmHandsMixin",
+		"WallHandsMixin",
 		"HudAccessor",
 		"ScanGlowMixin",
 		"ScanColorMixin",
@@ -32,7 +34,14 @@
 		"SlipCameraMixin",
 		"SlipCameraShapeMixin",
 		"SkinPixelsMixin",
-		"NaniteMobStateMixin"
+		"NaniteMobStateMixin",
+		"InsideArmorSlotMixin",
+		"HandUseLookMixin",
+		"HandUseBodyLookMixin",
+		"HandUsePoseMixin",
+		"JabMixin",
+		"ContainerScreenAccessor",
+		"BridgeRideMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

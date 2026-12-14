@@ -289,5 +289,17 @@
       }
     ],
     "subtitle": "subtitles.nanotechbody.nanite_swarm.sting"
+  },
+  "inside_in": {
+    "sounds": [
+      "nanotechbody:inside_in"
+    ],
+    "subtitle": "subtitles.nanotechbody.inside_in"
+  },
+  "inside_out": {
+    "sounds": [
+      "nanotechbody:inside_out"
+    ],
+    "subtitle": "subtitles.nanotechbody.inside_out"
   }
 }

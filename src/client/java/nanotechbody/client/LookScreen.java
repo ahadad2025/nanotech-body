@@ -1,0 +1,282 @@
+package nanotechbody.client;
+
+import java.util.List;
+import java.util.function.IntFunction;
+import nanotechbody.Txt;
+import nanotechbody.client.cloud.CloudRegistry;
+import nanotechbody.client.look.SuitLook;
+import nanotechbody.form.Looks;
+import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.FormattedCharSequence;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The Look page (1.8.0): how you look to everyone, with a preview of you turning slowly beside the choices (drag it to
+ * turn it yourself): where what's inside you shows, the suit's style and mask and night vision, the colors of armor
+ * you've taken in, the nanites' shape, and the digital firework's picture. Each change goes to the world straight away
+ * (everyone sees it, the preview included, a moment later).
+ */
+public final class LookScreen extends Screen {
+	private static final int BUTTON_WIDE = 200;
+	private static final int ROW = 24;
+	/** The preview turns this many degrees a second when left alone. */
+	private static final float TURN_RATE = 36.0F;
+
+	private final @Nullable Screen lastScreen;
+	/** Show the preview suited up, whatever you are right now. */
+	private boolean suitedPreview = true;
+	private float turn = 200.0F;
+	private boolean dragging;
+	private double dragFrom;
+	private long lastNanos = System.nanoTime();
+	private int previewLeft;
+	private int previewTop;
+	private int previewRight;
+	private int previewBottom;
+	private int noteTop;
+
+	public LookScreen(final @Nullable Screen lastScreen) {
+		super(Txt.t("look_screen.title", "Your look"));
+		this.lastScreen = lastScreen;
+	}
+
+	private static void pick(final int packed) {
+		NanoSettings.looks = Looks.clean(packed);
+		NanoSettings.save();
+		NanoInput.sendLooks();
+	}
+
+	private static <T> CycleButton<Integer> choice(final Component name, final int value, final int count, final IntFunction<Component> label,
+		final IntFunction<Component> about, final java.util.function.IntConsumer setter) {
+		final List<Integer> values = new java.util.ArrayList<>();
+		for (int i = 0; i < count; i++) {
+			values.add(i);
+		}
+		return CycleButton.<Integer>builder(label::apply, value)
+			.withValues(values)
+			.withTooltip(v -> Tooltip.create(about.apply(v)))
+			.create(name, (button, v) -> setter.accept(v));
+	}
+
+	@Override
+	protected void init() {
+		final int columnX = Math.max(this.width / 2 + 10, this.width - BUTTON_WIDE - 20);
+		final int rows = 8;
+		int y = Math.max(28, (this.height - rows * ROW - 40) / 2);
+		this.previewLeft = 20;
+		this.previewTop = y - 4;
+		this.previewRight = columnX - 20;
+		// (the bottom row holds the preview's switch, under it, and Done, under the choices)
+		this.previewBottom = Math.min(this.height - 34, y + rows * ROW);
+		final int looks = Looks.clean(NanoSettings.looks);
+
+		this.addRenderableWidget(choice(Txt.t("look_screen.showing", "Things inside"), Looks.showing(looks), Looks.SHOWINGS, v -> switch (v) {
+				case Looks.HIDDEN -> Txt.t("look_screen.showing.hidden", "Hidden");
+				case Looks.SHOULDERS -> Txt.t("look_screen.showing.shoulders", "On the shoulders");
+				case Looks.SPIKES -> Txt.t("look_screen.showing.spikes", "Spikes");
+				case Looks.ETCHED -> Txt.t("look_screen.showing.etched", "Etched");
+				case Looks.ORBIT -> Txt.t("look_screen.showing.orbit", "Orbiting");
+				default -> Txt.t("look_screen.showing.sheathed", "Sheathed");
+			}, v -> switch (v) {
+				case Looks.HIDDEN -> Txt.t("look_screen.showing.hidden.about", "What's inside you doesn't show.");
+				case Looks.SHOULDERS -> Txt.t("look_screen.showing.shoulders.about", "Weapons on your right shoulder, tools on your left.");
+				case Looks.SPIKES -> Txt.t("look_screen.showing.spikes.about", "Fanned out on your back like spikes.");
+				case Looks.ETCHED -> Txt.t("look_screen.showing.etched.about", "Their outlines etched into your back, glowing like circuit tattoos.");
+				case Looks.ORBIT -> Txt.t("look_screen.showing.orbit.about", "Little copies circling your waist.");
+				default -> Txt.t("look_screen.showing.sheathed.about", "Weapons crossed on your back behind the shield, tools on your forearms,"
+					+ " the shulker box at your waist.");
+			}, v -> pick(Looks.withShowing(NanoSettings.looks, v))))
+			.setRectangle(BUTTON_WIDE, 20, columnX, y);
+		y += ROW;
+		this.addRenderableWidget(choice(Txt.t("look_screen.style", "Suit style"), Looks.style(looks), Looks.STYLES, v -> switch (v) {
+				case Looks.HEAVY -> Txt.t("look_screen.style.heavy", "Heavy");
+				case Looks.SCALES -> Txt.t("look_screen.style.scales", "Scales");
+				case Looks.SYMBIOTE -> Txt.t("look_screen.style.symbiote", "Symbiote");
+				default -> Txt.t("look_screen.style.sleek", "Sleek");
+			}, v -> switch (v) {
+				case Looks.HEAVY -> Txt.t("look_screen.style.heavy.about", "Thick armored plates with deep edges.");
+				case Looks.SCALES -> Txt.t("look_screen.style.scales.about", "Overlapping scales, each catching the light.");
+				case Looks.SYMBIOTE -> Txt.t("look_screen.style.symbiote.about", "Glossy black all over, with big white eyes.");
+				default -> Txt.t("look_screen.style.sleek.about", "Smooth plates with fine light lines: the usual.");
+			}, v -> pick(Looks.withStyle(NanoSettings.looks, v))))
+			.setRectangle(BUTTON_WIDE, 20, columnX, y);
+		y += ROW;
+		this.addRenderableWidget(choice(Txt.t("look_screen.mask", "Mask"), Looks.mask(looks), Looks.MASKS, v -> switch (v) {
+				case Looks.MASK_HIDDEN -> Txt.t("look_screen.mask.hidden", "Hidden");
+				case Looks.MASK_EYES -> Txt.t("look_screen.mask.eyes", "Eye slits only");
+				default -> Txt.t("look_screen.mask.shown", "Shown");
+			}, v -> switch (v) {
+				case Looks.MASK_HIDDEN -> Txt.t("look_screen.mask.hidden.about", "Your own face shows. The mask still works: air under water,"
+					+ " the heads-up display.");
+				case Looks.MASK_EYES -> Txt.t("look_screen.mask.eyes.about", "Your own face, with the mask's glowing eye slits over it.");
+				default -> Txt.t("look_screen.mask.shown.about", "A faceplate over your face, with glowing eye slits.");
+			}, v -> pick(Looks.withMask(NanoSettings.looks, v))))
+			.setRectangle(BUTTON_WIDE, 20, columnX, y);
+		y += ROW;
+		this.addRenderableWidget(CycleButton.onOffBuilder(Looks.nightVision(looks))
+				.withTooltip(v -> Tooltip.create(Txt.t("look_screen.night_vision.about", "The suit lets you see in the dark. Off: it doesn't"
+					+ " (a potion's night vision still works).")))
+				.create(Txt.t("look_screen.night_vision", "Night vision"), (button, v) -> pick(Looks.withNightVision(NanoSettings.looks, v))))
+			.setRectangle(BUTTON_WIDE, 20, columnX, y);
+		y += ROW;
+		this.addRenderableWidget(CycleButton.<Boolean>builder(v -> v ? Txt.t("look_screen.armor_colors.suit", "The suit's")
+					: Txt.t("look_screen.armor_colors.own", "Its own"), Looks.suitColoredArmor(looks))
+				.withValues(List.of(false, true))
+				.withTooltip(v -> Tooltip.create(Txt.t("look_screen.armor_colors.about", "Armor you wear while your nanites are in you: in its own"
+					+ " colors, or in your suit's plate color.")))
+				.create(Txt.t("look_screen.armor_colors", "Armor colors"), (button, v) -> pick(Looks.withSuitColoredArmor(NanoSettings.looks, v))))
+			.setRectangle(BUTTON_WIDE, 20, columnX, y);
+		y += ROW;
+		this.addRenderableWidget(choice(Txt.t("look_screen.shape", "Nanite shape"), Looks.shape(looks), Looks.SHAPES, v -> switch (v) {
+				case Looks.ROUNDED -> Txt.t("look_screen.shape.rounded", "Rounded cubes");
+				case Looks.TILES -> Txt.t("look_screen.shape.tiles", "Tiles");
+				case Looks.BEADS -> Txt.t("look_screen.shape.beads", "Beads");
+				default -> Txt.t("look_screen.shape.cubes", "Cubes");
+			}, v -> switch (v) {
+				case Looks.ROUNDED -> Txt.t("look_screen.shape.rounded.about", "Cubes with their corners rounded off.");
+				case Looks.TILES -> Txt.t("look_screen.shape.tiles.about", "Flat tiles with a hair of a gap between them, like a mosaic.");
+				case Looks.BEADS -> Txt.t("look_screen.shape.beads.about", "Little round beads.");
+				default -> Txt.t("look_screen.shape.cubes.about", "Machined cubes: the usual.");
+			}, v -> pick(Looks.withShape(NanoSettings.looks, v))))
+			.setRectangle(BUTTON_WIDE, 20, columnX, y);
+		y += ROW;
+		this.addRenderableWidget(choice(Txt.t("look_screen.firework", "Firework picture"), Looks.picture(looks), Looks.PICTURES, v -> switch (v) {
+				case Looks.RING -> Txt.t("look_screen.firework.ring", "Ring");
+				case Looks.HEART -> Txt.t("look_screen.firework.heart", "Heart");
+				case Looks.BANNER -> Txt.t("look_screen.firework.banner", "Your shield's banner");
+				case Looks.FACE -> Txt.t("look_screen.firework.face", "Your face");
+				default -> Txt.t("look_screen.firework.star", "Star");
+			}, v -> Txt.t("look_screen.firework.about", "With an elytra inside you: the picture your boost's digital firework bursts into."),
+			v -> pick(Looks.withPicture(NanoSettings.looks, v))))
+			.setRectangle(BUTTON_WIDE, 20, columnX, y);
+		y += ROW;
+		this.noteTop = y + 4;
+
+		// under the preview: suited up or as you are
+		final int previewMiddle = (this.previewLeft + this.previewRight) / 2;
+		this.addRenderableWidget(CycleButton.<Boolean>builder(v -> v ? Txt.t("look_screen.preview.suited", "Suited up")
+					: Txt.t("look_screen.preview.as_you_are", "As you are"), this.suitedPreview)
+				.withValues(List.of(true, false))
+				.create(Txt.t("look_screen.preview", "Preview"), (button, v) -> this.suitedPreview = v))
+			.setRectangle(Math.min(150, this.previewRight - this.previewLeft), 20,
+				previewMiddle - Math.min(150, this.previewRight - this.previewLeft) / 2, this.height - 26);
+		this.addRenderableWidget(Button.builder(Txt.t("look_screen.done", "Done"), button -> this.onClose())
+			.bounds(columnX, this.height - 26, BUTTON_WIDE, 20).build());
+	}
+
+	@Override
+	public void onClose() {
+		NanoSettings.save();
+		this.minecraft.gui.setScreen(this.lastScreen);
+	}
+
+	@Override
+	public void extractRenderState(final GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
+		graphics.centeredText(this.font, this.title, this.width / 2, 12, 0xFFFFFFFF);
+		// the notes under the choices
+		final int columnX = Math.max(this.width / 2 + 10, this.width - BUTTON_WIDE - 20);
+		int y = this.noteTop;
+		for (MutableComponent note : new MutableComponent[] {
+			Txt.t("look_screen.note.everyone", "Everyone sees your look."),
+			Txt.t("look_screen.note.accessibility", "The nanites' light follows your Accessibility settings: Glint Speed, Glint Strength and"
+				+ " Hide Lightning Flashes.")}) {
+			for (FormattedCharSequence line : this.font.split(note.withStyle(ChatFormatting.GRAY), BUTTON_WIDE)) {
+				if (y + this.font.lineHeight > this.height - 30) {
+					break;
+				}
+				graphics.text(this.font, line, columnX, y, 0xFFA0A8B0);
+				y += this.font.lineHeight + 1;
+			}
+			y += 3;
+		}
+		this.preview(graphics);
+	}
+
+	/** You, turning slowly (or as you drag), suited up if the preview says so. */
+	private void preview(final GuiGraphicsExtractor graphics) {
+		final var player = this.minecraft.player;
+		if (player == null) {
+			return;
+		}
+		final long now = System.nanoTime();
+		final float seconds = Math.min(0.1F, (now - this.lastNanos) / 1.0E9F);
+		this.lastNanos = now;
+		if (!this.dragging) {
+			this.turn = (this.turn + seconds * TURN_RATE) % 360.0F;
+		}
+		final EntityRenderState state = this.minecraft.getEntityRenderDispatcher().getRenderer(player).createRenderState(player, 1.0F);
+		state.shadowPieces.clear();
+		state.outlineColor = 0;
+		if (state instanceof LivingEntityRenderState living) {
+			living.boundingBoxWidth /= living.scale;
+			living.boundingBoxHeight /= living.scale;
+			living.bodyRot = 180.0F + this.turn;
+			living.yRot = 0.0F;
+			living.xRot = 0.0F;
+		}
+		if (this.suitedPreview) {
+			// suited up: the suit's change long done, and a nanite piece in every armor slot you've left empty
+			((FabricRenderState) state).setData(CloudRegistry.SUIT, new SuitLook.Pose(true, 100.0F));
+			((FabricRenderState) state).setData(CloudRegistry.NANITE_ARMOR, nanotechbody.form.SuitRules.built(player));
+		}
+		// what you just picked, straight away (the world hears it a moment later)
+		((FabricRenderState) state).setData(CloudRegistry.LOOKS, Looks.clean(NanoSettings.looks));
+		final int high = this.previewBottom - this.previewTop;
+		final float scale = high / 2.4F;
+		final Vector3f at = new Vector3f(0.0F, state.boundingBoxHeight / 2.0F + 0.0625F, 0.0F);
+		final Quaternionf rotation = new Quaternionf().rotateZ((float) Math.PI).mul(new Quaternionf().rotateX(-8.0F * ((float) Math.PI / 180.0F)));
+		graphics.entity(state, scale, at, rotation, null, this.previewLeft, this.previewTop, this.previewRight, this.previewBottom);
+	}
+
+	private boolean overPreview(final double x, final double y) {
+		return x >= this.previewLeft && x <= this.previewRight && y >= this.previewTop && y <= this.previewBottom;
+	}
+
+	@Override
+	public boolean mouseClicked(final MouseButtonEvent event, final boolean doubleClick) {
+		if (super.mouseClicked(event, doubleClick)) {
+			return true;
+		}
+		if (this.overPreview(event.x(), event.y())) {
+			this.dragging = true;
+			this.dragFrom = event.x();
+			return true;
+		}
+		return false;
+	}
+
+	@Override
+	public boolean mouseDragged(final MouseButtonEvent event, final double dx, final double dy) {
+		if (this.dragging) {
+			this.turn = (float) ((this.turn + (event.x() - this.dragFrom) * 1.2) % 360.0);
+			this.dragFrom = event.x();
+			return true;
+		}
+		return super.mouseDragged(event, dx, dy);
+	}
+
+	@Override
+	public boolean mouseReleased(final MouseButtonEvent event) {
+		this.dragging = false;
+		return super.mouseReleased(event);
+	}
+
+	@Override
+	public boolean isPauseScreen() {
+		return false;
+	}
+}

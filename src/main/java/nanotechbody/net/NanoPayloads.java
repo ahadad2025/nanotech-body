@@ -91,6 +91,16 @@ public final class NanoPayloads {
 		public static final int SCAN = 29;
 		/** The suit key with an enchanted book in hand: the suit soaks up its enchantments (see SuitEnchants). */
 		public static final int SOAK = 30;
+		/** Crouch key + suit key with something in hand: the nanites take it in (or swap it for the one of its kind inside). */
+		public static final int TAKE_IN = 31;
+		/** Take the nanites out; what's inside that doesn't fit in your inventory drops at your feet (you said so). */
+		public static final int EXPEL_DROP = 32;
+		/** Take the nanites out; what's inside that doesn't fit in your inventory stays with the nanites. */
+		public static final int EXPEL_KEEP = 33;
+		/** The empty hand's right-click while gliding with an elytra inside: a boost (see ElytraServer). */
+		public static final int ELYTRA_BOOST = 34;
+		/** Riding your bridge's wave: jump pops you out, standing on it (see BridgeRide). */
+		public static final int BRIDGE_STAND = 35;
 
 		public static final Type<Action> TYPE = new Type<>(id("action"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Action> CODEC =
@@ -440,6 +450,60 @@ public final class NanoPayloads {
 		}
 	}
 
+	/**
+	 * Player to world, from the Inside you page (see Inside): take one thing out (value: its kind), the "Keep items with
+	 * nanites" switch (value: 1 on, 0 off), or what an empty hand's right-click does (value: the choice); or an empty
+	 * hand's right-click using what's inside (value: the choice, plus 16 times the use's number, see NanoUse).
+	 */
+	public record InsideAct(int act, int value) implements CustomPacketPayload {
+		public static final int TAKE_OUT = 0;
+		public static final int KEEP = 1;
+		public static final int RIGHT_CLICK = 2;
+		public static final int USE = 3;
+		/** What an empty hand's left-click does with a spear inside (value: NanoUse.LEFT_SPEAR or LEFT_BLADE). */
+		public static final int LEFT_CLICK = 4;
+		/** Open the pocket (the shulker box inside, see PocketServer). */
+		public static final int POCKET = 5;
+
+		public static final Type<InsideAct> TYPE = new Type<>(id("inside"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, InsideAct> CODEC =
+			StreamCodec.composite(ByteBufCodecs.VAR_INT, InsideAct::act, ByteBufCodecs.VAR_INT, InsideAct::value, InsideAct::new);
+
+		@Override
+		public Type<InsideAct> type() {
+			return TYPE;
+		}
+	}
+
+	/** World to a player: the empty hand's use of something inside, with this number, has ended (or never started). */
+	public record HandUseStop(int seq) implements CustomPacketPayload {
+		public static final Type<HandUseStop> TYPE = new Type<>(id("hand_use_stop"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, HandUseStop> CODEC =
+			StreamCodec.composite(ByteBufCodecs.VAR_INT, HandUseStop::seq, HandUseStop::new);
+
+		@Override
+		public Type<HandUseStop> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * World to player: your bridge is up and you ride its wave (see BridgeRide on your side): where it starts (where you
+	 * stood), the way it runs (flat), how far, and its blocks from your end to the far one.
+	 */
+	public record BridgeRide(net.minecraft.world.phys.Vec3 start, float dirX, float dirZ, float length,
+		java.util.List<net.minecraft.core.BlockPos> blocks) implements CustomPacketPayload {
+		public static final Type<BridgeRide> TYPE = new Type<>(id("bridge_ride"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, BridgeRide> CODEC = StreamCodec.composite(
+			net.minecraft.world.phys.Vec3.STREAM_CODEC, BridgeRide::start, ByteBufCodecs.FLOAT, BridgeRide::dirX, ByteBufCodecs.FLOAT, BridgeRide::dirZ,
+			ByteBufCodecs.FLOAT, BridgeRide::length, net.minecraft.core.BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(256)), BridgeRide::blocks, BridgeRide::new);
+
+		@Override
+		public Type<BridgeRide> type() {
+			return TYPE;
+		}
+	}
+
 	/** World to players: this player just soaked an enchanted book into their suit (its light pours into them, see SoakLook). */
 	public record Soak(int playerId, boolean mainHand) implements CustomPacketPayload {
 		public static final Type<Soak> TYPE = new Type<>(id("soak"));
@@ -452,10 +516,77 @@ public final class NanoPayloads {
 		}
 	}
 
+	/** How the player looks to everyone, as they picked it on the Look page (see Looks: packed). */
+	public record LookPick(int packed) implements CustomPacketPayload {
+		public static final Type<LookPick> TYPE = new Type<>(id("looks"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, LookPick> CODEC =
+			StreamCodec.composite(ByteBufCodecs.VAR_INT, LookPick::packed, LookPick::new);
+
+		@Override
+		public Type<LookPick> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * World to players: a digital firework (an elytra's boost, see FireworkLook): a stream of the player's cubes shoots
+	 * from where they boosted to where it bursts ({@code ticks} from now) into the picture they picked (see Looks), and
+	 * streams back to them.
+	 */
+	public record Firework(int playerId, net.minecraft.world.phys.Vec3 from, net.minecraft.world.phys.Vec3 at, int ticks, int picture)
+		implements CustomPacketPayload {
+		public static final Type<Firework> TYPE = new Type<>(id("firework"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Firework> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, Firework::playerId, net.minecraft.world.phys.Vec3.STREAM_CODEC, Firework::from,
+			net.minecraft.world.phys.Vec3.STREAM_CODEC, Firework::at, ByteBufCodecs.VAR_INT, Firework::ticks, ByteBufCodecs.VAR_INT, Firework::picture,
+			Firework::new);
+
+		@Override
+		public Type<Firework> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * A thing going into a player's nanites ({@code in}), coming out ({@code out}, into their hand when {@code toHand}), or
+	 * both at once (a swap), for everyone's game to show (TakeLook, 1.8.0): lifting off the palm and spiralling up the
+	 * arm into them, or pouring down the arm and printing in the hand.
+	 */
+	public record InsideFx(int playerId, ItemStack in, ItemStack out, boolean offHand, boolean toHand) implements CustomPacketPayload {
+		public static final Type<InsideFx> TYPE = new Type<>(id("inside_fx"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, InsideFx> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, InsideFx::playerId, ItemStack.OPTIONAL_STREAM_CODEC, InsideFx::in, ItemStack.OPTIONAL_STREAM_CODEC, InsideFx::out,
+			ByteBufCodecs.BOOL, InsideFx::offHand, ByteBufCodecs.BOOL, InsideFx::toHand, InsideFx::new);
+
+		@Override
+		public Type<InsideFx> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * Something of a player's grew an enchantment level (1.8.0): a thing inside them or worn, or the nanites themselves
+	 * ({@code item} is then the Nanites item). Everyone's game shows the moment (UpgradeLook): the thing lifts out above
+	 * them, a ring of light, its cubes reshuffle, a chime, and the new level floats up.
+	 */
+	public record UpgradeFx(int playerId, ItemStack item, int level) implements CustomPacketPayload {
+		public static final Type<UpgradeFx> TYPE = new Type<>(id("upgrade_fx"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, UpgradeFx> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, UpgradeFx::playerId, ItemStack.OPTIONAL_STREAM_CODEC, UpgradeFx::item, ByteBufCodecs.VAR_INT, UpgradeFx::level,
+			UpgradeFx::new);
+
+		@Override
+		public Type<UpgradeFx> type() {
+			return TYPE;
+		}
+	}
+
 	public static void register() {
 		PayloadTypeRegistry.clientboundPlay().register(Splat.TYPE, Splat.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Grab.TYPE, Grab.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Soak.TYPE, Soak.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(HandUseStop.TYPE, HandUseStop.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(BridgeRide.TYPE, BridgeRide.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Slam.TYPE, Slam.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SoftLanding.TYPE, SoftLanding.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Blast.TYPE, Blast.CODEC);
@@ -471,12 +602,17 @@ public final class NanoPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(SuitEnchant.TYPE, SuitEnchant.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(GestureBits.TYPE, GestureBits.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SuitColorPick.TYPE, SuitColorPick.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(LookPick.TYPE, LookPick.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Firework.TYPE, Firework.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(InsideFx.TYPE, InsideFx.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(UpgradeFx.TYPE, UpgradeFx.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Say.TYPE, Say.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Mimic.TYPE, Mimic.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(CopyMob.TYPE, CopyMob.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Grapple.TYPE, Grapple.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Yank.TYPE, Yank.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SwarmShot.TYPE, SwarmShot.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(InsideAct.TYPE, InsideAct.CODEC);
 	}
 
 	private static Identifier id(final String path) {

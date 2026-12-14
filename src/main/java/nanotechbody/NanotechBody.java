@@ -40,7 +40,7 @@ public class NanotechBody implements ModInitializer {
 		NanoServer.init();
 		nanotechbody.seed.SeedServer.init();
 		nanotechbody.mob.NaniteMobs.init();
-		nanotechbody.compat.SkinDeep.init(); // (only does anything with Skin Deep installed too)
+		nanotechbody.server.InsideServer.register();
 		LOG.info("Nanotech Body loaded");
 	}
 }

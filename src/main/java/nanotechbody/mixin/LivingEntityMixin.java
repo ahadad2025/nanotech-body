@@ -42,6 +42,19 @@ import org.spongepowered.asm.mixin.injection.At;
  */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
+	/**
+	 * A hit with the empty hand knocks a shield down the way its weapon would (the game only asks the item really in the
+	 * hand): the axe inside, taking over a hit on something blocking (see PlayerMixin.nanotech$bladeWeapon).
+	 */
+	@com.llamalad7.mixinextras.injector.ModifyReturnValue(method = "getSecondsToDisableBlocking", at = @At("RETURN"))
+	private float nanotech$bladeKnocksShields(final float original) {
+		if (original > 0.0F || !((Object) this instanceof net.minecraft.world.entity.player.Player player) || !player.getMainHandItem().isEmpty()) {
+			return original;
+		}
+		final net.minecraft.world.item.component.Weapon weapon = player.getWeaponItem().get(net.minecraft.core.component.DataComponents.WEAPON);
+		return weapon != null ? weapon.disableBlockingForSeconds() : original;
+	}
+
 	@Shadow
 	protected abstract double getEffectiveGravity();
 
@@ -132,11 +145,14 @@ public abstract class LivingEntityMixin {
 	@Unique
 	private Vec3 nanotech$lastFlight = Vec3.ZERO;
 
-	/** Gliding with no elytra means the nanite glider: use its own, gentler flight instead of the elytra dive. */
+	/**
+	 * Gliding with no elytra means the nanite glider: use its own, gentler flight instead of the elytra dive (with an
+	 * elytra inside your nanites, the elytra's own flight).
+	 */
 	@Inject(method = "updateFallFlyingMovement", at = @At("HEAD"), cancellable = true)
 	private void nanotech$gliderFlight(final Vec3 movement, final CallbackInfoReturnable<Vec3> cir) {
 		this.nanotech$lastFlight = movement;
-		if ((Object) this instanceof Player player && !FormRules.hasRealGlider(player)) {
+		if ((Object) this instanceof Player player && !FormRules.hasRealGlider(player) && FormRules.elytraInside(player).isEmpty()) {
 			cir.setReturnValue(FormRules.glide(player, movement));
 		}
 	}

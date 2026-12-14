@@ -62,10 +62,20 @@ public final class ToolMorph {
 	public final float[] data;
 	/** The dark core of the arm is cut back to here (model y, the elbow) once the forearm has gone into the tool. */
 	public final float coreCutY;
+	/** Where the fist holds the tool (model pixels): a tool drawn bigger grows out from here. */
+	public final float pivotX;
+	public final float pivotY;
+	public final float pivotZ;
+	/** Which cubes make up the tool itself (not the wrist, not the ones tucked away in the grip). */
+	public final boolean[] inTool;
 
-	private ToolMorph(final float[] data, final float coreCutY) {
+	private ToolMorph(final float[] data, final float coreCutY, final float[] pivot, final boolean[] inTool) {
 		this.data = data;
 		this.coreCutY = coreCutY;
+		this.pivotX = pivot[0];
+		this.pivotY = pivot[1];
+		this.pivotZ = pivot[2];
+		this.inTool = inTool;
 	}
 
 	private static final Map<VoxelCube, ToolMorph[]> CACHE = Collections.synchronizedMap(new WeakHashMap<>());
@@ -125,6 +135,8 @@ public final class ToolMorph {
 		final float gripZ = cz - 0.5F;
 		final float pixel = firstPerson ? PIXEL_FIRST_PERSON : PIXEL;
 		final List<float[]> spots = new ArrayList<>();
+		final float[] pivot = {cx, gripY, gripZ};
+		int wrist = 0;
 		if (builds && outline != null) {
 			// a thin wrist from the elbow down to the grip, as thick as the cubes left over allow (up to 2 x 2)
 			final int rows = (int) Math.floor(gripY - (elbow + 0.5F)) + 1;
@@ -137,8 +149,16 @@ public final class ToolMorph {
 					spots.add(perRow == 1 ? new float[] {cx, y, cz} : ring[k]);
 				}
 			}
+			wrist = spots.size();
 			// then the tool's outline, out from the grip (so if anything runs short it's the far tips)
 			final float side = cx < 0.0F ? 1.0F : -1.0F; // +1 the right arm, -1 the left (a mirror image)
+			if (!firstPerson) {
+				// the handle's end, in the fist
+				final float along = (outline.gripU + 0.5F - 8.0F) * pixel;
+				final float up = (8.0F - outline.gripV - 0.5F) * pixel;
+				pivot[1] = bottom - 0.5F + HELD_ALONG[1] * along + HELD_UP[1] * up;
+				pivot[2] = cz - 6.0F + HELD_ALONG[2] * along + HELD_UP[2] * up;
+			}
 			for (final int[] p : outline.pixels) {
 				final float x;
 				final float y;
@@ -164,6 +184,7 @@ public final class ToolMorph {
 		}
 
 		final SplittableRandom random = new SplittableRandom(977L * n + kind.ordinal() * 31L + (builds ? 7 : 0));
+		final boolean[] inTool = new boolean[n];
 		for (int k = 0; k < moving.size(); k++) {
 			final int i = moving.get(k);
 			final int o = i * VoxelCube.STRIDE;
@@ -185,6 +206,7 @@ public final class ToolMorph {
 				m[mo + Z] = spot[2];
 				m[mo + HALF] = pixel * 0.5F;
 				m[mo + MASK] = 63.0F;
+				inTool[i] = k >= wrist;
 			} else {
 				// more cubes than the tool needs (or a layer over the arm): tucked away inside the grip
 				m[mo + X] = cx;
@@ -194,7 +216,7 @@ public final class ToolMorph {
 				m[mo + MASK] = 0.0F;
 			}
 		}
-		return new ToolMorph(m, elbow);
+		return new ToolMorph(m, elbow, pivot, inTool);
 	}
 
 	/**
@@ -253,6 +275,8 @@ public final class ToolMorph {
 				case SHOVEL -> "diamond_shovel";
 				case HOE -> "diamond_hoe";
 				case SWORD -> "diamond_sword";
+				case SPEAR -> "diamond_spear";
+				case MACE -> "mace";
 				case NONE -> null;
 			};
 			if (name == null) {

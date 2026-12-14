@@ -164,13 +164,16 @@ public final class PowerGuide {
 					+ " like iron golems don't budge).",
 				Txt.s("power.grapple.cost", "%s energy a shot.", amount(nanotechbody.form.EnergyRules.GRAPPLE))),
 			power(NanoFeatures.WALL, "wall", "Shield wall", NanoInput.WALL_KEY.isUnbound() ? wheel() : Txt.s("power.wall.how", "hold %s", wallKey),
-				"Your body spreads into a 3 by 2 wall in front of you that stops arrows, mobs and players. Let go to pull it back.",
+				"Your body spreads into a 3 by 2 wall right in front of you, and you're in it, seeing out through it. It stops arrows,"
+					+ " mobs and players, and hits on it cost energy instead of health (out of energy, it caves in). Walk forward to push"
+					+ " it on, shoving mobs ahead. Let go to pull it back.",
 				Txt.s("guide.cost_line", "%s.", energy(nanotechbody.form.EnergyRules.WALL_START, nanotechbody.form.EnergyRules.WALL * second))),
 			power(NanoFeatures.BRIDGE, "bridge", "Bridge", NanoInput.BRIDGE_KEY.isUnbound() ? Txt.s("power.bridge.how", "crouch at an edge and keep pushing forward")
 				: Txt.s("power.bridge.how_key", "crouch at an edge and keep pushing forward, or press %s", bridgeKey),
 				Txt.s("power.bridge.more", "Your body stretches out the way you look as a bridge anyone can walk on, up to %s"
-					+ " blocks: across a gap, over water or lava, or as a ramp up or down to the spot you're looking at. It pulls in"
-					+ " a moment after you step off (it waits while others are on it).", nanotechbody.server.NanoServer.BRIDGE_SPAN)
+					+ " blocks: across a gap, over water or lava, or as a ramp up or down to the spot you're looking at. You ride along"
+					+ " it as its wave (forward and back move you, jump stands you up on it), and it rolls up behind you, waiting where"
+					+ " others are standing. Once you're off, it pulls in.", nanotechbody.server.NanoServer.BRIDGE_SPAN)
 					+ (NanoInput.BRIDGE_KEY.isUnbound() ? "" : Txt.s("power.bridge.more_key", " %s again pulls it in.", bridgeKey)),
 				"", Txt.s("guide.cost_line", "%s.", perBlock(nanotechbody.form.EnergyRules.BRIDGE_PER_BLOCK))),
 			power(NanoFeatures.SCAN, "scan", "Scan", press(NanoInput.SCAN_KEY),
@@ -190,7 +193,9 @@ public final class PowerGuide {
 					+ Txt.s("power.suit.colors", " Pick its colors on the powers screen, under Suit colors."),
 				"", Txt.s("power.suit.cost", "the armor is only as strong as gold, and your air lasts twice as long instead of forever.")),
 			power(NanoFeatures.SAY, "say", "Say it big", NanoInput.EMOTE_KEY.isUnbound() ? "/nano say GG" : Txt.s("power.say.how_key", "/nano say GG, or press %s", emoteKey),
-				Txt.s("power.say.more", "Your body spells it out in giant letters above you for a few seconds (<3 makes a heart). %smoving ends it early.",
+				Txt.s("power.say.more", "Your body takes off like a drone show and spells it out in giant letters above you for a few seconds (<3 makes a"
+					+ " heart), then they pour back into you. In first person your view floats out in front so you can read them. %smoving ends"
+					+ " it early.",
 					NanoInput.EMOTE_KEY.isUnbound() ? "" : Txt.s("power.say.repeat", "%s repeats the last one; ", emoteKey)), "", null),
 			power(NanoFeatures.CHAMELEON, "chameleon", "Chameleon", Txt.s("power.chameleon.how", "crouch and hold still, or hold still on a wall"),
 				"Your cubes take on the colors of whatever is behind you, so you nearly vanish, and mobs more than 4 blocks away lose"

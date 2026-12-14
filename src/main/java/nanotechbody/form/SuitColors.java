@@ -67,6 +67,24 @@ public final class SuitColors {
 		return dye == null ? OWN_LIGHTS : DyeRgb.text(dye);
 	}
 
+	/**
+	 * What the suit's armor pieces are painted with (RGB) in a style (Looks.SLEEK, HEAVY, SCALES, SYMBIOTE): the plates'
+	 * tint, a little darker for a heavy suit, and near black for a symbiote (with only a hint of a picked color).
+	 */
+	public static int platePaint(final int packed, final int style) {
+		final int index = plates(packed);
+		if (style == Looks.SYMBIOTE) {
+			return index == 0 ? 0x2A2D34 : scale(plateTint(index), 0.32F);
+		}
+		return style == Looks.HEAVY ? scale(plateTint(index), 0.84F) : plateTint(index);
+	}
+
+	/** What the suit's lights are painted with (RGB) in a style: their color (a symbiote's, unless picked: a soft white). */
+	public static int lightPaint(final int packed, final int style) {
+		final int index = lights(packed);
+		return style == Looks.SYMBIOTE && index == 0 ? 0xE6E9EE : lightColor(index);
+	}
+
 	/** This player's colors (packed), as the world last heard them; 0 is the suit's own. */
 	public static int of(final Player player) {
 		final Integer packed = player.getAttached(NanoAttachments.SUIT_COLORS);

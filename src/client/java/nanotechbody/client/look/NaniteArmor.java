@@ -80,14 +80,19 @@ public final class NaniteArmor extends RenderLayer<AvatarRenderState, PlayerMode
 		// the plates and the lights each in the player's own color (the pictures are shades of gray, painted the way dyed armor is)
 		final Integer colors = ((FabricRenderState) state).getData(CloudRegistry.SUIT_COLORS);
 		final int packed = colors != null ? colors : 0;
-		final ItemStack lights = paint(nanotechbody.form.SuitColors.lightColor(nanotechbody.form.SuitColors.lights(packed)), false);
+		// the look picked (see Looks): the suit's style paints it, and a mask set to hidden or eye slits leaves the helmet off
+		final Integer looks = ((FabricRenderState) state).getData(CloudRegistry.LOOKS);
+		final int look = looks != null ? looks : 0;
+		final int style = nanotechbody.form.Looks.style(look);
+		final boolean helmet = nanotechbody.form.Looks.mask(look) == nanotechbody.form.Looks.MASK_SHOWN;
+		final ItemStack lights = paint(nanotechbody.form.SuitColors.lightPaint(packed, style), false);
 		for (EquipmentSlot slot : ORDER) {
-			if ((build & SuitRules.bit(slot)) != 0) {
+			if ((build & SuitRules.bit(slot)) != 0 && (helmet || slot != EquipmentSlot.HEAD)) {
 				final boolean shines = plain && glint != null && (glint & SuitRules.bit(slot)) != 0;
 				final EquipmentClientInfo.LayerType type =
 					slot == EquipmentSlot.LEGS ? EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS : EquipmentClientInfo.LayerType.HUMANOID;
 				this.equipment.renderLayers(type, ASSET, this.models.get(slot), state,
-					paint(nanotechbody.form.SuitColors.plateTint(nanotechbody.form.SuitColors.plates(packed)), shines),
+					paint(nanotechbody.form.SuitColors.platePaint(packed, style), shines),
 					poseStack, collector, light, null, state.outlineColor, 1);
 				// the lights go on after the plates, so they win where they sit on the same spot
 				this.equipment.renderLayers(type, LIGHTS, this.models.get(slot), state, lights, poseStack, collector, light, null, state.outlineColor, 3);

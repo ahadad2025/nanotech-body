@@ -9,9 +9,13 @@
 		"HurtTiltMixin",
 		"MouseGrabMixin",
 		"VanillaSoundLogMixin",
-		"ScreenshotMemoryMixin"
+		"ScreenshotMemoryMixin",
+		"ChatAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1
-	}
+	},
+	"mixins": [
+		"UseTicksAccessor"
+	]
 }

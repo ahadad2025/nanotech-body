@@ -22,6 +22,8 @@ final class MassSwarm {
 
 	final int entityId;
 	final boolean water;
+	/** Some of the blocks in it let light through (stained glass, ice, slime): drawn the see-through way, as water is. */
+	boolean seeThrough;
 	private final double ox;
 	private final double oy;
 	private final double oz;
@@ -149,6 +151,7 @@ final class MassSwarm {
 				continue;
 			}
 			final Grains.Set set = coarse ? Grains.coarse(blocks.state(i), tintAt) : Grains.of(blocks.state(i), tintAt);
+			swarm.seeThrough |= set.seeThrough();
 			final int covered = covered(blocks, i, occupied);
 			for (int g = 0; g < set.count() && k < swarm.n; g++) {
 				if (set.cull()[g] >= 0 && (covered & (1 << set.cull()[g])) != 0) {

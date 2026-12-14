@@ -22,6 +22,8 @@ import net.minecraft.world.level.Level;
 /**
  * A vial of Mending Nanites: hold it in one hand and something worn out in the other (a tool, a weapon, armor, an elytra,
  * a shield), and hold right-click: the nanites crawl over it and knit it back together. The vial runs dry as it goes.
+ * With the other hand empty and nanites in you, it mends everything inside them and everything you wear at once, all
+ * at the same pace (see InsideServer.mendAll): the same points per use either way.
  */
 public class MendingNanitesItem extends Item {
 	/** How much it mends each tick it's held (points of durability; the vial loses one use per tick). */
@@ -42,9 +44,25 @@ public class MendingNanitesItem extends Item {
 		return hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
 	}
 
+	/** The other hand empty, nanites in you, and something inside them (or worn) to mend: everything at once. */
+	private static boolean mendsInside(final Player player, final InteractionHand hand) {
+		return player.getItemInHand(other(hand)).isEmpty() && nanotechbody.form.NanoAttachments.get(player).absorbed()
+			&& nanotechbody.server.InsideServer.anythingToMend(player);
+	}
+
 	@Override
 	public InteractionResult use(final Level level, final Player player, final InteractionHand hand) {
 		final ItemStack target = player.getItemInHand(other(hand));
+		if (mendsInside(player, hand)) {
+			player.startUsingItem(hand);
+			return InteractionResult.CONSUME;
+		}
+		if (target.isEmpty() && nanotechbody.form.NanoAttachments.get(player).absorbed()) {
+			if (!level.isClientSide()) {
+				player.sendOverlayMessage(Txt.t("mending.nothing_inside", "Nothing in your nanites or on you needs mending (or hold something in your other hand)"));
+			}
+			return InteractionResult.FAIL;
+		}
 		if (!mendable(target)) {
 			if (!level.isClientSide()) {
 				player.sendOverlayMessage((target.isEmpty() ? Txt.t("mending.hold_something", "Hold something to mend in your other hand")
@@ -73,17 +91,25 @@ public class MendingNanitesItem extends Item {
 		}
 		final InteractionHand hand = player.getUsedItemHand();
 		final ItemStack target = player.getItemInHand(other(hand));
-		if (!mendable(target)) {
+		final boolean all = target.isEmpty();
+		if (all) {
+			// everything inside your nanites and everything you wear, the most worn (for its size) first, point by point
+			if (nanotechbody.server.InsideServer.mendAll(player, POINTS) == 0) {
+				player.stopUsingItem();
+				return;
+			}
+		} else if (!mendable(target)) {
 			player.stopUsingItem();
 			return;
+		} else {
+			target.setDamageValue(target.getDamageValue() - Math.min(target.getDamageValue(), POINTS));
 		}
-		target.setDamageValue(target.getDamageValue() - Math.min(target.getDamageValue(), POINTS));
 		final int age = this.getUseDuration(stack, entity) - ticksRemaining;
 		if (age % 4 == 0) {
 			level.playSound(null, player.getX(), player.getY() + 1.0, player.getZ(), SoundEvents.AMETHYST_CLUSTER.stepSound().orElseThrow(), SoundSource.PLAYERS, 0.5F,
 				1.6F + level.getRandom().nextFloat() * 0.3F);
 		}
-		if (!target.isDamaged()) {
+		if (all ? !nanotechbody.server.InsideServer.anythingToMend(player) : !target.isDamaged()) {
 			// good as new
 			level.playSound(null, player.getX(), player.getY() + 1.0, player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.4F);
 			level.playSound(null, player.getX(), player.getY() + 1.0, player.getZ(), NanoSounds.GATHER, SoundSource.PLAYERS, 0.4F, 1.5F);
@@ -100,5 +126,7 @@ public class MendingNanitesItem extends Item {
 		builder.accept(Txt.t("mending_nanites_item.hold_something_worn_in_your", "Hold something worn in your other hand").withStyle(ChatFormatting.GRAY));
 		builder.accept(Txt.t("mending_nanites_item.and_hold_right_click_the", "and hold right-click: the nanites knit it").withStyle(ChatFormatting.GRAY));
 		builder.accept(Txt.t("mending_nanites_item.back_together", "back together.").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("mending_nanites_item.other_hand_empty", "Other hand empty: everything inside your").withStyle(ChatFormatting.DARK_AQUA));
+		builder.accept(Txt.t("mending_nanites_item.everything_at_once", "nanites and everything you wear, at once.").withStyle(ChatFormatting.DARK_AQUA));
 	}
 }

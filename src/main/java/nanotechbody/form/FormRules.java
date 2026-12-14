@@ -119,6 +119,18 @@ public final class FormRules {
 		);
 	}
 
+	/**
+	 * The elytra inside your nanites, if there's one that still flies (EMPTY if not): with it, the glider flies the way
+	 * an elytra does (see ElytraServer).
+	 */
+	public static net.minecraft.world.item.ItemStack elytraInside(final LivingEntity entity) {
+		if (!(entity instanceof Player player)) {
+			return net.minecraft.world.item.ItemStack.EMPTY;
+		}
+		final net.minecraft.world.item.ItemStack elytra = Inside.of(player).get(InsideKind.ELYTRA);
+		return elytra.isEmpty() || elytra.isDamageableItem() && elytra.nextDamageWillBreak() ? net.minecraft.world.item.ItemStack.EMPTY : elytra;
+	}
+
 	/** Wearing a real glider (elytra or similar)? Then the game's own gliding wins. */
 	public static boolean hasRealGlider(final LivingEntity entity) {
 		for (EquipmentSlot slot : EquipmentSlot.VALUES) {

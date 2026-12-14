@@ -486,14 +486,27 @@ final class NaniteMobParts {
 			context.waitTick();
 			swarming = server.computeOnServer(s -> tagged(s, "on") instanceof nanotechbody.mob.NaniteSwarm swarm && swarm.swarming());
 		}
-		context.waitTicks(4);
+		// held right where it heads for on you (no AI: it stops moving and biting), so the check doesn't hang on where it
+		// happened to be that tick; still swarming, since you're still its target and near
+		server.runCommand(String.format(Locale.ROOT, "tp @a %.1f %d -6.5 0 -25", CX, GROUND)); // (back where you were, in case a bite pushed you)
+		server.runOnServer(s -> {
+			if (tagged(s, "on") instanceof nanotechbody.mob.NaniteSwarm swarm) {
+				final net.minecraft.world.entity.player.Player you = s.getPlayerList().getPlayers().getFirst();
+				you.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+				swarm.setNoAi(true);
+				swarm.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+				swarm.teleportTo(you.getX(), you.getY() + you.getBbHeight() * 0.35, you.getZ());
+			}
+		});
+		context.waitTicks(6);
 		final int onId = server.computeOnServer(s -> tagged(s, "on") != null ? tagged(s, "on").getId() : -1);
-		final boolean onYou = swarming;
+		final boolean onYou = swarming && server.computeOnServer(s -> tagged(s, "on") instanceof nanotechbody.mob.NaniteSwarm swarm && swarm.swarming());
 		context.runOnClient(client -> {
 			final Entity swarm = client.level.getEntity(onId);
 			final boolean hits = client.hitResult instanceof net.minecraft.world.phys.EntityHitResult entityHit && entityHit.getEntity().getId() == onId;
 			log("swarm on you (" + onYou + "): looking 25 degrees up, your swing would hit it: " + hits + " (true); its hit area all round "
-				+ (swarm != null ? String.format(Locale.ROOT, "%.1f", swarm.getPickRadius()) : "?") + " blocks wider");
+				+ (swarm != null ? String.format(Locale.ROOT, "%.1f", swarm.getPickRadius()) : "?") + " blocks wider; it's "
+				+ (swarm != null ? String.format(Locale.ROOT, "%.2f", swarm.distanceTo(client.player)) : "?") + " blocks from you");
 		});
 		clearAll(server);
 

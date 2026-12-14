@@ -41,12 +41,15 @@ final class WallParting {
 		final float[] v;
 		final byte[] facing;
 		final float half;
+		/** Some of its nanites let light through (stained glass, ice): drawn the see-through way. */
+		final boolean seeThrough;
 		float time = Float.NaN;
 		/** How long the block has been back while this was still showing (seconds): a safety net if the close is missed. */
 		float backFor;
 
-		Opening(final BlockPos pos, final float[] spot, final int[] color, final byte[] facing, final float half) {
+		Opening(final BlockPos pos, final float[] spot, final int[] color, final byte[] facing, final float half, final boolean seeThrough) {
 			this.pos = pos;
+			this.seeThrough = seeThrough;
 			this.spot = spot;
 			this.color = color;
 			this.facing = facing;
@@ -99,7 +102,7 @@ final class WallParting {
 			color[k] = grains.colors()[g];
 			facing[k] = grains.facing()[g];
 		}
-		OPEN.put(pos.asLong(), new Opening(pos.immutable(), spot, color, facing, 0.5F / 16.0F));
+		OPEN.put(pos.asLong(), new Opening(pos.immutable(), spot, color, facing, 0.5F / 16.0F, grains.seeThrough()));
 	}
 
 	/** It closed: the real block is back where its nanites were. */
@@ -165,8 +168,25 @@ final class WallParting {
 		}
 		final Vec3 eye = minecraft.gameRenderer.mainCamera().position();
 		final PoseStack poseStack = context.poseStack();
-		context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.entityCutout(CloudDraw.WHITE), (pose, buffer) -> {
-			final CubeBatch batch = new CubeBatch(pose);
+		// solid blocks the solid way, see-through ones (stained glass, ice, slime) the see-through way
+		final List<Opening> solid = new ArrayList<>();
+		final List<Opening> clear = new ArrayList<>();
+		for (Opening open : drawn) {
+			(open.seeThrough ? clear : solid).add(open);
+		}
+		if (!solid.isEmpty()) {
+			context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.entityCutout(CloudDraw.WHITE),
+				(pose, buffer) -> drawOpenings(new CubeBatch(pose), buffer, solid, level, eye));
+		}
+		if (!clear.isEmpty()) {
+			context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(CloudDraw.WHITE),
+				(pose, buffer) -> drawOpenings(new CubeBatch(pose), buffer, clear, level, eye));
+		}
+	}
+
+	private static void drawOpenings(final CubeBatch batch, final com.mojang.blaze3d.vertex.VertexConsumer buffer, final List<Opening> drawn,
+		final ClientLevel level, final Vec3 eye) {
+		{
 			for (Opening open : drawn) {
 				// (the light of the open space and around it: the spot itself can still be dark just after it opens)
 				final int light = MassSwarms.brightestAround(level, open.pos);
@@ -191,7 +211,7 @@ final class WallParting {
 					}
 				}
 			}
-		});
+		}
 	}
 
 	/** Each nanite heads for its spot in the block, or, if a body is there, the rim of the hole round it. */

@@ -34,9 +34,10 @@ public final class Grains {
 	/**
 	 * One block's grains: for each, where it sits (block space, 0 to 1), which way its pixel faced (0 to 5: -x, +x, -y,
 	 * +y, -z, +z), its color (ARGB), and which side of the block it would be hidden by if a neighbor sat there (0 to 5, or
-	 * -1 for never hidden).
+	 * -1 for never hidden). {@code seeThrough}: some of its grains let light through (stained glass, ice, slime: faces the
+	 * game draws see-through keep their pixels' own alpha), so it's drawn the see-through way.
 	 */
-	public record Set(float[] spots, byte[] facing, int[] colors, byte[] cull) {
+	public record Set(float[] spots, byte[] facing, int[] colors, byte[] cull, boolean seeThrough) {
 		public int count() {
 			return this.colors.length;
 		}
@@ -84,9 +85,14 @@ public final class Grains {
 		if (colors.isEmpty()) {
 			// nothing to see (an odd model): one grain in the middle, in the block's map color
 			return new Set(new float[] {0.5F, 0.5F, 0.5F}, new byte[] {3}, new int[] {0xFF000000 | state.getMapColor(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, pos).col},
-				new byte[] {-1});
+				new byte[] {-1}, false);
 		}
-		return new Set(spots.toFloatArray(), f, colors.toIntArray(), c);
+		final int[] all = colors.toIntArray();
+		boolean seeThrough = false;
+		for (int color : all) {
+			seeThrough |= ARGB.alpha(color) < 255;
+		}
+		return new Set(spots.toFloatArray(), f, all, c, seeThrough);
 	}
 
 	private static void paint(final BakedQuad quad, final BlockState state, final BlockPos pos, final int step, final byte cullSide,
@@ -98,6 +104,9 @@ public final class Grains {
 			return;
 		}
 		final int tint = tintFor(quad.materialInfo().tintIndex(), state, pos);
+		// a face the game draws see-through (stained glass, ice, slime, honey): its pixels keep their own alpha, so the
+		// nanites are as see-through as the block was (other faces' pixels are either there or not, as the game draws them)
+		final boolean seeThrough = quad.materialInfo().layer() == net.minecraft.client.renderer.chunk.ChunkSectionLayer.TRANSLUCENT;
 		final float u0 = sprite.getU0();
 		final float uSpan = sprite.getU1() - sprite.getU0();
 		final float v0 = sprite.getV0();
@@ -142,7 +151,7 @@ public final class Grains {
 				spots.add(p0.x() * w0 + p1.x() * w1 + p2.x() * w2 + p3.x() * w3);
 				spots.add(p0.y() * w0 + p1.y() * w1 + p2.y() * w2 + p3.y() * w3);
 				spots.add(p0.z() * w0 + p1.z() * w1 + p2.z() * w2 + p3.z() * w3);
-				colors.add(ARGB.opaque(color));
+				colors.add(seeThrough ? color : ARGB.opaque(color));
 				facing.add(dir);
 				cull.add(cullSide);
 			}

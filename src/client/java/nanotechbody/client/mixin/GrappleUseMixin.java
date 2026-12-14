@@ -16,6 +16,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class GrappleUseMixin {
 	@Inject(method = "startUseItem", at = @At("TAIL"))
 	private void nanotech$grapple(final CallbackInfo ci) {
-		NanoInput.grappleClick((Minecraft) (Object) this);
+		// (or, with something inside picked for it, the hand uses that: the bow, the crossbow, the shield)
+		if (!NanoInput.handUseClick((Minecraft) (Object) this)) {
+			NanoInput.grappleClick((Minecraft) (Object) this);
+		}
 	}
 }

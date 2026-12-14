@@ -157,13 +157,19 @@ public final class ControlHints {
 			}
 			case WALL -> {
 				title.append(Txt.s("hint.title.shield_wall", "Shield wall"));
+				lines.add(new Line(Txt.s("hint.keys.hold", "Hold %s", key(keys.keyUp)), Txt.s("hint.does.push_it_on", "push it on")));
 				if (!NanoInput.WALL_KEY.isUnbound()) {
 					lines.add(new Line(Txt.s("hint.keys.let_go_of", "Let go of %s", key(NanoInput.WALL_KEY)), Txt.s("hint.does.pull_it_back_in", "pull it back in")));
 				}
 			}
 			case BRIDGE -> {
 				title.append(Txt.s("hint.title.bridge", "Bridge"));
-				lines.add(new Line(Txt.s("hint.keys.walk_across", "Walk across"), Txt.s("hint.does.it_pulls_in_behind_you", "it pulls in behind you")));
+				if (BridgeRide.riding(player)) {
+					lines.add(new Line(key(keys.keyUp) + " / " + key(keys.keyDown), Txt.s("hint.does.ride_the_wave", "ride its wave along it")));
+					lines.add(new Line(jump, Txt.s("hint.does.stand_up_on_it", "stand up on it")));
+				} else {
+					lines.add(new Line(Txt.s("hint.keys.walk_across", "Walk across"), Txt.s("hint.does.it_pulls_in_behind_you", "it pulls in behind you")));
+				}
 			}
 			case GRAPPLE -> {
 				title.append(Txt.s("hint.title.grapple_arm", "Grapple arm"));
@@ -229,6 +235,16 @@ public final class ControlHints {
 				title.append(Txt.s("hint.title.enchanted_book", "Enchanted book"));
 			}
 			lines.add(0, book);
+		} else if (state.absorbed() && !NanoSettings.tookIn && !NanoInput.SUIT_KEY.isUnbound()) {
+			// something the nanites can take in, in hand (until the first time anything's been taken in): how
+			final net.minecraft.world.item.ItemStack held = !player.getMainHandItem().isEmpty() ? player.getMainHandItem() : player.getOffhandItem();
+			if (nanotechbody.form.InsideKind.of(held) != null) {
+				if (title.isEmpty()) {
+					title.append(Txt.s("hint.title.take_in", "Your nanites can take this in"));
+				}
+				lines.add(0, new Line(Txt.s("hint.keys.crouch_plus", "%s + %s", key(keys.keyShift), key(NanoInput.SUIT_KEY)),
+					Txt.s("hint.does.take_in", "take it in (it works from inside you)")));
+			}
 		}
 		if (own && lines.isEmpty() && !NanoSettings.wheelUsed && !NanoInput.WHEEL_KEY.isUnbound()) {
 			// new to the powers: where to find them all (until the wheel's been opened once)

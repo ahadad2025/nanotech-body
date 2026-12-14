@@ -17,10 +17,10 @@ import net.minecraft.world.level.block.state.BlockState;
  * (the blade part is an attribute boost the world side adds while your hand is empty, see NanoServer).
  *
  * How good they are depends on whether powers cost energy (see EnergyRules.fair). Where they do (survival), the
- * hand copies the best tool you carry for the job, enchantments and all, and that tool wears down as if you'd used
- * it (never past its last use: one about to break isn't picked); with nothing better along, the nanites make a
- * stone-level tool of their own, which never wears. The blade copies the best sword you carry the same way (a stone
- * sword's with none). Where powers are free (creative, or a world with costs switched off), the hand works as well as
+ * hand copies the best tool for the job that's inside your nanites (see Inside) or that you carry, enchantments and
+ * all, and that tool wears down as if you'd used it (never past its last use: one about to break isn't picked); with
+ * nothing better along, the nanites make a stone-level tool of their own, which never wears. The blade copies the best
+ * sword inside you or carried the same way (a stone sword's with none). Where powers are free (creative, or a world with costs switched off), the hand works as well as
  * diamond and the blade hits like a netherite sword without slowing you down, the way it always did.
  *
  * It works in every form that keeps your hands: your normal body, on thrusters, while the grapple arm
@@ -35,7 +35,9 @@ public final class NanoTools {
 
 	/** Which shape the hand takes. */
 	public enum Kind {
-		NONE, PICKAXE, AXE, SHOVEL, HOE, SWORD
+		NONE, PICKAXE, AXE, SHOVEL, HOE, SWORD,
+		/** (1.8.0, only how the hand looks) a spear inside, jabbing; a mace inside, the fist as you fall onto a smash. */
+		SPEAR, MACE
 	}
 
 	/** Diamond tools to measure against (made on first use, once the items exist). */
@@ -131,9 +133,8 @@ public final class NanoTools {
 		ItemStack best = ItemStack.EMPTY;
 		float bestSpeed = stoneSpeed(state);
 		boolean bestDrops = stoneDrops(state);
-		final Inventory inventory = player.getInventory();
-		for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) {
-			final ItemStack stack = inventory.getItem(slot);
+		// what's inside your nanites first (on a tie it wins), then what you carry
+		for (ItemStack stack : candidates(player)) {
 			if (stack.isEmpty() || stack.isDamageableItem() && stack.nextDamageWillBreak()) {
 				continue;
 			}
@@ -160,9 +161,7 @@ public final class NanoTools {
 		ItemStack best = ItemStack.EMPTY;
 		double bestDamage = Double.NEGATIVE_INFINITY;
 		double bestSpeed = Double.NEGATIVE_INFINITY;
-		final Inventory inventory = player.getInventory();
-		for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) {
-			final ItemStack stack = inventory.getItem(slot);
+		for (ItemStack stack : candidates(player)) {
 			if (stack.isEmpty() || !stack.is(ItemTags.SWORDS) || stack.isDamageableItem() && stack.nextDamageWillBreak()) {
 				continue;
 			}
@@ -175,6 +174,26 @@ public final class NanoTools {
 			}
 		}
 		return best;
+	}
+
+	/** The axe inside your nanites, if there's one that isn't about to break (EMPTY if not). */
+	public static ItemStack insideAxe(final Player player) {
+		final ItemStack axe = Inside.of(player).get(InsideKind.AXE);
+		return axe.isEmpty() || axe.isDamageableItem() && axe.nextDamageWillBreak() ? ItemStack.EMPTY : axe;
+	}
+
+	/**
+	 * What the hand can copy from, in order: what's inside your nanites (the very stacks, so wear lands on them), then
+	 * the main inventory.
+	 */
+	private static java.util.List<ItemStack> candidates(final Player player) {
+		final java.util.List<ItemStack> list = new java.util.ArrayList<>(Inventory.INVENTORY_SIZE + InsideKind.COUNT);
+		list.addAll(Inside.of(player).items());
+		final Inventory inventory = player.getInventory();
+		for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) {
+			list.add(inventory.getItem(slot));
+		}
+		return list;
 	}
 
 	/** The blade's damage on top of a fist's 1, for this player. */
@@ -201,7 +220,7 @@ public final class NanoTools {
 	public static final double FREE_BLADE_DAMAGE = 7.0;
 
 	/** What a weapon in the main hand adds to attack damage (or to attack speed). */
-	private static double added(final ItemStack stack, final boolean damage) {
+	public static double added(final ItemStack stack, final boolean damage) {
 		final double[] sum = {0.0};
 		stack.forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
 			if (attribute.is(damage ? Attributes.ATTACK_DAMAGE : Attributes.ATTACK_SPEED) && modifier.operation() == AttributeModifier.Operation.ADD_VALUE) {

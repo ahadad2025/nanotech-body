@@ -33,6 +33,10 @@ public final class NanoSounds {
 	public static final SoundEvent ABSORB = register("absorb");
 	/** Taking the nanites back out. */
 	public static final SoundEvent EXPEL = register("expel");
+	/** Taking a thing in (1.8.0): pixels coming apart, a zip up the arm, a magnetic snap (played by each game, in time with the look). */
+	public static final SoundEvent INSIDE_IN = register("inside_in");
+	/** Taking a thing out (1.8.0): cubes pouring down the arm, printing it layer by layer, a glint. */
+	public static final SoundEvent INSIDE_OUT = register("inside_out");
 	/** Dying: the light goes out. */
 	public static final SoundEvent POWER_DOWN = register("powerdown");
 	/** The ball bouncing off the ground or a wall. */

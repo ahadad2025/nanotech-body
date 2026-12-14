@@ -87,7 +87,7 @@ public final class MassSwarms {
 		for (MassSwarm swarm : drawn) {
 			final int light = brightestAround(level, swarm.where());
 			context.submitNodeCollector().submitCustomGeometry(poseStack,
-				swarm.water ? RenderTypes.entityTranslucent(CloudDraw.WHITE) : RenderTypes.entityCutout(CloudDraw.WHITE),
+				swarm.water || swarm.seeThrough ? RenderTypes.entityTranslucent(CloudDraw.WHITE) : RenderTypes.entityCutout(CloudDraw.WHITE),
 				(pose, buffer) -> swarm.draw(new CubeBatch(pose), buffer, eye.x, eye.y, eye.z, light));
 		}
 		if (!nanotechbody.client.NanoSettings.glow) {

@@ -33,13 +33,16 @@ public final class ClimbView {
 	private static int awayX;
 	private static int awayZ;
 
-	/** Is this your own player as a shield wall, a bridge or body text (shapes you need to see, even in first person)? */
+	/**
+	 * Is this your own player as a bridge or body text (shapes you need to see, even in first person)? (Not a shield
+	 * wall: you're in that one, seeing out through it, see WallView.)
+	 */
 	public static boolean showOwnShape(final @Nullable Entity entity) {
 		if (!(entity instanceof LocalPlayer player) || !NanoSettings.enabled) {
 			return false;
 		}
 		final NanoForm form = NanoAttachments.get(player).form();
-		return form == NanoForm.WALL || form == NanoForm.BRIDGE || form == NanoForm.SAY;
+		return form == NanoForm.BRIDGE || form == NanoForm.SAY;
 	}
 
 	/**

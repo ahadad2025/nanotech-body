@@ -32,9 +32,7 @@ import net.minecraft.server.level.ServerPlayer;
  *   time they join (in survival nobody starts with them: they're crafted); off gives nobody one;
  * - /nanoworld nanitemobs off|on|<percent>: how common nanite mobs are (see mob.NaniteMobs; on is the usual, 100);
  * - /nanoworld chill off|on: off means cold (snowballs, powder snow...) never chills nanites (see ChillRules);
- * - /nanoworld nanite <mobs> on|off: makes mobs nanite mobs (or plain ones);
- * - /nanoworld skindeep open|locked (only with Skin Deep installed too): open lets everyone use all of Skin Deep's
- *   powers; locked (the default) keeps its big ones waiting for nanites (see compat.SkinDeep).
+ * - /nanoworld nanite <mobs> on|off: makes mobs nanite mobs (or plain ones).
  * The world keeps it all; everyone's game is told.
  */
 public final class WorldRules {
@@ -66,6 +64,9 @@ public final class WorldRules {
 				.then(Commands.literal("chill")
 					.then(Commands.literal("off").executes(context -> flag(context, WorldPowers.NO_CHILL, true)))
 					.then(Commands.literal("on").executes(context -> flag(context, WorldPowers.NO_CHILL, false))))
+				.then(Commands.literal("craters")
+					.then(Commands.literal("off").executes(context -> flag(context, WorldPowers.NO_CRATERS, true)))
+					.then(Commands.literal("on").executes(context -> flag(context, WorldPowers.NO_CRATERS, false))))
 				.then(Commands.literal("nanitemobs")
 					.then(Commands.literal("off").executes(context -> naniteRate(context, 0)))
 					.then(Commands.literal("on").executes(context -> naniteRate(context, 100)))
@@ -75,12 +76,6 @@ public final class WorldRules {
 					.then(Commands.argument("mobs", net.minecraft.commands.arguments.EntityArgument.entities())
 						.then(Commands.literal("on").executes(context -> makeNanite(context, true)))
 						.then(Commands.literal("off").executes(context -> makeNanite(context, false)))));
-			if (nanotechbody.compat.SkinDeep.LOADED) {
-				// with Skin Deep installed too: are its big powers locked until you have nanites (the default), or open to everyone?
-				root.then(Commands.literal("skindeep")
-					.then(Commands.literal("open").executes(context -> flag(context, WorldPowers.SKIN_DEEP_OPEN, true)))
-					.then(Commands.literal("locked").executes(context -> flag(context, WorldPowers.SKIN_DEEP_OPEN, false))));
-			}
 			dispatcher.register(root
 				.then(Commands.argument("power", StringArgument.word())
 					// (the server makes the list: since 26.4 a suggestion is either one the game can send as data, or asks the server)
@@ -115,17 +110,15 @@ public final class WorldRules {
 			? Txt.t("world.no_chill", "Cold never chills nanites here. (/nanoworld chill on to let snowballs, powder snow and the like stop the big reshaping powers for a moment)")
 			: Txt.t("world.chill", "Cold chills nanites here: snowballs, powder snow and the like stop the big reshaping powers for a moment. (/nanoworld chill off to turn that off)"))
 			.withStyle(ChatFormatting.AQUA), false);
+		context.getSource().sendSuccess(() -> (WorldPowers.noCraters
+			? Txt.t("world.no_craters", "A mace smash leaves the ground whole here. (/nanoworld craters on to let it leave a crater of soft ground)")
+			: Txt.t("world.craters", "A mace smash leaves a crater of soft ground here (dirt, sand, gravel, snow, leaves, plants). (/nanoworld craters off to keep the ground whole)"))
+			.withStyle(ChatFormatting.AQUA), false);
 		final int naniteRate = nanotechbody.mob.NaniteMobs.rate();
 		context.getSource().sendSuccess(() -> (naniteRate == 0
 			? Txt.t("world.no_nanite_mobs", "No nanite mobs appear here. (/nanoworld nanitemobs on to bring them back)")
 			: Txt.t("world.nanite_mobs", "Nanite mobs appear %s%% as often as usual here. (/nanoworld nanitemobs off|on|<percent>)", naniteRate))
 			.withStyle(ChatFormatting.AQUA), false);
-		if (nanotechbody.compat.SkinDeep.LOADED) {
-			context.getSource().sendSuccess(() -> (WorldPowers.skinDeepOpen
-				? Txt.t("world.skindeep_open", "Skin Deep's powers are open to everyone here, nanites or not. (/nanoworld skindeep locked to make its big powers wait for nanites)")
-				: Txt.t("world.skindeep_locked", "Skin Deep's big powers wait for nanites here: without them, only its swarm, cube, squeezing through and soft landings. (/nanoworld skindeep open to open them all)"))
-				.withStyle(ChatFormatting.AQUA), false);
-		}
 		return 1;
 	}
 
@@ -166,17 +159,14 @@ public final class WorldRules {
 		final Component said = flag == WorldPowers.FREE_PLAY
 			? (set ? Txt.t("world.now_free", "Powers are now free for everyone in this world, as in creative.")
 				: Txt.t("world.now_cost", "Powers now cost energy in survival in this world."))
-			: flag == WorldPowers.SKIN_DEEP_OPEN
-			? (set ? Txt.t("world.now_skindeep_open", "Skin Deep's powers are now open to everyone in this world, nanites or not.")
-				: Txt.t("world.now_skindeep_locked", "Skin Deep's big powers now wait for nanites in this world."))
 			: flag == WorldPowers.NO_CHILL
 			? (set ? Txt.t("world.now_no_chill", "Cold no longer chills nanites in this world.")
 				: Txt.t("world.now_chill", "Cold chills nanites again in this world: snowballs, powder snow and the like stop the big reshaping powers for a moment."))
+			: flag == WorldPowers.NO_CRATERS
+			? (set ? Txt.t("world.now_no_craters", "A mace smash leaves the ground whole in this world now.")
+				: Txt.t("world.now_craters", "A mace smash leaves a crater of soft ground in this world again."))
 			: (set ? Txt.t("world.now_no_starter", "Nobody gets free nanites in this world now: new players craft theirs.")
 				: Txt.t("world.now_starter", "New players in creative now get a free Nanites item on their first join (in survival they craft them)."));
-		if (flag == WorldPowers.SKIN_DEEP_OPEN) {
-			nanotechbody.compat.SkinDeep.changedForEveryone(server);
-		}
 		NanotechBody.LOG.info("[nanotech] {}: {}", context.getSource().getTextName(), said.getString());
 		context.getSource().sendSuccess(() -> said.copy().withStyle(ChatFormatting.AQUA), true);
 		return 1;

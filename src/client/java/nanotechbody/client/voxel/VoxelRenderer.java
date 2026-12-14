@@ -184,6 +184,10 @@ public final class VoxelRenderer {
 		final float t = state.t();
 		final float[] mf = from != null ? from.data : null;
 		final float[] mt = to != null ? to.data : null;
+		// a mace grows with a long fall (a little less in your own view, so it doesn't fill the screen)
+		final float grow = 1.0F + (state.grow() - 1.0F) * (tool.firstPerson() ? 0.5F : 1.0F);
+		final float growFrom = state.from() == NanoTools.Kind.MACE ? grow : 1.0F;
+		final float growTo = state.to() == NanoTools.Kind.MACE ? grow : 1.0F;
 
 		final Matrix4f m = pose.pose();
 		final float xx = m.m00() / 16.0F, xy = m.m01() / 16.0F, xz = m.m02() / 16.0F;
@@ -233,23 +237,35 @@ public final class VoxelRenderer {
 			} else {
 				final float delay = changesTo ? mt[mo + ToolMorph.DELAY] : mf[mo + ToolMorph.DELAY];
 				final float k = cubeT(t, delay);
-				final float ax = changesFrom ? mf[mo] : data[o];
-				final float ay = changesFrom ? mf[mo + 1] : data[o + 1];
-				final float az = changesFrom ? mf[mo + 2] : data[o + 2];
-				final float bx = changesTo ? mt[mo] : data[o];
-				final float by = changesTo ? mt[mo + 1] : data[o + 1];
-				final float bz = changesTo ? mt[mo + 2] : data[o + 2];
+				float ax = changesFrom ? mf[mo] : data[o];
+				float ay = changesFrom ? mf[mo + 1] : data[o + 1];
+				float az = changesFrom ? mf[mo + 2] : data[o + 2];
+				float bx = changesTo ? mt[mo] : data[o];
+				float by = changesTo ? mt[mo + 1] : data[o + 1];
+				float bz = changesTo ? mt[mo + 2] : data[o + 2];
+				final float fromGrows = changesFrom && from.inTool[n] ? growFrom : 1.0F;
+				final float toGrows = changesTo && to.inTool[n] ? growTo : 1.0F;
+				if (fromGrows != 1.0F) {
+					ax = from.pivotX + (ax - from.pivotX) * fromGrows;
+					ay = from.pivotY + (ay - from.pivotY) * fromGrows;
+					az = from.pivotZ + (az - from.pivotZ) * fromGrows;
+				}
+				if (toGrows != 1.0F) {
+					bx = to.pivotX + (bx - to.pivotX) * toGrows;
+					by = to.pivotY + (by - to.pivotY) * toGrows;
+					bz = to.pivotZ + (bz - to.pivotZ) * toGrows;
+				}
 				// on the way, cubes arc out a little from the arm instead of sliding through each other
 				final float lift = 4.0F * k * (1.0F - k) * 0.6F;
 				cx = Mth.lerp(k, ax, bx);
 				cy = Mth.lerp(k, ay, by);
 				cz = Mth.lerp(k, az, bz) - lift;
-				final float ahx = changesFrom ? mf[mo + ToolMorph.HALF] : data[o + VoxelCube.HALF];
-				final float ahy = changesFrom ? mf[mo + ToolMorph.HALF] : data[o + VoxelCube.HALF + 1];
-				final float ahz = changesFrom ? mf[mo + ToolMorph.HALF] : data[o + VoxelCube.HALF + 2];
-				final float bhx = changesTo ? mt[mo + ToolMorph.HALF] : data[o + VoxelCube.HALF];
-				final float bhy = changesTo ? mt[mo + ToolMorph.HALF] : data[o + VoxelCube.HALF + 1];
-				final float bhz = changesTo ? mt[mo + ToolMorph.HALF] : data[o + VoxelCube.HALF + 2];
+				final float ahx = changesFrom ? mf[mo + ToolMorph.HALF] * fromGrows : data[o + VoxelCube.HALF];
+				final float ahy = changesFrom ? mf[mo + ToolMorph.HALF] * fromGrows : data[o + VoxelCube.HALF + 1];
+				final float ahz = changesFrom ? mf[mo + ToolMorph.HALF] * fromGrows : data[o + VoxelCube.HALF + 2];
+				final float bhx = changesTo ? mt[mo + ToolMorph.HALF] * toGrows : data[o + VoxelCube.HALF];
+				final float bhy = changesTo ? mt[mo + ToolMorph.HALF] * toGrows : data[o + VoxelCube.HALF + 1];
+				final float bhz = changesTo ? mt[mo + ToolMorph.HALF] * toGrows : data[o + VoxelCube.HALF + 2];
 				hx = Mth.lerp(k, ahx, bhx);
 				hy = Mth.lerp(k, ahy, bhy);
 				hz = Mth.lerp(k, ahz, bhz);
@@ -395,8 +411,10 @@ public final class VoxelRenderer {
 			normals[face * 3 + 2] = scratch.z();
 		}
 
-		final float fill = voxels.fill(NanoSettings.cubeFill, open) * sizeMultiplier;
-		final boolean shimmer = NanoSettings.shimmer;
+		final float baseFill = voxels.fill(NanoSettings.cubeFill, open);
+		final float fill = baseFill * sizeMultiplier;
+		// (a heavy suit's or a symbiote's pieces are one solid slab: their cubes hold still, see SuitRenderer.solid)
+		final boolean shimmer = NanoSettings.shimmer && !(suit != null && SuitRenderer.solid(suit, suitRole));
 		final float[] data = voxels.data;
 		final float[] corners = new float[24];
 		final int alpha = color >>> 24;
@@ -455,7 +473,7 @@ public final class VoxelRenderer {
 				scale *= SlipView.active.squeeze(wx, wy, wz); // streaming through bars: small right in them
 			}
 			if (suit != null) {
-				scale *= SuitRenderer.skinScale(suit, suitRole, wx, wy, wz, data[o], data[o + 1], data[o + 2], voxels.box);
+				scale *= SuitRenderer.skinScale(suit, suitRole, wx, wy, wz, data[o], data[o + 1], data[o + 2], voxels.box, voxels.merge == 1, baseFill);
 				if (scale <= 0.0F) {
 					continue; // a plate now (or a layer folded away)
 				}

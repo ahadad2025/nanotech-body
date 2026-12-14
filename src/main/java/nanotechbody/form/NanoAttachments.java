@@ -141,6 +141,55 @@ public final class NanoAttachments {
 			.copyOnDeath()
 	);
 
+	/**
+	 * The nanites' own luck for growing their enchantments toward what's inside them (see UpgradeRules: log10 of "one
+	 * in" how many minutes). It goes out with them on their Nanites item, and comes back in.
+	 */
+	public static final AttachmentType<Float> SUIT_LUCK = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "suit_luck"),
+		builder -> builder
+			.persistent(com.mojang.serialization.Codec.FLOAT)
+			.copyOnDeath()
+			.syncWith(net.minecraft.network.codec.ByteBufCodecs.FLOAT, AttachmentSyncPredicate.targetOnly())
+	);
+
+	/**
+	 * What your nanites have taken in (see Inside), and its switches: kept when you log out, and sent only to its owner
+	 * (their power wheel shows it; nobody else needs what's in your shulker box). Copied over on death: what's inside
+	 * has already dropped by then (InsideServer.died), unless the world keeps inventories; the switches always stay.
+	 */
+	public static final AttachmentType<Inside> INSIDE = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "inside"),
+		builder -> builder
+			.initializer(() -> Inside.EMPTY)
+			.persistent(Inside.CODEC)
+			.copyOnDeath()
+			.syncWith(Inside.STREAM_CODEC, AttachmentSyncPredicate.targetOnly())
+	);
+
+	/**
+	 * How what's inside you looks (see Inside.look): the things themselves, without what's in them (a shulker box's
+	 * contents stay its owner's), sent to everyone who can see you so your body can show them (an elytra's wings...).
+	 * Not saved: worked out again from INSIDE whenever that changes, and when you join.
+	 */
+	public static final AttachmentType<InsideLook> INSIDE_LOOK = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "inside_look"),
+		builder -> builder
+			.initializer(() -> InsideLook.EMPTY)
+			.syncWith(InsideLook.STREAM_CODEC, AttachmentSyncPredicate.all())
+	);
+
+	/**
+	 * How you look to everyone (see Looks), as picked on the Look page: sent by your game on joining and whenever you
+	 * change it, and synced to everyone so they all see the same. Not saved: it comes back on joining.
+	 */
+	public static final AttachmentType<Integer> LOOKS = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "looks"),
+		builder -> builder
+			.copyOnDeath()
+			.syncWith(net.minecraft.network.codec.ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all())
+	);
+
 	/** Giant and tiny: which size you are (SizeRules), kept when you log out, synced so everyone knows. Back to normal on death. */
 	public static final AttachmentType<Integer> SIZE = AttachmentRegistry.create(
 		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "size"),
