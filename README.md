@@ -11,7 +11,7 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 ## Getting started
 1. Get a **Nanites** item: in survival, craft one (below); in creative it's in the Tools tab, and you're given one the first time you join a world. Right-click with it to absorb it: your body turns into cubes.
 2. **Hold Left Alt** for the **power wheel**: everything you can do right now sits in a ring around your crosshair. Point at one and let go. It also shows how to do each one without the wheel.
-3. **Press I** for the **powers screen**: every power with an on/off switch and a line on how to use it, the gesture switches, your suit's colors, and the look settings. (Also in the pause menu, top-left, and in Mod Menu.)
+3. **Press I** for the **powers screen**: every power with an on/off switch and a line on how to use it, the gesture switches, your suit's colors, **Your look** (how everyone sees you), and the look settings. (Also in the pause menu, top-left, and in Mod Menu.)
 4. `/nano help` lists every power in chat.
 5. Cheat sheets to keep open: [controls](media/reference/controls.png), [energy costs](media/reference/energy.png), [commands](media/reference/commands.png) and [every recipe](media/reference/all-recipes.png).
 
@@ -20,7 +20,7 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 ## The powers
 | Power | How | What it does |
 |---|---|---|
-| Glider | Jump while falling | Wings of cubes: glide where you look (dive by looking down) |
+| Glider | Jump while falling | Wings of cubes: glide where you look (dive by looking down). With an elytra inside you, it flies like an elytra, with a boost (see What's inside you) |
 | Soft landing | By itself | Your cubes soak up a fall of more than 3 blocks: you dip and keep going, unhurt |
 | Boat | By itself, at the top of water | A boat with oars. Press jump to get out and swim as yourself (a quick tap of jump gets you back in), or crouch to dive |
 | Bare-hand tools | Dig or hit with an empty hand | Your arm becomes the right tool, or a blade, and works in the air and in most forms. Your other hand snatches what you dig straight into your inventory |
@@ -33,11 +33,11 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 | Scout swarm | Hold crouch and press jump | A flying cloud of cubes that fits through tiny gaps |
 | Thrusters | Jump twice quickly | Fly where you look; sprint boosts, let go to hover |
 | Grapple arm | Right-click a far block or mob with an empty hand | Reel yourself to the block (up to 32 blocks), or grab the mob and reel it in to you (a hostile one takes a little damage while the hand holds it) |
-| Shield wall | Hold Z | A 3 by 2 wall that stops arrows, mobs and players |
-| Bridge | Crouch at an edge and keep pushing forward | A bridge out the way you look, up to 28 blocks: across a gap or water, or a ramp up or down |
+| Shield wall | Hold Z | A 3 by 2 wall that stops arrows, mobs and players. You stand inside it: hits on it cost energy instead of health, and walking forward pushes it on |
+| Bridge | Crouch at an edge and keep pushing forward | A bridge out the way you look, up to 28 blocks: across a gap or water, or a ramp up or down. You ride it as the crest of a wave, and it rolls up behind you (jump to hop off) |
 | Scan | Press V | Ores and creatures nearby light up through walls (only you see it) |
-| Suit | Press N | Armor in your empty armor slots, a mask with air and night vision, and a heads-up display. Hold an enchanted book and press N to soak it into your nanites (see Suit enchantments below). Pick its colors on the powers screen |
-| Say it big | `/nano say GG`, or press B to repeat | Your body spells it out in giant letters (`/nano emote heart` for a picture) |
+| Suit | Press N | Armor in your empty armor slots, a mask with air and night vision, and a heads-up display. Hold an enchanted book and press N to soak it into your nanites (see Suit enchantments below). Pick its colors on the powers screen, and its style and mask on the Your look page |
+| Say it big | `/nano say GG`, or press B to repeat | Your body spells it out in giant letters, like a drone show, and your view floats out in front so you can read them (`/nano emote heart` for a picture) |
 | Chameleon | Crouch and hold still | You take on the colors behind you and nearly vanish |
 | Superhero landing | Hold crouch as you land a big fall | Land on one knee with a shockwave that throws mobs back |
 | Kinetic charge | Take hits, then crouch and punch | Hits you soak up come back out as a blast |
@@ -48,8 +48,34 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 | Swarm shot | Punch a far mob with an empty hand | A ball of your nanites locks on, stings it for a second as a tiny swarm (2 hearts in all) and flies back to you, bringing anything lying there. No cooldown: up to 5 out at once |
 | Arrows pass through | By itself | An arrow opens a hole in your cubes, flies on through and out the other side, and the hole closes behind it (suit on or off; not as a ball or a disguise). Tridents, Tracker Arrows and Nanite Arrows still hit |
 | Seed Nanites | Use the item on a block or on water | Lift, carry, set down, pour and throw what you put them in (see below) |
+| Take things in | Hold crouch and press N with a tool, a weapon, a shield, a shulker box or an elytra in your hand | It goes into your nanites, and your empty hand uses it (see What's inside you below) |
 
 Every gesture can be switched off on the powers screen, and every power has its own key in Controls (the gesture ones start unset). Powers stack with forms where it makes sense: tools on thrusters or a wall, a decoy from a glide, a giant ball, and so on.
+
+## What's inside you
+From 1.8.0, your nanites can take things in.
+- **How:** hold the crouch key and press the suit key (N) with it in your hand. It works by the key itself, so toggle sneak, swimming, thrusters and the ball all work too. An enchanted book is soaked in the usual way.
+- **What fits:** one each of pickaxe, axe, shovel, hoe, shears, sword, mace, spear, trident, bow, crossbow, shield, shulker box and elytra. A second of a kind swaps: the one inside comes out into your hand. (The trident's own powers come in 1.9.0.)
+- **Armor** you wear counts as taken in while you wear it (take it off in your inventory to take it out). Those slots get a small cyan mark in the corner.
+- **The Inside you page** on the power wheel (crouch + N with an empty hand opens it): everything inside with its wear, taking one out, what the empty hand's right-click does, and the "Keep items with nanites" switch.
+- **Wear:** things wear inside as you use them, but never past their last use. Mending Nanites used with your other hand empty mends everything inside and worn at once, and Mending on things inside works with experience.
+- **Taking your nanites out:** what's inside comes out into your inventory, or stays on the Nanites item if "Keep items with nanites" is on. Not enough room? A warning screen asks: drop the extras, keep them with your nanites, or don't take them out. A Nanites item carrying things never stacks, shows one wear bar, lists what it carries, spills it all if it's destroyed, and can't go into a shulker box or a bundle.
+- **Dying** drops what's inside where you died, the way the inventory does (kept with keep inventory on).
+
+**Using what's inside**
+- **Tools and the blade:** the empty hand digs and fights with what's inside (its speed, its damage, its enchantments), and the wear goes on it.
+- **Bow, crossbow or shield:** pick one for the empty hand's right-click on the Inside you page (the grapple is the usual). The game draws, loads, fires and blocks with it as if it were in your hand, with the nanites' better enchantments on top. Others see it in your hand while you use it.
+- **Axe:** when the empty hand hits someone who's blocking, the axe inside takes over that hit, so their shield goes down.
+- **Mace:** the superhero landing becomes a real smash. The mace's own damage for the fall at the middle, less toward the edge, over an area that grows with the fall (3 blocks across plus a quarter block for every block fallen, up to 12). It spares pets, villagers, traders, golems people made, allays and happy ghasts (players only where players can hurt each other). Soft ground gives way into a crater, some of it thrown out in a ring; stone, crops and anything holding items stay. It respects spawn protection, adventure mode and land claim mods, and `/nanoworld craters off` keeps the ground whole. While you fall, your fist turns into the mace head and grows with the fall.
+- **Spear:** the empty hand's left-click at a mob or the air is the game's own spear jab (its reach, through everything in a line); a click at a block still digs. The right-click can hold the spear out for a charge. The left-click can go back to the blade on the Inside you page.
+- **Elytra:** the glider flies like an elytra (and the elytra wears as you fly). The empty hand's right-click in the air is a boost: 10 energy for a rocket's push, and a burst behind you that hurts what's near it (never you or your pets; players only where they can hurt each other). The burst is a digital firework: a stream of your cubes bursts into a picture (pick it on the Your look page), then streams back to you. The glider's wings are the elytra in cubes.
+- **Shulker box:** a pocket you carry. A button in your inventory (and a slot on the Inside you page) opens the box inside as the game's own shulker box screen. No box inside a box.
+
+**Enchantments both ways**
+- What's inside lends the nanites its enchantments (a bow's Power for the kinetic blast, a pickaxe's Efficiency for every tool the hand makes), and the nanites lend theirs to what's inside and to the armor you wear. Lent ones show in lilac on the power wheel.
+- **Slow upgrades:** once a minute of play, something inside or worn may grow one of its enchantments a level, up to the nanites' own level (never past the game's most), and the nanites may grow one of their own toward what's inside. Each thing's chance wanders through hot and cold spells. Things that can still grow sparkle on your body, quicker when their luck runs hot. When one grows, everyone nearby sees it lift out above you with a ring of light and its new level.
+
+**Watching it happen:** taking a thing in, it lifts off your palm as its own pixel picture, spirals up your arm and snaps into you; taking it out, cubes pour down your arm and print it in your hand, handle first. Everyone nearby sees it. What's inside also shows on your body (crossed on your back, on your forearms, at your waist), or however you pick on the Your look page.
 
 ## Cold
 A snowball, a Stray's arrow or powder snow (and on 26.4, a Frostbite's ice ball or freezing touch) chills your nanites for a moment: 2.5 seconds, less if it happens again right away. While you're chilled, the big reshaping powers stop until you warm up: slipping, arrows passing through, size, the ball, the swarm, the bridge, disguises and copies, the chameleon, the shield wall, thrusters, the grapple, the decoy, the swarm shot and climbing. You keep the suit, the glider, your tools and stepping up blocks, and soft landings take in half a fall. Frost shows on your cubes, and a snowflake with a small bar under the energy bar shows how long is left; trying a stopped power says "Too cold to reshape!" Medical Nanites, a kinetic blast, lava, fire or a fall of 8 blocks warms you up at once, and water cuts it short. Just being somewhere snowy does nothing. Mobs know it: zombies, skeletons, illagers and piglins throw snowballs at you while your nanite body is on, from 2 to 14 blocks away, most of all when you're reshaped. Every nanite one does, and about one in four plain ones (half as often). Snowballs stack to 64, and `/nanoworld chill off` turns cold off for a world.
@@ -146,7 +172,7 @@ Hold an enchanted book and press N: your nanites soak it up. Every enchantment g
 
 **Switching them:** the suit keeps every one you give it, even ones the game won't put on the same item: Sharpness and Smite, Fortune and Silk Touch, Protection and Fire Protection, Multishot and Piercing. Those can't both be on at once, so the one you had first stays on and the new one waits, switched off. Hold the power wheel key and scroll (or press Tab, or click the names along the top) to the **Armor**, **Hands**, **Landing** and **Blast** pages: point at one and let go to switch it on or off (switching one on switches off whatever it clashes with), or click them one after another. On ones glint and have a light in the corner.
 
-It works the anvil's way: a book with the level your suit already has raises it by one, and a higher level replaces a lower. A few have nothing to work on, so they stay on the book: Infinity (nothing uses up arrows), Loyalty (your nanites come back anyway), Riptide (the thrusters already launch you), Lure and Luck of the Sea (the suit doesn't fish), Lunge (the blade is a sword, not a spear) and the curses. The enchantments stay with your nanites, through death too. Real armor you wear keeps its own, and an elytra or a carved pumpkin doesn't get in the way. Enchanted armor pieces shimmer violet; with Flame, the blast burns orange.
+It works the anvil's way: a book with the level your suit already has raises it by one, and a higher level replaces a lower. Infinity soaks into the blast (the swarm shot and thrown blocks cost no energy, and a bow inside doesn't use up arrows), and Lunge onto the hands (for a spear inside). A few have nothing to work on, so they stay on the book: Loyalty (your nanites come back anyway), Riptide (the thrusters already launch you), Lure and Luck of the Sea (the suit doesn't fish) and the curses. The enchantments stay with your nanites, through death too. Real armor you wear keeps its own and gets the suit's armor ones on top, and an elytra or a carved pumpkin doesn't get in the way. Enchanted armor pieces shimmer violet; with Flame, the blast burns orange.
 
 You can also enchant the Nanites item itself, one at a time: at an anvil, at an enchanting table, or on a crafting table with enchanted books (each book comes back with whatever didn't fit). Absorb it and it's all in your suit. Taking your nanites out puts the suit's enchantments back on the item (which ones were off too), and its tooltip lists them by part.
 
@@ -170,13 +196,13 @@ Things made with Seed Nanites, for anyone (no nanites in you needed). Their reci
 ## Energy (survival)
 In survival (and adventure), the powers run on **nanite energy**: a bar above your hunger, 100 at most. Creative is free, and so is any world where an op has typed `/nanoworld costs off`.
 
-- **It refills fast** by itself once you stop using powers: 20 a second (empty to full in five seconds), starting half a second after you last spent any, while you're standing on something (not up in the air). It uses a little food, the way sprinting does (a full bar costs about a quarter of a food point). Hungry (6 food or less) it refills at half the speed; starving, not at all.
-- **Quick powers take a small lump:** decoy 8, scan 8, grapple 1 a shot, swarm shot 4, an arrow passing through you 4, bridge 1 for every 4 blocks, tiny 1, lifting nanite blocks 1 (plus 1 for every 10 blocks), throwing them 1.
+- **It refills fast** by itself once you stop using powers: 20 a second (empty to full in five seconds), starting half a second after you last spent any, while you're standing on something; gliding (the glider or an elytra), 5 a second. It uses a little food, the way sprinting does (a full bar costs about a quarter of a food point). Hungry (6 food or less) it refills at half the speed; starving, not at all.
+- **Quick powers take a small lump:** decoy 8, scan 8, grapple 1 a shot, swarm shot 4, an arrow passing through you 4, bridge 1 for every 4 blocks, tiny 1, lifting nanite blocks 1 (plus 1 for every 10 blocks), throwing them 1, an elytra boost 10. In the shield wall, a hit on the wall costs half an energy point for each point of damage (out of energy, it caves in).
 - **Powers you stay in take a little to start and a trickle every second,** and nothing refills while one is running: thrusters 1 then 1 a second (2.5 on the boosters), scout swarm 1 then 1 every 2 seconds, shield wall 1 then 1 every 4 seconds, mob copy 2 then 1 every 20 seconds, giant 4 then 1 every 5 seconds.
 - **Soft landings cost energy:** a soft landing, a ball's bounce and a superhero landing take 1 energy for each heart of fall damage they save. Without enough, the rest of the fall hurts.
 - **Running out ends what you're in, safely:** thrusters and the swarm turn into the glider if you're up in the air, the wall drops, a mob copy or a giant turns back into you.
 - **Free:** the glider, the boat, the wall climber, squeezing, slipping through, flowing over rough ground, the ball itself, block disguises, copying a player, the chameleon, saying things, the kinetic blast (it runs on the hits you've taken), the suit, and walking through or across your own nanite blocks and water.
-- **Tools and the suit are fair too:** your bare-hand tools copy the best tool (or sword) you carry, enchantments and all, and that tool wears down as if you'd used it (never its last use). Carrying none, they work like stone tools. The suit's armor is as strong as gold (iron in creative), and its mask makes your air last twice as long (forever in creative). The scan finds ores within 16 blocks, and diamonds, emeralds and ancient debris only within 8.
+- **Tools and the suit are fair too:** your bare-hand tools use the one inside you if there is one, or else copy the best tool (or sword) you carry, enchantments and all, and that tool wears down as if you'd used it (never its last use). With none, they work like stone tools. The suit's armor is as strong as gold (iron in creative), and its mask makes your air last twice as long (forever in creative). The scan finds ores within 16 blocks, and diamonds, emeralds and ancient debris only within 8.
 
 The power wheel shows what each power costs, and greys out what you can't afford right now.
 
@@ -188,29 +214,30 @@ Ops (or anyone with cheats on, in single player) can set these for everyone in t
 - `/nanoworld starter off` stops new players in creative getting a free Nanites item on their first join (in survival nobody gets one: they craft it)
 - `/nanoworld chill off` stops cold (snowballs, powder snow...) chilling nanites (`on` brings it back)
 - `/nanoworld nanitemobs off`, `on` or a percent sets how common nanite mobs are (100 is the usual); `/nanoworld nanite <mobs> on` (or `off`) makes those mobs nanite mobs (or plain ones)
-- `/nanoworld skindeep open` (only with Skin Deep installed too) opens all of Skin Deep's powers to everyone, nanites or not (`locked`, the default, keeps its big ones waiting for nanites)
+- `/nanoworld craters off` keeps the ground whole when a mace inside makes the superhero landing a smash (`on` brings craters back)
 
 ## Look and settings
-Everything is on the powers screen (I). The look settings only change what you see: the cube body, form names, shimmer, glow, close-up detail, the climbing view, cube hands, cube armor, cube size, quality (fewer cubes for far-away players) and cube mannequins. Control hints in the top-left corner list what your keys do in the form you're in.
+Everything is on the powers screen (I).
+- **Your look** (everyone sees it), with a preview of you that turns: where things inside show on your body (sheathed, on the shoulders, as spikes, etched into your back, orbiting you, or hidden), the suit's style (Sleek, Heavy, Scales or Symbiote), the mask (shown, hidden but still working, or just the eye slits), the suit's night vision, armor you wear in its own colors or the suit's, the nanites' shape (cubes, rounded cubes, tiles or beads), and the firework's picture. The nanites' light follows the game's Glint Speed, Glint Strength and Hide Lightning Flashes settings.
+- **The look settings** only change what you see: the cube body, form names, shimmer, glow, close-up detail, the climbing view, the bridge wave view, cube hands, cube armor, cube size, quality (Lowest, Low, Normal or High: fewer cubes on slower computers) and cube mannequins. Control hints in the top-left corner list what your keys do in the form you're in.
 
 ## Compatibility
 - Tested with Sodium, Iris (with shaders) and Mod Menu on both game versions, on both of the game's graphics modes (OpenGL and Vulkan): on 26.4, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 22.0.0 (a release candidate), all out the same week as 26.4; on 26.3, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 21.0.2
-- **NeoForge:** from 1.6.0 there's a NeoForge file for Minecraft 26.3 (tested with NeoForge 26.3.0.119), with the same powers. (Skin Deep is a Fabric mod, so that part is Fabric only)
+- **NeoForge:** from 1.6.0 there's a NeoForge file for Minecraft 26.3 (tested with NeoForge 26.3.0.119), with the same powers
 - If one of its keys is also another mod's key (a voice chat or map mod, say), the first world you join says so in chat, with a link to change keys
 - On a server, the server and everyone who joins need the mod (it adds an item and a block). Everyone sees everyone's cubes and forms
-- **Skin Deep** (sh4de0's mod) can be installed alongside it, with some limits:
-  - **Not affiliated.** Nanotech Body isn't made by, connected to, or endorsed by Skin Deep or sh4de0, and Skin Deep isn't designed to work with other mods. Please report problems with the two together here, not to Skin Deep
-  - **Made for exactly one version: Skin Deep 0.7.0 for Minecraft 26.3.** That's the only version it was made for and tested with. Any other version might not work, might only partly work, or might lag
-  - **Why it's here:** a player asked for the two mods to work together, in a YouTube comment
-  - **One body at a time.** While Skin Deep's swarm is on, it's in charge of your body: our cubes step aside and our powers wait (its key, V, switches it off again). While you're in a Nanotech form, its swarm waits
-  - **Nanites unlock Skin Deep's big powers.** Without nanites you get its basics: the swarm, the cube, squeezing through gaps and soft landings. Mob forms, the boat, wings, blocks and water, transfer, carrying and the rest unlock once you've taken in nanites. In creative everything is open, and `/nanoworld skindeep open` opens it all in a world. Skin Deep's own rules and skill tree still apply on top
-  - Four keys move off Skin Deep's letters: scan pulse K, size U, emote Y, decoy M (keys you changed yourself stay put)
-  - Skin Deep has no public way for other mods to work with it, so Nanotech Body finds a few of its parts by name. None of Skin Deep's code or files are copied or changed. If another version changes those parts, the two mods stop taking turns instead of crashing, but then both bodies may show at once
+
+## Won't start?
+- **Pick the file for your game:** `+mc26.4` for Minecraft 26.4 with Fabric, `+mc26.3` for 26.3 with Fabric, `+mc26.3-neoforge` for 26.3 with NeoForge. A file for another Minecraft version or loader won't load
+- **On Fabric, add Fabric API** (the version for your Minecraft) to the `mods` folder too. On NeoForge, don't: it needs NeoForge 26.3.0.119 or newer and nothing else
+- **Only one Nanotech Body file** in the `mods` folder: take out older versions
+- **Java 25:** the game's own launcher already uses it; if you use another launcher, set it to Java 25
+- Still stuck? Open an issue here with the file `logs/latest.log` (or the crash report from `crash-reports`), and which files are in your `mods` folder
 
 ## Commands (`/nano`, only on your screen)
 - `/nano`: the look settings; `/nano menu`: the powers screen; `/nano help`: every power in chat; `/nano keys`: the key settings
 - `/nano on` / `off`: the cube look
-- `/nano shimmer|glow|detail|hands|armor|mannequins|climbview|labels|hints on|off`, `/nano fill 0.5-1`, `/nano quality low|normal|high`
+- `/nano shimmer|glow|detail|hands|armor|mannequins|climbview|waveview|labels|hints on|off`, `/nano fill 0.5-1`, `/nano quality lowest|low|normal|high`
 - `/nano power <name> on|off`: switch one of your powers
 - `/nano say <text>`, `/nano emote <heart|smile|star|face>`
 - `/nano expel`: take your nanites out (so do "Take nanites out" on the power wheel and the button on the powers screen)
@@ -230,6 +257,18 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures and sounds were made with the help of Claude, an AI assistant.
 
 ## Version history
+### 1.8.0: taking things in, you are the shape, and your look
+- **New: take things into your nanites.** Hold the crouch key and press the suit key (N) with a tool, a weapon, a shield, a shulker box or an elytra in your hand. One of each kind fits; a second of a kind swaps. Your empty hand then digs, chops and fights with what's inside, and armor you wear counts as taken in. See What's inside you above
+- **New: use what's inside.** The empty hand's right-click can draw the bow, load the crossbow or raise the shield inside. A mace inside makes the superhero landing a real smash with a crater, a spear inside turns your jab into a spear's, an axe inside knocks shields down, an elytra inside turns the glider into elytra flight with a boost that bursts into a digital firework, and a shulker box inside is a pocket you carry
+- **New: enchantments both ways.** What's inside lends the nanites its enchantments, and the nanites lend theirs to what's inside and to the armor you wear. Now and then one of them grows a level by itself
+- **New: you are the shape.** Ride the bridge as the crest of a wave, stand inside your shield wall, and say it big as a drone show you can read
+- **New: the Your look page,** with a turning preview of you: where things inside show on your body, the suit's style, the mask, night vision, armor colors, the nanites' shape and the firework's picture
+- **New: watch it happen.** Taking things in and out, an enchantment growing, and the mace head growing as you fall all have their own animations that everyone nearby sees
+- **New: nanite shots hit what an arrow would:** end crystals, shulker bullets, fireballs, wind charges, targets and bells
+- **New: Lowest quality** for slower computers
+- **Fixed:** see-through blocks turned solid when you walked through them as Seed Nanites, and the chameleon showed sky-blue patches in tall grass
+- Support for running alongside Skin Deep has been taken out, because of compatibility issues
+
 ### 1.7.0: every nanite mob has an ability, and shield wall fixes
 - **New: an ability for every nanite mob.** Each kind does what that animal or monster already does, made better by its nanites: chameleon wool, a pig that roots up nuggets, a cat's nine lives, an enderman that throws its block and pulls you off your pillar, a zombie that won't stay down, potions and fireballs that split in three, and more. See Nanite mobs above
 - **New: make nanite mobs yourself.** Use Seed Nanites on a mob; nanite spawn eggs for every mob in the Spawn Eggs tab; two nanite parents have a nanite baby
@@ -258,7 +297,7 @@ The idea and design are the author's own. The code, pictures and sounds were mad
 - **Nanites unlock Skin Deep's big powers.** Without nanites you get its basics (the swarm, the cube, squeezing through gaps, soft landings). Mob forms, the boat, wings, blocks and water, transfer, carrying and the rest need nanites. Open in creative, or for everyone with `/nanoworld skindeep open`. If it's nanites a power needs, the game says so
 - With Skin Deep installed, four keys move off its letters: scan pulse K, size U, emote Y, decoy M. The powers screen has a short "With Skin Deep" part
 - Without Skin Deep, nothing changes
-- Made for Skin Deep 0.7.0 (Minecraft 26.3) only; Nanotech Body isn't affiliated with Skin Deep. See Compatibility above
+- Made for Skin Deep 0.7.0 (Minecraft 26.3) only; Nanotech Body isn't affiliated with Skin Deep
 - Includes everything in 1.4.0
 
 ### 1.4.0: suit colors
