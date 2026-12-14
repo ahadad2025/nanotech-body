@@ -304,6 +304,13 @@ public final class NaniteMass extends Entity {
 			hit.hurtServer(level, source, Math.min(12.0F, 2.0F + 0.6F * blocks.count()));
 			hit.knockback(0.6 + 0.04 * blocks.count(), -motion.x, -motion.z, source, 0.0F);
 		}
+		// what an arrow would hit besides creatures: an end crystal blows up, a shulker bullet breaks, a fireball or a wind
+		// charge turns where the thrower looks (see ShotHits)
+		for (net.minecraft.world.entity.Entity thing : level.getEntities(this, box.expandTowards(motion).inflate(0.2),
+			e -> nanotechbody.form.ShotHits.hittable(e) && !this.struck.contains(e.getId()))) {
+			this.struck.add(thing.getId());
+			nanotechbody.form.ShotHits.hit(level, thing, nanotechbody.NanoDamage.of(level, nanotechbody.NanoDamage.THROWN_BLOCKS, this, player));
+		}
 		if (this.age > 400 || this.getY() < level.getMinY()) {
 			this.settle(level, this.position());
 			return;

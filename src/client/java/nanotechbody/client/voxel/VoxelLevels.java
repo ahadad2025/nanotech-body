@@ -5,9 +5,10 @@ import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
 /**
- * How finely a body is cut into cubes, by how far away it is (set with /nano quality).
+ * How finely a body is cut into cubes, by how far away it is (set with /nano quality, or the powers screen's Quality).
  * 0 = a cube per skin pixel; 1 = a cube per 2x2 pixels; 2 = per 4x4. Far away the small
  * cubes are only a pixel or two on screen, so bigger ones look the same and cost far less.
+ * Lowest is for slow computers: no body gets the small cubes, even up close.
  */
 public final class VoxelLevels {
 	private VoxelLevels() {
@@ -16,7 +17,8 @@ public final class VoxelLevels {
 	public static final int HIGH = 0;
 	public static final int NORMAL = 1;
 	public static final int LOW = 2;
-	public static final String[] NAMES = {"high", "normal", "low"};
+	public static final int LOWEST = 3;
+	public static final String[] NAMES = {"high", "normal", "low", "lowest"};
 
 	/** tan(35 degrees): half the height of the normal 70-degree view, one block away. */
 	private static final float TAN_35 = 0.7002F;
@@ -48,6 +50,10 @@ public final class VoxelLevels {
 			case LOW -> {
 				near = 12.0;
 				far = 32.0;
+			}
+			case LOWEST -> {
+				near = 0.0; // (2x2 pixels a cube even up close)
+				far = 12.0;
 			}
 			default -> {
 				near = 24.0;

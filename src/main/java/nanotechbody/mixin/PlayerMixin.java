@@ -114,7 +114,10 @@ public abstract class PlayerMixin {
 		return original.call(self) && !ThrustRules.flying(self);
 	}
 
-	/** Behind a shield wall you stand still (you can still look around); so does a body spelling something out. */
+	/**
+	 * In your shield wall you stand still (you can still look around; walking pushes the wall on, see NanoServer); so does
+	 * a body spelling something out.
+	 */
 	@ModifyVariable(method = "travel", at = @At("HEAD"), argsOnly = true)
 	private Vec3 nanotech$wallStandsStill(final Vec3 input) {
 		final NanoState state = NanoAttachments.get((Player) (Object) this);
@@ -172,6 +175,21 @@ public abstract class PlayerMixin {
 	private ItemStack nanotech$bladeSword = ItemStack.EMPTY;
 	@Unique
 	private int nanotech$bladeTick = -1;
+	/** What the hand is hitting right now (during Player.attack): an axe inside takes over a hit on one that's blocking. */
+	@Unique
+	private net.minecraft.world.entity.@org.jspecify.annotations.Nullable Entity nanotech$hitting;
+
+	@Inject(method = "attack", at = @At("HEAD"))
+	private void nanotech$startHit(final net.minecraft.world.entity.Entity target, final CallbackInfo ci) {
+		this.nanotech$hitting = target;
+		this.nanotech$bladeTick = -1;
+	}
+
+	@Inject(method = "attack", at = @At("RETURN"))
+	private void nanotech$endHit(final net.minecraft.world.entity.Entity target, final CallbackInfo ci) {
+		this.nanotech$hitting = null;
+		this.nanotech$bladeTick = -1;
+	}
 
 	/**
 	 * A hit with the blade counts as a hit with the nano hand: where tools have to be earned, the best sword you carry
@@ -193,9 +211,13 @@ public abstract class PlayerMixin {
 		if (this.nanotech$bladeTick != player.tickCount) {
 			this.nanotech$bladeTick = player.tickCount;
 			final boolean nano = player.getMainHandItem().isEmpty() && NanoTools.active(player);
-			final ItemStack sword = nano && nanotechbody.form.EnergyRules.fair(player) ? NanoTools.carriedSword(player) : ItemStack.EMPTY;
+			final boolean fair = nanotechbody.form.EnergyRules.fair(player);
+			// an axe inside takes over a hit on something blocking with a shield: the axe knocks the shield down
+			final ItemStack axe = nano && this.nanotech$hitting instanceof net.minecraft.world.entity.LivingEntity target && target.isBlocking()
+				? NanoTools.insideAxe(player) : ItemStack.EMPTY;
+			final ItemStack sword = !axe.isEmpty() ? axe : nano && fair ? NanoTools.carriedSword(player) : ItemStack.EMPTY;
 			final ItemStack hand = nano ? nanotechbody.form.SuitEnchants.hand(player, sword) : null;
-			this.nanotech$bladeSword = sword;
+			this.nanotech$bladeSword = fair ? sword : ItemStack.EMPTY;
 			this.nanotech$bladeCopy = hand != null ? hand : ItemStack.EMPTY;
 		}
 		return this.nanotech$bladeCopy.isEmpty() ? original : this.nanotech$bladeCopy;
@@ -213,8 +235,13 @@ public abstract class PlayerMixin {
 		final Operation<Void> original) {
 		if (weapon == this.nanotech$bladeCopy && !weapon.isEmpty()) {
 			final Player player = (Player) (Object) this;
-			if (!this.nanotech$bladeSword.isEmpty() && !nanotechbody.form.SuitEnchants.spares(player, player.getRandom())) {
+			if (!this.nanotech$bladeSword.isEmpty() && !nanotechbody.form.SuitEnchants.spares(player, player.getRandom(), this.nanotech$bladeSword)) {
+				final boolean inside = nanotechbody.server.InsideServer.isInside(player, this.nanotech$bladeSword);
 				original.call(this.nanotech$bladeSword, target, attacker);
+				if (inside) {
+					nanotechbody.server.InsideServer.touched(player); // (worn inside your nanites: saved and sent)
+					this.nanotech$bladeTick = -1; // (and the blade looks again: the sword inside is a fresh copy now)
+				}
 			}
 			return;
 		}
@@ -271,6 +298,18 @@ public abstract class PlayerMixin {
 	private void nanotech$landing(final double fallDistance, final float multiplier, final DamageSource source, final CallbackInfoReturnable<Boolean> cir) {
 		if ((Object) this instanceof ServerPlayer serverPlayer && NanoServer.onLanding(serverPlayer, fallDistance)) {
 			cir.setReturnValue(false);
+		}
+	}
+
+	/**
+	 * Dying where inventories drop: what's inside your nanites drops with the rest (see InsideServer.died). Where
+	 * inventories are kept, it stays inside.
+	 */
+	@Inject(method = "dropEquipment", at = @At("TAIL"))
+	private void nanotech$dropInside(final net.minecraft.server.level.ServerLevel level, final CallbackInfo ci) {
+		if ((Object) this instanceof ServerPlayer serverPlayer
+			&& !level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.KEEP_INVENTORY)) {
+			nanotechbody.server.InsideServer.died(serverPlayer);
 		}
 	}
 }

@@ -70,15 +70,15 @@ public final class SuitEnchants {
 		}
 	}
 
-	/** Tool and sword enchantments: your empty hand's tools and its blade. */
+	/** Tool and sword enchantments: your empty hand's tools and its blade (and Lunge, for its jab with a spear inside). */
 	private static final Set<ResourceKey<Enchantment>> HAND = Set.of(Enchantments.EFFICIENCY, Enchantments.FORTUNE, Enchantments.SILK_TOUCH,
 		Enchantments.SHARPNESS, Enchantments.SMITE, Enchantments.BANE_OF_ARTHROPODS, Enchantments.IMPALING, Enchantments.FIRE_ASPECT,
-		Enchantments.KNOCKBACK, Enchantments.LOOTING, Enchantments.SWEEPING_EDGE, Enchantments.UNBREAKING, Enchantments.MENDING);
+		Enchantments.KNOCKBACK, Enchantments.LOOTING, Enchantments.SWEEPING_EDGE, Enchantments.LUNGE, Enchantments.UNBREAKING, Enchantments.MENDING);
 	/** The mace's: the superhero landing is a smash from a height. */
 	private static final Set<ResourceKey<Enchantment>> LAND = Set.of(Enchantments.DENSITY, Enchantments.BREACH, Enchantments.WIND_BURST);
 	/** The bow's and the crossbow's (and the trident's lightning): the kinetic blast is what the nanites shoot. */
 	private static final Set<ResourceKey<Enchantment>> SHOT = Set.of(Enchantments.POWER, Enchantments.PUNCH, Enchantments.FLAME,
-		Enchantments.CHANNELING, Enchantments.QUICK_CHARGE, Enchantments.MULTISHOT, Enchantments.PIERCING);
+		Enchantments.CHANNELING, Enchantments.QUICK_CHARGE, Enchantments.MULTISHOT, Enchantments.PIERCING, Enchantments.INFINITY);
 
 	/** The suit's pieces, head to feet. */
 	public static final EquipmentSlot[] PIECES = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -130,7 +130,7 @@ public final class SuitEnchants {
 				return Part.BLAST;
 			}
 			if (key.identifier().getNamespace().equals("minecraft") && !armorOne(enchantment)) {
-				return null; // the fishing rod's, Infinity, Loyalty, Riptide, Lunge
+				return null; // the fishing rod's, Loyalty, Riptide
 			}
 		}
 		// armor enchantments (and another mod's that go on armor), then another mod's for swords or tools
@@ -159,9 +159,6 @@ public final class SuitEnchants {
 		if (enchantment.is(EnchantmentTags.CURSE)) {
 			return Txt.t("suit.why_not.curse", "curses don't stick to nanites");
 		}
-		if (enchantment.is(Enchantments.INFINITY)) {
-			return Txt.t("suit.why_not.infinity", "nothing in the suit uses up arrows");
-		}
 		if (enchantment.is(Enchantments.LOYALTY)) {
 			return Txt.t("suit.why_not.loyalty", "your nanites always come back to you anyway");
 		}
@@ -170,9 +167,6 @@ public final class SuitEnchants {
 		}
 		if (enchantment.is(Enchantments.LURE) || enchantment.is(Enchantments.LUCK_OF_THE_SEA)) {
 			return Txt.t("suit.why_not.fishing", "the suit doesn't fish");
-		}
-		if (enchantment.is(Enchantments.LUNGE)) {
-			return Txt.t("suit.why_not.lunge", "the blade swings like a sword, and Lunge is for a spear's jab");
 		}
 		return Txt.t("suit.why_not.other", "nothing in the suit works like what it's made for");
 	}
@@ -252,10 +246,100 @@ public final class SuitEnchants {
 		return of(player).getLevel(enchantment) > 0 && !contains(off(player), enchantment);
 	}
 
-	/** The ones switched on that work on this part of you. */
+	/**
+	 * The ones at work on this part of you: the suit's own switched on, and what the things inside your nanites lend
+	 * (see lent).
+	 */
 	public static ItemEnchantments active(final Player player, final Part part) {
+		final ItemEnchantments own = ownActive(player, part);
+		final ItemEnchantments lent = lent(player, part);
+		return lent.isEmpty() ? own : under(own, lent);
+	}
+
+	/** The suit's own switched on that work on this part of you (from books and Nanites items: nothing lent). */
+	public static ItemEnchantments ownActive(final Player player, final Part part) {
 		final ItemEnchantments all = of(player);
 		return all.isEmpty() ? ItemEnchantments.EMPTY : active(all, off(player), part);
+	}
+
+	/**
+	 * What the things inside your nanites (see Inside; not what you wear: that works on its own) lend them for this part
+	 * of you, while they're inside: a mace's Density for the landing, a bow's Power for the blast, a pickaxe's Efficiency
+	 * for every tool the hand makes. The highest of each; one the suit has switched off stays off, one that clashes with
+	 * one the suit has switched on is left out (the one you switched on wins), and of two that clash with each other, the
+	 * first (in the order the kinds go) is lent.
+	 */
+	public static ItemEnchantments lent(final Player player, final Part part) {
+		return lent(player, part, null);
+	}
+
+	/** The same, leaving out what one of them (the one being used right now) lends: its own count already. */
+	public static ItemEnchantments lent(final Player player, final Part part, final @Nullable ItemStack except) {
+		final Inside inside = Inside.of(player);
+		if (inside.isEmpty() || !NanoAttachments.get(player).absorbed()) {
+			return ItemEnchantments.EMPTY;
+		}
+		final ItemEnchantments suit = of(player);
+		final List<Holder<Enchantment>> off = off(player);
+		final ItemEnchantments.Mutable lent = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
+		for (ItemStack stack : inside.nonEmpty()) {
+			if (stack == except) {
+				continue;
+			}
+			for (Object2IntMap.Entry<Holder<Enchantment>> entry : of(stack).entrySet()) {
+				final Holder<Enchantment> enchantment = entry.getKey();
+				if (part(enchantment) != part || contains(off, enchantment)) {
+					continue;
+				}
+				boolean clashes = false;
+				for (Holder<Enchantment> mine : suit.keySet()) {
+					clashes |= !contains(off, mine) && clash(mine, enchantment);
+				}
+				for (Holder<Enchantment> already : lent.keySet()) {
+					clashes |= clash(already, enchantment);
+				}
+				if (!clashes) {
+					lent.set(enchantment, Math.max(lent.getLevel(enchantment), entry.getIntValue()));
+				}
+			}
+		}
+		return lent.toImmutable();
+	}
+
+	/** Which thing inside lends this one (the one lending the highest level), or EMPTY. */
+	public static ItemStack lender(final Player player, final Holder<Enchantment> enchantment) {
+		ItemStack best = ItemStack.EMPTY;
+		int level = 0;
+		for (ItemStack stack : Inside.of(player).nonEmpty()) {
+			final int has = of(stack).getLevel(enchantment);
+			if (has > level) {
+				best = stack;
+				level = has;
+			}
+		}
+		return best;
+	}
+
+	/**
+	 * Lent enchantments under an item's own: a higher level of the same one wins; one that clashes with one of the
+	 * item's own is left out (the item's own win over what other things lend).
+	 */
+	public static ItemEnchantments under(final ItemEnchantments base, final ItemEnchantments lent) {
+		if (lent.isEmpty()) {
+			return base;
+		}
+		final ItemEnchantments.Mutable both = new ItemEnchantments.Mutable(base);
+		for (Object2IntMap.Entry<Holder<Enchantment>> entry : lent.entrySet()) {
+			final Holder<Enchantment> enchantment = entry.getKey();
+			boolean clashes = false;
+			for (Holder<Enchantment> own : base.keySet()) {
+				clashes |= !same(own, enchantment) && !Enchantment.areCompatible(own, enchantment);
+			}
+			if (!clashes) {
+				both.set(enchantment, Math.max(both.getLevel(enchantment), entry.getIntValue()));
+			}
+		}
+		return both.toImmutable();
 	}
 
 	public static ItemEnchantments active(final ItemEnchantments all, final List<Holder<Enchantment>> off, final Part part) {
@@ -270,12 +354,25 @@ public final class SuitEnchants {
 
 	/** The level of this one if it's switched on and works on this part (0 if not). */
 	public static int level(final Player player, final Part part, final ResourceKey<Enchantment> key) {
+		int own = 0;
 		for (Object2IntMap.Entry<Holder<Enchantment>> entry : of(player).entrySet()) {
 			if (entry.getKey().is(key)) {
-				return part(entry.getKey()) == part && !contains(off(player), entry.getKey()) ? entry.getIntValue() : 0;
+				own = part(entry.getKey()) == part && !contains(off(player), entry.getKey()) ? entry.getIntValue() : 0;
+				break;
 			}
 		}
-		return 0;
+		// (or lent by something inside: a bow's Power for the blast)
+		for (Object2IntMap.Entry<Holder<Enchantment>> entry : lent(player, part).entrySet()) {
+			if (entry.getKey().is(key)) {
+				return Math.max(own, entry.getIntValue());
+			}
+		}
+		return own;
+	}
+
+	/** The suit's own level of this one, on or off (0 if it hasn't got it): how far things inside can grow it (see InsideServer). */
+	public static int ownLevel(final Player player, final Holder<Enchantment> enchantment) {
+		return of(player).getLevel(enchantment);
 	}
 
 	/** What a Nanites item carries (empty if none). */
@@ -372,6 +469,38 @@ public final class SuitEnchants {
 		return piece;
 	}
 
+	/**
+	 * Real armor you wear with nanites in you counts as taken in: as the game sees it, it has the suit's own armor
+	 * enchantments switched on that work in its slot, over its own (a higher level wins; where they clash, the one you
+	 * switched on). Null when there's nothing to add.
+	 */
+	public static @Nullable ItemStack wornWithSuit(final Player player, final EquipmentSlot slot, final ItemStack worn) {
+		if (worn.isEmpty() || slot.getType() != EquipmentSlot.Type.HUMANOID_ARMOR || !NanoAttachments.get(player).absorbed() || player.isSpectator()) {
+			return null;
+		}
+		if (!isArmor(worn, slot)) {
+			return null; // (an elytra or a carved pumpkin isn't armor: with the suit on, its own piece is under it)
+		}
+		final ItemEnchantments suit = forPiece(ownActive(player, Part.ARMOR), slot);
+		if (suit.isEmpty()) {
+			return null;
+		}
+		final ItemStack copy = worn.copy();
+		copy.set(DataComponents.ENCHANTMENTS, onTop(of(worn), suit));
+		return copy;
+	}
+
+	/** Is this real armor for that slot (a helmet on the head, say)? */
+	public static boolean isArmor(final ItemStack stack, final EquipmentSlot slot) {
+		return switch (slot) {
+			case HEAD -> stack.is(net.minecraft.tags.ItemTags.HEAD_ARMOR);
+			case CHEST -> stack.is(net.minecraft.tags.ItemTags.CHEST_ARMOR);
+			case LEGS -> stack.is(net.minecraft.tags.ItemTags.LEG_ARMOR);
+			case FEET -> stack.is(net.minecraft.tags.ItemTags.FOOT_ARMOR);
+			default -> false;
+		};
+	}
+
 	/** Is the suit on right now (so its pieces, and their enchantments, are there)? */
 	public static boolean on(final Player player) {
 		final NanoState state = NanoAttachments.get(player);
@@ -394,26 +523,28 @@ public final class SuitEnchants {
 
 	/** The same, copying this sword (EMPTY: none). */
 	public static @Nullable ItemStack hand(final Player player, final ItemStack sword) {
-		final ItemEnchantments suit = active(player, Part.HANDS);
-		if (sword.isEmpty() && suit.isEmpty()) {
+		final ItemEnchantments suit = ownActive(player, Part.HANDS);
+		final ItemEnchantments lent = lent(player, Part.HANDS);
+		if (sword.isEmpty() && suit.isEmpty() && lent.isEmpty()) {
 			return null;
 		}
 		final ItemStack hand = sword.isEmpty() ? new ItemStack(NanoItems.NANITES) : sword.copyWithCount(1);
 		if (!sword.isEmpty()) {
 			hand.setDamageValue(0); // a copy: it never breaks mid-hit
 		}
-		if (!suit.isEmpty()) {
-			hand.set(DataComponents.ENCHANTMENTS, onTop(of(hand), suit));
+		if (!suit.isEmpty() || !lent.isEmpty()) {
+			hand.set(DataComponents.ENCHANTMENTS, onTop(under(of(hand), lent), suit));
 		}
 		return hand;
 	}
 
 	/** A tool the hand copies, with the hand enchantments switched on, on top (or a handful of nanites if it copies none). */
 	public static ItemStack onHand(final Player player, final @Nullable ItemStack tool) {
-		final ItemEnchantments suit = active(player, Part.HANDS);
+		final ItemEnchantments suit = ownActive(player, Part.HANDS);
+		final ItemEnchantments lent = lent(player, Part.HANDS);
 		final ItemStack hand = tool != null ? tool.copy() : new ItemStack(NanoItems.NANITES);
-		if (!suit.isEmpty()) {
-			hand.set(DataComponents.ENCHANTMENTS, onTop(of(hand), suit));
+		if (!suit.isEmpty() || !lent.isEmpty()) {
+			hand.set(DataComponents.ENCHANTMENTS, onTop(under(of(hand), lent), suit));
 		}
 		return hand;
 	}
@@ -463,9 +594,23 @@ public final class SuitEnchants {
 		return hand == null ? 0.0 : bonus(hand, Attributes.SWEEPING_DAMAGE_RATIO);
 	}
 
-	/** Unbreaking on the hands: does it save a borrowed tool this use? (the game's own odds for tools) */
-	public static boolean spares(final Player player, final RandomSource random) {
-		final int level = level(player, Part.HANDS, Enchantments.UNBREAKING);
+	/**
+	 * Unbreaking on the hands: does it save the tool or sword being used this time? (the game's own odds for tools, on
+	 * top of the tool's own Unbreaking) The suit's own, or lent by another thing inside: not by the one being used, whose
+	 * own Unbreaking the game already counts.
+	 */
+	public static boolean spares(final Player player, final RandomSource random, final @Nullable ItemStack using) {
+		int level = 0;
+		for (Object2IntMap.Entry<Holder<Enchantment>> entry : ownActive(player, Part.HANDS).entrySet()) {
+			if (entry.getKey().is(Enchantments.UNBREAKING)) {
+				level = entry.getIntValue();
+			}
+		}
+		for (Object2IntMap.Entry<Holder<Enchantment>> entry : lent(player, Part.HANDS, using).entrySet()) {
+			if (entry.getKey().is(Enchantments.UNBREAKING)) {
+				level = Math.max(level, entry.getIntValue());
+			}
+		}
 		return level > 0 && random.nextInt(level + 1) > 0;
 	}
 
@@ -670,6 +815,7 @@ public final class SuitEnchants {
 		Map.entry(Enchantments.KNOCKBACK, "Blade hits throw things farther back."),
 		Map.entry(Enchantments.LOOTING, "Mobs you kill with the blade drop more."),
 		Map.entry(Enchantments.SWEEPING_EDGE, "Blade hits sweep: the mobs next to the one you hit get hurt too (more with each level)."),
+		Map.entry(Enchantments.LUNGE, "With a spear inside you, each jab pushes you forward (on the ground and out of water; it makes you hungry, and wears the spear)."),
 		Map.entry(Enchantments.UNBREAKING, "The tools and swords your hand copies wear out slower (where tools have to be earned)."),
 		Map.entry(Enchantments.MENDING, "Experience you pick up mends the tools and swords your hand copies (where tools have to be earned)."),
 		Map.entry(Enchantments.DENSITY, "Superhero landings hit harder the farther you fell."),
@@ -681,7 +827,8 @@ public final class SuitEnchants {
 		Map.entry(Enchantments.CHANNELING, "In a thunderstorm, the kinetic blast calls lightning down on what it hits (out under the sky)."),
 		Map.entry(Enchantments.QUICK_CHARGE, "Hits you take charge up the kinetic blast faster."),
 		Map.entry(Enchantments.MULTISHOT, "The kinetic blast spreads out wider."),
-		Map.entry(Enchantments.PIERCING, "The kinetic blast reaches farther.")
+		Map.entry(Enchantments.PIERCING, "The kinetic blast reaches farther."),
+		Map.entry(Enchantments.INFINITY, "The swarm shot and throwing lifted blocks cost no energy (you still need some in the bar).")
 	);
 
 	/** The order they're shown in (the game's own, more or less; ones that clash next to each other). */
@@ -690,9 +837,9 @@ public final class SuitEnchants {
 		Enchantments.SWIFT_SNEAK, Enchantments.FEATHER_FALLING, Enchantments.DEPTH_STRIDER, Enchantments.FROST_WALKER, Enchantments.SOUL_SPEED,
 		Enchantments.EFFICIENCY, Enchantments.FORTUNE, Enchantments.SILK_TOUCH, Enchantments.SHARPNESS, Enchantments.SMITE,
 		Enchantments.BANE_OF_ARTHROPODS, Enchantments.IMPALING, Enchantments.FIRE_ASPECT, Enchantments.KNOCKBACK, Enchantments.LOOTING,
-		Enchantments.SWEEPING_EDGE, Enchantments.UNBREAKING, Enchantments.MENDING, Enchantments.DENSITY, Enchantments.BREACH, Enchantments.WIND_BURST,
+		Enchantments.SWEEPING_EDGE, Enchantments.LUNGE, Enchantments.UNBREAKING, Enchantments.MENDING, Enchantments.DENSITY, Enchantments.BREACH, Enchantments.WIND_BURST,
 		Enchantments.POWER, Enchantments.PUNCH, Enchantments.FLAME, Enchantments.CHANNELING, Enchantments.QUICK_CHARGE, Enchantments.MULTISHOT,
-		Enchantments.PIERCING);
+		Enchantments.PIERCING, Enchantments.INFINITY);
 
 	/** Where this one comes in the order (another mod's come last). */
 	public static int order(final Holder<Enchantment> enchantment) {

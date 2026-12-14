@@ -108,13 +108,24 @@ public abstract class EquipmentLayerRendererMixin {
 		}
 		// a nanite suit's lights sit a hair proud of its plates, so their cubes cover the plates' ones at the same spot
 		final float size = uvMapping != null ? TRIM_SIZE : nanotechbody.client.look.NaniteArmor.isLights(texture) ? LIGHTS_SIZE : 1.0F;
-		// Plain armor gets the machined look too (trims and enchantment shine stay as they are).
-		final TileTextures.Tiles tiles = texture != null && !avatar.isInvisible && renderType == RenderTypes.armorCutoutNoCull(texture)
-			? TileTextures.of(texture) : null;
+		// Plain armor gets the machined look too (trims and enchantment shine stay as they are), cut to the nanites' shape.
+		// The suit's own pieces are shaded in its style; armor worn in the suit's colors (see Looks) turns gray and is painted
+		// the suit's plate color, styled like the suit.
+		final boolean tiled = texture != null && !avatar.isInvisible && renderType == RenderTypes.armorCutoutNoCull(texture);
+		final boolean nanite = nanotechbody.client.look.NaniteArmor.isNanite(texture);
+		final int shape = nanotechbody.form.Looks.shape(frame.looks);
+		final int style = nanotechbody.form.Looks.style(frame.looks);
+		final boolean suitColored = tiled && !nanite && nanotechbody.form.Looks.suitColoredArmor(frame.looks);
+		final int variant = nanite
+			? TileTextures.variant(shape, nanotechbody.client.look.NaniteArmor.isLights(texture) ? nanotechbody.form.Looks.SLEEK : style, false)
+			: TileTextures.variant(shape, suitColored ? style : nanotechbody.form.Looks.SLEEK, suitColored);
+		final TileTextures.Tiles tiles = tiled ? TileTextures.of(texture, variant) : null;
 		final RenderType drawType = tiles != null ? RenderTypes.armorCutoutNoCull(tiles.id()) : renderType;
+		final int paint = suitColored && tiles != null
+			? 0xFF000000 | nanotechbody.form.SuitColors.platePaint(frame.suitColors, style) : color;
 		if (inForm) {
 			frame.addLayer(new Layer(
-				model, state, drawType, light, overlay, color, uvMapping, size, poseStack.last().copy(), collector, outlineColor, texture, tiles
+				model, state, drawType, light, overlay, paint, uvMapping, size, poseStack.last().copy(), collector, outlineColor, texture, tiles
 			));
 			if (frame.vanillaToo) {
 				original.call(collector, model, state, poseStack, renderType, light, overlay, color, uvMapping, outlineColor);
@@ -122,7 +133,7 @@ public abstract class EquipmentLayerRendererMixin {
 			return;
 		}
 		VoxelSubmit.submitModel(
-			collector, model, state, poseStack, renderType, drawType, light, overlay, color, uvMapping, outlineColor, avatar.ageInTicks,
+			collector, model, state, poseStack, renderType, drawType, light, overlay, paint, uvMapping, outlineColor, avatar.ageInTicks,
 			size * nanotechbody.client.NanoLook.spread(avatar.scale),
 			tiles, frame.glow, false, VoxelLevels.detail(uvMapping == null ? texture : null, avatar.distanceToCameraSq)
 		);

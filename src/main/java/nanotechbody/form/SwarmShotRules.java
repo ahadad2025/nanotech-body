@@ -91,9 +91,12 @@ public final class SwarmShotRules {
 		return (entity instanceof ItemEntity || entity instanceof ExperienceOrb) && entity.isAlive() && !entity.isRemoved();
 	}
 
-	/** Can the swarm lock on to this? */
+	/**
+	 * Can the swarm lock on to this? A creature it stings, something it hits the way an arrow would (an end crystal, a
+	 * shulker bullet, a ghast's fireball, a wind charge: see ShotHits), or something lying around it brings back.
+	 */
 	public static boolean target(final Entity entity, final Player by) {
-		return stings(entity, by) || fetches(entity);
+		return stings(entity, by) || ShotHits.hittable(entity) || fetches(entity);
 	}
 
 	/**
@@ -113,8 +116,9 @@ public final class SwarmShotRules {
 		for (Entity entity : player.level().getEntities(player, area, e -> mobsOnly ? stings(e, player) : target(e, player))) {
 			final AABB box = entity.getBoundingBox().inflate(AIM_SLACK);
 			final Optional<Vec3> hit = box.clip(eye, end);
-			// (things lying on the ground count as a little farther: a mob in front of them wins)
-			final double rank = stings(entity, player) ? 0.0 : 3.0;
+			// (things lying on the ground count as a little farther: a mob in front of them wins; an end crystal or a
+			// fireball, a little: a mob right in front of one wins)
+			final double rank = stings(entity, player) ? 0.0 : ShotHits.hittable(entity) ? 0.5 : 3.0;
 			if (hit.isPresent()) {
 				final double distance = eye.distanceTo(hit.get()) + rank;
 				if (distance < underDistance) {

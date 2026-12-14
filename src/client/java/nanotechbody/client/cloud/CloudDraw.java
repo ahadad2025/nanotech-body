@@ -78,7 +78,7 @@ public final class CloudDraw {
 		if (cloud.anyFormColors()) {
 			final int formLight = light;
 			final int formOverlay = overlay;
-			final TileTextures.Tiles plain = frame.nano.form() == NanoForm.BLOCK ? null : TileTextures.white();
+			final TileTextures.Tiles plain = frame.nano.form() == NanoForm.BLOCK ? null : TileTextures.white(frame.skinTiles());
 			collector.submitCustomGeometry(rootStack, RenderTypes.entityCutout(plain != null ? plain.id() : WHITE), (pose, buffer) ->
 				cloud.drawFormColors(pose, buffer, formLight, formOverlay, ticks, plain != null));
 		}

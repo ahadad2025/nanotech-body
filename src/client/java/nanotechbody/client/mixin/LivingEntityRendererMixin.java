@@ -55,7 +55,7 @@ public abstract class LivingEntityRendererMixin {
 		final LivingEntityRenderState state, final PoseStack poseStack, final SubmitNodeCollector collector,
 		final CameraRenderState camera, final CallbackInfo ci
 	) {
-		if (!NanoSettings.enabled && state instanceof AvatarRenderState avatar && !nanotechbody.client.SkinDeepLook.capturing()) {
+		if (!NanoSettings.enabled && state instanceof AvatarRenderState avatar) {
 			final nanotechbody.client.look.MobLook.Drawn mob = ((FabricRenderState) avatar).getData(CloudRegistry.MOB);
 			if (mob != null) {
 				nanotechbody.client.look.MobLook.submit(mob, poseStack.last(), avatar.isCrouching ? 2.0F / 16.0F * avatar.scale : 0.0F,
@@ -71,7 +71,7 @@ public abstract class LivingEntityRendererMixin {
 		final LivingEntityRenderState state, final PoseStack poseStack, final SubmitNodeCollector collector,
 		final CameraRenderState camera, final CallbackInfo ci
 	) {
-		if (NanoSettings.enabled && state instanceof AvatarRenderState avatar && !nanotechbody.client.SkinDeepLook.capturing()) {
+		if (NanoSettings.enabled && state instanceof AvatarRenderState avatar) {
 			VoxelLevels.camera(camera.projectionMatrix.m11());
 			CloudRegistry.begin(avatar, poseStack.last().copy());
 		}
@@ -107,7 +107,7 @@ public abstract class LivingEntityRendererMixin {
 
 		final Identifier texture = ((LivingEntityRenderer) (Object) this).getTextureLocation((LivingEntityRenderState) state);
 		// Normal players: solid cubes (cutout), machined up close. Invisible-but-seen players keep vanilla's ghostly type.
-		final TileTextures.Tiles tiles = avatar.isInvisible ? null : TileTextures.of(texture);
+		final TileTextures.Tiles tiles = avatar.isInvisible ? null : TileTextures.of(texture, frame.skinTiles());
 		final RenderType drawType = avatar.isInvisible ? renderType : RenderTypes.entityCutout(tiles != null ? tiles.id() : texture);
 
 		if (frame.cloudMode) {
@@ -127,7 +127,7 @@ public abstract class LivingEntityRendererMixin {
 				collector, model, state, poseStack, renderType, drawType, light, overlay, color, uvMapping, outlineColor, avatar.ageInTicks, nanotechbody.client.NanoLook.spread(avatar.scale),
 				tiles, frame.glow, true, VoxelLevels.detail(texture, avatar.distanceToCameraSq), new nanotechbody.client.voxel.MimicSweep(sweep, true)
 			);
-			final TileTextures.Tiles oldTiles = TileTextures.of(sweep.from());
+			final TileTextures.Tiles oldTiles = TileTextures.of(sweep.from(), frame.skinTiles());
 			VoxelSubmit.submitModel(
 				collector, model, state, poseStack, renderType, RenderTypes.entityCutout(oldTiles != null ? oldTiles.id() : sweep.from()), light, overlay,
 				color, uvMapping, 0, avatar.ageInTicks, nanotechbody.client.NanoLook.spread(avatar.scale), oldTiles, nanotechbody.client.look.BodyGlow.NONE, true,

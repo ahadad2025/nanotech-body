@@ -11,29 +11,37 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** As a swarm you have no hands: no hitting, breaking, placing or using items until you pull back together. */
+/**
+ * As a swarm you have no hands: no hitting, breaking, placing or using items until you pull back together. Nor as your
+ * shield wall (1.8.0): you're the wall, until you let go.
+ */
 @Mixin(Minecraft.class)
 public abstract class SwarmHandsMixin {
 	@Shadow
 	public @Nullable LocalPlayer player;
 
+	private boolean nanotech$noHands() {
+		return this.player != null && (SwarmRules.flying(this.player)
+			|| nanotechbody.form.NanoAttachments.get(this.player).form() == nanotechbody.form.NanoForm.WALL);
+	}
+
 	@Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
 	private void nanotech$swarmNoAttack(final CallbackInfoReturnable<Boolean> cir) {
-		if (this.player != null && SwarmRules.flying(this.player)) {
+		if (nanotech$noHands()) {
 			cir.setReturnValue(false);
 		}
 	}
 
 	@Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
 	private void nanotech$swarmNoBreaking(final boolean down, final CallbackInfo ci) {
-		if (this.player != null && SwarmRules.flying(this.player)) {
+		if (nanotech$noHands()) {
 			ci.cancel();
 		}
 	}
 
 	@Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
 	private void nanotech$swarmNoUsing(final CallbackInfo ci) {
-		if (this.player != null && SwarmRules.flying(this.player)) {
+		if (nanotech$noHands()) {
 			ci.cancel();
 		}
 	}

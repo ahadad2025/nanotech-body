@@ -38,6 +38,11 @@ public final class ChameleonLook {
 	private static final double RANGE = 128.0;
 	/** Glass, leaves and the like can be seen through this many times before giving up. */
 	private static final int SEE_THROUGH = 3;
+	/**
+	 * Grass, flowers and the like (nothing to bump into) can be seen through this many times more: a field of grass is
+	 * mostly gaps, and giving up there showed the sky (1.8.0).
+	 */
+	private static final int SEE_THROUGH_PLANTS = 24;
 	private static final Direction[] FACE_ORDER = {Direction.WEST, Direction.EAST, Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH};
 
 	/** Each block's sides at every level of detail (see {@link Mips}), by block picture, for the blocks seen lately. */
@@ -68,6 +73,8 @@ public final class ChameleonLook {
 
 	/** Time spent working out colors (for the tests). */
 	private static long spentNanos;
+	/** Looks that saw through too many things and gave up (showing the sky): for the tests. */
+	private static long gaveUp;
 	private static long looks;
 
 	/**
@@ -134,6 +141,7 @@ public final class ChameleonLook {
 		final Vec3 dir = new Vec3(dx, dy, dz);
 		Vec3 from = new Vec3(x, y, z);
 		boolean backedUp = false;
+		int plants = 0;
 		out[2] = 0;
 		for (int tries = 0; tries <= SEE_THROUGH; tries++) {
 			final BlockHitResult hit = level.clip(new ClipContext(from, from.add(dir.scale(range)), ClipContext.Block.OUTLINE, ClipContext.Fluid.ANY, CollisionContext.empty()));
@@ -209,8 +217,15 @@ public final class ChameleonLook {
 				}
 				color = texel(mips, pos, face, at, Mips.levelFor(texels));
 				if (color == 0) {
-					// see-through there (glass, a gap in the leaves): look on past it
-					from = at.add(dir.scale(0.02));
+					// see-through there (glass, a gap in the leaves): look on past it, from where the line comes out of it
+					// (starting inside it, the next look would only find it again)
+					final net.minecraft.world.phys.shapes.VoxelShape shape = state.getShape(level, pos);
+					final net.minecraft.world.phys.AABB box = shape.isEmpty() ? new net.minecraft.world.phys.AABB(pos) : shape.bounds().move(pos);
+					from = leaving(box, at, dir).add(dir.scale(0.01));
+					if (plants < SEE_THROUGH_PLANTS && state.getCollisionShape(level, pos).isEmpty()) {
+						plants++;
+						tries--;
+					}
 					continue;
 				}
 				color = ARGB.scaleRGB(color, shade);
@@ -221,7 +236,29 @@ public final class ChameleonLook {
 			}
 			return;
 		}
+		gaveUp++;
 		sky(view, dx, dy, dz, ownHaze, out);
+	}
+
+	/** Where a line from {@code at} (on or in the box) going {@code dir} comes out of the box. */
+	static Vec3 leaving(final net.minecraft.world.phys.AABB box, final Vec3 at, final Vec3 dir) {
+		double t = Double.MAX_VALUE;
+		if (dir.x > 1.0E-9) {
+			t = Math.min(t, (box.maxX - at.x) / dir.x);
+		} else if (dir.x < -1.0E-9) {
+			t = Math.min(t, (box.minX - at.x) / dir.x);
+		}
+		if (dir.y > 1.0E-9) {
+			t = Math.min(t, (box.maxY - at.y) / dir.y);
+		} else if (dir.y < -1.0E-9) {
+			t = Math.min(t, (box.minY - at.y) / dir.y);
+		}
+		if (dir.z > 1.0E-9) {
+			t = Math.min(t, (box.maxZ - at.z) / dir.z);
+		} else if (dir.z < -1.0E-9) {
+			t = Math.min(t, (box.minZ - at.z) / dir.z);
+		}
+		return t == Double.MAX_VALUE ? at : at.add(dir.scale(Math.max(0.0, t)));
 	}
 
 	/**
@@ -409,9 +446,11 @@ public final class ChameleonLook {
 
 	/** Colors worked out so far and the average time each took (microseconds), then starts counting again. */
 	public static String stats() {
-		final String text = String.format("%d colors worked out, %.1f microseconds each", looks, looks == 0 ? 0.0 : spentNanos / 1000.0 / looks);
+		final String text = String.format("%d colors worked out, %.1f microseconds each, %d gave up seeing through things", looks,
+			looks == 0 ? 0.0 : spentNanos / 1000.0 / looks, gaveUp);
 		looks = 0;
 		spentNanos = 0;
+		gaveUp = 0;
 		return text;
 	}
 

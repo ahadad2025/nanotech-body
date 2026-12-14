@@ -16,16 +16,17 @@ public final class WorldPowers {
 	public static volatile boolean freePlay = false;
 	/** No free nanites on a first join here: they have to be crafted (/nanoworld starter off). */
 	public static volatile boolean noStarter = false;
-	/** With Skin Deep installed too: all of its powers open to everyone, nanites or not (/nanoworld skindeep open; see compat.SkinDeep). */
-	public static volatile boolean skinDeepOpen = false;
 	/** Cold doesn't chill nanites here (/nanoworld chill off; see ChillRules). */
 	public static volatile boolean noChill = false;
+	/** A mace smash leaves the ground whole here (/nanoworld craters off; see MaceSmash). */
+	public static volatile boolean noCraters = false;
 
 	/** Flag bits for the world's settings, as kept and sent. */
 	public static final int FREE_PLAY = 1;
 	public static final int NO_STARTER = 2;
-	public static final int SKIN_DEEP_OPEN = 4;
+	// (4 is retired: worlds from before 1.8.0 may still have it set, so it stays unused)
 	public static final int NO_CHILL = 8;
+	public static final int NO_CRATERS = 16;
 
 	/** Does this world let anyone use this power (and powers at all)? */
 	public static boolean allows(final int bit) {
@@ -33,13 +34,13 @@ public final class WorldPowers {
 	}
 
 	public static int flags() {
-		return (freePlay ? FREE_PLAY : 0) | (noStarter ? NO_STARTER : 0) | (skinDeepOpen ? SKIN_DEEP_OPEN : 0) | (noChill ? NO_CHILL : 0);
+		return (freePlay ? FREE_PLAY : 0) | (noStarter ? NO_STARTER : 0) | (noChill ? NO_CHILL : 0) | (noCraters ? NO_CRATERS : 0);
 	}
 
 	public static void setFlags(final int flags) {
 		freePlay = (flags & FREE_PLAY) != 0;
 		noStarter = (flags & NO_STARTER) != 0;
-		skinDeepOpen = (flags & SKIN_DEEP_OPEN) != 0;
 		noChill = (flags & NO_CHILL) != 0;
+		noCraters = (flags & NO_CRATERS) != 0;
 	}
 }

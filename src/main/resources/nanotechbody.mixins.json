@@ -31,6 +31,7 @@
 		"NaniteZombieMixin",
 		"PistonSeedMixin",
 		"PlayerMixin",
+		"JabServerMixin",
 		"ProjectileNaniteMixin",
 		"ServerFlightMixin",
 		"SuitEnchantMixin",
@@ -42,7 +43,13 @@
 		"NaniteSnowballMixin",
 		"NaniteBreedMixin",
 		"NaniteEggMixin",
-		"NaniteBarterMixin"
+		"NaniteBarterMixin",
+		"CarryingNanitesSlotMixin",
+		"CarryingNanitesBundleMixin",
+		"CarryingNanitesBoxMixin",
+		"HandUseMixin",
+		"FireworkLifetimeAccessor",
+		"WallSightMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

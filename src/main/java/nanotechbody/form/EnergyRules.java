@@ -14,7 +14,7 @@ import net.minecraft.world.entity.player.Player;
  * you're in ends safely: thrusters and the swarm turn into the glider in the air.
  *
  * Refilling: fast (20 a second, so empty to full in five seconds), half a second after you last spent any, whenever
- * you're on something (not up in the air). It comes from your food, like sprinting does, but only a little: a full
+ * you're on something; gliding (the glider, or an elytra), slower (5 a second); not otherwise up in the air. It comes from your food, like sprinting does, but only a little: a full
  * refill costs a quarter of a food point. Hungry (6 food or less, when you can't sprint either) it refills at half the
  * speed, and starving, not at all.
  */
@@ -25,6 +25,8 @@ public final class EnergyRules {
 	public static final float MAX = 100.0F;
 	/** Refill per tick (20 a second: empty to full in five seconds). */
 	public static final float REFILL = 1.0F;
+	/** Refill per tick while gliding (5 a second). */
+	public static final float GLIDE_REFILL = 0.25F;
 	/** No refill for this long after spending any (ticks). */
 	public static final int REFILL_DELAY = 10;
 	/** Food exhaustion per point refilled (4 exhaustion is one food point, so a full refill is a quarter of one). */
@@ -38,12 +40,20 @@ public final class EnergyRules {
 
 	// what each power costs (per tick for the ones you stay in)
 	public static final float THRUST_START = 1.0F;
+	/** An elytra boost (the empty hand's right-click while gliding with an elytra inside). */
+	public static final float ELYTRA_BOOST = 10.0F;
 	public static final float THRUST = 1.0F / 20.0F;
 	public static final float THRUST_BOOST = 2.5F / 20.0F;
 	public static final float SWARM_START = 1.0F;
 	public static final float SWARM = 0.5F / 20.0F;
 	public static final float WALL_START = 1.0F;
 	public static final float WALL = 0.25F / 20.0F;
+	/**
+	 * A hit on your shield wall: this much energy for each point of damage (instead of your health: as much as landing a
+	 * fall, see CUSHION_PER_DAMAGE), and each step it slides.
+	 */
+	public static final float WALL_HIT = 0.5F;
+	public static final float WALL_SLIDE = 0.5F;
 	public static final float MOB_START = 2.0F;
 	public static final float MOB = 0.05F / 20.0F;
 	public static final float GIANT_START = 4.0F;

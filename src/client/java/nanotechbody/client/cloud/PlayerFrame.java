@@ -108,6 +108,10 @@ public final class PlayerFrame {
 	public boolean blending;
 	/** Drawn in a screen (the inventory figure), not out in the world. */
 	public boolean gui;
+	/** The player's look (Looks, packed): the nanites' shape, the suit's style, armor in the suit's colors... */
+	public int looks;
+	/** The suit's colors (SuitColors, packed). */
+	public int suitColors;
 	/** How the resting body glows this pass (none in a form, while dying, or when invisible). */
 	public BodyGlow glow = BodyGlow.NONE;
 	/** Giant: how much of their size the cubes keep (they spread out instead of growing; 1 = normal). */
@@ -148,6 +152,11 @@ public final class PlayerFrame {
 		this.entityId = entityId;
 	}
 
+	/** The tiles this player's own nanites are drawn with: cut to their shape (see Looks.shape). */
+	public int skinTiles() {
+		return nanotechbody.client.look.TileTextures.variant(nanotechbody.form.Looks.shape(this.looks), nanotechbody.form.Looks.SLEEK, false);
+	}
+
 	void begin(final AvatarRenderState state, final PoseStack.Pose root, final NanoState nanoState) {
 		this.layers.clear();
 		this.rootPose = root;
@@ -177,6 +186,10 @@ public final class PlayerFrame {
 		this.lastSeenNanos = now;
 
 		// Nanites absorbed just now (seen happening, not a player who already had them when they came into view)?
+		final Integer looksData = ((FabricRenderState) state).getData(CloudRegistry.LOOKS);
+		this.looks = looksData != null ? looksData : 0;
+		final Integer colorsData = ((FabricRenderState) state).getData(CloudRegistry.SUIT_COLORS);
+		this.suitColors = colorsData != null ? colorsData : 0;
 		final Boolean cubesData = ((FabricRenderState) state).getData(CloudRegistry.CUBES);
 		this.cubes = cubesData != null && cubesData;
 		this.absorbStarting = false;

@@ -124,7 +124,7 @@ public final class VoxelSubmit {
 				}
 			} else if (suit != null) {
 				// suited up: the mask and gauntlets (plain tiles, given their colors), then their light
-				final TileTextures.Tiles plain = TileTextures.white();
+				final TileTextures.Tiles plain = TileTextures.white(suit.plateTiles());
 				collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(plain != null ? plain.id() : nanotechbody.client.cloud.CloudDraw.WHITE),
 					(pose, buffer) -> {
 						model.setupAnim(state);

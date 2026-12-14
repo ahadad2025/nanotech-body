@@ -39,6 +39,8 @@ public final class CloudRegistry {
 	public static final RenderStateDataKey<Integer> SUIT_GLINT = RenderStateDataKey.create(() -> "nanotechbody suit glint");
 	/** The suit's colors (SuitColors, packed: plates and lights). */
 	public static final RenderStateDataKey<Integer> SUIT_COLORS = RenderStateDataKey.create(() -> "nanotechbody suit colors");
+	/** The player's look (Looks, packed: what shows, the suit's style, the mask, the nanites' shape...). */
+	public static final RenderStateDataKey<Integer> LOOKS = RenderStateDataKey.create(() -> "nanotechbody looks");
 	/** Just soaked an enchanted book in: how bright the suit's violet flash is (0 to 1). */
 	public static final RenderStateDataKey<Float> SUIT_FLASH = RenderStateDataKey.create(() -> "nanotechbody suit flash");
 	/** A change of skin running down (or up) the body, after copying someone's skin or going back to your own. */
@@ -65,6 +67,8 @@ public final class CloudRegistry {
 	public static final RenderStateDataKey<nanotechbody.client.look.KineticLook.Charge> KINETIC = RenderStateDataKey.create(() -> "nanotechbody kinetic");
 
 	/** The decoy: on a player, see-through while their decoy is out; on a decoy, how long it's been out. */
+	/** What's inside a player, shown on their body (see InsideOnBody). */
+	public static final RenderStateDataKey<nanotechbody.client.look.InsideOnBody.Drawn> INSIDE = RenderStateDataKey.create(() -> "nanotechbody inside");
 	public static final RenderStateDataKey<PlayerFrame.DecoyLook> DECOY = RenderStateDataKey.create(() -> "nanotechbody decoy");
 
 	private static final Map<Integer, PlayerFrame> FRAMES = new HashMap<>();
@@ -91,9 +95,6 @@ public final class CloudRegistry {
 
 	/** The frame for this player, only while the game is in the middle of queueing them. */
 	public static @Nullable PlayerFrame open(final int entityId) {
-		if (nanotechbody.client.SkinDeepLook.capturing()) {
-			return null; // Skin Deep taking the picture of a plain body (see SkinDeepLook): nothing of ours in it
-		}
 		final PlayerFrame frame = FRAMES.get(entityId);
 		return frame != null && frame.open ? frame : null;
 	}

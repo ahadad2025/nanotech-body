@@ -112,7 +112,8 @@ public abstract class AvatarRendererMixin {
 			return; // that arm is out grabbing a drop (drawn out in the world, see GrabStrand)
 		}
 		final float time = VoxelSubmit.clockTicks();
-		final TileTextures.Tiles tiles = TileTextures.of(skinTexture);
+		final TileTextures.Tiles tiles = TileTextures.of(skinTexture,
+			TileTextures.variant(nanotechbody.form.Looks.shape(nanotechbody.form.Looks.of(player)), nanotechbody.form.Looks.SLEEK, false));
 		final float halfU = tiles != null ? tiles.halfU() : 0.0F;
 		final float halfV = tiles != null ? tiles.halfV() : 0.0F;
 		final ModelPart mainArm = ((AvatarRenderer<?>) (Object) this).getModel().getArm(toolPose.left() ? HumanoidArm.LEFT : HumanoidArm.RIGHT);
@@ -134,7 +135,7 @@ public abstract class AvatarRendererMixin {
 			SuitRenderer.end();
 		});
 		if (suit != null) {
-			final TileTextures.Tiles plain = TileTextures.white();
+			final TileTextures.Tiles plain = TileTextures.white(suit.plateTiles());
 			collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(plain != null ? plain.id() : CloudDraw.WHITE), (pose, buffer) -> {
 				final PoseStack armPose = new PoseStack();
 				armPose.last().set(pose);
@@ -220,6 +221,21 @@ public abstract class AvatarRendererMixin {
 		((FabricRenderState) state).setData(CloudRegistry.NANO, nano);
 		final ToolLook.Pose tool = ToolLook.update(player, partialTicks);
 		((FabricRenderState) state).setData(CloudRegistry.TOOL, tool);
+		// what's inside you, on your body (sheathed on your back, on your forearms...: see InsideOnBody)
+		((FabricRenderState) state).setData(CloudRegistry.INSIDE, nanotechbody.client.look.InsideOnBody.of(player, tool));
+		// a thing just taken out is still printing in that hand (TakeLook): not there yet
+		for (int hand = 0; hand < 2; hand++) {
+			if (nanotechbody.client.look.TakeLook.hidesHeld(player, hand == 1)) {
+				final boolean right = (state.mainArm == net.minecraft.world.entity.HumanoidArm.RIGHT) == (hand == 0);
+				if (right) {
+					state.rightHandItemState.clear();
+					state.rightHandItemStack = net.minecraft.world.item.ItemStack.EMPTY;
+				} else {
+					state.leftHandItemState.clear();
+					state.leftHandItemStack = net.minecraft.world.item.ItemStack.EMPTY;
+				}
+			}
+		}
 		final SuitLook.Pose suitPose = SuitLook.update(player);
 		// a copied skin: the change runs down the body when it happens
 		((FabricRenderState) state).setData(CloudRegistry.MIMIC,
@@ -240,6 +256,7 @@ public abstract class AvatarRendererMixin {
 		((FabricRenderState) state).setData(CloudRegistry.SUIT_GLINT, glint);
 		((FabricRenderState) state).setData(CloudRegistry.SUIT_FLASH, nanotechbody.client.look.SoakLook.flash(player, partialTicks));
 		((FabricRenderState) state).setData(CloudRegistry.SUIT_COLORS, nanotechbody.form.SuitColors.of(player));
+		((FabricRenderState) state).setData(CloudRegistry.LOOKS, nanotechbody.form.Looks.of(player));
 		// on thrusters: lean into the flight (the game's own flying tilt, only as far as the lean has got), legs still
 		final nanotechbody.client.look.ThrustLook.Pose thrust = nanotechbody.client.look.ThrustLook.update(player, partialTicks);
 		((FabricRenderState) state).setData(CloudRegistry.THRUST, thrust);

@@ -43,6 +43,8 @@ public class NanitesItem extends Item {
 			// the item itself is kept as it was, for when you take them out again
 			nanotechbody.server.SuitEnchanting.absorbed(serverPlayer, stack);
 			final int chilled = takenIn(serverPlayer, stack);
+			// what they carry (taken out with "Keep items with nanites" on, or with no room) goes back inside you
+			nanotechbody.server.InsideServer.absorbed(serverPlayer, stack);
 			stack.consume(1, player);
 			level.playSound(null, player.getX(), player.getY(), player.getZ(), NanoSounds.ABSORB, SoundSource.PLAYERS, 1.0F, 1.0F);
 			serverPlayer.sendOverlayMessage(chilled > 0
@@ -54,7 +56,7 @@ public class NanitesItem extends Item {
 				Component.keybind("key.nanotechbody.wheel"), Component.keybind("key.nanotechbody.menu"))
 				.withStyle(ChatFormatting.AQUA));
 			if (nanotechbody.form.EnergyRules.fair(serverPlayer)) {
-				serverPlayer.sendSystemMessage(Txt.t("nanites_item.energy_tip", "In survival your powers run on nanite energy (the bar over your hunger): it refills when you stop and stand on something.").withStyle(ChatFormatting.AQUA));
+				serverPlayer.sendSystemMessage(Txt.t("nanites_item.energy_tip", "In survival your powers run on nanite energy (the bar over your hunger): it refills when you stop and stand on something, and slowly while you glide.").withStyle(ChatFormatting.AQUA));
 			}
 		}
 		return InteractionResult.SUCCESS;
@@ -72,6 +74,7 @@ public class NanitesItem extends Item {
 		kept.remove(net.minecraft.core.component.DataComponents.ENCHANTMENTS);
 		kept.remove(NanoItems.SUIT_OFF);
 		kept.remove(NanoItems.CHILL);
+		nanotechbody.server.InsideServer.carry(kept, java.util.List.of()); // (what they carry goes back inside you)
 		final Integer charge = kept.remove(NanoItems.KINETIC_CHARGE);
 		player.setAttached(NanoAttachments.ABSORBED_NANITES, kept);
 		if (charge != null && charge > 0) {
@@ -83,6 +86,32 @@ public class NanitesItem extends Item {
 		final int ticks = NaniteChill.bodyTicks(cold);
 		nanotechbody.server.ChillServer.fromNanites(player, ticks);
 		return NanoAttachments.get(player).chilled() ? ticks : 0;
+	}
+
+	/** Destroyed (burnt, blown up, fallen in the void) while carrying things: they spill out, as a shulker box's would. */
+	@Override
+	public void onDestroyed(final net.minecraft.world.entity.item.ItemEntity entity) {
+		final java.util.List<ItemStack> carried = nanotechbody.server.InsideServer.carried(entity.getItem());
+		if (!carried.isEmpty()) {
+			entity.getItem().remove(NanoItems.CARRIED);
+			net.minecraft.world.item.ItemUtils.onContainerDestroyed(entity, carried.stream());
+		}
+	}
+
+	/** Carrying things that wear: one bar for all of them together (how much wear they have left between them). */
+	@Override
+	public boolean isBarVisible(final ItemStack stack) {
+		return nanotechbody.form.Inside.wears(nanotechbody.server.InsideServer.carried(stack));
+	}
+
+	@Override
+	public int getBarWidth(final ItemStack stack) {
+		return Math.round(13.0F * nanotechbody.form.Inside.left(nanotechbody.server.InsideServer.carried(stack)));
+	}
+
+	@Override
+	public int getBarColor(final ItemStack stack) {
+		return net.minecraft.util.Mth.hsvToRgb(nanotechbody.form.Inside.left(nanotechbody.server.InsideServer.carried(stack)) / 3.0F, 1.0F, 1.0F);
 	}
 
 	/**

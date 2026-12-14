@@ -38,9 +38,18 @@ public class NaniteBlock extends Block {
 		return Shapes.empty();
 	}
 
-	/** But solid: mobs, players and arrows stop at it. */
+	/**
+	 * But solid: mobs, players and arrows stop at it. Except for you in your shield wall's middle: you're in it (the
+	 * blocks in your own column, where you stand and above, let you through).
+	 */
 	@Override
 	protected VoxelShape getCollisionShape(final BlockState state, final BlockGetter level, final BlockPos pos, final CollisionContext context) {
+		if (context instanceof net.minecraft.world.phys.shapes.EntityCollisionContext entity
+			&& entity.getEntity() instanceof net.minecraft.world.entity.player.Player player
+			&& player.getBlockX() == pos.getX() && player.getBlockZ() == pos.getZ() && pos.getY() >= player.getBlockY() && pos.getY() <= player.getBlockY() + 1
+			&& nanotechbody.form.NanoAttachments.get(player).form() == nanotechbody.form.NanoForm.WALL) {
+			return Shapes.empty();
+		}
 		return Shapes.block();
 	}
 

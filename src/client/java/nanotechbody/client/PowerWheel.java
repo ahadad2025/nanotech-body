@@ -9,6 +9,8 @@ import nanotechbody.client.look.ScanPulse;
 import nanotechbody.form.ClimbRules;
 import nanotechbody.form.DecoyRules;
 import nanotechbody.form.FormRules;
+import nanotechbody.form.Inside;
+import nanotechbody.form.InsideKind;
 import nanotechbody.form.Gestures;
 import nanotechbody.form.KineticRules;
 import nanotechbody.form.NanoAttachments;
@@ -60,7 +62,12 @@ public final class PowerWheel extends Screen {
 	 * it; for a suit enchantment, whether it's on ({@code lit}, null for everything else) and what picking it does.
 	 */
 	record Slot(String name, String does, @Nullable String whyNot, ItemStack icon, Runnable use, @Nullable String shortcut,
-		@Nullable Boolean lit, @Nullable String note) {
+		@Nullable Boolean lit, @Nullable String note, boolean lent) {
+		Slot(final String name, final String does, final @Nullable String whyNot, final ItemStack icon, final Runnable use,
+			final @Nullable String shortcut, final @Nullable Boolean lit, final @Nullable String note) {
+			this(name, does, whyNot, icon, use, shortcut, lit, note, false);
+		}
+
 		Slot(final String name, final String does, final @Nullable String whyNot, final ItemStack icon, final Runnable use) {
 			this(name, does, whyNot, icon, use, null, null, null);
 		}
@@ -71,7 +78,7 @@ public final class PowerWheel extends Screen {
 
 		/** The same, with how to do it without the wheel (shown under what it does, so the wheel teaches the quick way). */
 		Slot quick(final @Nullable String how) {
-			return new Slot(this.name, this.does, this.whyNot, this.icon, this.use, how, this.lit, this.note);
+			return new Slot(this.name, this.does, this.whyNot, this.icon, this.use, how, this.lit, this.note, this.lent);
 		}
 
 		/** The same, but not usable right now, for this reason. */
@@ -80,8 +87,11 @@ public final class PowerWheel extends Screen {
 		}
 	}
 
-	/** One page of the wheel: your powers, or the suit enchantments on one part of you. */
-	record Tab(String title, List<Slot> slots, SuitEnchants.@Nullable Part part) {
+	/** One page of the wheel: your powers, what's inside you, or the suit enchantments on one part of you. */
+	record Tab(String title, List<Slot> slots, SuitEnchants.@Nullable Part part, boolean inside) {
+		Tab(final String title, final List<Slot> slots, final SuitEnchants.@Nullable Part part) {
+			this(title, slots, part, false);
+		}
 	}
 
 	/** How far from the middle the pointer has to be before it points at anything (GUI pixels). */
@@ -90,6 +100,8 @@ public final class PowerWheel extends Screen {
 	private static final int TAP = 8;
 	private static final int SLOT = 22;
 	private static final int AQUA = 0xFF7FE8FF;
+	/** The light on something lent by a thing inside you (not the suit's own to switch). */
+	private static final int LENT = 0xFFC8B0FF;
 
 	private List<Tab> tabs;
 	private int tab;
@@ -117,6 +129,21 @@ public final class PowerWheel extends Screen {
 		if (!NanoSettings.wheelUsed) {
 			NanoSettings.wheelUsed = true;
 			NanoSettings.save();
+		}
+	}
+
+	/** Opens the wheel on the Inside you page (crouch + the suit key with empty hands). */
+	public static void openInside(final Minecraft minecraft, final LocalPlayer player) {
+		final List<Tab> tabs = tabsFor(player);
+		for (int i = 0; i < tabs.size(); i++) {
+			if (tabs.get(i).inside()) {
+				final PowerWheel wheel = new PowerWheel(tabs);
+				wheel.tab = i;
+				wheel.slots = tabs.get(i).slots();
+				wheel.held = false; // (opened by a key press, not held open)
+				minecraft.gui.setScreen(wheel);
+				return;
+			}
 		}
 	}
 
@@ -247,8 +274,14 @@ public final class PowerWheel extends Screen {
 			return true;
 		}
 		final int index = this.pointedAt(event.x(), event.y());
-		if (index >= 0 && index < this.slots.size() && this.slots.get(index).lit() != null) {
-			this.slots.get(index).use().run(); // an enchantment: switch it and stay open, to switch another
+		if (index >= 0 && index < this.slots.size() && (this.slots.get(index).lit() != null || this.tabs.get(this.tab).inside())) {
+			// an enchantment (or the Inside you page): do it and stay open, to do another
+			final Slot slot = this.slots.get(index);
+			if (slot.whyNot() != null) {
+				NanoInput.label(slot.whyNot());
+			} else {
+				slot.use().run();
+			}
 			return true;
 		}
 		this.choose(index);
@@ -443,6 +476,7 @@ public final class PowerWheel extends Screen {
 		}
 		for (int i = 0; i < count; i++) {
 			graphics.item(this.slots.get(i).icon(), at[i][0] - 8, at[i][1] - 8);
+			graphics.itemDecorations(this.font, this.slots.get(i).icon(), at[i][0] - 8, at[i][1] - 8);
 		}
 		graphics.nextStratum();
 		for (int i = 0; i < count; i++) {
@@ -453,10 +487,10 @@ public final class PowerWheel extends Screen {
 				graphics.fill(x, y, x + SLOT - 2, y + SLOT - 2, slot.whyNot() != null ? 0xA0182024 : 0x90182024);
 			}
 			if (Boolean.TRUE.equals(slot.lit())) {
-				// on: a little light in the corner
+				// on: a little light in the corner (lilac: lent by something inside)
 				final int x = at[i][0] + SLOT / 2 - 5;
 				final int y = at[i][1] - SLOT / 2 + 2;
-				graphics.fill(x, y, x + 3, y + 3, AQUA);
+				graphics.fill(x, y, x + 3, y + 3, slot.lent() ? LENT : AQUA);
 			}
 		}
 		// the name of the one you point at, by its box, and what it does (or why not) in the middle
@@ -470,15 +504,20 @@ public final class PowerWheel extends Screen {
 		// room for one (there's more to say than fits in the middle)
 		final int panelLeft = cx + radius + SLOT / 2 + 10;
 		final int panelWide = Math.min(170, this.width - panelLeft - 8);
-		final boolean panel = page.part() != null && panelWide >= 90;
+		final boolean panel = (page.part() != null || page.inside()) && panelWide >= 90;
 		final List<FormattedCharSequence> side = new ArrayList<>();
 		if (this.hovered >= 0 && this.hovered < count) {
 			final Slot slot = this.slots.get(this.hovered);
 			title = slot.name();
 			titleColor = slot.whyNot() == null && !Boolean.FALSE.equals(slot.lit()) ? AQUA : 0xFFD0D0D0;
-			if (panel) {
-				lines.addAll(this.font.split((Boolean.TRUE.equals(slot.lit()) ? Txt.t("wheel.on", "On") : Txt.t("wheel.off", "Off"))
-					.withColor(Boolean.TRUE.equals(slot.lit()) ? 0x7FE8FF : 0xA0A0A0), wide));
+			if (panel && page.inside() && slot.lit() == null) {
+				if (slot.note() != null) {
+					lines.addAll(this.font.split(Component.literal(slot.note()).withColor(0x7FE8FF), wide));
+				}
+				side.addAll(this.font.split(Component.literal(slot.does()), panelWide));
+			} else if (panel) {
+				lines.addAll(this.font.split((slot.lent() ? Txt.t("wheel.lent", "Lent") : Boolean.TRUE.equals(slot.lit()) ? Txt.t("wheel.on", "On")
+					: Txt.t("wheel.off", "Off")).withColor(slot.lent() ? LENT : Boolean.TRUE.equals(slot.lit()) ? 0x7FE8FF : 0xA0A0A0), wide));
 				side.addAll(this.font.split(Component.literal(slot.does()), panelWide));
 				if (slot.note() != null) {
 					side.add(FormattedCharSequence.EMPTY);
@@ -496,6 +535,18 @@ public final class PowerWheel extends Screen {
 			if (slot.shortcut() != null) {
 				lines.addAll(this.font.split(Txt.t("wheel.quick_way", "Quick way: %s", slot.shortcut()).withColor(0x9AA8B0), wide));
 			}
+		} else if (page.inside()) {
+			title = page.title();
+			titleColor = AQUA;
+			lines.addAll(this.font.split(Component.literal(insideSummary(this.minecraft.player)), wide));
+			final List<FormattedCharSequence> how = panel ? side : lines;
+			final int howWide = panel ? panelWide : wide;
+			how.addAll(this.font.split(Component.literal(this.held ? Txt.s("wheel.inside.how_held", "Point at one and let go of %s to take it out", key)
+				: Txt.s("wheel.inside.how_click", "Click one to take it out")).withColor(0x9AA8B0), howWide));
+			if (panel) {
+				how.add(FormattedCharSequence.EMPTY);
+			}
+			how.addAll(this.font.split(Component.literal(howToTakeIn()).withColor(0x9AA8B0), howWide));
 		} else if (page.part() != null) {
 			title = page.title();
 			titleColor = 0xFFC8A0FF;
@@ -571,6 +622,9 @@ public final class PowerWheel extends Screen {
 			tabs.add(new Tab(Txt.s("wheel.tab.powers", "Powers"), powers, null));
 		}
 		if (NanoAttachments.get(player).absorbed()) {
+			tabs.add(new Tab(Txt.s("wheel.tab.inside", "Inside you"), insideSlots(player), null, true));
+		}
+		if (NanoAttachments.get(player).absorbed()) {
 			for (SuitEnchants.Part part : SuitEnchants.Part.values()) {
 				final List<Slot> enchantments = enchantSlots(player, part);
 				if (!enchantments.isEmpty()) {
@@ -592,12 +646,18 @@ public final class PowerWheel extends Screen {
 		}
 		mine.sort(java.util.Comparator.comparingInt(SuitEnchants::order).thenComparing(one -> one.value().description().getString()));
 		final List<Slot> slots = new ArrayList<>();
+		final ItemEnchantments lent = SuitEnchants.lent(player, part);
 		for (Holder<Enchantment> enchantment : mine) {
 			final boolean on = SuitEnchants.isOn(player, enchantment);
 			final String name = Enchantment.getFullname(enchantment, all.getLevel(enchantment)).getString();
 			String note;
 			if (on) {
 				note = Txt.s("wheel.enchant_on", "On: pick it to switch it off.");
+				if (lent.getLevel(enchantment) > all.getLevel(enchantment)) {
+					note += Txt.s("wheel.enchant_lent_over", " Your %s's %s counts instead while it's inside you.",
+						SuitEnchants.lender(player, enchantment).getHoverName().getString(),
+						Enchantment.getFullname(enchantment, lent.getLevel(enchantment)).getString());
+				}
 			} else {
 				final List<String> clashing = new ArrayList<>();
 				for (Holder<Enchantment> other : mine) {
@@ -610,12 +670,158 @@ public final class PowerWheel extends Screen {
 						String.join(Txt.s("list.and", " and "), clashing));
 			}
 			if (part == SuitEnchants.Part.ARMOR && !NanoAttachments.get(player).suited()) {
-				note += Txt.s("wheel.enchant_suit_on", " It works while the suit is on.");
+				note += Txt.s("wheel.enchant_suit_or_armor", " It works while the suit is on, and on armor you wear.");
 			}
 			slots.add(new Slot(name, SuitEnchants.does(enchantment), null, enchantIcon(enchantment, on),
 				() -> NanoInput.send(new NanoPayloads.SuitEnchant(enchantment, !on)), null, on, note));
 		}
+		// what the things inside your nanites lend (a bow's Power for the blast): at work, but not the suit's to switch
+		final List<Holder<Enchantment>> lentOnes = new ArrayList<>(lent.keySet());
+		lentOnes.sort(java.util.Comparator.comparingInt(SuitEnchants::order));
+		for (Holder<Enchantment> enchantment : lentOnes) {
+			final int level = lent.getLevel(enchantment);
+			if (SuitEnchants.isOn(player, enchantment) && all.getLevel(enchantment) >= level) {
+				continue; // (the suit's own is as good: nothing lent shows)
+			}
+			final String from = SuitEnchants.lender(player, enchantment).getHoverName().getString();
+			slots.add(new Slot(Enchantment.getFullname(enchantment, level).getString(), SuitEnchants.does(enchantment), null, enchantIcon(enchantment, true),
+				() -> NanoInput.label(Txt.s("wheel.enchant_lent.stop", "It's your %s's: take it out of your nanites to stop it", from)), null, true,
+				Txt.s("wheel.enchant_lent", "Lent by your %s while it's inside you.", from), true));
+		}
 		return slots;
+	}
+
+	/**
+	 * The Inside you page: each thing inside (pick it to take it out), what you wear (it counts as taken in; it comes out
+	 * when you take it off), and the "Keep items with nanites" switch.
+	 */
+	static List<Slot> insideSlots(final LocalPlayer player) {
+		final List<Slot> slots = new ArrayList<>();
+		final Inside inside = Inside.of(player);
+		for (InsideKind kind : InsideKind.values()) {
+			final ItemStack stack = inside.get(kind);
+			if (stack.isEmpty()) {
+				continue;
+			}
+			slots.add(new Slot(stack.getHoverName().getString(), Txt.s("wheel.inside.take_out", "Pick it to take it out (into your hand if it's empty)."),
+				null, stack.copy(), () -> NanoInput.send(new NanoPayloads.InsideAct(NanoPayloads.InsideAct.TAKE_OUT, kind.ordinal())), null, null,
+				wearLine(stack)));
+		}
+		for (ItemStack worn : Inside.worn(player)) {
+			slots.add(new Slot(worn.getHoverName().getString(), Txt.s("wheel.inside.worn", "Worn: it counts as taken in."),
+				Txt.s("wheel.inside.worn_how", "Take it off in your inventory to take it out"), worn.copy(), () -> { }, null, null, wearLine(worn)));
+		}
+		if (slots.isEmpty()) {
+			slots.add(new Slot(Txt.s("wheel.inside.nothing", "Nothing inside yet"), howToTakeIn(), null, icon(Items.SHULKER_SHELL), () -> { }));
+		}
+		// a shulker box inside: a pocket you carry
+		if (!inside.get(InsideKind.SHULKER_BOX).isEmpty()) {
+			slots.add(new Slot(Txt.s("wheel.inside.pocket", "Open the pocket"), Txt.s("wheel.inside.pocket.does",
+				"The shulker box inside you is a pocket: its 27 slots open above your inventory, shift-click both ways. (Your inventory has a button for it too.)"),
+				null, inside.get(InsideKind.SHULKER_BOX).copy(), () -> NanoInput.send(new NanoPayloads.InsideAct(NanoPayloads.InsideAct.POCKET, 0))));
+		}
+		// what an empty hand's right-click does: the grapple, or something inside (shown once there's a choice)
+		final List<Integer> choices = new ArrayList<>();
+		for (int choice : nanotechbody.form.NanoUse.CHOICES) {
+			final InsideKind kind = nanotechbody.form.NanoUse.kind(choice);
+			if (kind == null || !inside.get(kind).isEmpty()) {
+				choices.add(choice);
+			}
+		}
+		if (choices.size() > 1) {
+			// one slot, showing what it does now: picking it goes on to the next
+			final int now = nanotechbody.form.NanoUse.choice(player);
+			final int next = choices.get((Math.max(0, choices.indexOf(now)) + 1) % choices.size());
+			final InsideKind kind = nanotechbody.form.NanoUse.kind(now);
+			slots.add(new Slot(rightClickName(now), rightClickDoes(now), null, kind == null ? icon(Items.LEAD) : inside.get(kind).copy(),
+				() -> NanoInput.send(new NanoPayloads.InsideAct(NanoPayloads.InsideAct.RIGHT_CLICK, next)), null, null,
+				Txt.s("wheel.inside.right_click.next", "Pick it to switch to %s.", rightClickShort(next))));
+		}
+		// with a spear inside: what an empty hand's left-click does (a jab with it, or the blade)
+		if (!inside.get(InsideKind.SPEAR).isEmpty()) {
+			final boolean jab = inside.leftClick() != nanotechbody.form.NanoUse.LEFT_BLADE;
+			slots.add(new Slot(jab ? Txt.s("wheel.inside.left_click.spear", "Left-click: spear jab") : Txt.s("wheel.inside.left_click.blade", "Left-click: blade"),
+				jab ? Txt.s("wheel.inside.left_click.spear.does",
+					"Your empty hand's left-click jabs with the spear inside you: it reaches farther (but not right up close), goes through everything in a line, and its Lunge pushes you forward. A click at a block still digs it.")
+					: Txt.s("wheel.inside.left_click.blade.does", "Your empty hand's left-click swings the blade, as with no spear inside."),
+				null, jab ? inside.get(InsideKind.SPEAR).copy() : icon(Items.IRON_SWORD),
+				() -> NanoInput.send(new NanoPayloads.InsideAct(NanoPayloads.InsideAct.LEFT_CLICK,
+					jab ? nanotechbody.form.NanoUse.LEFT_BLADE : nanotechbody.form.NanoUse.LEFT_SPEAR)), null, null,
+				Txt.s("wheel.inside.right_click.next", "Pick it to switch to %s.", jab ? Txt.s("wheel.inside.left_click.short.blade", "the blade")
+					: Txt.s("wheel.inside.left_click.short.spear", "the spear jab"))));
+		}
+		final boolean keep = inside.keep();
+		slots.add(new Slot(Txt.s("wheel.inside.keep", "Keep items with nanites"), Txt.s("wheel.inside.keep.does",
+			"Taking your nanites out, what's inside them stays with them (on the Nanites item, for when you take them in again)."
+				+ " Off: it comes out into your inventory."), null, icon(nanotechbody.item.NanoItems.NANITES),
+			() -> NanoInput.send(new NanoPayloads.InsideAct(NanoPayloads.InsideAct.KEEP, keep ? 0 : 1)), null, keep,
+			keep ? Txt.s("wheel.enchant_on", "On: pick it to switch it off.") : Txt.s("wheel.enchant_off", "Off: pick it to switch it on.")));
+		return slots;
+	}
+
+	private static String rightClickName(final int choice) {
+		return switch (choice) {
+			case nanotechbody.form.NanoUse.BOW -> Txt.s("wheel.inside.right_click.bow", "Right-click: bow");
+			case nanotechbody.form.NanoUse.CROSSBOW -> Txt.s("wheel.inside.right_click.crossbow", "Right-click: crossbow");
+			case nanotechbody.form.NanoUse.SHIELD -> Txt.s("wheel.inside.right_click.shield", "Right-click: shield");
+			case nanotechbody.form.NanoUse.SPEAR -> Txt.s("wheel.inside.right_click.spear", "Right-click: spear charge");
+			default -> Txt.s("wheel.inside.right_click.grapple", "Right-click: grapple");
+		};
+	}
+
+	private static String rightClickShort(final int choice) {
+		return switch (choice) {
+			case nanotechbody.form.NanoUse.BOW -> Txt.s("wheel.inside.right_click.short.bow", "the bow");
+			case nanotechbody.form.NanoUse.CROSSBOW -> Txt.s("wheel.inside.right_click.short.crossbow", "the crossbow");
+			case nanotechbody.form.NanoUse.SHIELD -> Txt.s("wheel.inside.right_click.short.shield", "the shield");
+			case nanotechbody.form.NanoUse.SPEAR -> Txt.s("wheel.inside.right_click.short.spear", "the spear charge");
+			default -> Txt.s("wheel.inside.right_click.short.grapple", "the grapple arm");
+		};
+	}
+
+	private static String rightClickDoes(final int choice) {
+		return switch (choice) {
+			case nanotechbody.form.NanoUse.BOW -> Txt.s("wheel.inside.right_click.bow.does",
+				"Your empty hand's right-click draws the bow inside you: hold it, then let go to shoot. It needs arrows (with Infinity, one is enough).");
+			case nanotechbody.form.NanoUse.CROSSBOW -> Txt.s("wheel.inside.right_click.crossbow.does",
+				"Your empty hand's right-click loads the crossbow inside you (hold it until it's loaded), and the next one fires it.");
+			case nanotechbody.form.NanoUse.SHIELD -> Txt.s("wheel.inside.right_click.shield.does",
+				"Your empty hand's right-click raises the shield inside you, for as long as you hold it.");
+			case nanotechbody.form.NanoUse.SPEAR -> Txt.s("wheel.inside.right_click.spear.does",
+				"Your empty hand's right-click holds the spear inside you out for a charge, for as long as you hold it: run, ride or fly into mobs. The faster you go, the harder it hits.");
+			default -> Txt.s("wheel.inside.right_click.grapple.does", "Your empty hand's right-click shoots the grapple arm at what you're looking at.");
+		};
+	}
+
+	/** "123 of 1561 uses left." (null for things that don't wear) */
+	private static @Nullable String wearLine(final ItemStack stack) {
+		if (!stack.isDamageableItem()) {
+			return null;
+		}
+		return Txt.s("wheel.inside.uses_left", "%s of %s uses left.", stack.getMaxDamage() - stack.getDamageValue(), stack.getMaxDamage());
+	}
+
+	/** How many things are inside, and how worn they are between them. */
+	private static String insideSummary(final @Nullable LocalPlayer player) {
+		if (player == null) {
+			return "";
+		}
+		final Inside inside = Inside.of(player);
+		final List<ItemStack> all = new ArrayList<>(inside.nonEmpty());
+		all.addAll(Inside.worn(player));
+		if (all.isEmpty()) {
+			return Txt.s("wheel.inside.empty", "Nothing inside you yet.");
+		}
+		final String things = Txt.s("wheel.inside.count", "%s inside, %s worn.", inside.count(), Inside.worn(player).size());
+		return Inside.wears(all) ? things + " " + Txt.s("wheel.inside.wear_left", "Wear left, all together: %s%%.", Math.round(Inside.left(all) * 100.0F))
+			: things;
+	}
+
+	/** Hold crouch and press the suit key with something in your hand. */
+	private static String howToTakeIn() {
+		final Minecraft minecraft = Minecraft.getInstance();
+		return Txt.s("wheel.inside.how_take_in", "To take something in, hold %s and press %s with it in your hand: a tool, a weapon, a shield, a"
+			+ " shulker box or an elytra.", minecraft.options.keyShift.getTranslatedKeyMessage().getString(), key(NanoInput.SUIT_KEY));
 	}
 
 	/** A picture for each enchantment, glinting while it's on (an enchanted book for ones the wheel doesn't know). */
@@ -772,7 +978,7 @@ public final class PowerWheel extends Screen {
 			}
 		}
 		if (form == NanoForm.HUMAN && state.feature(NanoFeatures.WALL)) {
-			slots.add(priced(player, new Slot(Txt.s("wheel.wall", "Shield wall"), Txt.s("wheel.wall.does", "Spread out into a wall in front of you. Pick it again (or press %s) to pull it in.",
+			slots.add(priced(player, new Slot(Txt.s("wheel.wall", "Shield wall"), Txt.s("wheel.wall.does", "Spread out into a wall and step into it. Pick it again (or press %s) to pull it in.",
 				NanoInput.WALL_KEY.getTranslatedKeyMessage().getString()),
 				busy != null ? busy : player.isFallFlying() || !grounded ? Txt.s("wheel.wall.why_not", "Stand on the ground") : null, icon(Items.SHIELD), () -> act(NanoPayloads.Action.WALL))
 				.quick(Txt.s("wheel.hold", "hold %s", key(NanoInput.WALL_KEY))), nanotechbody.form.EnergyRules.WALL_START, nanotechbody.form.EnergyRules.WALL * 20.0F));
@@ -786,7 +992,8 @@ public final class PowerWheel extends Screen {
 					if (target != null) {
 						NanoInput.send(new NanoPayloads.Grapple(target.getLocation()));
 					}
-				}).quick(Txt.s("wheel.grapple.gesture", "right-click far away with an empty hand")), nanotechbody.form.EnergyRules.GRAPPLE, 0.0F));
+				}).quick(nanotechbody.form.NanoUse.choice(player) == nanotechbody.form.NanoUse.GRAPPLE
+					? Txt.s("wheel.grapple.gesture", "right-click far away with an empty hand") : null), nanotechbody.form.EnergyRules.GRAPPLE, 0.0F));
 		}
 
 		// powers on top of the form
@@ -848,7 +1055,7 @@ public final class PowerWheel extends Screen {
 			// last: your nanites out of you, back to the item (NanitesItem.takenOut)
 			slots.add(new Slot(Txt.s("wheel.take_out", "Take nanites out"), Txt.s("wheel.take_out.does",
 				"Out of your body and into your inventory as the Nanites item, with your suit's enchantments. Right-click it to take them in again."),
-				null, icon(nanotechbody.item.NanoItems.NANITES), () -> act(NanoPayloads.Action.EXPEL)));
+				null, icon(nanotechbody.item.NanoItems.NANITES), () -> TakeOutWarning.takeOut(Minecraft.getInstance())));
 		}
 		return slots;
 	}

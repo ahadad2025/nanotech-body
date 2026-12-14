@@ -29,6 +29,7 @@ public final class NanoBlocks {
 			.isValidSpawn((state, level, pos, type) -> false)
 			.isRedstoneConductor((state, level, pos) -> false)
 			.isSuffocating((state, level, pos) -> false)
+			.isViewBlocking((state, level, pos, box) -> false) // (your view from inside your own wall)
 			.noTerrainParticles()
 			.sound(SoundType.METAL)
 			.pushReaction(PushReaction.IMMOVEABLE))

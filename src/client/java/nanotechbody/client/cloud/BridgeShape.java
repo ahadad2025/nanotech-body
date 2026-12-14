@@ -14,7 +14,8 @@ import org.joml.Vector3f;
 /**
  * The bridge: the body stretched across a gap as a walkway of its own cubes, laid out like a metal grate
  * with a rail along each side, held up by two arches that rise from under each end to meet the middle. Your head's cubes reach the far side first, your feet's stay at your end.
- * Wherever you are on it, the walkway swells up under you a little: that's you, flowing across yourself.
+ * Wherever you are on it, the walkway swells up under you into a wave's crest: that's you, flowing across yourself
+ * (riding its wave, see BridgeRide). Behind you it rolls up: what's gone of it gathers into the crest.
  *
  * The bridge goes where the world put its blocks (it follows them out from the end nearest your feet: straight, on a
  * slant, up or down a slope), as one smooth walkway.
@@ -43,6 +44,9 @@ final class BridgeShape implements LiveShape {
 	private float length;
 	private boolean found;
 	private int lookTries;
+	/** How much of it has rolled up from your end (blocks along it), looked at every few frames. */
+	private double rolled;
+	private int rolledCheck;
 
 	private BridgeShape(final int n) {
 		this.n = n;
@@ -273,6 +277,20 @@ final class BridgeShape implements LiveShape {
 			}
 			return;
 		}
+		// how much of it has rolled up behind you: the walkway from your end with its blocks gone
+		if (this.rolledCheck++ % 4 == 0) {
+			final ClientLevel level = Minecraft.getInstance().level;
+			final double[] here = new double[5];
+			double gone = 0.0;
+			for (double s = 0.25; level != null && s < this.length; s += 0.5) {
+				this.at(s, here);
+				if (level.getBlockState(BlockPos.containing(here[0], here[1] - 0.4, here[2])).is(NanoBlocks.NANITE)) {
+					break;
+				}
+				gone = s + 0.25;
+			}
+			this.rolled = gone;
+		}
 		// where you are along it, if you're on it (the walkway swells up under you)
 		double mine = -10.0;
 		double mineGap = Double.MAX_VALUE;
@@ -305,9 +323,14 @@ final class BridgeShape implements LiveShape {
 				targetRot[i * 4 + 3] = 1.0F;
 				continue;
 			}
-			final double a = this.along[i] * this.length;
+			double a = this.along[i] * this.length;
+			// rolled up: gathered into the crest (or, with you off it, heaped at the end it's rolled up to)
+			final boolean gathered = a < this.rolled;
+			if (gathered) {
+				a = onIt ? mine : this.rolled;
+			}
 			this.at(a, spot);
-			final float b = this.across[i] - 0.5F;
+			final float b = gathered ? (this.across[i] - 0.5F) * 0.35F : this.across[i] - 0.5F;
 			// across the walkway: to the right of the way it runs
 			final double sideX = -spot[4];
 			final double sideZ = spot[3];
@@ -325,8 +348,13 @@ final class BridgeShape implements LiveShape {
 				y = Math.min(y, line) - 0.07F - rise * (1.0F - Mth.sin(Mth.PI * this.along[i]));
 			}
 			if (onIt) {
-				final double d = (a - mine) / 0.7;
-				y += 0.16 * Math.exp(-d * d);
+				// the crest: you. A wave's shape: steep in front, a long tail behind, its cubes spraying up off the top
+				final double d = (a - mine) / (a > mine ? 0.55 : 1.5);
+				final double crest = Math.exp(-d * d);
+				y += 0.85 * crest + 0.18 * crest * crest * (0.5 + 0.5 * Mth.sin(time * 9.0F + this.phase[i] * 11.0F));
+			}
+			if (gathered) {
+				y += 0.12 + 0.4F * (Math.abs(this.phase[i] * 7.31F) % 1.0F) + 0.04 * Mth.sin(time * 6.0F + this.phase[i] * 9.0F);
 			}
 			targetPos[p] = (float) (spot[0] + sideX * b - frame.worldX);
 			targetPos[p + 1] = (float) (y - frame.worldY);

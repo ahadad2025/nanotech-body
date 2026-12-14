@@ -243,7 +243,7 @@ final class EnchantAllParts {
 			{"Power V and Flame", Enchantments.POWER, 5, Enchantments.FLAME, 1},
 			{"Multishot and Piercing IV (they clash with each other)", Enchantments.MULTISHOT, 1, Enchantments.PIERCING, 4},
 			{"Unbreaking III and Mending", Enchantments.UNBREAKING, 3, Enchantments.MENDING, 1},
-			{"Infinity (nothing uses arrows)", Enchantments.INFINITY, 1},
+			{"Infinity (the blast's: the nanites' own shots cost no energy)", Enchantments.INFINITY, 1},
 			{"Loyalty III", Enchantments.LOYALTY, 3},
 			{"Riptide III", Enchantments.RIPTIDE, 3},
 			{"Lure III and Luck of the Sea III", Enchantments.LURE, 3, Enchantments.LUCK_OF_THE_SEA, 3},

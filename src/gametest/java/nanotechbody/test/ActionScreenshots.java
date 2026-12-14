@@ -185,6 +185,54 @@ public class ActionScreenshots implements FabricClientGameTest {
 			if (wants.test("nanitefair")) {
 				NaniteMobParts.fair(context, server);
 			}
+			if (wants.test("inside")) {
+				InsideParts.inside(context, server);
+			}
+			if (wants.test("lend")) {
+				LendParts.lend(context, server);
+			}
+			if (wants.test("handuse")) {
+				HandUseParts.handUse(context, server);
+			}
+			if (wants.test("elytra")) {
+				ElytraParts.elytra(context, server);
+			}
+			if (wants.test("macesmash")) {
+				MaceParts.mace(context, server);
+			}
+			if (wants.test("spear")) {
+				SpearParts.spear(context, server);
+			}
+			if (wants.test("pocket")) {
+				PocketParts.pocket(context, server);
+			}
+			if (wants.test("bridgewave")) {
+				BridgeWaveParts.wave(context, server);
+			}
+			if (wants.test("wallin")) {
+				WallInParts.wallIn(context, server);
+			}
+			if (wants.test("firework")) {
+				FireworkParts.firework(context, server);
+			}
+			if (wants.test("onbody")) {
+				OnBodyParts.onBody(context, server);
+			}
+			if (wants.test("takefx")) {
+				TakeParts.take(context, server);
+			}
+			if (wants.test("upgradefx")) {
+				UpgradeParts.upgrade(context, server);
+			}
+			if (wants.test("lookpage")) {
+				LookPageParts.looks(context, server);
+			}
+			if (wants.test("shothits")) {
+				ShotHitParts.shots(context, server);
+			}
+			if (wants.test("seethrough")) {
+				SeeThroughParts.walls(context, server);
+			}
 			if (wants.test("chill")) {
 				ChillParts.chill(context, server);
 			}
@@ -202,6 +250,9 @@ public class ActionScreenshots implements FabricClientGameTest {
 			}
 			if (wants.test("chameleon")) {
 				chameleon(context, server);
+			}
+			if (wants.test("chamgrass")) {
+				chameleonInGrass(context, server);
 			}
 			if (wants.test("landing")) {
 				landing(context, server);
@@ -244,12 +295,6 @@ public class ActionScreenshots implements FabricClientGameTest {
 			}
 			if (only.contains("lang")) {
 				lang(context, server);
-			}
-			if (only.contains("skindeep")) {
-				SkinDeepParts.full(context, server);
-			}
-			if (only.contains("skindeep2")) {
-				SkinDeepParts.forms(context, server);
 			}
 			if (wants.test("energy")) {
 				energy(context, server);
@@ -1208,15 +1253,15 @@ public class ActionScreenshots implements FabricClientGameTest {
 		server.runOnServer(srv -> {
 			final net.minecraft.server.level.ServerPlayer p = srv.getPlayerList().getPlayers().get(0);
 			int count = 0;
-			for (net.minecraft.core.BlockPos b : net.minecraft.core.BlockPos.betweenClosed(p.blockPosition().offset(-1, 0, 1), p.blockPosition().offset(1, 1, 1))) {
+			for (net.minecraft.core.BlockPos b : net.minecraft.core.BlockPos.betweenClosed(p.blockPosition().offset(-1, 0, 0), p.blockPosition().offset(1, 1, 0))) {
 				if (p.level().getBlockState(b).is(nanotechbody.block.NanoBlocks.NANITE)) {
 					count++;
 				}
 			}
 			final java.util.List<net.minecraft.world.entity.monster.zombie.Zombie> zombies = p.level().getEntitiesOfClass(
 				net.minecraft.world.entity.monster.zombie.Zombie.class, p.getBoundingBox().inflate(6.0), e -> e.entityTags().contains("wallview"));
-			System.out.printf(java.util.Locale.ROOT, "[nanotech-test] wallview mob in front: wall blocks %d of 6, zombie z %.2f (wall at %d..%d), zombie health %.1f%n",
-				count, zombies.isEmpty() ? Double.NaN : zombies.get(0).getZ(), p.getBlockZ() + 1, p.getBlockZ() + 2,
+			System.out.printf(java.util.Locale.ROOT, "[nanotech-test] wallview mob in front: wall blocks %d of 6 (you in it), zombie z %.2f (wall at %d..%d), zombie health %.1f%n",
+				count, zombies.isEmpty() ? Double.NaN : zombies.get(0).getZ(), p.getBlockZ(), p.getBlockZ() + 1,
 				zombies.isEmpty() ? Double.NaN : zombies.get(0).getHealth());
 		});
 		context.getInput().releaseKey(options -> nanotechbody.client.NanoInput.WALL_KEY);
@@ -1229,9 +1274,8 @@ public class ActionScreenshots implements FabricClientGameTest {
 
 	/**
 	 * The shield wall: a dispenser fires arrows at you while the wall key is held. They should stick in the
-	 * wall, nothing should get through, and walking should do nothing while it's up. Letting go takes the
-	 * wall down, and its blocks with it. (A skeleton won't do: once the wall is up it can't see you, so it
-	 * stops shooting, which is right, but shows nothing.)
+	 * wall, nothing should get through, and walking slides it on a step at a time (1.8.0: you're in it). Letting
+	 * go takes the wall down, and its blocks with it.
 	 */
 	private static void wall(final ClientGameTestContext context, final TestServerContext server) {
 		server.runOnServer(s -> s.getPlayerList().getPlayers().forEach(player ->
@@ -1269,7 +1313,7 @@ public class ActionScreenshots implements FabricClientGameTest {
 		final double[] startZ = {Double.NaN};
 		for (int frame = 0; frame < 84; frame++) {
 			if (frame == 30) {
-				context.getInput().holdKey(options -> options.keyUp); // walking does nothing behind a wall
+				context.getInput().holdKey(options -> options.keyUp); // walking slides it on, you in it
 			}
 			if (frame == 40) {
 				context.getInput().releaseKey(options -> options.keyUp);
@@ -1291,13 +1335,13 @@ public class ActionScreenshots implements FabricClientGameTest {
 					startZ[0] = client.player.getZ();
 				}
 				if (f == 42) {
-					System.out.printf("[nanotech-test] tried to walk into the wall: moved %.3f%n", client.player.getZ() - startZ[0]);
+					System.out.printf("[nanotech-test] walked forward in the wall: it slid you on %.3f (a step every 8 ticks)%n", client.player.getZ() - startZ[0]);
 				}
 			});
 			if (frame == 66) {
 				server.runOnServer(s -> {
 					final int stuck = s.overworld().getEntitiesOfClass(net.minecraft.world.entity.projectile.arrow.AbstractArrow.class,
-						new net.minecraft.world.phys.AABB(WALL_X - 2, GROUND, 5.0, WALL_X + 3, GROUND + 2.5, 7.0)).size();
+						new net.minecraft.world.phys.AABB(WALL_X - 2, GROUND, 5.0, WALL_X + 3, GROUND + 2.5, 12.0)).size();
 					System.out.printf("[nanotech-test] arrows stuck in the wall: %d, kinetic charge soaked up %d%n", stuck,
 						NanoAttachments.charge(s.getPlayerList().getPlayers().getFirst()));
 				});
@@ -1315,8 +1359,10 @@ public class ActionScreenshots implements FabricClientGameTest {
 			int left = 0;
 			for (int x = -1; x <= 1; x++) {
 				for (int y = 0; y < 2; y++) {
-					if (!level.getBlockState(new net.minecraft.core.BlockPos(WALL_X + x, GROUND + y, 5)).isAir()) {
-						left++;
+					for (int z = 5; z <= 12; z++) {
+						if (level.getBlockState(new net.minecraft.core.BlockPos(WALL_X + x, GROUND + y, z)).is(nanotechbody.block.NanoBlocks.NANITE)) {
+							left++;
+						}
 					}
 				}
 			}
@@ -1375,12 +1421,13 @@ public class ActionScreenshots implements FabricClientGameTest {
 				context.getInput().holdKey(options -> options.keyShift);
 				context.getInput().holdKey(options -> options.keyUp);
 			}
-			if (frame == 16) {
+			// (let go as soon as it's up: you'd ride its wave straight across, still pushing forward)
+			if (frame > 2 && frame <= 16 && (frame == 16 || context.computeOnClient(client -> NanoAttachments.get(client.player).form()) == NanoForm.BRIDGE)) {
 				context.getInput().releaseKey(options -> options.keyShift);
 				context.getInput().releaseKey(options -> options.keyUp);
 			}
 			if (frame == 26) {
-				context.getInput().holdKey(options -> options.keyUp); // walk across
+				context.getInput().holdKey(options -> options.keyUp); // ride its wave across
 			}
 			if (frame == 46) {
 				context.getInput().releaseKey(options -> options.keyUp);
@@ -1549,7 +1596,7 @@ public class ActionScreenshots implements FabricClientGameTest {
 	 * takes a picture of each; then zooms in on them for close-up pictures of each level of detail.
 	 */
 	private static void performance(final ClientGameTestContext context, final TestServerContext server) {
-		final String[] modes = {"every-cube", "high", "normal", "low"};
+		final String[] modes = {"every-cube", "high", "normal", "low", "lowest"};
 		final double[] distances = {8.0, 30.0, 60.0};
 		server.runCommand("tp @a 0.5 " + GROUND + " -114.5 180 0"); // behind the camera, out of the picture
 		for (final double distance : distances) {
@@ -1564,7 +1611,8 @@ public class ActionScreenshots implements FabricClientGameTest {
 			for (final String mode : modes) {
 				context.runOnClient(client -> {
 					VoxelRenderer.everyCube = mode.equals("every-cube");
-					NanoSettings.quality = mode.equals("low") ? VoxelLevels.LOW : mode.equals("normal") ? VoxelLevels.NORMAL : VoxelLevels.HIGH;
+					NanoSettings.quality = mode.equals("lowest") ? VoxelLevels.LOWEST : mode.equals("low") ? VoxelLevels.LOW
+						: mode.equals("normal") ? VoxelLevels.NORMAL : VoxelLevels.HIGH;
 				});
 				context.waitTicks(5);
 				context.runOnClient(client -> VoxelRenderer.resetStats());
@@ -1753,10 +1801,25 @@ public class ActionScreenshots implements FabricClientGameTest {
 		});
 	}
 
+	/** Where your view is, next to your eyes (said big, in first person, it floats out in front of the letters). */
+	private static void logView(final ClientGameTestContext context, final String when) {
+		context.runOnClient(client -> {
+			final net.minecraft.client.Camera camera = client.gameRenderer.mainCamera();
+			final Vec3 eyes = client.player.getEyePosition();
+			final Vec3 from = camera.position().subtract(eyes);
+			System.out.printf(java.util.Locale.ROOT, "[nanotech-test] say view, %s: form=%s, view %.2f up, %.2f ahead, %.2f aside of your eyes,"
+				+ " turned %.0f from where you look, pitch %.0f, detached %s%n", when, NanoAttachments.get(client.player).form(), from.y,
+				from.x * -Math.sin(Math.toRadians(client.player.getYRot())) + from.z * Math.cos(Math.toRadians(client.player.getYRot())),
+				from.x * Math.cos(Math.toRadians(client.player.getYRot())) + from.z * Math.sin(Math.toRadians(client.player.getYRot())),
+				net.minecraft.util.Mth.wrapDegrees(camera.yRot() - client.player.getYRot()), camera.xRot(), camera.isDetached());
+		});
+	}
+
 	/**
-	 * Body text: /nano say spells it out in giant letters above you (facing whoever looks), /nano emote makes a
-	 * picture (your own face too), long text goes onto two lines, first person shows it in front of you, moving
-	 * ends it early, and the emote key says the last one again.
+	 * Body text, said big (1.8.0): /nano say takes off like a drone show into giant letters above you (facing whoever
+	 * looks), a ripple runs through, and they pour back in; /nano emote makes a picture (your own face too), long text
+	 * goes onto two lines, in first person your view floats out in front of them (and back), moving ends it early, and
+	 * the emote key says the last one again.
 	 */
 	private static void say(final ClientGameTestContext context, final TestServerContext server) {
 		setFormEverywhere(server, NanoForm.HUMAN);
@@ -1772,10 +1835,10 @@ public class ActionScreenshots implements FabricClientGameTest {
 
 		typeCommand(context, "/nano say GG");
 		logForm(context, "right after /nano say GG");
-		for (int frame = 0; frame < 52; frame++) {
+		for (int frame = 0; frame < 72; frame++) {
 			snap(context, String.format("clip-say-gg-%02d", frame));
 		}
-		logForm(context, "about 5 seconds later");
+		logForm(context, "about 6 seconds later");
 
 		typeCommand(context, "/nano emote heart");
 		for (int frame = 0; frame < 30; frame++) {
@@ -1797,16 +1860,35 @@ public class ActionScreenshots implements FabricClientGameTest {
 		snap(context, "say-two-lines-side");
 		context.waitTicks(60);
 
-		// first person: it stands in front of you
+		// first person: your view floats out in front of the letters, turned round to read them, and back as they pour back in
 		FixedCamera.active = false;
 		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
 		server.runCommand("tp @a " + (SAY_X + 0.5) + " " + GROUND + " 0.5 0 0");
 		context.waitTicks(5);
+		logView(context, "before");
 		typeCommand(context, "/nano say HI");
-		for (int frame = 0; frame < 20; frame++) {
+		for (int frame = 0; frame < 76; frame++) {
+			if (frame % 8 == 0 || frame > 48 && frame % 3 == 0) {
+				logView(context, "frame " + frame);
+			}
 			snap(context, String.format("clip-say-first-%02d", frame));
 		}
-		context.waitTicks(60);
+		context.waitTicks(30);
+		logView(context, "after it poured back in");
+
+		// first person, heading off partway through: the view comes straight back
+		server.runCommand("tp @a " + (SAY_X + 0.5) + " " + GROUND + " 0.5 0 0");
+		context.waitTicks(5);
+		typeCommand(context, "/nano say GG");
+		context.waitTicks(40);
+		logView(context, "out in front, before heading off");
+		context.getInput().holdKey(options -> options.keyUp);
+		context.waitTicks(5);
+		logView(context, "heading off, a moment later");
+		context.waitTicks(12);
+		logView(context, "heading off, a little later");
+		context.getInput().releaseKey(options -> options.keyUp);
+		context.waitTicks(20);
 
 		// moving ends it early
 		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
@@ -2008,7 +2090,19 @@ public class ActionScreenshots implements FabricClientGameTest {
 		context.getInput().setCursorPos(640, 400);
 		context.getInput().scroll(-100);
 		context.waitTicks(3);
-		context.getInput().scroll(3);
+		// up from the bottom until the plates' button is well in view (the rows above it change from version to version)
+		for (int notch = 0; notch < 30; notch++) {
+			final boolean inView = context.computeOnClient(client -> {
+				final net.minecraft.client.gui.components.AbstractWidget plates = findWidget(client, "Plates");
+				final double y = plates == null ? -1.0 : centerOf(client, plates)[1];
+				return y > 160.0 && y < client.getWindow().getHeight() - 160.0;
+			});
+			if (inView) {
+				break;
+			}
+			context.getInput().scroll(1);
+			context.waitTicks(2);
+		}
 		context.waitTicks(5);
 		context.takeScreenshot("suitcolor-screen");
 		clickWidget(context, "Plates");
@@ -4860,7 +4954,10 @@ public class ActionScreenshots implements FabricClientGameTest {
 		System.out.printf("[nanotech-test] energy: glided down in %d ticks: health %s, form %s%n", landed, healthNow(server), formNow(server));
 		context.waitTicks(10);
 
-		// 3. too little to start: it doesn't, and says why (lighting takes 1)
+		// 3. too little to start: it doesn't, and says why (lighting takes 1). (Back to your own shape first: since 1.8.0
+		// the glider refills a little energy in the air, which would light them.)
+		setFormEverywhere(server, NanoForm.HUMAN);
+		context.waitTicks(5);
 		setEnergy(server, 0.5F);
 		context.getInput().holdKey(options -> options.keyJump);
 		context.waitTicks(3);
@@ -6752,13 +6849,13 @@ public class ActionScreenshots implements FabricClientGameTest {
 	}
 
 	/** What the wheel shows right now (or that it's closed). */
-	private static String wheelNow(final ClientGameTestContext context) {
+	static String wheelNow(final ClientGameTestContext context) {
 		return context.computeOnClient(client -> client.gui.screen() instanceof nanotechbody.client.PowerWheel wheel
 			? "open: " + String.join(", ", wheel.names()) : "closed");
 	}
 
 	/** Points the mouse at a slot on the open wheel (false if it isn't there). */
-	private static boolean pointAt(final ClientGameTestContext context, final String name) {
+	static boolean pointAt(final ClientGameTestContext context, final String name) {
 		final double[] at = context.computeOnClient(client -> {
 			if (client.gui.screen() instanceof nanotechbody.client.PowerWheel wheel) {
 				final int[] center = wheel.slotCenter(name);
@@ -6986,7 +7083,7 @@ public class ActionScreenshots implements FabricClientGameTest {
 	}
 
 	/** The first widget on the current screen (or inside its list) whose text starts with this. */
-	private static net.minecraft.client.gui.components.AbstractWidget findWidget(final Minecraft client, final String start) {
+	static net.minecraft.client.gui.components.AbstractWidget findWidget(final Minecraft client, final String start) {
 		final java.util.List<net.minecraft.client.gui.components.AbstractWidget> found = new java.util.ArrayList<>();
 		final java.util.function.Consumer<net.minecraft.client.gui.components.events.GuiEventListener> visit = new java.util.function.Consumer<>() {
 			@Override
@@ -7050,7 +7147,7 @@ public class ActionScreenshots implements FabricClientGameTest {
 	}
 
 	/** Clicks the widget whose text starts with this with the mouse: moves the pointer to its middle and left-clicks. */
-	private static void clickWidget(final ClientGameTestContext context, final String start) {
+	static void clickWidget(final ClientGameTestContext context, final String start) {
 		final double[] at = context.computeOnClient(client -> {
 			final net.minecraft.client.gui.components.AbstractWidget widget = findWidget(client, start);
 			return widget == null ? null : centerOf(client, widget);
@@ -7999,6 +8096,57 @@ public class ActionScreenshots implements FabricClientGameTest {
 	 * wall, the ground and the sky behind). A zombie far away loses you, even one already coming for you; one close by
 	 * doesn't. Moving brings you back; crouching while building never starts it.
 	 */
+	/**
+	 * The chameleon crouched in tall grass (1.8.0): what's behind you is mostly gaps between grass blades, and the look
+	 * past them used to run out and show the sky (pale blue patches on a green field).
+	 */
+	private static void chameleonInGrass(final ClientGameTestContext context, final TestServerContext server) {
+		final int gx = CHAM_X + 40;
+		final double x = gx + 0.5;
+		setFormEverywhere(server, NanoForm.HUMAN);
+		server.runCommand("tp @a " + x + " " + GROUND + " 0.5 180 0");
+		context.waitTicks(40);
+		server.runCommand("kill @e[type=!player]");
+		server.runCommand("time set noon");
+		server.runCommand("fill " + (gx - 12) + " " + GROUND + " -12 " + (gx + 12) + " " + (GROUND + 8) + " 24 minecraft:air");
+		server.runCommand("fill " + (gx - 12) + " " + (GROUND - 1) + " -12 " + (gx + 12) + " " + (GROUND - 1) + " 24 minecraft:grass_block");
+		// a field of grass all round, tall grass here and there
+		server.runCommand("fill " + (gx - 12) + " " + GROUND + " -12 " + (gx + 12) + " " + GROUND + " 24 minecraft:short_grass");
+		for (int k = 0; k < 14; k++) {
+			final int dx = (k * 7) % 11 - 5;
+			final int dz = (k * 5) % 13 - 2;
+			server.runCommand("setblock " + (gx + dx) + " " + GROUND + " " + dz + " minecraft:tall_grass[half=lower]");
+			server.runCommand("setblock " + (gx + dx) + " " + (GROUND + 1) + " " + dz + " minecraft:tall_grass[half=upper]");
+		}
+		context.runOnClient(client -> {
+			setHud(client, false);
+			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		// looking down a little across the field at you, from in front and from the side
+		final double[][] views = {
+			{x - 2.8, GROUND + 1.5, -2.4, -50.0, 16.0},
+			{x + 3.2, GROUND + 1.7, 0.8, 100.0, 20.0}
+		};
+		lookFrom(views[0]);
+		context.getInput().holdKey(options -> options.keyShift);
+		context.waitTicks(80);
+		context.runOnClient(client -> ChameleonLook.stats());
+		context.waitTicks(10);
+		context.runOnClient(client -> System.out.printf("[nanotech-test] chamgrass: blended, from in front: %s%n", ChameleonLook.stats()));
+		snap(context, "chamgrass-front");
+		lookFrom(views[1]);
+		context.waitTicks(20);
+		context.runOnClient(client -> ChameleonLook.stats());
+		context.waitTicks(10);
+		context.runOnClient(client -> System.out.printf("[nanotech-test] chamgrass: blended, from the side: %s (expect next to none giving up)%n",
+			ChameleonLook.stats()));
+		snap(context, "chamgrass-side");
+		context.getInput().releaseKey(options -> options.keyShift);
+		FixedCamera.active = false;
+		server.runCommand("fill " + (gx - 12) + " " + GROUND + " -12 " + (gx + 12) + " " + (GROUND + 2) + " 24 minecraft:air");
+		context.waitTicks(10);
+	}
+
 	private static void chameleon(final ClientGameTestContext context, final TestServerContext server) {
 		final double x = CHAM_X + 0.5;
 		setFormEverywhere(server, NanoForm.HUMAN);

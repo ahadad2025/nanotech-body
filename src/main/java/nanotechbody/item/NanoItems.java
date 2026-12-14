@@ -57,6 +57,39 @@ public final class NanoItems {
 			.networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT)
 			.build());
 
+	/**
+	 * On a Nanites item: the things they carry, taken out of you with "Keep items with nanites" on, or with no room for
+	 * them in the inventory (see InsideServer.out). Back inside you when it's absorbed again; spilled if it's destroyed.
+	 */
+	public static final net.minecraft.core.component.DataComponentType<net.minecraft.world.item.component.ItemContainerContents> CARRIED =
+		Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "carried"),
+			net.minecraft.core.component.DataComponentType.<net.minecraft.world.item.component.ItemContainerContents>builder()
+				.persistent(net.minecraft.world.item.component.ItemContainerContents.CODEC)
+				.networkSynchronized(net.minecraft.world.item.component.ItemContainerContents.STREAM_CODEC)
+				.cacheEncoding()
+				.build());
+
+	/**
+	 * On something that's been inside your nanites (or worn with them): its luck for growing its enchantments (see
+	 * UpgradeRules: log10 of "one in" how many minutes), kept on it so taking it out and in again changes nothing.
+	 */
+	public static final net.minecraft.core.component.DataComponentType<Float> UPGRADE_LUCK = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "upgrade_luck"),
+		net.minecraft.core.component.DataComponentType.<Float>builder()
+			.persistent(com.mojang.serialization.Codec.FLOAT)
+			.networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.FLOAT)
+			.build());
+
+	/**
+	 * On the copy an empty hand uses of something inside (see NanoUse): which kind, and its wear when the use began.
+	 * Never saved: the copy only lives while it's in use.
+	 */
+	public static final net.minecraft.core.component.DataComponentType<nanotechbody.form.NanoUse.Mark> IN_USE = Registry.register(
+		BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "in_use"),
+		net.minecraft.core.component.DataComponentType.<nanotechbody.form.NanoUse.Mark>builder()
+			.networkSynchronized(nanotechbody.form.NanoUse.Mark.STREAM_CODEC)
+			.build());
+
 	/** Seed Nanites: a pinch of nanites to put into a block or a pond (see nanotechbody.seed.SeedRules). */
 	public static final ResourceKey<Item> SEED_NANITES_KEY = ResourceKey.create(Registries.ITEM,
 		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "seed_nanites"));

@@ -152,23 +152,12 @@ public final class NanoScreen extends OptionsSubScreen {
 				+ " everything you can do right now, around your crosshair.", NanoInput.WHEEL_KEY.getTranslatedKeyMessage().getString())))
 			.build());
 
-		if (nanotechbody.compat.SkinDeep.LOADED && live) {
-			// Skin Deep installed too: how the two get along (see compat.SkinDeep)
-			this.list.addHeader(Txt.t("screen.skindeep", "With Skin Deep").withStyle(ChatFormatting.AQUA));
-			this.note(Txt.t("screen.skindeep.turns", "Its swarm and your nanite powers take turns."));
-			final boolean open = nanotechbody.form.WorldPowers.skinDeepOpen;
-			final boolean creative = me != null && me.isCreative();
-			final boolean have = me != null && NanoAttachments.get(me).absorbed();
-			this.note(open ? Txt.t("screen.skindeep.open", "All of its powers are open in this world.")
-				: creative ? Txt.t("screen.skindeep.creative", "In creative, all of its powers are open.")
-				: have ? Txt.t("screen.skindeep.unlocked", "Your nanites unlock its big powers.")
-				: Txt.t("screen.skindeep.locked", "Take in nanites to unlock its big powers."));
-			if (!open) {
-				this.note(Txt.t("screen.skindeep.basics", "Without nanites: its swarm, cube, squeezing and soft landings."));
-			}
-		}
-
 		this.list.addHeader(Txt.t("screen.suit_colors", "Suit colors (everyone sees them)").withStyle(ChatFormatting.AQUA));
+		this.list.addBig(net.minecraft.client.gui.components.Button.builder(Txt.t("screen.your_look", "Your look..."),
+				button -> this.minecraft.gui.setScreen(new LookScreen(this)))
+			.tooltip(Tooltip.create(Txt.t("screen.your_look.tip", "How you look to everyone, with a turning preview of you: where what's inside"
+				+ " you shows, the suit's style and mask, the nanites' shape, the firework's picture...")))
+			.build());
 		this.list.addSmall(
 			suitColor(true, NanoSettings.suitPlates, Txt.t("screen.suit_plates", "Plates"),
 				Txt.t("screen.suit_plates.about", "The color of your suit's armor plates, mask and gauntlets.")),
@@ -193,16 +182,27 @@ public final class NanoScreen extends OptionsSubScreen {
 			lookSwitch("climbview", "Climbing view", "While climbing in first person, the view eases back off the wall so you can see yourself.",
 				NanoSettings.climbView, value -> NanoSettings.climbView = value));
 		this.list.addSmall(
+			lookSwitch("waveview", "Bridge wave view", "Riding your bridge's wave, the view sits just behind and above the wave. Off: plain first person.",
+				NanoSettings.waveView, value -> NanoSettings.waveView = value),
+			null);
+		this.list.addSmall(
 			lookSwitch("hands", "Cube hands", "Your first-person hands made of cubes too.", NanoSettings.cubeHands, value -> NanoSettings.cubeHands = value),
 			lookSwitch("armor", "Cube armor", "Armor drawn as cubes over the body.", NanoSettings.cubeArmor, value -> NanoSettings.cubeArmor = value));
 		final CycleButton<Integer> quality = CycleButton.<Integer>builder(level -> switch (level) {
 				case VoxelLevels.HIGH -> Txt.t("screen.quality.high", "High");
 				case VoxelLevels.LOW -> Txt.t("screen.quality.low", "Low");
+				case VoxelLevels.LOWEST -> Txt.t("screen.quality.lowest", "Lowest");
 				default -> Txt.t("screen.quality.normal", "Normal");
 			}, NanoSettings.quality)
-			.withValues(List.of(VoxelLevels.LOW, VoxelLevels.NORMAL, VoxelLevels.HIGH))
-			.withTooltip(value -> Tooltip.create(Txt.t("screen.quality.about", "How many cubes far-away players are drawn with. Low is easiest on"
-				+ " slower computers.")))
+			.withValues(List.of(VoxelLevels.LOWEST, VoxelLevels.LOW, VoxelLevels.NORMAL, VoxelLevels.HIGH))
+			.withTooltip(value -> Tooltip.create(switch (value) {
+				case VoxelLevels.HIGH -> Txt.t("screen.quality.about.high", "A cube for every skin pixel, near and far: the most detail, and the"
+					+ " hardest on your computer.");
+				case VoxelLevels.LOW -> Txt.t("screen.quality.about.low", "Bigger cubes sooner (past 12 and 32 blocks): easier on slower computers.");
+				case VoxelLevels.LOWEST -> Txt.t("screen.quality.about.lowest", "Bigger cubes even up close: the easiest on slow computers.");
+				default -> Txt.t("screen.quality.about.normal", "A cube for every skin pixel up close, and bigger cubes far away, where"
+					+ " they look the same.");
+			}))
 			.create(Txt.t("screen.quality", "Quality"), (button, value) -> NanoSettings.quality = value);
 		this.list.addSmall(new FillSlider(), quality);
 		this.list.addSmall(
@@ -286,8 +286,8 @@ public final class NanoScreen extends OptionsSubScreen {
 						b.setMessage(Txt.t("screen.take_out.again", "Click again to take them out"));
 						return;
 					}
-					NanoInput.send(new NanoPayloads.Action(NanoPayloads.Action.EXPEL));
 					this.onClose();
+					TakeOutWarning.takeOut(this.minecraft); // (asks first if what's inside them won't all fit)
 				})
 			.tooltip(Tooltip.create(have ? Txt.t("screen.take_out.tip",
 				"Out of your body and into your inventory as the Nanites item, with your suit's enchantments. Right-click it to take them in again.")

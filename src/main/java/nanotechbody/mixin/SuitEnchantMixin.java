@@ -33,7 +33,9 @@ public abstract class SuitEnchantMixin {
 		final ItemStack worn = original.call(entity, slot);
 		final ItemStack piece = SuitEnchants.piece(entity, slot);
 		if (piece == null) {
-			return worn;
+			// real armor worn with nanites in you: it has the suit's armor enchantments too (it counts as taken in)
+			final ItemStack with = entity instanceof net.minecraft.world.entity.player.Player player ? SuitEnchants.wornWithSuit(player, slot, worn) : null;
+			return with != null ? with : worn;
 		}
 		if (worn.isEmpty()) {
 			return piece;

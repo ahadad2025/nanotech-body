@@ -217,6 +217,11 @@ public final class SuitHud {
 		return x * x * (3.0F - 2.0F * x);
 	}
 
+	/** This player's suit lights as a screen color (see hudColor). */
+	public static int lightColor(final net.minecraft.world.entity.player.Player player) {
+		return hudColor(nanotechbody.form.SuitColors.of(player));
+	}
+
 	/** The suit's lights as the display's color: a dye's light lifted toward white so it reads; too dark to read (black), cyan. */
 	private static int hudColor(final int colors) {
 		final int index = nanotechbody.form.SuitColors.lights(colors);
