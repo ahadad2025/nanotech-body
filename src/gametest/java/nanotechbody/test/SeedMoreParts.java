@@ -299,6 +299,9 @@ final class SeedMoreParts {
 
 	static void magnet(final ClientGameTestContext context, final TestServerContext server) {
 		ActionScreenshots.setFormEverywhere(server, NanoForm.HUMAN);
+		// (this part counts what drops on the ground: drops coming to you, from 1.12.0, off for it)
+		context.runOnClient(client -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+			new nanotechbody.net.NanoPayloads.Toggle(nanotechbody.form.NanoFeatures.PULL, false)));
 		// (go there first: the world only builds where it's loaded)
 		server.runCommand(String.format(Locale.ROOT, "tp @a %.1f %d %.1f 0 0", X + 0.5, GROUND, 0.5));
 		context.waitTicks(30);
@@ -406,6 +409,8 @@ final class SeedMoreParts {
 		server.runCommand("clear @a");
 		server.runCommand("kill @e[type=item]");
 		context.runOnClient(client -> ActionScreenshots.setHud(client, true));
+		context.runOnClient(client -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+			new nanotechbody.net.NanoPayloads.Toggle(nanotechbody.form.NanoFeatures.PULL, true)));
 	}
 
 	private static void logMessage(final ClientGameTestContext context, final String what) {

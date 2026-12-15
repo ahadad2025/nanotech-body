@@ -32,6 +32,31 @@ final class VillageParts {
 		System.out.println("[nanotech-test] village: " + text);
 	}
 
+	/** What you carry: how many of each item. */
+	private static java.util.Map<net.minecraft.world.item.Item, Integer> carried(final ServerPlayer player) {
+		final java.util.Map<net.minecraft.world.item.Item, Integer> counts = new java.util.HashMap<>();
+		for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+			final net.minecraft.world.item.ItemStack stack = player.getInventory().getItem(i);
+			if (!stack.isEmpty()) {
+				counts.merge(stack.getItem(), stack.getCount(), Integer::sum);
+			}
+		}
+		return counts;
+	}
+
+	/** What's new since then ("3 Bread"), empty if nothing. */
+	private static java.util.List<String> gained(final java.util.Map<net.minecraft.world.item.Item, Integer> before,
+		final java.util.Map<net.minecraft.world.item.Item, Integer> now) {
+		final java.util.List<String> gained = new java.util.ArrayList<>();
+		now.forEach((item, count) -> {
+			final int more = count - before.getOrDefault(item, 0);
+			if (more > 0) {
+				gained.add(more + " " + new net.minecraft.world.item.ItemStack(item).getHoverName().getString());
+			}
+		});
+		return gained;
+	}
+
 	private static ServerPlayer player(final MinecraftServer server) {
 		return server.getPlayerList().getPlayers().getFirst();
 	}
@@ -110,19 +135,24 @@ final class VillageParts {
 			}
 			log("  all its trades: " + all + "(villager level " + villager.getVillagerData().level() + ")");
 		});
+		// (the gift lands at your feet; from 1.12.0 drops that close come to you, so it can end up carried instead)
+		final java.util.Map<net.minecraft.world.item.Item, Integer> before = new java.util.HashMap<>();
+		server.runOnServer(s -> before.putAll(carried(player(s))));
 		final int[] waited = {0};
 		final long[] gifts = {0};
 		while (waited[0] < 40 * 20 && gifts[0] == 0) {
 			context.waitTicks(20);
 			waited[0] += 20;
 			server.runOnServer(s -> gifts[0] = s.overworld().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
-				player(s).getBoundingBox().inflate(6.0)).size());
+				player(s).getBoundingBox().inflate(6.0)).size() + gained(before, carried(player(s))).size());
 		}
 		server.runOnServer(s -> {
 			final java.util.List<net.minecraft.world.entity.item.ItemEntity> near = s.overworld().getEntitiesOfClass(
 				net.minecraft.world.entity.item.ItemEntity.class, player(s).getBoundingBox().inflate(6.0));
-			log(String.format(Locale.ROOT, "after %.0f s: things lying near you %d%s (expect 1: the gift, within 30 s)", waited[0] / 20.0, near.size(),
-				near.isEmpty() ? "" : " (" + near.getFirst().getItem().getCount() + " " + near.getFirst().getItem().getHoverName().getString() + ")"));
+			log(String.format(Locale.ROOT, "after %.0f s: things lying near you %d%s, new in your inventory %s (expect the gift, one way or the"
+				+ " other, within 30 s)", waited[0] / 20.0, near.size(),
+				near.isEmpty() ? "" : " (" + near.getFirst().getItem().getCount() + " " + near.getFirst().getItem().getHoverName().getString() + ")",
+				gained(before, carried(player(s)))));
 		});
 		ActionScreenshots.snap(context, "village-1-gift");
 		server.runCommand("time set 6000");

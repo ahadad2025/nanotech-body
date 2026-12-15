@@ -40,6 +40,8 @@ public class NanotechBody implements ModInitializer {
 		NanoPayloads.register();
 		NanoServer.init();
 		nanotechbody.seed.SeedServer.init();
+		nanotechbody.seed.SeedGrowth.init();
+		nanotechbody.server.BoatRide.init();
 		nanotechbody.mob.NaniteMobs.init();
 		nanotechbody.server.InsideServer.register();
 		nanotechbody.base.BaseProtection.init();

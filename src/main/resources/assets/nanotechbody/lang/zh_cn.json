@@ -312,7 +312,7 @@
   "nanotechbody.power.block.more": "你变成所看方块的完整复制品（最远 16 格）。单击一下会对齐方块网格。没看到你变化的生物会无视你。再次双击潜行变回原样。",
   "nanotechbody.power.boat": "船",
   "nanotechbody.power.boat.how": "在水中自动发生",
-  "nanotechbody.power.boat.more": "浮在水面上时，你会变成一艘带桨的船，速度很快。按跳跃下船以自己的样子游泳（快速按一下跳跃回到船上），或潜行下潜。上岸时结束。",
+  "nanotechbody.power.boat.more": "浮在水面上时，你会变成一艘带桨的船，速度很快。按跳跃下船以自己的样子游泳（快速按一下跳跃回到船上），或潜行下潜。上岸时结束。朋友可以右键点击你坐到船尾，由你掌舵。",
   "nanotechbody.power.bridge": "桥",
   "nanotechbody.power.bridge.how": "在边缘潜行并持续向前推",
   "nanotechbody.power.bridge.how_key": "在边缘潜行并持续向前推，或按 %s",
@@ -1424,5 +1424,9 @@
   "nanotechbody.wheel.upgrade.none": "尚未升级：%s。",
   "nanotechbody.wheel.upgrade.now": "现在：%s。",
   "nanotechbody.field_notes.page5": "我要去山的下面了。\n\n别跟来。",
-  "nanotechbody.field_notes.title": "野外笔记"
+  "nanotechbody.field_notes.title": "野外笔记",
+  "nanotechbody.seed_nanites_item.on_a_crop": "对仍在生长的作物或树苗使用：它会长一个阶段，周围那一小片也会。",
+  "nanotechbody.boat_ride.aboard": "%s 上了你的船：由你掌舵",
+  "nanotechbody.screen.look.trail": "球的尾迹",
+  "nanotechbody.screen.look.trail.about": "快速滚动的球会在身后留下一小段方块尾迹，你的和其他玩家的都会。"
 }

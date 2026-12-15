@@ -312,7 +312,7 @@
   "nanotechbody.power.block.more": "Te conviertes en una copia del bloque completo que miras (hasta a 16 bloques). Un solo toque te encaja en la cuadrícula de bloques. Las criaturas que no te vieron cambiar te ignoran. Doble toque en agacharse otra vez para volver a ser tú.",
   "nanotechbody.power.boat": "Barca",
   "nanotechbody.power.boat.how": "ocurre solo en el agua",
-  "nanotechbody.power.boat.more": "Flotando en la superficie del agua, te conviertes en una barca con remos y vas rápido. Pulsa saltar para salir y nadar como tú (un toque rápido de saltar te devuelve a ella), o agáchate para bucear. Termina en tierra firme.",
+  "nanotechbody.power.boat.more": "Flotando en la superficie del agua, te conviertes en una barca con remos y vas rápido. Pulsa saltar para salir y nadar como tú (un toque rápido de saltar te devuelve a ella), o agáchate para bucear. Termina en tierra firme. Un amigo puede hacerte clic derecho para ir detrás mientras tú diriges.",
   "nanotechbody.power.bridge": "Puente",
   "nanotechbody.power.bridge.how": "agáchate en un borde y sigue empujando hacia delante",
   "nanotechbody.power.bridge.how_key": "agáchate en un borde y sigue empujando hacia delante, o pulsa %s",
@@ -1424,5 +1424,9 @@
   "nanotechbody.wheel.upgrade.none": "Sin mejorar aún: %s.",
   "nanotechbody.wheel.upgrade.now": "Ahora: %s.",
   "nanotechbody.field_notes.page5": "Me voy bajo la montaña.\n\nNo me sigas.",
-  "nanotechbody.field_notes.title": "Notas de campo"
+  "nanotechbody.field_notes.title": "Notas de campo",
+  "nanotechbody.seed_nanites_item.on_a_crop": "En un cultivo o un brote que aún crece: crece una fase, y la parcela de alrededor también.",
+  "nanotechbody.boat_ride.aboard": "%s se ha subido a tu barca: tú diriges",
+  "nanotechbody.screen.look.trail": "Estela de la bola",
+  "nanotechbody.screen.look.trail.about": "Una bola rápida deja tras de sí una breve estela de sus cubos, la tuya y la de otros jugadores."
 }

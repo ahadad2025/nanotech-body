@@ -312,7 +312,7 @@
   "nanotechbody.power.block.more": "Tu deviens une copie du bloc plein que tu regardes (jusqu'à 16 blocs). Un seul appui t'aligne sur la grille des blocs. Les créatures qui ne t'ont pas vu changer t'ignorent. Double appui sur accroupi à nouveau pour redevenir toi.",
   "nanotechbody.power.boat": "Bateau",
   "nanotechbody.power.boat.how": "se fait tout seul dans l'eau",
-  "nanotechbody.power.boat.more": "En flottant à la surface de l'eau, tu deviens un bateau avec des rames et tu vas vite. Appuie sur saut pour en sortir et nager toi-même (un petit appui sur saut te remet dedans), ou accroupis-toi pour plonger. Il prend fin sur la terre ferme.",
+  "nanotechbody.power.boat.more": "En flottant à la surface de l'eau, tu deviens un bateau avec des rames et tu vas vite. Appuie sur saut pour en sortir et nager toi-même (un petit appui sur saut te remet dedans), ou accroupis-toi pour plonger. Il prend fin sur la terre ferme. Un ami peut faire un clic droit sur toi pour monter à l'arrière pendant que tu diriges.",
   "nanotechbody.power.bridge": "Pont",
   "nanotechbody.power.bridge.how": "accroupis-toi au bord et continue d'avancer",
   "nanotechbody.power.bridge.how_key": "accroupis-toi au bord et continue d'avancer, ou appuie sur %s",
@@ -1424,5 +1424,9 @@
   "nanotechbody.wheel.upgrade.none": "Pas encore nourrie : %s.",
   "nanotechbody.wheel.upgrade.now": "Maintenant : %s.",
   "nanotechbody.field_notes.page5": "Je pars sous la montagne.\n\nNe me suis pas.",
-  "nanotechbody.field_notes.title": "Notes de terrain"
+  "nanotechbody.field_notes.title": "Notes de terrain",
+  "nanotechbody.seed_nanites_item.on_a_crop": "Sur une culture ou une pousse qui grandit encore : elle gagne un stade, et le carré autour aussi.",
+  "nanotechbody.boat_ride.aboard": "%s est monté dans ton bateau : c'est toi qui diriges",
+  "nanotechbody.screen.look.trail": "Traînée de la boule",
+  "nanotechbody.screen.look.trail.about": "Une boule rapide laisse derrière elle une courte traînée de ses cubes, la tienne et celle des autres joueurs."
 }

@@ -312,7 +312,7 @@
   "nanotechbody.power.block.more": "Du wirst zur Kopie des vollen Blocks, den du ansiehst (bis 16 Blöcke entfernt). Einmal tippen rastet dich am Blockraster ein. Kreaturen, die die Verwandlung nicht gesehen haben, ignorieren dich. Doppelt ducken, um dich zurückzuverwandeln.",
   "nanotechbody.power.boat": "Boot",
   "nanotechbody.power.boat.how": "passiert im Wasser von selbst",
-  "nanotechbody.power.boat.more": "An der Wasseroberfläche treibend wirst du zu einem Boot mit Rudern und bist schnell. Drück Springen, um auszusteigen und selbst zu schwimmen (ein kurzes Tippen auf Springen bringt dich zurück), oder duck dich zum Tauchen. Es endet an Land.",
+  "nanotechbody.power.boat.more": "An der Wasseroberfläche treibend wirst du zu einem Boot mit Rudern und bist schnell. Drück Springen, um auszusteigen und selbst zu schwimmen (ein kurzes Tippen auf Springen bringt dich zurück), oder duck dich zum Tauchen. Es endet an Land. Ein Freund kann dich rechtsklicken, um hinten mitzufahren, während du steuerst.",
   "nanotechbody.power.bridge": "Brücke",
   "nanotechbody.power.bridge.how": "an einer Kante ducken und weiter vorwärts drücken",
   "nanotechbody.power.bridge.how_key": "an einer Kante ducken und weiter vorwärts drücken, oder %s drücken",
@@ -1424,5 +1424,9 @@
   "nanotechbody.wheel.upgrade.none": "Noch nicht gefüttert: %s.",
   "nanotechbody.wheel.upgrade.now": "Jetzt: %s.",
   "nanotechbody.field_notes.page5": "Ich gehe unter den Berg.\n\nFolg mir nicht.",
-  "nanotechbody.field_notes.title": "Feldnotizen"
+  "nanotechbody.field_notes.title": "Feldnotizen",
+  "nanotechbody.seed_nanites_item.on_a_crop": "An einer Pflanze oder einem Setzling, der noch wächst: Er wächst eine Stufe, und das Beet drumherum auch.",
+  "nanotechbody.boat_ride.aboard": "%s ist in dein Boot gestiegen: Du steuerst",
+  "nanotechbody.screen.look.trail": "Kugelspur",
+  "nanotechbody.screen.look.trail.about": "Eine schnelle Kugel zieht eine kurze Spur ihrer Würfel hinter sich her, deine und die anderer Spieler."
 }

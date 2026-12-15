@@ -38,6 +38,7 @@ import net.minecraft.network.chat.Component;
  *   /nano shimmer|hands|armor on|off
  *   /nano glow on|off            the nanites' light (between the cubes, sparks, shockwaves, trails)
  *   /nano climbview on|off       climbing in first person, the view eases back so you can see yourself crawl
+ *   /nano trail on|off           a fast ball's trail of cubes (1.15.0)
  *   /nano detail on|off          the machined look of each cube up close
  *   /nano fill 0.5-1             how much of each slot a cube fills (1 = no gaps)
  *   /nano powers                 list the powers and whether each is on
@@ -182,6 +183,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 			nanotechbody.client.look.CocoonLook.tick(minecraft);
 			nanotechbody.client.look.LavaShellLook.tick(minecraft);
 			nanotechbody.client.look.OverchargeLook.tick(minecraft);
+			nanotechbody.client.look.BallTrail.tick(minecraft);
 			nanotechbody.client.look.Notices.tick(minecraft);
 			nanotechbody.client.look.AimMark.tick(minecraft);
 			nanotechbody.client.look.GrabLook.tick(minecraft);
@@ -334,6 +336,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 				.then(onOff("glow", value -> NanoSettings.glow = value))
 				.then(onOff("climbview", value -> NanoSettings.climbView = value))
 				.then(onOff("waveview", value -> NanoSettings.waveView = value))
+				.then(onOff("trail", value -> NanoSettings.trail = value))
 				.then(onOff("labels", value -> NanoSettings.labels = value))
 				.then(onOff("hints", value -> NanoSettings.hints = value))
 				.then(ClientCommands.literal("help").executes(helped -> help(helped, false))
