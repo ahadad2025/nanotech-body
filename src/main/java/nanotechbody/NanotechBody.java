@@ -51,6 +51,8 @@ public class NanotechBody implements ModInitializer {
 		nanotechbody.server.MarkerServer.init();
 		nanotechbody.server.CocoonServer.init();
 		nanotechbody.server.LavaShellServer.init();
+		nanotechbody.server.LightningRodServer.init();
+		nanotechbody.world.NanoStructures.init();
 		LOG.info("Nanotech Body loaded");
 	}
 }

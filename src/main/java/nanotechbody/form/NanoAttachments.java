@@ -51,7 +51,7 @@ public final class NanoAttachments {
 	}
 
 	public static void setEnergy(final Player player, final float energy) {
-		final float clamped = Math.max(0.0F, Math.min(EnergyRules.max(player), energy));
+		final float clamped = Math.max(0.0F, Math.min(EnergyRules.top(player), energy));
 		if (Math.abs(clamped - energy(player)) > 1.0E-4F || player.getAttached(ENERGY) == null) {
 			player.setAttached(ENERGY, clamped);
 		}
@@ -80,6 +80,31 @@ public final class NanoAttachments {
 		builder -> builder
 			.copyOnDeath()
 			.syncWith(net.minecraft.core.GlobalPos.STREAM_CODEC.apply(net.minecraft.network.codec.ByteBufCodecs.list(8)), AttachmentSyncPredicate.targetOnly())
+	);
+
+	/**
+	 * Overcharged (1.14.0): struck by lightning with a rod inside you, your energy went past its ceiling (see
+	 * LightningRodServer). Sent to everyone (the sparks over your cubes), not kept when you log out.
+	 */
+	public static final AttachmentType<Boolean> OVERCHARGED = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "overcharged"),
+		builder -> builder.syncWith(net.minecraft.network.codec.ByteBufCodecs.BOOL, AttachmentSyncPredicate.all())
+	);
+
+	public static boolean overcharged(final Player player) {
+		return Boolean.TRUE.equals(player.getAttached(OVERCHARGED));
+	}
+
+	/**
+	 * The upgrades fed to your nanites (1.14.0, packed: see Upgrades): kept when you log out and after dying, sent to you
+	 * alone, and carried on the Nanites item while they're out of you.
+	 */
+	public static final AttachmentType<Integer> UPGRADES = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "upgrades"),
+		builder -> builder
+			.persistent(com.mojang.serialization.Codec.INT)
+			.copyOnDeath()
+			.syncWith(net.minecraft.network.codec.ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.targetOnly())
 	);
 
 	/** Your markers (1.12.0, see Markers): kept when you log out and after dying, and sent to you alone. */

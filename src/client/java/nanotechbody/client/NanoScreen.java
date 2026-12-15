@@ -364,14 +364,14 @@ public final class NanoScreen extends OptionsSubScreen {
 		}
 		if (!plates) {
 			values.add(nanotechbody.form.SuitColors.COPPER);
-			for (int i = nanotechbody.form.SuitColors.SILVER; i <= nanotechbody.form.SuitColors.RAINBOW; i++) {
+			for (int i = nanotechbody.form.SuitColors.SILVER; i <= nanotechbody.form.SuitColors.ELECTRIC; i++) {
 				if (NanoAdvancements.done(nanotechbody.form.SuitColors.earnedBy(i)) || i == value) {
 					values.add(i);
 				}
 			}
 		}
 		final Component earned = plates ? about : about.copy().append(" ").append(Txt.t("screen.suit_color.earned",
-			"Silver, gold and a slow rainbow shimmer are earned with challenges in the Nanotech Body advancements (press L)."));
+			"Silver, gold, a slow rainbow shimmer and electric lights are earned with challenges in the Nanotech Body advancements (press L)."));
 		return CycleButton.<Integer>builder(index -> {
 				final net.minecraft.world.item.DyeColor dye = nanotechbody.form.SuitColors.dye(index);
 				final int rgb = plates ? nanotechbody.form.SuitColors.plateTint(index) : nanotechbody.form.SuitColors.lightColor(index);
@@ -379,6 +379,7 @@ public final class NanoScreen extends OptionsSubScreen {
 					: !plates && index == nanotechbody.form.SuitColors.SILVER ? Txt.t("screen.suit_color.silver", "Silver")
 					: !plates && index == nanotechbody.form.SuitColors.GOLD ? Txt.t("screen.suit_color.gold", "Gold")
 					: !plates && index == nanotechbody.form.SuitColors.RAINBOW ? Txt.t("screen.suit_color.rainbow", "Rainbow shimmer")
+					: !plates && index == nanotechbody.form.SuitColors.ELECTRIC ? Txt.t("screen.suit_color.electric", "Electric")
 					: dye != null ? Component.translatable("color.minecraft." + dye.getName())
 					: plates ? Txt.t("screen.suit_color.graphite", "Graphite") : Txt.t("screen.suit_color.nanite_cyan", "Nanite cyan");
 				// a little square of the color, then its name in the button's own white

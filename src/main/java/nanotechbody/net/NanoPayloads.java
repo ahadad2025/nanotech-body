@@ -493,6 +493,8 @@ public final class NanoPayloads {
 		public static final int LEFT_CLICK = 4;
 		/** Open the pocket (the shulker box inside, see PocketServer). */
 		public static final int POCKET = 5;
+		/** Feed an upgrade track from the inventory (1.14.0; value: Upgrades.Track's ordinal, see UpgradeServer). */
+		public static final int FEED = 6;
 
 		public static final Type<InsideAct> TYPE = new Type<>(id("inside"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, InsideAct> CODEC =

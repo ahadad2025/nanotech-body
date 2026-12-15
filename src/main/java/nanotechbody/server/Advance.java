@@ -45,7 +45,7 @@ public final class Advance {
 
 	/** The challenges (design 12), each unlocking a nanite colour; "All of it" is every other one. */
 	public static final java.util.List<String> CHALLENGES = java.util.List.of("three_point_landing", "frequent_flyer", "diamond_sense",
-		"bridge_over_troubled_water", "moo", "just_a_block", "full_charge", "hold_the_line", "night_watch");
+		"bridge_over_troubled_water", "moo", "just_a_block", "full_charge", "hold_the_line", "night_watch", "struck");
 
 	/** A challenge done: and if that was the last of them, "All of it" too. */
 	public static void challenge(final ServerPlayer player, final String name) {

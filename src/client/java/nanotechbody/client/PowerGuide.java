@@ -158,7 +158,7 @@ public final class PowerGuide {
 					+ " hover. Land, or jump twice again, to stop. From a disguise, the swarm or the ball they light straight away.",
 				Txt.s("power.thrust.cost2", "%s (%s boosting, %s cruising). If it runs out in the air, the glider catches you.",
 					energy(nanotechbody.form.EnergyRules.THRUST_START, nanotechbody.form.EnergyRules.THRUST * second),
-					amount(nanotechbody.form.EnergyRules.THRUST_BOOST * second), amount(nanotechbody.form.EnergyRules.THRUST_CRUISE * second))),
+					amount(boost() * second), amount(nanotechbody.form.EnergyRules.THRUST_CRUISE * second))),
 			power(NanoFeatures.GRAPPLE, "grapple", "Grapple arm", Txt.s("power.grapple.how", "right-click a far block or mob with an empty hand"),
 				"Your arm shoots out as a strand of cubes, grabs on and reels you in (up to 32 blocks). At a ledge you're pulled up over"
 					+ " the edge. Jump or crouch lets go. Aim at a mob and it grabs the mob and reels it in to you instead (big, heavy ones"
@@ -321,6 +321,14 @@ public final class PowerGuide {
 					+ " drops as usual.",
 				Txt.s("power.cocoon.cost", "each cocoon holds %s of your energy (the end of your energy bar) until you open it.",
 					amount(nanotechbody.form.EnergyRules.COCOON))),
+			power(NanoFeatures.LIGHTNING, "lightning", "Draw lightning", Txt.s("power.lightning.how",
+					"take a lightning rod in (crouch + the suit key), then stand out in a thunderstorm"),
+				"In a thunderstorm, out under the sky, lightning that would strike within 48 blocks of you strikes you instead. The rod"
+					+ " grounds it through your cubes, so it doesn't hurt you or set you alight: it overcharges you instead. Your energy goes"
+					+ " 50 past its most (a crackling white-blue part on the end of the bar) and drains back down over 30 seconds if you"
+					+ " don't spend it, your kinetic charge fills, and sparks run over you. It's still lightning: it lights fires, and hits"
+					+ " anyone near you. With Channeling on your suit, a kinetic blast while you're overcharged calls down all 8 of its bolts,"
+					+ " storm or not. Off, the rod only grounds lightning that happens to hit you.", null),
 			power(NanoFeatures.LAVA_SHELL, "lavashell", "Lava shell", Txt.s("power.lavashell.how", "happens by itself, when you fall into lava"),
 				"Your cubes harden into a glowing shell around you for up to 2 seconds: lava and fire can't hurt you inside it, and it"
 					+ " pushes you up and back toward where you last stood. When it comes down your nanites put out the flames. Then it"
@@ -342,9 +350,16 @@ public final class PowerGuide {
 			: Txt.s("guide.energy_every_blocks", "1 energy for every %s blocks", amount(1.0F / each));
 	}
 
+	/** The thrusters' boost a tick, for you (1.14.0: your Thrust upgrade). */
+	static float boost() {
+		final net.minecraft.client.player.LocalPlayer player = net.minecraft.client.Minecraft.getInstance().player;
+		return player != null ? nanotechbody.form.EnergyRules.thrustBoost(player) : nanotechbody.form.EnergyRules.THRUST_BOOST;
+	}
+
 	/** What a soft landing costs: "1 energy for each heart it saves", or "2 energy for each half heart it saves". */
 	private static String heartCost() {
-		final float perHalfHeart = nanotechbody.form.EnergyRules.CUSHION_PER_DAMAGE;
+		final net.minecraft.client.player.LocalPlayer player = net.minecraft.client.Minecraft.getInstance().player;
+		final float perHalfHeart = player != null ? nanotechbody.form.EnergyRules.perDamage(player) : nanotechbody.form.EnergyRules.CUSHION_PER_DAMAGE;
 		return perHalfHeart >= 1.0F ? Txt.s("guide.energy_half_heart", "%s energy for each half heart it saves", amount(perHalfHeart))
 			: Txt.s("guide.energy_heart", "%s energy for each heart it saves", amount(perHalfHeart * 2.0F));
 	}

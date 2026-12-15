@@ -82,6 +82,13 @@ public class NanitesItem extends Item {
 		kept.remove(NanoItems.CHILL);
 		nanotechbody.server.InsideServer.carry(kept, java.util.List.of()); // (what they carry goes back inside you)
 		final Integer charge = kept.remove(NanoItems.KINETIC_CHARGE);
+		// (1.14.0: the upgrades fed to them come back with them; nanites never fed bring none)
+		final Integer upgrades = kept.remove(NanoItems.UPGRADES);
+		if (upgrades != null && upgrades != 0) {
+			player.setAttached(NanoAttachments.UPGRADES, upgrades);
+		} else {
+			player.removeAttached(NanoAttachments.UPGRADES);
+		}
 		player.setAttached(NanoAttachments.ABSORBED_NANITES, kept);
 		if (charge != null && charge > 0) {
 			NanoAttachments.setCharge(player, Math.max(NanoAttachments.charge(player), charge));
@@ -128,6 +135,12 @@ public class NanitesItem extends Item {
 		final ItemStack kept = player.removeAttached(NanoAttachments.ABSORBED_NANITES);
 		final ItemStack nanites = kept != null && kept.is(NanoItems.NANITES) ? kept.copyWithCount(1) : new ItemStack(NanoItems.NANITES);
 		nanotechbody.server.SuitEnchanting.expelled(player, nanites);
+		// (1.14.0: the upgrades belong to the nanites: they go with them)
+		final Integer upgrades = player.removeAttached(NanoAttachments.UPGRADES);
+		nanites.remove(NanoItems.UPGRADES);
+		if (upgrades != null && upgrades != 0) {
+			nanites.set(NanoItems.UPGRADES, upgrades);
+		}
 		final int charge = NanoAttachments.charge(player);
 		nanites.remove(NanoItems.KINETIC_CHARGE);
 		if (charge > 0) {

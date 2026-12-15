@@ -107,10 +107,11 @@ public final class EnergyHud {
 		if (Math.abs(energy - shown) < 0.05F) {
 			shown = energy;
 		}
-		final boolean draining = EnergyRules.upkeep(state, SizeRules.size(player), false) > 0.0F;
+		final boolean draining = EnergyRules.upkeep(player, state, SizeRules.size(player), false, false) > 0.0F;
 		float alpha;
-		// (full: the bar fades away; with markers out, full is a little less than the whole bar)
-		if (energy >= EnergyRules.max(player) - 1.0E-3F && !draining) {
+		// (full: the bar fades away; with markers out, full is a little less than the whole bar; overcharged, it stays)
+		final float most = EnergyRules.max(player);
+		if (energy >= most - 1.0E-3F && energy <= most + 0.5F && !draining) {
 			if (fullSince < 0L) {
 				fullSince = now;
 			}
@@ -150,7 +151,13 @@ public final class EnergyHud {
 		final boolean warning = (left >= 0 && left <= 10 || shortOf) && Mth.sin(seconds * (left >= 0 && left <= 5 || shortOf ? 18.0F : 10.0F)) > 0.0F;
 		final boolean low = energy <= EnergyRules.LOW || warning;
 		final int color = low ? AMBER : CYAN;
-		final int cubeLeft = xRight - 81;
+		// (1.14.0: the bar is longer the bigger the pool, with the Capacity upgrade, and longer still while overcharged:
+		// 80 pixels for every 100, at most 140)
+		final float ceiling = EnergyRules.ceiling(player);
+		final float over = Math.max(0.0F, shown - most);
+		final float total = ceiling + over;
+		final int width = Math.round(80.0F * Math.min(total, 175.0F) / 100.0F);
+		final int cubeLeft = xRight - 1 - width;
 		// the nanite cube: a little square with a lit top edge
 		graphics.fill(cubeLeft, y, cubeLeft + 6, y + 6, ARGB.color((int) (230 * alpha), 0x10, 0x18, 0x1C));
 		graphics.fill(cubeLeft + 1, y + 1, cubeLeft + 5, y + 5, ARGB.color((int) (255 * alpha), color));
@@ -159,7 +166,7 @@ public final class EnergyHud {
 		final int barLeft = cubeLeft + 8;
 		final int barRight = xRight - 1;
 		graphics.fill(barLeft - 1, y, barRight + 1, y + 6, ARGB.color((int) (200 * alpha), 0x08, 0x0C, 0x10));
-		final int filled = Math.round((barRight - barLeft) * NanoMath.clamp(shown / EnergyRules.MAX, 0.0F, 1.0F));
+		final int filled = Math.round((barRight - barLeft) * NanoMath.clamp(Math.min(shown, most) / total, 0.0F, 1.0F));
 		if (filled > 0) {
 			float glow = 1.0F;
 			if (draining) {
@@ -172,12 +179,23 @@ public final class EnergyHud {
 			graphics.fill(barLeft, y + 1, barLeft + filled, y + 2, ARGB.color((int) (200 * alpha), scale(color, 1.3F * glow)));
 		}
 		// the end of the bar your markers (1.12.0) and cocoons (1.13.0) out are holding: crossed with fine dark stripes
+		final int ceilingRight = barLeft + Math.round((barRight - barLeft) * ceiling / total);
 		final float held = EnergyRules.held(player);
 		if (held > 0.0F) {
-			final int heldLeft = barRight - Math.round((barRight - barLeft) * held / EnergyRules.MAX);
-			graphics.fill(heldLeft, y + 1, barRight, y + 5, ARGB.color((int) (170 * alpha), 0x2A, 0x3A, 0x44));
-			for (int x = heldLeft + 1; x < barRight; x += 3) {
+			final int heldLeft = ceilingRight - Math.round((barRight - barLeft) * held / total);
+			graphics.fill(heldLeft, y + 1, ceilingRight, y + 5, ARGB.color((int) (170 * alpha), 0x2A, 0x3A, 0x44));
+			for (int x = heldLeft + 1; x < ceilingRight; x += 3) {
 				graphics.fill(x, y + 1, x + 1, y + 5, ARGB.color((int) (200 * alpha), 0x5A, 0x7A, 0x88));
+			}
+		}
+		// overcharged (1.14.0, struck by lightning with a rod inside you): a crackling white-blue part past the end
+		if (over > 0.0F && ceilingRight < barRight) {
+			for (int x = ceilingRight; x < barRight; x++) {
+				final float flicker = 0.7F + 0.3F * Mth.sin(seconds * 23.0F + x * 1.7F);
+				graphics.fill(x, y + 1, x + 1, y + 5, ARGB.color((int) (255 * alpha), scale(0xBFE8FF, flicker)));
+				if (Mth.sin(seconds * 31.0F + x * 2.3F) > 0.85F) {
+					graphics.fill(x, y, x + 1, y + 1, ARGB.color((int) (230 * alpha), 0xFFFFFF)); // (sparks off the top)
+				}
 			}
 		}
 		// the number, after the bar (or the flight time left, or a plus gliding)
@@ -199,7 +217,7 @@ public final class EnergyHud {
 			return -1;
 		}
 		final net.minecraft.world.entity.player.Input keys = player.input.keyPresses;
-		final float perTick = EnergyRules.upkeep(state, SizeRules.size(player), keys.sprint() && keys.forward(),
+		final float perTick = EnergyRules.upkeep(player, state, SizeRules.size(player), keys.sprint() && keys.forward(),
 			nanotechbody.form.ThrustRules.cruising(player));
 		return perTick <= 0.0F ? -1 : (int) (energy / (perTick * 20.0F));
 	}

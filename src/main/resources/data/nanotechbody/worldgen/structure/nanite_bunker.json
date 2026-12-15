@@ -1,0 +1,8 @@
+{
+  "type": "nanotechbody:nanite_camp",
+  "underground": true,
+  "biomes": "#nanotechbody:has_structure/nanite_camp",
+  "step": "underground_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "encapsulate"
+}
