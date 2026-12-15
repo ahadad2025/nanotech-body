@@ -50,6 +50,27 @@ public final class NanoBlocks {
 			.pushReaction(PushReaction.POPPED))
 	);
 
+	/** A Nanite Cocoon (1.13.0): where you died, your things gathered up by your nanites (see server CocoonServer). */
+	public static final ResourceKey<Block> NANITE_COCOON_KEY = ResourceKey.create(Registries.BLOCK,
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "nanite_cocoon"));
+	public static final Block NANITE_COCOON = Registry.register(
+		BuiltInRegistries.BLOCK, NANITE_COCOON_KEY,
+		new NaniteCocoonBlock(BlockBehaviour.Properties.of()
+			.setId(NANITE_COCOON_KEY)
+			.strength(-1.0F, 3600000.8F)
+			.mapColor(MapColor.COLOR_CYAN)
+			.noLootTable()
+			.noOcclusion()
+			.lightLevel(state -> 6)
+			.isValidSpawn((state, level, pos, type) -> false)
+			.isRedstoneConductor((state, level, pos) -> false)
+			.sound(SoundType.METAL)
+			.pushReaction(PushReaction.IMMOVEABLE))
+	);
+	public static final net.minecraft.world.level.block.entity.BlockEntityType<NaniteCocoonBlockEntity> NANITE_COCOON_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "nanite_cocoon"),
+		new net.minecraft.world.level.block.entity.BlockEntityType<>(NaniteCocoonBlockEntity::new, java.util.Set.of(NANITE_COCOON)));
+
 	public static void init() {
 		// the field above registers itself when this class loads
 	}

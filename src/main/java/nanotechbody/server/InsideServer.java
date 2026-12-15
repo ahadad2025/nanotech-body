@@ -275,8 +275,10 @@ public final class InsideServer {
 	// ------------------------------------------------------------------ dying
 
 	/**
-	 * Dying where inventories drop (Player.dropEquipment): what's inside drops where you died, as your inventory does
-	 * (anything with Curse of Vanishing is gone). Where inventories are kept, it stays inside.
+	 * Dying where inventories drop (Player.dropEquipment). From 1.13.0 the tools inside stay inside and come back with
+	 * you, each worn by a tenth of its full durability as the nanites rebuild you (never past its last use); anything with
+	 * Curse of Vanishing is gone; the shulker box goes into your Nanite Cocoon (see CocoonServer), or drops where you died
+	 * when there's no cocoon this time. Where inventories are kept, everything stays inside as it was.
 	 */
 	public static void died(final ServerPlayer player) {
 		PocketServer.closeIfOpen(player);
@@ -284,17 +286,35 @@ public final class InsideServer {
 		if (inside.isEmpty()) {
 			return;
 		}
-		Inside.set(player, inside.emptied());
-		for (ItemStack stack : inside.nonEmpty()) {
-			if (EnchantmentHelper.has(stack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP)) {
+		Inside kept = inside;
+		for (InsideKind kind : InsideKind.values()) {
+			final ItemStack stack = inside.get(kind);
+			if (stack.isEmpty()) {
 				continue;
 			}
-			// thrown about the way the inventory is (not tossed: that's a player throwing something away)
-			final net.minecraft.world.entity.item.ItemEntity item = player.createItemStackToDrop(stack.copy(), true, false);
-			if (item != null) {
-				player.level().addFreshEntity(item); // (with the inventory's drops)
+			if (EnchantmentHelper.has(stack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP)) {
+				kept = kept.with(kind, ItemStack.EMPTY); // (Curse of Vanishing: gone)
+				continue;
+			}
+			if (kind == InsideKind.SHULKER_BOX) {
+				kept = kept.with(kind, ItemStack.EMPTY);
+				if (!CocoonServer.add(player, stack.copy())) {
+					// thrown about the way the inventory is (not tossed: that's a player throwing something away)
+					final net.minecraft.world.entity.item.ItemEntity item = player.createItemStackToDrop(stack.copy(), true, false);
+					if (item != null) {
+						player.level().addFreshEntity(item); // (with the inventory's drops)
+					}
+				}
+				continue;
+			}
+			if (stack.isDamageableItem()) {
+				final ItemStack worn = stack.copy();
+				final int most = worn.getMaxDamage();
+				worn.setDamageValue(Math.min(most - 1, Math.max(worn.getDamageValue(), worn.getDamageValue() + Math.max(1, most / 10))));
+				kept = kept.with(kind, worn);
 			}
 		}
+		Inside.set(player, kept);
 	}
 
 	// ------------------------------------------------------------------ wear

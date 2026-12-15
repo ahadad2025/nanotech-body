@@ -322,14 +322,25 @@ public abstract class PlayerMixin {
 	}
 
 	/**
-	 * Dying where inventories drop: what's inside your nanites drops with the rest (see InsideServer.died). Where
-	 * inventories are kept, it stays inside.
+	 * Dying where inventories drop: what's inside your nanites stays inside, a little worn (1.13.0; the shulker box goes
+	 * into the cocoon, see InsideServer.died). Where inventories are kept, it all stays inside as it was.
 	 */
 	@Inject(method = "dropEquipment", at = @At("TAIL"))
 	private void nanotech$dropInside(final net.minecraft.server.level.ServerLevel level, final CallbackInfo ci) {
 		if ((Object) this instanceof ServerPlayer serverPlayer
 			&& !level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.KEEP_INVENTORY)) {
 			nanotechbody.server.InsideServer.died(serverPlayer);
+			nanotechbody.server.CocoonServer.place(serverPlayer); // (1.13.0: what was gathered becomes a cocoon)
+		}
+	}
+
+	/** Dying with nanites in you (1.13.0): your inventory goes into a Nanite Cocoon instead of spilling (see CocoonServer). */
+	@com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation(method = "dropEquipment",
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Inventory;dropAll()V"))
+	private void nanotech$cocoon(final net.minecraft.world.entity.player.Inventory inventory,
+		final com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
+		if (!((Object) this instanceof ServerPlayer serverPlayer) || !nanotechbody.server.CocoonServer.gather(serverPlayer)) {
+			original.call(inventory);
 		}
 	}
 }

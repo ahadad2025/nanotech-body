@@ -68,6 +68,20 @@ public final class NanoAttachments {
 			.copyOnDeath()
 	);
 
+	/** On the overworld (1.13.0): every Nanite Cocoon in the world, by its owner's id (see server CocoonServer). */
+	public static final AttachmentType<java.util.Map<String, java.util.List<net.minecraft.core.GlobalPos>>> COCOONS_WORLD = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "cocoons_world"),
+		builder -> builder.persistent(com.mojang.serialization.Codec.unboundedMap(com.mojang.serialization.Codec.STRING,
+			net.minecraft.core.GlobalPos.CODEC.listOf()))
+	);
+	/** Your own Nanite Cocoons (1.13.0): a copy of the world's list, for your game (the energy bar, the scan, home). */
+	public static final AttachmentType<java.util.List<net.minecraft.core.GlobalPos>> COCOONS = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "cocoons"),
+		builder -> builder
+			.copyOnDeath()
+			.syncWith(net.minecraft.core.GlobalPos.STREAM_CODEC.apply(net.minecraft.network.codec.ByteBufCodecs.list(8)), AttachmentSyncPredicate.targetOnly())
+	);
+
 	/** Your markers (1.12.0, see Markers): kept when you log out and after dying, and sent to you alone. */
 	public static final AttachmentType<java.util.List<Markers.Marker>> MARKERS = AttachmentRegistry.create(
 		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "markers"),

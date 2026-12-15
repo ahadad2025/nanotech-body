@@ -170,8 +170,8 @@ public final class EnergyHud {
 			graphics.fill(barLeft, y + 1, barLeft + filled, y + 5, ARGB.color((int) (255 * alpha), scale(color, glow)));
 			graphics.fill(barLeft, y + 1, barLeft + filled, y + 2, ARGB.color((int) (200 * alpha), scale(color, 1.3F * glow)));
 		}
-		// the end of the bar your markers out are holding (1.12.0): crossed with fine dark stripes
-		final float held = nanotechbody.form.Markers.held(player);
+		// the end of the bar your markers (1.12.0) and cocoons (1.13.0) out are holding: crossed with fine dark stripes
+		final float held = EnergyRules.held(player);
 		if (held > 0.0F) {
 			final int heldLeft = barRight - Math.round((barRight - barLeft) * held / EnergyRules.MAX);
 			graphics.fill(heldLeft, y + 1, barRight, y + 5, ARGB.color((int) (170 * alpha), 0x2A, 0x3A, 0x44));

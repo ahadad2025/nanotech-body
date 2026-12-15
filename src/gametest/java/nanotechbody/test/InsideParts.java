@@ -337,7 +337,7 @@ final class InsideParts {
 			+ " (the sword, axe and shovel); the Nanites item carries " + InsideServer.carried(find(player(s), NanoItems.NANITES)).size() + " (0)"));
 		server.runCommand("kill @e[type=item]");
 
-		// 12. dying: what's inside drops where you died; with kept inventories, it stays inside
+		// 12. dying (1.13.0): what's inside stays inside, a tenth worn; with kept inventories, it stays inside as it was
 		server.runOnServer(s -> {
 			final ServerPlayer p = player(s);
 			p.getInventory().clearContent();
@@ -347,9 +347,9 @@ final class InsideParts {
 		server.runCommand("effect clear @a");
 		server.runCommand("kill @a");
 		context.waitTicks(10);
-		server.runOnServer(s -> log("died: on the ground " + dropped(s).stream().map(e -> describe(e.getItem())).toList() + " (Dropped sword)"));
+		server.runOnServer(s -> log("died: on the ground " + dropped(s).stream().map(e -> describe(e.getItem())).toList() + " ([])"));
 		respawn(context);
-		logInside(server, "respawned (inside nothing, keep true, absorbed true)");
+		logInside(server, "respawned (inside the sword, 25 of 250 worn; keep true, absorbed true)");
 		server.runCommand("kill @e[type=item]");
 		server.runCommand("gamerule keep_inventory true");
 		server.runOnServer(s -> Inside.set(player(s), Inside.of(player(s)).with(InsideKind.SWORD, named(Items.IRON_SWORD, "Kept sword"))));

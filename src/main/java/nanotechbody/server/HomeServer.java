@@ -18,7 +18,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The scan points home (1.12.0): with every scan your game is told where home is from here, and shows it on your screen
- * for as long as the scan's lights last. Home is the hub of a Recall Vial you carry when it's in this world, else your bed
+ * for as long as the scan's lights last. Home is your Nanite Cocoon until you open it (1.13.0: the nearest in this world),
+ * else the hub of a Recall Vial you carry when it's in this world, else your bed
  * (or respawn anchor) when it's in this world, else the world's spawn when that's in this world; in the Nether (or
  * another world you came into) it's where you came in, the portal back; in the End, the way out in the middle.
  */
@@ -31,6 +32,8 @@ public final class HomeServer {
 	public static final int PORTAL = 2;
 	public static final int WAY_OUT = 3;
 	public static final int HUB = 4;
+	/** Your Nanite Cocoon (1.13.0): until you open it, home is where your things are. */
+	public static final int COCOON = 5;
 
 	/** The world each player was in when last looked at (to notice them arriving somewhere new). */
 	private static final Map<UUID, ResourceKey<Level>> LAST = new HashMap<>();
@@ -59,6 +62,16 @@ public final class HomeServer {
 	/** Where home is from where this player is now (null: nowhere known in this world). */
 	public static NanoPayloads.@Nullable Home home(final ServerPlayer player) {
 		final ResourceKey<Level> here = player.level().dimension();
+		// your Nanite Cocoon in this world first (1.13.0): the nearest, until you open it
+		net.minecraft.core.GlobalPos nearest = null;
+		for (net.minecraft.core.GlobalPos cocoon : CocoonServer.of(player.level().getServer(), player.getUUID())) {
+			if (cocoon.dimension() == here && (nearest == null || cocoon.pos().distSqr(player.blockPosition()) < nearest.pos().distSqr(player.blockPosition()))) {
+				nearest = cocoon;
+			}
+		}
+		if (nearest != null) {
+			return new NanoPayloads.Home(COCOON, nearest.pos());
+		}
 		// a Recall Vial's hub, if you carry one with its hub in this world
 		for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
 			final net.minecraft.world.item.ItemStack stack = player.getInventory().getItem(slot);
