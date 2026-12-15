@@ -51,11 +51,41 @@ public final class NanoAttachments {
 	}
 
 	public static void setEnergy(final Player player, final float energy) {
-		final float clamped = Math.max(0.0F, Math.min(EnergyRules.MAX, energy));
+		final float clamped = Math.max(0.0F, Math.min(EnergyRules.max(player), energy));
 		if (Math.abs(clamped - energy(player)) > 1.0E-4F || player.getAttached(ENERGY) == null) {
 			player.setAttached(ENERGY, clamped);
 		}
 	}
+
+	/**
+	 * Where you came into each world (1.12.0, by the world's id): in the Nether that's the portal back, which the scan
+	 * points to as home there (see server HomeServer). Kept when you log out, and after dying.
+	 */
+	public static final AttachmentType<java.util.Map<String, net.minecraft.core.BlockPos>> WAY_BACK = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "way_back"),
+		builder -> builder
+			.persistent(com.mojang.serialization.Codec.unboundedMap(com.mojang.serialization.Codec.STRING, net.minecraft.core.BlockPos.CODEC))
+			.copyOnDeath()
+	);
+
+	/** Your markers (1.12.0, see Markers): kept when you log out and after dying, and sent to you alone. */
+	public static final AttachmentType<java.util.List<Markers.Marker>> MARKERS = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "markers"),
+		builder -> builder
+			.persistent(Markers.Marker.CODEC.listOf())
+			.copyOnDeath()
+			.syncWith(Markers.Marker.STREAM_CODEC.apply(net.minecraft.network.codec.ByteBufCodecs.list(Markers.MOST)), AttachmentSyncPredicate.targetOnly())
+	);
+
+	/** What you call junk (1.12.0, see server JunkServer): kept, and sent to you alone (the powers screen shows it). */
+	public static final AttachmentType<java.util.List<net.minecraft.world.item.Item>> JUNK = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "junk"),
+		builder -> builder
+			.persistent(net.minecraft.core.registries.BuiltInRegistries.ITEM.byNameCodec().listOf())
+			.copyOnDeath()
+			.syncWith(net.minecraft.network.codec.ByteBufCodecs.registry(net.minecraft.core.registries.Registries.ITEM)
+				.apply(net.minecraft.network.codec.ByteBufCodecs.list(9)), AttachmentSyncPredicate.targetOnly())
+	);
 
 	/** On the overworld: the world's settings flags (WorldPowers.FREE_PLAY, NO_STARTER), kept with the world. */
 	public static final AttachmentType<Integer> WORLD_FLAGS = AttachmentRegistry.create(
@@ -66,6 +96,11 @@ public final class NanoAttachments {
 	/** On the overworld: the powers switched off for everyone in this world (see WorldPowers), kept with the world. */
 	public static final AttachmentType<Integer> WORLD_OFF = AttachmentRegistry.create(
 		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "world_off"),
+		builder -> builder.initializer(() -> 0).persistent(com.mojang.serialization.Codec.INT)
+	);
+	/** ...and the high half of those switches (1.12.0: the switches became a long). */
+	public static final AttachmentType<Integer> WORLD_OFF_HIGH = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "world_off_high"),
 		builder -> builder.initializer(() -> 0).persistent(com.mojang.serialization.Codec.INT)
 	);
 

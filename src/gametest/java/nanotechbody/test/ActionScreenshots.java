@@ -269,6 +269,9 @@ public class ActionScreenshots implements FabricClientGameTest {
 			if (wants.test("advance")) {
 				AdvanceParts.advance(context, server);
 			}
+			if (wants.test("v112")) {
+				V112Parts.v112(context, server);
+			}
 			if (wants.test("shothits")) {
 				ShotHitParts.shots(context, server);
 			}
@@ -2692,7 +2695,7 @@ public class ActionScreenshots implements FabricClientGameTest {
 	 */
 	private static final int PLAY_X = -420;
 
-	private static void setPower(final TestServerContext server, final int power, final boolean on) {
+	private static void setPower(final TestServerContext server, final long power, final boolean on) {
 		server.runOnServer(s -> s.getPlayerList().getPlayers().forEach(p -> NanoServer.setForm(p,
 			NanoAttachments.get(p).withFeatures(on ? NanoAttachments.get(p).features() | power : NanoAttachments.get(p).features() & ~power))));
 	}
@@ -5396,7 +5399,7 @@ public class ActionScreenshots implements FabricClientGameTest {
 			final nanotechbody.form.NanoState st = NanoAttachments.get(p);
 			final net.minecraft.core.BlockPos leaf = new net.minecraft.core.BlockPos(x0, GROUND, 6);
 			final net.minecraft.world.level.block.state.BlockState ls = client.level.getBlockState(leaf);
-			System.out.println("[nanotech-test] flowdiag: features=" + Integer.toBinaryString(st.features()) + " absorbed=" + st.absorbed()
+			System.out.println("[nanotech-test] flowdiag: features=" + Long.toBinaryString(st.features()) + " absorbed=" + st.absorbed()
 				+ " flow=" + st.feature(nanotechbody.form.NanoFeatures.FLOW) + " slip=" + st.feature(nanotechbody.form.NanoFeatures.SLIP)
 				+ " hasPowers=" + nanotechbody.form.FormRules.clientHasPowers.getAsBoolean() + " step=" + p.maxUpStep()
 				+ " canSlip=" + nanotechbody.form.SlipRules.canSlip(p) + " local=" + p.isLocalPlayer()
@@ -7391,9 +7394,9 @@ public class ActionScreenshots implements FabricClientGameTest {
 		server.runCommand("execute in minecraft:the_nether run forceload remove 0 0");
 
 		// 4. switching powers off while they're in use
-		final java.util.function.IntConsumer off = bit -> context.runOnClient(client ->
+		final java.util.function.LongConsumer off = bit -> context.runOnClient(client ->
 			nanotechbody.client.NanoInput.send(new nanotechbody.net.NanoPayloads.Toggle(bit, false)));
-		final java.util.function.IntConsumer on = bit -> context.runOnClient(client ->
+		final java.util.function.LongConsumer on = bit -> context.runOnClient(client ->
 			nanotechbody.client.NanoInput.send(new nanotechbody.net.NanoPayloads.Toggle(bit, true)));
 		if (!isGiant(server)) {
 			context.getInput().pressKey(nanotechbody.client.NanoInput.SIZE_KEY);

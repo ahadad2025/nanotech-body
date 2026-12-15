@@ -87,6 +87,30 @@ public final class Notices {
 		}
 	}
 
+	/** The first drop ever drawn in to you (1.12.0): what's happening, and where to switch it off. */
+	public static void pulled() {
+		if (NanoSettings.shown(NanoSettings.Once.PULL) || !NanoSettings.hints) {
+			return;
+		}
+		NanoSettings.markShown(NanoSettings.Once.PULL);
+		show(Txt.s("notice.pull.title", "Drops come to you"), List.of(
+			new Piece[] {new Piece(Txt.s("notice.pull.what", "Drops within 3 blocks that you can see come to you along a thread."), TEXT)},
+			new Piece[] {new Piece(Txt.s("notice.pull.off", "Switch it off on the powers screen (%s).", NanoInput.MENU_KEY.getTranslatedKeyMessage().getString()), KEY)}),
+			8.0F);
+	}
+
+	/** You dug an ore or a tree's log with the bare nanite hand, standing (1.12.0): crouching would have taken the rest. Once. */
+	public static void veinHint() {
+		if (NanoSettings.shown(NanoSettings.Once.VEIN) || !NanoSettings.hints) {
+			return;
+		}
+		NanoSettings.markShown(NanoSettings.Once.VEIN);
+		show(Txt.s("notice.vein.title", "Take the whole vein"), List.of(
+			new Piece[] {new Piece(Txt.s("notice.vein.crouch", "Crouch while you dig an ore or a tree's log with your bare hand:"), TEXT)},
+			new Piece[] {new Piece(Txt.s("notice.vein.rest", "the touching ones come out too."), TEXT)}),
+			8.0F);
+	}
+
 	/** After your first scan ever: what its colours mean, for 10 seconds (design 16). */
 	public static void scanned() {
 		if (NanoSettings.shown(NanoSettings.Once.SCAN_KEY) || !NanoSettings.hints) {
@@ -111,6 +135,8 @@ public final class Notices {
 			new Piece[] {new Piece(Txt.s("notice.scan.emerald", "emerald") + " ", 0xFF3BE36A), new Piece(Txt.s("notice.scan.coal", "coal") + " ", 0xFF8A8A8A),
 				new Piece(Txt.s("notice.scan.copper", "copper") + " ", 0xFFE8803C), new Piece(Txt.s("notice.scan.quartz", "quartz") + " ", 0xFFF4F0E8),
 				new Piece(Txt.s("notice.scan.debris", "ancient debris"), 0xFFB0603C)},
+			new Piece[] {new Piece(Txt.s("notice.scan.lava", "Orange") + " ", 0xFFFF7A1A), new Piece(Txt.s("notice.scan.lava_what", "lava") + "   ", TEXT),
+				new Piece(Txt.s("notice.scan.water", "Blue") + " ", 0xFF5AA0FF), new Piece(Txt.s("notice.scan.water_what", "water underground"), TEXT)},
 			new Piece[] {new Piece(Txt.s("notice.scan.look", "Look straight at a box to see what's in it."), TEXT)});
 	}
 

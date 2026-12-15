@@ -126,6 +126,10 @@ public final class NanoPayloads {
 		public static final int PLATFORM_SLIDE = 53;
 		/** The first-steps checklist is done (1.11.0): "Up and away". (57: the slides take 53 to 56.) */
 		public static final int FIRST_STEPS_DONE = 57;
+		/** Listen for villages (1.12.0): stand still a moment (see server ListenServer). */
+		public static final int LISTEN = 58;
+		/** The power wheel is open (1.12.0): teammates' shared markers, please (see server MarkerServer). */
+		public static final int TEAM_MARKERS = 59;
 
 		public static final Type<Action> TYPE = new Type<>(id("action"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Action> CODEC =
@@ -162,10 +166,10 @@ public final class NanoPayloads {
 		}
 	}
 
-	public record Toggle(int feature, boolean on) implements CustomPacketPayload {
+	public record Toggle(long feature, boolean on) implements CustomPacketPayload {
 		public static final Type<Toggle> TYPE = new Type<>(id("toggle"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Toggle> CODEC =
-			StreamCodec.composite(ByteBufCodecs.VAR_INT, Toggle::feature, ByteBufCodecs.BOOL, Toggle::on, Toggle::new);
+			StreamCodec.composite(ByteBufCodecs.VAR_LONG, Toggle::feature, ByteBufCodecs.BOOL, Toggle::on, Toggle::new);
 
 		@Override
 		public Type<Toggle> type() {
@@ -256,10 +260,10 @@ public final class NanoPayloads {
 	 */
 	/** World to players: the powers switched off for everyone in this world (feature bits; see WorldPowers). */
 	/** What this world's owner has set for everyone: the powers switched off, and the world's flags (see WorldPowers). */
-	public record WorldOff(int off, int flags) implements CustomPacketPayload {
+	public record WorldOff(long off, int flags) implements CustomPacketPayload {
 		public static final Type<WorldOff> TYPE = new Type<>(id("world_off"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, WorldOff> CODEC =
-			StreamCodec.composite(ByteBufCodecs.VAR_INT, WorldOff::off, ByteBufCodecs.VAR_INT, WorldOff::flags, WorldOff::new);
+			StreamCodec.composite(ByteBufCodecs.VAR_LONG, WorldOff::off, ByteBufCodecs.VAR_INT, WorldOff::flags, WorldOff::new);
 
 		@Override
 		public Type<WorldOff> type() {
@@ -541,7 +545,6 @@ public final class NanoPayloads {
 		}
 	}
 
-	/** How the player looks to everyone, as they picked it on the Look page (see Looks: packed). */
 	/** Your nanites just went in (1.11.0): the first time in this world it's the big moment (see client BigMoment). */
 	public record TakeIn(boolean first) implements CustomPacketPayload {
 		public static final Type<TakeIn> TYPE = new Type<>(id("take_in"));
@@ -554,6 +557,109 @@ public final class NanoPayloads {
 		}
 	}
 
+	/** A player started drawing in a drop (1.12.0): the thread of cubes between them (see server PullServer, client PullLook). */
+	public record Pull(int player, int item) implements CustomPacketPayload {
+		public static final Type<Pull> TYPE = new Type<>(id("pull"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Pull> CODEC =
+			StreamCodec.composite(ByteBufCodecs.VAR_INT, Pull::player, ByteBufCodecs.VAR_INT, Pull::item, Pull::new);
+
+		@Override
+		public Type<Pull> type() {
+			return TYPE;
+		}
+	}
+
+	/** The blocks of a vein (or a tree) about to come out one after another (1.12.0): lit for a moment (see server VeinServer). */
+	public record Vein(java.util.List<net.minecraft.core.BlockPos> blocks) implements CustomPacketPayload {
+		public static final Type<Vein> TYPE = new Type<>(id("vein"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Vein> CODEC =
+			StreamCodec.composite(net.minecraft.core.BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(64)), Vein::blocks, Vein::new);
+
+		@Override
+		public Type<Vein> type() {
+			return TYPE;
+		}
+	}
+
+	/** Where home is from here (1.12.0), sent with each scan: what kind of place (see server HomeServer) and where. */
+	public record Home(int kind, net.minecraft.core.BlockPos pos) implements CustomPacketPayload {
+		public static final Type<Home> TYPE = new Type<>(id("home"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Home> CODEC =
+			StreamCodec.composite(ByteBufCodecs.VAR_INT, Home::kind, net.minecraft.core.BlockPos.STREAM_CODEC, Home::pos, Home::new);
+
+		@Override
+		public Type<Home> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * What listening for villages came to (1.12.0, see server ListenServer): heard (with where they are: none means nothing
+	 * out there), spoiled by moving, still the wait (seconds left), or not enough energy.
+	 */
+	public record Listened(int how, int value, java.util.List<net.minecraft.core.BlockPos> villages) implements CustomPacketPayload {
+		public static final Type<Listened> TYPE = new Type<>(id("listened"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Listened> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Listened::how,
+			ByteBufCodecs.VAR_INT, Listened::value, net.minecraft.core.BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(8)), Listened::villages, Listened::new);
+
+		@Override
+		public Type<Listened> type() {
+			return TYPE;
+		}
+	}
+
+	/** Put a marker in a block, take one back, or rename one (1.12.0, see server MarkerServer: ADD, REMOVE, RENAME). */
+	public record MarkerEdit(int act, net.minecraft.core.BlockPos pos, String name) implements CustomPacketPayload {
+		public static final Type<MarkerEdit> TYPE = new Type<>(id("marker_edit"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, MarkerEdit> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, MarkerEdit::act,
+			net.minecraft.core.BlockPos.STREAM_CODEC, MarkerEdit::pos, ByteBufCodecs.stringUtf8(64), MarkerEdit::name, MarkerEdit::new);
+
+		@Override
+		public Type<MarkerEdit> type() {
+			return TYPE;
+		}
+	}
+
+	/** Your junk kinds, as set on the powers screen (1.12.0, see server JunkServer). */
+	public record JunkSet(java.util.List<net.minecraft.world.item.Item> kinds) implements CustomPacketPayload {
+		public static final Type<JunkSet> TYPE = new Type<>(id("junk_set"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, JunkSet> CODEC = StreamCodec.composite(
+			ByteBufCodecs.registry(net.minecraft.core.registries.Registries.ITEM).apply(ByteBufCodecs.list(9)), JunkSet::kinds, JunkSet::new);
+
+		@Override
+		public Type<JunkSet> type() {
+			return TYPE;
+		}
+	}
+
+	/** Teammates' shared markers (1.12.0, see server MarkerServer): whose each is, and for how long to show them (seconds). */
+	public record TeamMarkers(java.util.List<String> owners, java.util.List<nanotechbody.form.Markers.Marker> markers, int seconds)
+		implements CustomPacketPayload {
+		public static final Type<TeamMarkers> TYPE = new Type<>(id("team_markers"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, TeamMarkers> CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list(64)), TeamMarkers::owners,
+			nanotechbody.form.Markers.Marker.STREAM_CODEC.apply(ByteBufCodecs.list(64)), TeamMarkers::markers,
+			ByteBufCodecs.VAR_INT, TeamMarkers::seconds, TeamMarkers::new);
+
+		@Override
+		public Type<TeamMarkers> type() {
+			return TYPE;
+		}
+	}
+
+	/** Your nanites ate some junk (1.12.0): how much of that kind today (the junk screen shows it). */
+	public record JunkAte(net.minecraft.world.item.Item item, int today) implements CustomPacketPayload {
+		public static final Type<JunkAte> TYPE = new Type<>(id("junk_ate"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, JunkAte> CODEC = StreamCodec.composite(
+			ByteBufCodecs.registry(net.minecraft.core.registries.Registries.ITEM), JunkAte::item, ByteBufCodecs.VAR_INT, JunkAte::today, JunkAte::new);
+
+		@Override
+		public Type<JunkAte> type() {
+			return TYPE;
+		}
+	}
+
+	/** How the player looks to everyone, as they picked it on the Look page (see Looks: packed). */
 	public record LookPick(int packed) implements CustomPacketPayload {
 		public static final Type<LookPick> TYPE = new Type<>(id("looks"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, LookPick> CODEC =
@@ -641,6 +747,14 @@ public final class NanoPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(SuitColorPick.TYPE, SuitColorPick.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(LookPick.TYPE, LookPick.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(TakeIn.TYPE, TakeIn.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Pull.TYPE, Pull.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Vein.TYPE, Vein.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Home.TYPE, Home.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Listened.TYPE, Listened.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(MarkerEdit.TYPE, MarkerEdit.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(JunkSet.TYPE, JunkSet.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(JunkAte.TYPE, JunkAte.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(TeamMarkers.TYPE, TeamMarkers.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Firework.TYPE, Firework.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(InsideFx.TYPE, InsideFx.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(UpgradeFx.TYPE, UpgradeFx.CODEC);

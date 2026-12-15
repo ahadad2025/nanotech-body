@@ -108,7 +108,8 @@ public final class EnergyHud {
 		}
 		final boolean draining = EnergyRules.upkeep(state, SizeRules.size(player), false) > 0.0F;
 		float alpha;
-		if (energy >= EnergyRules.MAX - 1.0E-3F && !draining) {
+		// (full: the bar fades away; with markers out, full is a little less than the whole bar)
+		if (energy >= EnergyRules.max(player) - 1.0E-3F && !draining) {
 			if (fullSince < 0L) {
 				fullSince = now;
 			}
@@ -169,9 +170,18 @@ public final class EnergyHud {
 			graphics.fill(barLeft, y + 1, barLeft + filled, y + 5, ARGB.color((int) (255 * alpha), scale(color, glow)));
 			graphics.fill(barLeft, y + 1, barLeft + filled, y + 2, ARGB.color((int) (200 * alpha), scale(color, 1.3F * glow)));
 		}
+		// the end of the bar your markers out are holding (1.12.0): crossed with fine dark stripes
+		final float held = nanotechbody.form.Markers.held(player);
+		if (held > 0.0F) {
+			final int heldLeft = barRight - Math.round((barRight - barLeft) * held / EnergyRules.MAX);
+			graphics.fill(heldLeft, y + 1, barRight, y + 5, ARGB.color((int) (170 * alpha), 0x2A, 0x3A, 0x44));
+			for (int x = heldLeft + 1; x < barRight; x += 3) {
+				graphics.fill(x, y + 1, x + 1, y + 5, ARGB.color((int) (200 * alpha), 0x5A, 0x7A, 0x88));
+			}
+		}
 		// the number, after the bar (or the flight time left, or a plus gliding)
 		final String number = left >= 0 ? Txt.s("hud.flight_left", "about %s s", left)
-			: NanoSettings.flightTime && state.form() == NanoForm.GLIDER && energy < EnergyRules.MAX - 1.0E-3F ? "+" + Mth.floor(energy)
+			: NanoSettings.flightTime && state.form() == NanoForm.GLIDER && energy < EnergyRules.max(player) - 1.0E-3F ? "+" + Mth.floor(energy)
 			: Integer.toString(Mth.floor(energy));
 		graphics.text(minecraft.font, number, barRight + 4, y - 1, ARGB.color((int) (255 * alpha), low ? AMBER : 0xD8F6FF), true);
 	}
