@@ -50,7 +50,7 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 | Swarm shot | Punch a far mob with an empty hand | A ball of your nanites locks on, stings it for a second as a tiny swarm (2 hearts in all) and flies back to you, bringing anything lying there. No cooldown: up to 5 out at once |
 | Arrows pass through | By itself | An arrow opens a hole in your cubes, flies on through and out the other side, and the hole closes behind it (suit on or off; not as a ball or a disguise). Tridents, Tracker Arrows and Nanite Arrows still hit |
 | Seed Nanites | Use the item on a block or on water | Lift, carry, set down, pour and throw what you put them in (see below) |
-| Take things in | Hold crouch and press N with a tool, a weapon, a shield, a shulker box or an elytra in your hand | It goes into your nanites, and your empty hand uses it (see What's inside you below) |
+| Take things in | Hold crouch and press N with a tool, a weapon, a shield, a shulker box, an elytra or a lightning rod in your hand | It goes into your nanites, and your empty hand uses it (see What's inside you below) |
 | Water powers | Riptide in your nanites, out in the rain or by water | Swim through the rain, swim much faster underwater, and gather rain or the sea into water you shape, stand on and throw (see Riptide below) |
 | Building platform | On the power wheel (or give it a key) | Your legs spread into a 3 by 3 pad under your feet that stays put in the air: build from it. Hold jump to raise it and crouch to lower it, a block a second; tap a direction twice to slide it a block. Its edges hold you, friends can stand on it, and jumping twice takes it in with a soft landing |
 | Drops come to you | By itself | Anything lying within 3 blocks that you can see and have room for comes to you along a thread of cubes (not something a player just threw) |
@@ -60,6 +60,7 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 | Eat junk | By itself, once switched on (it starts off) | You keep one stack of each kind of junk; what you pick up past that is eaten instead (cobblestone, dirt, gravel and such; you choose what counts) |
 | Nanite cocoon | By itself, when you die with nanites in you | Everything you carried waits for you in a glowing cocoon where you died, that only you (or your team) can open (see Hard times below) |
 | Lava shell | By itself, when you fall into lava | Your cubes harden into a glowing shell for up to 2 seconds: no burning, and it pushes you back out onto the bank (see Hard times below) |
+| Draw lightning | A lightning rod inside you, out in a thunderstorm | Lightning that would strike within 48 blocks of you strikes you instead: it doesn't hurt you, and it overcharges you (see Growing stronger below) |
 
 Every gesture can be switched off on the powers screen, and every power has its own key in Controls (the gesture ones start unset). Powers stack with forms where it makes sense: tools on thrusters or a wall, a decoy from a glide, a giant ball, and so on.
 
@@ -82,7 +83,7 @@ From 1.9.0, a **Controls: Classic / Simple** switch at the top of the gestures o
 ## What's inside you
 From 1.8.0, your nanites can take things in.
 - **How:** hold the crouch key and press the suit key (N) with it in your hand. It works by the key itself, so toggle sneak, swimming, thrusters and the ball all work too. An enchanted book is soaked in the usual way.
-- **What fits:** one each of pickaxe, axe, shovel, hoe, shears, sword, mace, spear, trident, bow, crossbow, shield, shulker box and elytra. A second of a kind swaps: the one inside comes out into your hand.
+- **What fits:** one each of pickaxe, axe, shovel, hoe, shears, sword, mace, spear, trident, bow, crossbow, shield, shulker box, elytra and lightning rod. A second of a kind swaps: the one inside comes out into your hand.
 - **Armor** you wear counts as taken in while you wear it (take it off in your inventory to take it out). Those slots get a small cyan mark in the corner.
 - **The Inside you page** on the power wheel (crouch + N with an empty hand opens it): everything inside with its wear, taking one out, what the empty hand's right-click does, and the "Keep items with nanites" switch.
 - **Wear:** things wear inside as you use them, but never past their last use. Mending Nanites used with your other hand empty mends everything inside and worn at once, and Mending on things inside works with experience.
@@ -98,6 +99,7 @@ From 1.8.0, your nanites can take things in.
 - **Elytra:** the glider flies like an elytra (and the elytra wears as you fly). The empty hand's right-click while gliding is a boost, whatever the right-click is picked for (hold a real bow to shoot as you fly): 10 energy for a rocket's push, and a burst behind you that hurts what's near it (never you or your pets; players only where they can hurt each other). The burst is a digital firework: a stream of your cubes bursts into a picture (pick it on the Your look page), then streams back to you. The glider's wings are the elytra in cubes.
 - **Trident:** pick it for the empty hand's right-click: hold to ready it, let go to throw. It always comes back, as fast as Loyalty III, straight into your nanites (not your inventory), and its wear goes onto the one inside. Right-click again while it's out to call it straight back. Nobody else can pick it up; if it's lost (you change dimensions or leave), the thrown one is simply gone and the real one is still inside. It flies with the nanites' better enchantments on top. With Riptide on, in water or rain, the right-click is the game's own Riptide launch instead.
 - **Shulker box:** a pocket you carry. A button in your inventory (and a slot on the Inside you page) opens the box inside as the game's own shulker box screen. No box inside a box.
+- **Lightning rod** (from 1.14.0): draws a thunderstorm's lightning to you and grounds it through your cubes, overcharging you (see Growing stronger below).
 
 **Enchantments both ways**
 - What's inside lends the nanites its enchantments (a bow's Power for the kinetic blast, a pickaxe's Efficiency for every tool the hand makes), and the nanites lend theirs to what's inside and to the armor you wear. Lent ones show in lilac on the power wheel.
@@ -209,7 +211,7 @@ Hold an enchanted book and press N: your nanites soak it up. Every enchantment g
 | | Sharpness, Smite, Bane of Arthropods, Impaling, Fire Aspect, Knockback, Looting, Sweeping Edge | The blade hits harder (Smite against the undead, Bane against bugs, Impaling against sea creatures), sets things on fire, throws them back, makes mobs drop more, and sweeps into the mobs beside the one you hit |
 | | Unbreaking, Mending | Where tools have to be earned, the tools and swords your hand copies wear out slower, and experience mends them |
 | **Landing** (the superhero landing) | Density, Breach, Wind Burst | Like a mace: it hits harder the farther you fell, goes through armor, and when it hits something, bounces you back up into the air |
-| **Blast** (the kinetic blast) | Power, Punch, Flame, Channeling, Quick Charge, Multishot, Piercing | It hits harder, throws things farther, sets them on fire, calls lightning down in a thunderstorm, charges up faster, spreads wider, or reaches farther |
+| **Blast** (the kinetic blast) | Power, Punch, Flame, Channeling, Quick Charge, Multishot, Piercing | It hits harder, throws things farther, sets them on fire, calls lightning down in a thunderstorm (or whenever you're overcharged, all 8 bolts at once), charges up faster, spreads wider, or reaches farther |
 | | Riptide | Water powers: swimming through the rain, faster swimming, and gathering water (see Riptide: water powers above) |
 
 **Switching them:** the suit keeps every one you give it, even ones the game won't put on the same item: Sharpness and Smite, Fortune and Silk Touch, Protection and Fire Protection, Multishot and Piercing, Channeling and Riptide. Those can't both be on at once, so the one you had first stays on and the new one waits, switched off. Hold the power wheel key and scroll (or press Tab, or click the names along the top) to the **Armor**, **Hands**, **Landing** and **Blast** pages: point at one and let go to switch it on or off (switching one on switches off whatever it clashes with), or click them one after another. On ones glint and have a light in the corner.
@@ -236,9 +238,9 @@ Things made with Seed Nanites, for anyone (no nanites in you needed). Their reci
 - **Recall Vial and Hub** (an eye of ender, a recovery compass, two Seed Nanites and a glass bottle): right-click any block with it (your bed, a crafting table, a flower...) and some of your nanites stream out of you into it. That block is your hub, and the item becomes a **Recall Vial**. Right-click with the vial anywhere and you're at your hub at once, from any dimension. For 10 seconds after, right-click again to go back where you were; once you've gone back, the vial needs 30 seconds before it works again. Crouch and right-click a block to move the hub. Your hub glints now and then (only for you).
 
 ## Advancements and challenges
-From 1.11.0. A **Nanotech Body** tab in the advancements screen (L) shows up once you have copper or Seed Nanites, or meet a nanite mob. Its main line is the way to your nanites (Something in the copper, Seeded, The real thing, Part of you now), with a branch for each gadget (Lights on, Hold back the lava, Home in one sip, Let it dig, Tagged, A trader in the know) and Up and away for the first steps. Everything in it gives a little experience, never items.
+From 1.11.0. A **Nanotech Body** tab in the advancements screen (L) shows up once you have copper or Seed Nanites, or meet a nanite mob. Its main line is the way to your nanites (Something in the copper, Seeded, The real thing, Part of you now), with a branch for each gadget (Lights on, Hold back the lava, Home in one sip, Let it dig, Tagged, A trader in the know) and Up and away for the first steps. From 1.14.0, Feeding time (your first upgrade) and Someone else's notes (reading the notes in an abandoned nanite camp) are on it too. Everything in it gives a little experience, never items.
 
-**Challenges:** Three-point landing (a superhero landing from 50 blocks or more), Frequent flyer (1,000 blocks on thrusters and the glider without touching the ground), Diamond sense (mine diamond ore within 10 seconds of scanning it), Bridge over troubled water (cross 12 blocks of water on your own bridge), Moo (disguise yourself as a cow), Just a block (a hostile mob passes within 3 blocks while you're a block), Full charge (a kinetic blast at full charge), Hold the line (stop 20 damage with one shield wall), Night watch (defend a village through a night) and All of it (every other one). Three-point landing earns **silver** suit lights, Frequent flyer **gold**, and All of it a slow **rainbow shimmer**; **copper** lights are there for everyone.
+**Challenges:** Three-point landing (a superhero landing from 50 blocks or more), Frequent flyer (1,000 blocks on thrusters and the glider without touching the ground), Diamond sense (mine diamond ore within 10 seconds of scanning it), Bridge over troubled water (cross 12 blocks of water on your own bridge), Moo (disguise yourself as a cow), Just a block (a hostile mob passes within 3 blocks while you're a block), Full charge (a kinetic blast at full charge), Hold the line (stop 20 damage with one shield wall), Night watch (defend a village through a night), Struck (get struck by lightning with a lightning rod inside you, from 1.14.0) and All of it (every other one). Three-point landing earns **silver** suit lights, Frequent flyer **gold**, Struck **electric** (flickering blue and white), and All of it a slow **rainbow shimmer**; **copper** lights are there for everyone.
 
 **The Nanotech Handbook** (a book and Seed Nanites): right-click to read about every gadget and power, filled in as you find them (what you haven't found yet is "???" with a hint where to look).
 
@@ -282,17 +284,49 @@ From 1.13.0, your nanites look after you when things go wrong.
   - Then it needs 30 seconds before it can come back: it saves you from a slip, not a swim. Not with Fire Resistance (you don't need it), and not in creative
   - Its own switch on the powers screen (on to begin with)
 
-## Energy (survival)
-In survival (and adventure), the powers run on **nanite energy**: a bar above your hunger, 100 at most. Creative is free, and so is any world where an op has typed `/nanoworld costs off`.
+## Growing stronger
+From 1.14.0, your nanites grow with what you feed them, and with the sun and the storm.
 
-- **It refills fast** by itself once you stop using powers: 20 a second (empty to full in five seconds), starting half a second after you last spent any, while you're standing on something; gliding (the glider or an elytra), 5 a second. It uses a little food, the way sprinting does (a full bar costs about a quarter of a food point). Hungry (6 food or less) it refills at half the speed; starving, not at all.
-- **Quick powers take a small lump:** decoy 8, scan 8, listening for villages 30, each block of a whole vein after the first 1, grapple 1 a shot, swarm shot 4, an arrow passing through you 4, bridge 1 for every 4 blocks, tiny 1, lifting nanite blocks 1 (plus 1 for every 10 blocks), throwing them 1, an elytra boost 10, gathering water 2, setting it 0.2 a block, throwing it 2. In the shield wall, a hit on the wall costs half an energy point for each point of damage (out of energy, it caves in).
-- **Powers you stay in take a little to start and a trickle every second,** and nothing refills while one is running: thrusters 1 then 1 a second (2.5 on the boosters, 1.75 cruising), scout swarm 1 then 1 every 2 seconds (1.5 a second boosting), shield wall 1 then 1 every 4 seconds, mob copy 2 then 1 every 20 seconds, giant 4 then 1 every 5 seconds, swimming through the rain half a point a second, the building platform 1 then 0.3 a second, the lava shell 15 a second (it needs at least 15 to come up).
+**Feeding your nanites:** hold the food and crouch + the suit key (N), or pick a track on the Inside you page (it takes the food from anywhere in your inventory). Each level eats its food all at once, and every track has three levels:
+
+| Track | Food (for levels I, II, III) | What it does (as it is, then at I, II, III) |
+|---|---|---|
+| Capacity | Diamonds: 2, 4, 8 | Your energy pool: 100, then 125, 150, 175 (the bar grows longer to match) |
+| Refill | Gold blocks: 1, 2, 4 | Energy a second, standing: 20, then 24, 28, 32; gliding: 5, then 6, 7, 8 |
+| Scan | Amethyst shards: 8, 16, 32 | Ores light up from 16 blocks, then 20, 24, 28; the rare ones from 8, then 10, 12, 14; creatures from 24, then 28, 32, 36 |
+| Thrust | Blaze rods: 4, 8, 16 | The thrusters' boost costs 2.5 a second, then 2.2, 1.9, 1.6 |
+| Toughness | Netherite scrap: 1, 2, 4 | Soft landings and hits on your shield wall cost 0.5 energy a point of damage, then 0.4, 0.3, 0.25 |
+
+- Upgrades stay with your nanites when you die, go with the Nanites item when you take them out (its tooltip lists them), and come back when you take it in again
+- They count where powers cost energy (survival and adventure, with costs on). In creative, feeding takes nothing
+- Holding something your nanites can eat, a hint in the corner says so (for a while, once for each kind). The Handbook lists every track, and the first upgrade is the advancement Feeding time
+
+**The sun:** out under open sky, by day, with no rain, your energy refills 2 a second faster standing and 1 faster gliding.
+
+**Drawing lightning:** take a lightning rod in, like a tool. In a thunderstorm, out under the sky, lightning that would strike within 48 blocks of you strikes you instead. The rod grounds it through your cubes: it doesn't hurt you or set you alight, and no fire starts where you stand (it still lights fires around you, and hits anyone near you).
+- **Overcharged:** your energy goes 50 past its most (a crackling white-blue part on the end of the bar) and drains back down over 30 seconds if you don't spend it, your kinetic charge fills up, and sparks run over you
+- With **Channeling** on your suit, a kinetic blast while you're overcharged calls down all 8 of its bolts, storm or not
+- **Draw lightning** has its own switch on the powers screen, and on the Inside you page while a rod is inside you (on to begin with). Off, the rod only grounds lightning that happens to hit you
+- The challenge **Struck** (getting struck with a rod inside you) earns electric suit lights
+
+## Abandoned nanite camps
+From 1.14.0. Somebody found the cubes before you did. About one in every thousand or two blocks of forest, taiga, plains, meadow or cherry grove, there's what's left of their camp: a collapsed white tent with a workbench and a chest under it, a lectern out front, a cold campfire, and a cracked copper tank with a few cubes still drifting in the water.
+- **The chest:** Seed Nanites, copper, sometimes Glow Nanites, and supplies
+- **The Field notes** on the lectern: five short pages from whoever was here first, one of them sketching how the Nanites go together. Reading them (on the lectern or in your hand) is the advancement Someone else's notes
+- **One in ten is a bunker** deep in the rock instead: a small deepslate room with the same notes and tank, a better chest, and two nanite zombies who stayed behind
+
+## Energy (survival)
+In survival (and adventure), the powers run on **nanite energy**: a bar above your hunger, 100 at most (up to 175 with the Capacity upgrade: see Growing stronger). Creative is free, and so is any world where an op has typed `/nanoworld costs off`.
+
+- **It refills fast** by itself once you stop using powers: 20 a second (empty to full in five seconds), starting half a second after you last spent any, while you're standing on something; gliding (the glider or an elytra), 5 a second. The Refill upgrade makes both faster, and out in the sun it's 2 a second faster (1 gliding). It uses a little food, the way sprinting does (a full bar costs about a quarter of a food point). Hungry (6 food or less) it refills at half the speed; starving, not at all.
+- **Quick powers take a small lump:** decoy 8, scan 8, listening for villages 30, each block of a whole vein after the first 1, grapple 1 a shot, swarm shot 4, an arrow passing through you 4, bridge 1 for every 4 blocks, tiny 1, lifting nanite blocks 1 (plus 1 for every 10 blocks), throwing them 1, an elytra boost 10, gathering water 2, setting it 0.2 a block, throwing it 2. In the shield wall, a hit on the wall costs half an energy point for each point of damage, less with the Toughness upgrade (out of energy, it caves in).
+- **Powers you stay in take a little to start and a trickle every second,** and nothing refills while one is running: thrusters 1 then 1 a second (2.5 on the boosters, less with the Thrust upgrade; 1.75 cruising), scout swarm 1 then 1 every 2 seconds (1.5 a second boosting), shield wall 1 then 1 every 4 seconds, mob copy 2 then 1 every 20 seconds, giant 4 then 1 every 5 seconds, swimming through the rain half a point a second, the building platform 1 then 0.3 a second, the lava shell 15 a second (it needs at least 15 to come up).
 - **Markers and cocoons hold energy:** each marker you have out holds 2 of the 100 while it's out, and each nanite cocoon 30 until you open it (the end of the bar is striped); take it back (or open it) and it's yours again.
-- **Soft landings cost energy:** a soft landing, a ball's bounce and a superhero landing take 1 energy for each heart of fall damage they save. Without enough, the rest of the fall hurts.
+- **Soft landings cost energy:** a soft landing, a ball's bounce and a superhero landing take 1 energy for each heart of fall damage they save (less with the Toughness upgrade). Without enough, the rest of the fall hurts.
+- **Overcharged** (from 1.14.0): struck by lightning with a lightning rod inside you, your energy goes 50 past its most and drains back down over 30 seconds.
 - **Running out ends what you're in, safely:** thrusters and the swarm turn into the glider if you're up in the air, swimming through the rain stops (you fall), the wall drops, a mob copy or a giant turns back into you, and the building platform comes in (a soft landing catches you).
 - **Free:** drops coming to you, eating junk, the glider, the boat, the wall climber, squeezing, slipping through, flowing over rough ground, the ball itself, block disguises, copying a player, the chameleon, saying things, the kinetic blast (it runs on the hits you've taken), the suit, and walking through or across your own nanite blocks and water.
-- **Tools and the suit are fair too:** your bare-hand tools use the one inside you if there is one, or else copy the best tool (or sword) you carry, enchantments and all, and that tool wears down as if you'd used it (never its last use). With none, they work like stone tools. The suit's armor is as strong as gold (iron in creative), and its mask makes your air last twice as long (forever in creative). The scan finds ores within 16 blocks, and diamonds, emeralds and ancient debris only within 8.
+- **Tools and the suit are fair too:** your bare-hand tools use the one inside you if there is one, or else copy the best tool (or sword) you carry, enchantments and all, and that tool wears down as if you'd used it (never its last use). With none, they work like stone tools. The suit's armor is as strong as gold (iron in creative), and its mask makes your air last twice as long (forever in creative). The scan finds ores within 16 blocks, and diamonds, emeralds and ancient debris only within 8 (farther with the Scan upgrade).
 
 The power wheel shows what each power costs, and greys out what you can't afford right now. Flying on thrusters or as the swarm, the number by the energy bar is about how many seconds of flight you have left at what you're spending (it beeps at 10 and 5).
 
@@ -305,6 +339,7 @@ Ops (or anyone with cheats on, in single player) can set these for everyone in t
 - `/nanoworld chill off` stops cold (snowballs, powder snow...) chilling nanites (`on` brings it back)
 - `/nanoworld nanitemobs off`, `on` or a percent sets how common nanite mobs are (100 is the usual); `/nanoworld nanite <mobs> on` (or `off`) makes those mobs nanite mobs (or plain ones)
 - `/nanoworld craters off` keeps the ground whole when a mace inside makes the superhero landing a smash (`on` brings craters back)
+- Abandoned nanite camps (and their bunkers) are the structure set `nanotechbody:nanite_camp`: a data pack can take them out or space them differently
 - `/nanoworld base` shows the rules for Nanite Base Protection; `/nanoworld base across <blocks>` (a dome's widest, 100), `size <blocks>` (a base's widest, 250), `spacing <blocks>` (between one player's bases, 1,000) and `clearance <blocks>` (from other players' bases, 50) change them, and `/nanoworld base off` stops new rods going down and switches every dome off (`on` brings them back)
 
 ## Look and settings
@@ -348,6 +383,13 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures and sounds were made with the help of Claude, an AI assistant.
 
 ## Version history
+### 1.14.0: growing stronger
+- **New: feed your nanites.** Diamonds, gold blocks, amethyst, blaze rods and netherite scrap make them stronger: a bigger energy pool, faster refills, a longer scan, cheaper boosts and tougher landings
+- **New: the sun** tops up your energy a little faster
+- **New: draw lightning.** With a lightning rod inside you, a storm's lightning strikes you, doesn't hurt you, and overcharges you. New challenge: Struck (electric suit lights)
+- **New: abandoned nanite camps,** with a researcher's notes on the lectern, and now and then a bunker deep in the rock
+- See Growing stronger and Abandoned nanite camps above
+
 ### 1.13.0: hard times
 - **New: the nanite cocoon.** Die with nanites in you and your things wait for you where you died, in a cocoon only you (or your team) can open. A beam, the scan and home lead you back to it; it holds 30 of your energy until you open it
 - **New: what's inside stays with you.** The tools inside your nanites come back with you when you die, a little worn
