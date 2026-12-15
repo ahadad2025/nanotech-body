@@ -28,6 +28,7 @@
 		"NaniteSpawnMixin",
 		"NaniteTradesMixin",
 		"NaniteTridentMixin",
+		"ThrownTridentCopyMixin",
 		"NaniteZombieMixin",
 		"PistonSeedMixin",
 		"PlayerMixin",

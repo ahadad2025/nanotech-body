@@ -101,6 +101,23 @@ public final class NanoPayloads {
 		public static final int ELYTRA_BOOST = 34;
 		/** Riding your bridge's wave: jump pops you out, standing on it (see BridgeRide). */
 		public static final int BRIDGE_STAND = 35;
+		/** Riptide: you leapt out of the water like a dolphin (the world poses you swimming through the leap, see RiptideRules). */
+		public static final int RIPTIDE_LEAP = 36;
+		/** Gathered water (see water.WaterServer): gather it (holding some: the next shape), set it, throw it, let it go... */
+		public static final int WATER_GATHER = 37;
+		public static final int WATER_SET = 38;
+		public static final int WATER_THROW = 39;
+		public static final int WATER_LET_GO = 40;
+		public static final int WATER_NEARER = 41;
+		public static final int WATER_FARTHER = 42;
+		public static final int WATER_STRETCH = 43;
+		public static final int WATER_SQUASH = 44;
+		/** ...and its shape: WATER_SHAPE_FIRST plus the shape's number (see water.WaterShape). */
+		public static final int WATER_SHAPE_FIRST = 45;
+		public static final int WATER_SHAPE_LAST = 48;
+		/** Cruise on thrusters (1.9.0): flying on by itself at most of the boosters' speed, for less; and off again. */
+		public static final int CRUISE = 49;
+		public static final int UNCRUISE = 50;
 
 		public static final Type<Action> TYPE = new Type<>(id("action"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Action> CODEC =

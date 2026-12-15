@@ -139,6 +139,9 @@ final class SwarmShape implements LiveShape {
 		// the whole cloud swells and settles a little, slowly
 		final float breathe = 1.0F + 0.08F * Mth.sin(time * 1.1F);
 		final Quaternionf turn = new Quaternionf();
+		// on its boost (1.9.0, about 12 blocks a second) the tail stretches out further: a streak
+		final float speed = this.velocity.length();
+		final float streak = speed > 8.0F ? 1.0F + Math.min(1.2F, (speed - 8.0F) * 0.15F) : 1.0F;
 		for (int i = 0; i < this.n; i++) {
 			final int p = i * 3;
 			if (this.hidden[i]) {
@@ -165,7 +168,7 @@ final class SwarmShape implements LiveShape {
 			y *= (y > 0.0F ? this.room[2] : this.room[3]) / RADIUS;
 			z *= (z > 0.0F ? this.room[4] : this.room[5]) / RADIUS;
 			// flying: each cube trails behind by its own little delay, so the cloud streams out like a tail
-			final float behind = this.lag[i];
+			final float behind = this.lag[i] * streak;
 			x -= this.velocity.x * behind;
 			y -= this.velocity.y * behind;
 			z -= this.velocity.z * behind;

@@ -35,6 +35,8 @@ public final class BridgeRide {
 
 	/** How fast the wave carries you (blocks a tick): 9 a second, past a sprint (5.6). */
 	public static final double SPEED = 0.45;
+	/** Riptide in the rain (1.9.0): a rolling wave of rain water, faster still (12 a second). */
+	public static final double RAIN_SPEED = 0.6;
 	/** How quickly it gets up to speed and slows down (the share of the gap closed each tick). */
 	private static final double EASE = 0.3;
 	/** How far behind the crest the view sits, and how far above your eyes (blocks). */
@@ -113,7 +115,8 @@ public final class BridgeRide {
 			stand(r);
 			return false;
 		}
-		final double want = keys.forward() == keys.backward() ? 0.0 : keys.forward() ? SPEED : -SPEED;
+		final double fast = nanotechbody.form.RiptideRules.on(player) && nanotechbody.form.RiptideRules.inRain(player) ? RAIN_SPEED : SPEED;
+		final double want = keys.forward() == keys.backward() ? 0.0 : keys.forward() ? fast : -fast;
 		r.speed += (want - r.speed) * EASE;
 		if (want == 0.0 && Math.abs(r.speed) < 0.004) {
 			r.speed = 0.0;

@@ -23,6 +23,7 @@ public abstract class ServerFlightMixin {
 
 	@WrapOperation(method = "handlePlayerPositionChange", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;allowFlight()Z"))
 	private boolean nanotech$naniteFlight(final MinecraftServer server, final Operation<Boolean> original) {
-		return original.call(server) || ThrustRules.flying(this.player) || SwarmRules.flying(this.player) || nanotechbody.form.GrappleRules.grappling(this.player);
+		return original.call(server) || ThrustRules.flying(this.player) || SwarmRules.flying(this.player) || nanotechbody.form.GrappleRules.grappling(this.player)
+			|| nanotechbody.form.RiptideRules.airSwimming(this.player) || nanotechbody.form.RiptideRules.leaping(this.player);
 	}
 }

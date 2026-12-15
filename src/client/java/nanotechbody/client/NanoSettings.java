@@ -26,7 +26,8 @@ public final class NanoSettings {
 		boolean shimmer = true;
 		boolean glow = true;
 		boolean climbView = true;
-		boolean waveView = true;
+		/** The bridge's wave view (1.9.0: off unless switched on; until then it was on by default, saved as waveView). */
+		Boolean bridgeView = null;
 		boolean labels = true;
 		boolean hints = true;
 		/** Gestures switched on (Gestures bits); missing in older settings files, so null means all on. */
@@ -47,6 +48,54 @@ public final class NanoSettings {
 		int suitLights = 0;
 		/** How you look to everyone (Looks, packed: the firework's picture, where what's inside shows, the suit's style...). */
 		int looks = 0;
+		/** 1.9.0: the one-time messages already shown (Once bits), so each shows once and never again. */
+		int shownOnce = 0;
+		/** 1.9.0: the kinds of thing the "your nanites can take this in" hint has already had its turn for (InsideKind bits). */
+		int takeInHinted = 0;
+		/** 1.9.0: Simple controls (fewer combos and holds, for trackpads); false is Classic. */
+		boolean simpleControls = false;
+		/** 1.9.0: a quick tap of the power wheel's key uses the last power picked on it. */
+		boolean tapRepeats = true;
+		/** 1.9.0: flying on thrusters or as the swarm, the energy bar's number is the flight time left. */
+		boolean flightTime = true;
+		/** 1.9.0: the swarm shot's aiming mark around a mob you'd hit. */
+		boolean aimMark = true;
+		/** 1.9.0: the last power picked on the power wheel (what a tap of its key repeats). */
+		String lastPower = "";
+		/** 1.9.0: the game's own toggle crouch (1) and toggle sprint (2) as they were before Simple controls went on. */
+		int simpleToggles = 0;
+		/** 1.9.0: which shared keys the key clash message last listed (it's said once for them, not every start). */
+		int clashesTold = 0;
+	}
+
+	/** One-time messages (bits of shownOnce). */
+	public static final class Once {
+		private Once() {
+		}
+
+		/** The key clash warning (now once ever; the powers screen has a Change keys button). */
+		public static final int KEY_CLASH = 1;
+		/** The first Seed Nanites picked up: what they're for. */
+		public static final int SEED_NANITES = 1 << 1;
+		/** The first copper smelted with no nanites in you: what it makes. */
+		public static final int COPPER = 1 << 2;
+		/** The scan's colour key, after the first scan. */
+		public static final int SCAN_KEY = 1 << 3;
+		/** Simple controls suggested (once). */
+		public static final int SIMPLE = 1 << 4;
+	}
+
+	/** Has this one-time message been shown yet? */
+	public static boolean shown(final int once) {
+		return (shownOnce & once) != 0;
+	}
+
+	/** Marks a one-time message as shown (and saves it). */
+	public static void markShown(final int once) {
+		if ((shownOnce & once) == 0) {
+			shownOnce |= once;
+			save();
+		}
 	}
 
 	/** Reads the saved settings (if there are any). */
@@ -64,11 +113,20 @@ public final class NanoSettings {
 			shimmer = saved.shimmer;
 			glow = saved.glow;
 			climbView = saved.climbView;
-			waveView = saved.waveView;
+			waveView = Boolean.TRUE.equals(saved.bridgeView);
 			labels = saved.labels;
 			hints = saved.hints;
 			wheelUsed = saved.wheelUsed;
 			tookIn = saved.tookIn;
+			shownOnce = saved.shownOnce;
+			takeInHinted = saved.takeInHinted;
+			simpleControls = saved.simpleControls;
+			tapRepeats = saved.tapRepeats;
+			flightTime = saved.flightTime;
+			aimMark = saved.aimMark;
+			lastPower = saved.lastPower == null ? "" : saved.lastPower;
+			simpleToggles = saved.simpleToggles;
+			clashesTold = saved.clashesTold;
 			final int known = saved.gesturesKnown != null ? saved.gesturesKnown : nanotechbody.form.Gestures.ALL_BEFORE_SWARM_SHOT;
 			gestures = saved.gestures == null ? nanotechbody.form.Gestures.ALL
 				: saved.gestures & nanotechbody.form.Gestures.ALL | nanotechbody.form.Gestures.ALL & ~known;
@@ -95,11 +153,20 @@ public final class NanoSettings {
 		saved.shimmer = shimmer;
 		saved.glow = glow;
 		saved.climbView = climbView;
-		saved.waveView = waveView;
+		saved.bridgeView = waveView;
 		saved.labels = labels;
 		saved.hints = hints;
 		saved.wheelUsed = wheelUsed;
 		saved.tookIn = tookIn;
+		saved.shownOnce = shownOnce;
+		saved.takeInHinted = takeInHinted;
+		saved.simpleControls = simpleControls;
+		saved.tapRepeats = tapRepeats;
+		saved.flightTime = flightTime;
+		saved.aimMark = aimMark;
+		saved.lastPower = lastPower;
+		saved.simpleToggles = simpleToggles;
+		saved.clashesTold = clashesTold;
 		saved.gestures = gestures;
 		saved.gesturesKnown = nanotechbody.form.Gestures.ALL;
 		saved.detail = detail;
@@ -144,7 +211,7 @@ public final class NanoSettings {
 	/** Climbing in first person, the view eases back off the wall so you can see your goo crawl. */
 	public static volatile boolean climbView = true;
 	/** Riding your bridge's wave, the view sits just behind and above the wave (off: plain first person). */
-	public static volatile boolean waveView = true;
+	public static volatile boolean waveView = false;
 	/** Show the form's name for a moment when you change form ("Ball form", "Scout swarm"...). */
 	public static volatile boolean labels = true;
 	/** The list of what your keys do in the form you're in (top-left corner). */
@@ -153,6 +220,16 @@ public final class NanoSettings {
 	public static volatile boolean wheelUsed = false;
 	/** Something has been taken into the nanites at least once (until then the hints say how, holding something they can take). */
 	public static volatile boolean tookIn = false;
+	/** 1.9.0 (see Saved). */
+	public static volatile int shownOnce = 0;
+	public static volatile int takeInHinted = 0;
+	public static volatile boolean simpleControls = false;
+	public static volatile boolean tapRepeats = true;
+	public static volatile boolean flightTime = true;
+	public static volatile boolean aimMark = true;
+	public static volatile String lastPower = "";
+	public static volatile int simpleToggles = 0;
+	public static volatile int clashesTold = 0;
 	/** The gestures that start powers with the game's own keys, each switched on or off (Gestures bits). */
 	public static volatile int gestures = nanotechbody.form.Gestures.ALL;
 
@@ -167,7 +244,16 @@ public final class NanoSettings {
 		NanoInput.sendSuitColors();
 	}
 
+	/** Simple controls (1.9.0): on, the combos are off whatever their own switches say (see Gestures.COMBOS). */
 	public static boolean gesture(final int bit) {
+		if (simpleControls && (bit & nanotechbody.form.Gestures.COMBOS) != 0) {
+			return false;
+		}
+		return ownGesture(bit);
+	}
+
+	/** A gesture's own switch, Simple controls or not. */
+	public static boolean ownGesture(final int bit) {
 		return (gestures & bit) != 0;
 	}
 

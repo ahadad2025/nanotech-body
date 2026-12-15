@@ -153,11 +153,12 @@ public final class PowerGuide {
 				Txt.s("guide.cost_line", "%s.", energy(nanotechbody.form.EnergyRules.SWARM_START, nanotechbody.form.EnergyRules.SWARM * second))),
 			power(NanoFeatures.THRUST, "thrust", "Thrusters", Txt.s("power.thrust.how", "jump twice quickly"),
 				"Jets of nanites fire from your palms and feet (jump while gliding works too; right above the ground, hold the second"
-					+ " jump a moment). Fly where you look; jump climbs, crouch"
-					+ " sinks, sprint boosts, let go to hover. Land, or jump twice again, to stop.",
-				Txt.s("power.thrust.cost", "%s (%s boosting). If it runs out in the air, the glider catches you.",
+					+ " jump a moment; in creative, where two jumps are the game's own flying, jump three times). Fly where you look; jump"
+					+ " climbs, crouch sinks, sprint boosts, sprint twice cruises (you fly on by yourself: steer by looking), let go to"
+					+ " hover. Land, or jump twice again, to stop. From a disguise, the swarm or the ball they light straight away.",
+				Txt.s("power.thrust.cost2", "%s (%s boosting, %s cruising). If it runs out in the air, the glider catches you.",
 					energy(nanotechbody.form.EnergyRules.THRUST_START, nanotechbody.form.EnergyRules.THRUST * second),
-					amount(nanotechbody.form.EnergyRules.THRUST_BOOST * second))),
+					amount(nanotechbody.form.EnergyRules.THRUST_BOOST * second), amount(nanotechbody.form.EnergyRules.THRUST_CRUISE * second))),
 			power(NanoFeatures.GRAPPLE, "grapple", "Grapple arm", Txt.s("power.grapple.how", "right-click a far block or mob with an empty hand"),
 				"Your arm shoots out as a strand of cubes, grabs on and reels you in (up to 32 blocks). At a ledge you're pulled up over"
 					+ " the edge. Jump or crouch lets go. Aim at a mob and it grabs the mob and reels it in to you instead (big, heavy ones"
@@ -177,7 +178,10 @@ public final class PowerGuide {
 					+ (NanoInput.BRIDGE_KEY.isUnbound() ? "" : Txt.s("power.bridge.more_key", " %s again pulls it in.", bridgeKey)),
 				"", Txt.s("guide.cost_line", "%s.", perBlock(nanotechbody.form.EnergyRules.BRIDGE_PER_BLOCK))),
 			power(NanoFeatures.SCAN, "scan", "Scan", press(NanoInput.SCAN_KEY),
-				"A ring of light sweeps out: ores and creatures within 24 blocks light up through walls for 8 seconds. Only you see it.",
+				"A ring of light sweeps out: ores and creatures within 24 blocks light up through walls for 8 seconds. Only you see it."
+					+ " Outlines: red for monsters, green for other creatures, gold for players. Boxes, by ore: cyan diamond, beige iron,"
+					+ " yellow gold, red redstone, blue lapis, green emerald, grey coal, orange copper, white quartz, brown ancient debris."
+					+ " Look straight at a box to see its ore.",
 				Txt.s("power.scan.cost", "%s energy, and ores show within 16 blocks (diamonds, emeralds and ancient debris within 8).",
 					amount(nanotechbody.form.EnergyRules.SCAN))),
 			power(NanoFeatures.SUIT, "suit", "Suit", press(NanoInput.SUIT_KEY),
@@ -246,6 +250,15 @@ public final class PowerGuide {
 					+ " or a mob. Tridents still hit, and so do Tracker Arrows and Nanite Arrows (nanites catch hold of nanites). A Stray's"
 					+ " arrows are cold: they hit, and chill you.",
 				Txt.s("power.arrows.cost", "%s energy an arrow; without enough, arrows hit you.", amount(nanotechbody.form.ArrowRules.COST))),
+			power(NanoFeatures.WATER, "water", "Water powers", Txt.s("power.water.how", "Riptide in your nanites: sprint in mid-air in the rain, or gather water on the wheel"),
+				"With Riptide in your nanites (from a book, or a trident inside that has it): sprint in mid-air with rain falling on you to"
+					+ " swim through the rain; underwater you swim much faster and leap out like a dolphin. Gather the rain or the sea"
+					+ " into water you hold: shape it (ball, floor, wall, pillar), set it as solid water you can stand on, or throw it to"
+					+ " put out fires and hurt blazes and endermen. In the rain, your bridge's wave is rain water and goes faster, and your"
+					+ " shield wall is a curtain of rain that puts out fire and stops fireballs. Never real water: no floods.",
+				Txt.s("power.water.cost", "%s energy to gather water, %s to set it, %s to throw it; swimming through the rain, %s a second.",
+					amount(nanotechbody.water.WaterRules.GATHER_COST), perBlock(nanotechbody.water.WaterRules.SET_COST_EACH),
+					amount(nanotechbody.water.WaterRules.THROW_COST), amount(nanotechbody.water.WaterRules.RAIN_SWIM_COST * second))),
 			power(NanoFeatures.SEEDS, "seeds", "Seed Nanites", Txt.s("power.seeds.how", "use the Seed Nanites item on a block or on water"),
 				"Put a pinch of nanites into a block (one each; blocks side by side are one piece) or into a pond (one for all of"
 					+ " it). Then, with an empty hand, look at it and right-click to lift it: it floats where you look. Right-click to"

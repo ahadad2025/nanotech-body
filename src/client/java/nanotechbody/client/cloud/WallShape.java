@@ -125,6 +125,12 @@ final class WallShape implements LiveShape {
 	 * block across and two tall, the way a banner hangs).
 	 */
 	private void banner(final PlayerFrame frame) {
+		if (RainLook.rainy(frame, true) != null) {
+			// Riptide in the rain: a curtain of falling rain (instead of a banner)
+			this.colors = RainLook.colors(this.n, this.hidden, this.up, this.phase);
+			this.colored = RainLook.all(this.n, this.hidden);
+			return;
+		}
 		final Minecraft minecraft = Minecraft.getInstance();
 		if (minecraft.level == null || !(minecraft.level.getEntity(frame.entityId) instanceof net.minecraft.world.entity.player.Player player)) {
 			return;

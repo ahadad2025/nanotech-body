@@ -227,6 +227,30 @@ public class ActionScreenshots implements FabricClientGameTest {
 			if (wants.test("lookpage")) {
 				LookPageParts.looks(context, server);
 			}
+			if (wants.test("trident")) {
+				TridentParts.trident(context, server);
+			}
+			if (wants.test("riptide")) {
+				RiptideParts.riptide(context, server);
+			}
+			if (wants.test("water")) {
+				WaterParts.water(context, server);
+			}
+			if (wants.test("rainwave")) {
+				RainWaveParts.rainwave(context, server);
+			}
+			if (wants.test("gallery190")) {
+				Gallery190Parts.gallery(context, server);
+			}
+			if (wants.test("controlmap")) {
+				ControlMapParts.controls(context, server);
+			}
+			if (wants.test("formswitch")) {
+				FormSwitchParts.formSwitch(context, server);
+			}
+			if (wants.test("v191")) {
+				V191Parts.v191(context, server);
+			}
 			if (wants.test("shothits")) {
 				ShotHitParts.shots(context, server);
 			}
@@ -3363,15 +3387,22 @@ public class ActionScreenshots implements FabricClientGameTest {
 			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 		});
 
-		// 5. no other shape-changing power works as a mob: thrusters, the ball; and water doesn't make it a boat
+		// 5. as a mob: jumping twice lights the thrusters straight from the copy (1.9.0: form to form); the ball's move
+		// doesn't make a ball; and water doesn't make it a boat
 		server.runCommand("item replace entity @p weapon.mainhand with minecraft:air");
 		server.runCommand("tp @a " + x + " " + GROUND + " 0.5 0 0");
 		context.waitTicks(10);
+		final nanotechbody.form.NanoState[] asCow = {null};
+		server.runOnServer(s -> asCow[0] = nanotechbody.form.NanoAttachments.get(s.getPlayerList().getPlayers().getFirst()));
 		context.getInput().holdKeyFor(options -> options.keyJump, 2);
 		context.waitTicks(3);
 		doubleJump(context);
 		context.waitTicks(10);
-		logCopy(server, "after jumping twice (thrusters)");
+		logCopy(server, "after jumping twice (thrusters, straight from the copy: expect THRUST)");
+		// (back into the cow for the rest)
+		server.runOnServer(s -> nanotechbody.server.NanoServer.setForm(s.getPlayerList().getPlayers().getFirst(), asCow[0]));
+		server.runCommand("tp @a " + x + " " + GROUND + " 0.5 0 0");
+		context.waitTicks(20);
 		context.getInput().holdKey(options -> options.keySprint);
 		context.getInput().holdKey(options -> options.keyUp);
 		context.waitTicks(10);
@@ -6992,7 +7023,9 @@ public class ActionScreenshots implements FabricClientGameTest {
 		useWheel(context, "Your own size", null);
 		context.waitTicks(20);
 
-		// 5. a quick tap leaves it open: then a click picks one
+		// 5. a quick tap leaves it open: then a click picks one (with "Tap the wheel key" off: on, a tap repeats the last
+		// power, see V191Parts)
+		context.runOnClient(client -> nanotechbody.client.NanoSettings.tapRepeats = false);
 		context.getInput().pressKey(nanotechbody.client.NanoInput.WHEEL_KEY);
 		context.waitTicks(12);
 		System.out.println("[nanotech-test] wheel: after a quick tap of the key: " + wheelNow(context));
@@ -7004,6 +7037,7 @@ public class ActionScreenshots implements FabricClientGameTest {
 		useWheel(context, "Pull together", null);
 		context.waitTicks(20);
 		System.out.println("[nanotech-test] wheel: picked pull together: " + formNow(server));
+		context.runOnClient(client -> nanotechbody.client.NanoSettings.tapRepeats = true);
 
 		// 6. walking on while the wheel is open
 		server.runCommand("tp @a " + x + " " + GROUND + " 0.5 0 0");

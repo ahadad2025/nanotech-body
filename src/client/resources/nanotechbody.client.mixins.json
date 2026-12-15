@@ -41,7 +41,8 @@
 		"HandUsePoseMixin",
 		"JabMixin",
 		"ContainerScreenAccessor",
-		"BridgeRideMixin"
+		"BridgeRideMixin",
+		"ChatUnderWheelMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

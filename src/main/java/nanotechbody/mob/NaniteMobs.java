@@ -202,7 +202,15 @@ public final class NaniteMobs {
 
 	/** One died: a nanite mob may drop Seed Nanites (more likely with Looting), if the world lets mobs drop things. */
 	private static void died(final LivingEntity entity, final net.minecraft.world.damagesource.DamageSource source) {
-		if (!is(entity) || !(entity.level() instanceof ServerLevel level) || !level.getGameRules().get(GameRules.MOB_DROPS)) {
+		if (!is(entity) || !(entity.level() instanceof ServerLevel level)) {
+			return;
+		}
+		if (source.getEntity() instanceof net.minecraft.server.level.ServerPlayer killer) {
+			// (1.9.0) whoever kills one learns the Seed Nanites recipe, drop or not: the way in to the mod
+			killer.awardRecipesByKey(java.util.List.of(net.minecraft.resources.ResourceKey.create(Registries.RECIPE,
+				net.minecraft.resources.Identifier.fromNamespaceAndPath(nanotechbody.NanotechBody.MOD_ID, "seed_nanites"))));
+		}
+		if (!level.getGameRules().get(GameRules.MOB_DROPS)) {
 			return;
 		}
 		int looting = 0;
@@ -211,6 +219,11 @@ public final class NaniteMobs {
 		}
 		if (entity.getRandom().nextDouble() < DROP_CHANCE + DROP_PER_LOOTING * looting) {
 			entity.spawnAtLocation(level, new ItemStack(NanoItems.SEED_NANITES, 1 + entity.getRandom().nextInt(2 + looting)));
+			// (1.9.0) unlike any other drop: a little burst of cyan cubes and a soft chime, so you notice something odd fell
+			level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(0x5CF2E8, 1.1F), entity.getX(), entity.getY() + 0.4, entity.getZ(),
+				16, 0.3, 0.25, 0.3, 0.02);
+			level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME,
+				net.minecraft.sounds.SoundSource.NEUTRAL, 0.9F, 1.7F);
 		}
 	}
 }

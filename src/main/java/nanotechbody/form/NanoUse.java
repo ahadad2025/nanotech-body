@@ -20,7 +20,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * An empty hand's right-click using what's inside your nanites (Inside.rightClick, picked on the Inside you page):
- * drawing the bow, charging and firing the crossbow, raising the shield, holding the spear out for a charge. The
+ * drawing the bow, charging and firing the crossbow, raising the shield, holding the spear out for a charge, throwing
+ * the trident (it always comes back, straight into you: see HandUseServer). The
  * grapple is the default, and what it falls back to when the chosen thing isn't inside. And its left-click with a spear
  * inside (Inside.leftClick): a jab with the spear (its reach, through everything in a line, its Lunge), or the blade as
  * before.
@@ -40,8 +41,10 @@ public final class NanoUse {
 	public static final int CROSSBOW = 2;
 	public static final int SHIELD = 3;
 	public static final int SPEAR = 4;
+	/** The trident: thrown, it always comes back into you (see HandUseServer); with Riptide, the game's launch. */
+	public static final int TRIDENT = 5;
 	/** In the order the Inside you page shows them. */
-	public static final int[] CHOICES = {GRAPPLE, BOW, CROSSBOW, SHIELD, SPEAR};
+	public static final int[] CHOICES = {GRAPPLE, BOW, CROSSBOW, SHIELD, SPEAR, TRIDENT};
 
 	/** The left-click with a spear inside: a jab with it (the default: "the blade becomes a spear"), or the blade. */
 	public static final int LEFT_SPEAR = 0;
@@ -61,6 +64,7 @@ public final class NanoUse {
 			case CROSSBOW -> InsideKind.CROSSBOW;
 			case SHIELD -> InsideKind.SHIELD;
 			case SPEAR -> InsideKind.SPEAR;
+			case TRIDENT -> InsideKind.TRIDENT;
 			default -> null;
 		};
 	}

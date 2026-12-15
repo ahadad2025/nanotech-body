@@ -61,6 +61,50 @@ public final class ControlHints {
 		return own.isUnbound() ? null : key(own);
 	}
 
+	/**
+	 * In a disguise, the ways straight out into another form (1.9.0, see FormSwitch): another mob, the swarm, the thrusters.
+	 * (The power wheel has the rest.)
+	 */
+	private static void switchLines(final List<Line> lines, final NanoState state, final String jump, final String crouch) {
+		if (state.feature(NanoFeatures.MOB_COPY) && NanoSettings.gesture(nanotechbody.form.Gestures.TAPS)) {
+			lines.add(new Line(Txt.s("hint.keys.double_tap_mob", "Double-tap %s at a mob", crouch), Txt.s("hint.does.copy_it_instead", "copy it instead")));
+		}
+		if (state.feature(NanoFeatures.SWARM)) {
+			final String start = starter(nanotechbody.form.Gestures.SWARM, crouch + " + " + jump, NanoInput.SWARM_KEY);
+			if (start != null) {
+				lines.add(new Line(start, Txt.s("hint.does.scout_swarm", "scout swarm")));
+			}
+		}
+		if (state.feature(NanoFeatures.THRUST)) {
+			final String start = NanoSettings.gesture(nanotechbody.form.Gestures.THRUST) ? Txt.s("hint.keys.twice", "%s twice", jump)
+				: NanoInput.THRUST_KEY.isUnbound() ? null : key(NanoInput.THRUST_KEY);
+			if (start != null) {
+				lines.add(new Line(start, Txt.s("hint.does.thrusters", "thrusters")));
+			}
+		}
+	}
+
+	/** When the "your nanites can take this in" hint first showed for each kind of thing (game time), this time playing. */
+	private static final java.util.Map<nanotechbody.form.InsideKind, Long> TAKE_IN_SINCE = new java.util.EnumMap<>(nanotechbody.form.InsideKind.class);
+	/** How long the hint shows for each kind of thing, the first time you hold one (ticks). */
+	private static final long TAKE_IN_SHOWS = 200L;
+
+	/** Is the "take this in" hint still due for this kind of thing (once for each kind, for a while: then it's had its turn)? */
+	private static boolean takeInDue(final LocalPlayer player, final nanotechbody.form.InsideKind kind) {
+		final int bit = 1 << kind.ordinal();
+		if ((NanoSettings.takeInHinted & bit) != 0) {
+			return false;
+		}
+		final long now = player.level().getGameTime();
+		final long since = TAKE_IN_SINCE.computeIfAbsent(kind, k -> now);
+		if (now - since > TAKE_IN_SHOWS || now < since) {
+			NanoSettings.takeInHinted |= bit;
+			NanoSettings.save();
+			return false;
+		}
+		return true;
+	}
+
 	/** The title and lines for this player right now (no lines: nothing to show). */
 	static List<Line> lines(final LocalPlayer player, final NanoState state, final Options keys, final StringBuilder title) {
 		final List<Line> lines = new ArrayList<>();
@@ -73,6 +117,8 @@ public final class ControlHints {
 		final boolean grow = state.feature(NanoFeatures.SIZE)
 			&& (state.form() == NanoForm.GLIDER || state.form() == NanoForm.THRUST || state.form() == NanoForm.BALL);
 		final boolean landing = state.feature(NanoFeatures.LANDING);
+		// (what the power wheel has for you right now, on its own line's end: one line for the wheel, not two)
+		String wheelFor = null;
 		final boolean blast = state.feature(NanoFeatures.KINETIC) && KineticRules.releasesFrom(state.form())
 			&& NanoAttachments.charge(player) >= KineticRules.MIN_RELEASE;
 		switch (state.form()) {
@@ -90,7 +136,17 @@ public final class ControlHints {
 			}
 			case GLIDER -> {
 				title.append(Txt.s("hint.title.glider", "Glider"));
-				lines.add(new Line(Txt.s("hint.keys.look_down_up", "Look down / up"), Txt.s("hint.does.dive_float", "dive / float")));
+				if (nanotechbody.form.ThrustRules.cruising(player)) {
+					lines.add(new Line(Txt.s("hint.keys.tap", "Tap %s", key(keys.keySprint)), Txt.s("hint.does.steady_glide_off", "steady glide off")));
+				} else {
+					lines.add(new Line(Txt.s("hint.keys.look_down_up", "Look down / up"), Txt.s("hint.does.dive_float", "dive / float")));
+					lines.add(new Line(Txt.s("hint.keys.twice", "%s twice", key(keys.keySprint)), Txt.s("hint.does.steady_glide", "steady glide")));
+				}
+				if (player.isFallFlying() && !nanotechbody.form.FormRules.elytraInside(player).isEmpty()) {
+					// an elytra inside: the empty hand's right-click is a boost
+					lines.add(new Line(key(keys.keyUse), nanotechbody.form.EnergyRules.affords(player, nanotechbody.form.EnergyRules.ELYTRA_BOOST)
+						? Txt.s("hint.does.boost_empty_hand", "boost (empty hand)") : Txt.s("hint.does.boost_no_energy", "boost (not enough energy)")));
+				}
 				if (state.feature(NanoFeatures.THRUST)) {
 					final String start = starter(nanotechbody.form.Gestures.THRUST, jump, NanoInput.THRUST_KEY);
 					if (start != null) {
@@ -106,9 +162,16 @@ public final class ControlHints {
 				}
 			}
 			case THRUST -> {
-				title.append(Txt.s("hint.title.thrusters", "Thrusters"));
+				title.append(nanotechbody.form.ThrustRules.cruising(player) ? Txt.s("hint.title.thrusters_cruise", "Thrusters: cruising")
+					: Txt.s("hint.title.thrusters", "Thrusters"));
 				lines.add(new Line(jump + " / " + crouch, Txt.s("hint.does.up_down", "up / down")));
-				lines.add(new Line(key(keys.keySprint), Txt.s("hint.does.boost", "boost")));
+				if (nanotechbody.form.ThrustRules.cruising(player)) {
+					lines.add(new Line(Txt.s("hint.keys.look", "Look"), Txt.s("hint.does.steer", "steer")));
+					lines.add(new Line(Txt.s("hint.keys.tap", "Tap %s", key(keys.keySprint)), Txt.s("hint.does.cruise_off", "cruise off")));
+				} else {
+					lines.add(new Line(key(keys.keySprint), Txt.s("hint.does.boost", "boost")));
+					lines.add(new Line(Txt.s("hint.keys.twice", "%s twice", key(keys.keySprint)), Txt.s("hint.does.cruise", "cruise (flies on by itself)")));
+				}
 				lines.add(new Line(Txt.s("hint.keys.twice", "%s twice", jump), Txt.s("hint.does.thrusters_off", "thrusters off")));
 				if (landing) {
 					lines.add(new Line(Txt.s("hint.keys.hold_as_you_land", "Hold %s as you land", crouch), Txt.s("hint.does.superhero_landing", "superhero landing")));
@@ -129,12 +192,14 @@ public final class ControlHints {
 			case SWARM -> {
 				title.append(Txt.s("hint.title.scout_swarm", "Scout swarm"));
 				lines.add(new Line(jump + " / " + crouch, Txt.s("hint.does.up_down", "up / down")));
+				lines.add(new Line(key(keys.keySprint), Txt.s("hint.does.swarm_boost", "boost (faster, costs more)")));
 				lines.add(new Line(crouch + " + " + jump, Txt.s("hint.does.pull_back_together", "pull back together")));
 			}
 			case BLOCK -> {
 				title.append(Txt.s("hint.title.block_disguise", "Block disguise"));
 				lines.add(new Line(Txt.s("hint.keys.tap", "Tap %s", crouch), Txt.s("hint.does.lock_to_the_block_grid", "lock to the block grid")));
 				lines.add(new Line(Txt.s("hint.keys.double_tap", "Double-tap %s", crouch), Txt.s("hint.does.change_back", "change back")));
+				switchLines(lines, state, jump, crouch);
 			}
 			case SQUEEZE -> {
 				title.append(Txt.s("hint.title.squeeze", "Squeeze"));
@@ -146,7 +211,16 @@ public final class ControlHints {
 			case BOAT -> {
 				title.append(Txt.s("hint.title.boat", "Boat"));
 				lines.add(new Line(jump, Txt.s("hint.does.get_out_and_swim", "get out and swim")));
-				lines.add(new Line(crouch, Txt.s("hint.does.dive_under_and_swim", "dive under and swim")));
+				final boolean riptide = nanotechbody.form.RiptideRules.on(player);
+				lines.add(new Line(crouch, riptide ? Txt.s("hint.does.dive_under_and_swim_fast", "dive under and swim (much faster with Riptide)")
+					: Txt.s("hint.does.dive_under_and_swim", "dive under and swim")));
+				if (riptide) {
+					if (NanoInput.WATER_KEY.isUnbound()) {
+						wheelFor = Txt.s("hint.does.gather_the_sea", "gather the sea");
+					} else {
+						lines.add(new Line(key(NanoInput.WATER_KEY), Txt.s("hint.does.gather_the_sea", "gather the sea")));
+					}
+				}
 			}
 			case MOB -> {
 				title.append(Txt.s("hint.title.mob_copy", "Mob copy"));
@@ -154,6 +228,7 @@ public final class ControlHints {
 				if (tools) {
 					lines.add(new Line(Txt.s("hint.keys.empty_hand", "Empty hand"), Txt.s("hint.does.dig", "dig")));
 				}
+				switchLines(lines, state, jump, crouch);
 			}
 			case WALL -> {
 				title.append(Txt.s("hint.title.shield_wall", "Shield wall"));
@@ -179,8 +254,38 @@ public final class ControlHints {
 				// your own body: only what's worth knowing right now
 			}
 		}
+		// Riptide's water powers (1.9.0), in your own body: swimming through the rain, the rain, the water
+		if (state.form() == NanoForm.HUMAN && nanotechbody.form.RiptideRules.on(player) && !NanoInput.handsBusy(Minecraft.getInstance())) {
+			final String sprint = key(keys.keySprint);
+			// (gathering: the water key, if it's set; else on the power wheel's line)
+			final String gather = NanoInput.WATER_KEY.isUnbound() ? null : key(NanoInput.WATER_KEY);
+			if (nanotechbody.form.RiptideRules.airSwimming(player)) {
+				title.append(Txt.s("hint.title.rain_swimming", "Swimming through the rain"));
+				lines.add(new Line(Txt.s("hint.keys.look", "Look"), Txt.s("hint.does.steer", "steer")));
+				lines.add(new Line(Txt.s("hint.keys.let_go_of", "Let go of %s", sprint), Txt.s("hint.does.drop", "drop")));
+			} else if (player.isInWater()) {
+				title.append(Txt.s("hint.title.riptide_water", "Riptide: in the water"));
+				lines.add(new Line(Txt.s("hint.keys.swim_up_fast", "Swim up fast, looking up"), Txt.s("hint.does.dolphin_leap", "leap out like a dolphin")));
+				if (gather != null) {
+					lines.add(new Line(gather, Txt.s("hint.does.gather_the_sea", "gather the sea")));
+				} else {
+					wheelFor = Txt.s("hint.does.gather_the_sea", "gather the sea");
+				}
+			} else if (nanotechbody.form.RiptideRules.inRain(player)) {
+				title.append(Txt.s("hint.title.riptide_rain", "Riptide: in the rain"));
+				lines.add(new Line(Txt.s("hint.keys.crouch_plus", "%s + %s", sprint, jump), Txt.s("hint.does.swim_through_the_rain",
+					"swim through the rain (keep sprinting)")));
+				if (gather != null) {
+					lines.add(new Line(gather, Txt.s("hint.does.gather_rain", "gather rain")));
+				} else {
+					wheelFor = Txt.s("hint.does.gather_rain", "gather rain");
+				}
+			}
+		}
 		if (blast) {
-			final String start = starter(nanotechbody.form.Gestures.BLAST, Txt.s("hint.keys.punch", "%s + punch", crouch), NanoInput.BLAST_KEY);
+			// (holding gathered water or carrying Seed Nanites' blocks, crouch + punch is theirs: the blast only by its own key)
+			final String start = NanoInput.handsBusy(Minecraft.getInstance()) ? (NanoInput.BLAST_KEY.isUnbound() ? null : key(NanoInput.BLAST_KEY))
+				: starter(nanotechbody.form.Gestures.BLAST, Txt.s("hint.keys.punch", "%s + punch", crouch), NanoInput.BLAST_KEY);
 			if (start != null) {
 				lines.add(new Line(start, Txt.s("hint.does.kinetic_blast", "kinetic blast")));
 			}
@@ -202,7 +307,9 @@ public final class ControlHints {
 			}
 		}
 		// nanite-ed blocks or water: carrying some, or looking at your own (first, and named, in your own body)
-		final nanotechbody.client.seed.SeedClient.Hint seeds = nanotechbody.client.seed.SeedClient.hint(Minecraft.getInstance());
+		// (gathered water held: its controls, the same way)
+		final nanotechbody.client.seed.SeedClient.Hint water = nanotechbody.client.water.WaterClient.hint(Minecraft.getInstance());
+		final nanotechbody.client.seed.SeedClient.Hint seeds = water != null ? water : nanotechbody.client.seed.SeedClient.hint(Minecraft.getInstance());
 		if (seeds != null) {
 			final List<Line> seedLines = new ArrayList<>();
 			for (String[] line : seeds.lines()) {
@@ -210,6 +317,7 @@ public final class ControlHints {
 			}
 			if (own) {
 				lines.addAll(0, seedLines);
+				title.setLength(0); // (theirs first, so theirs is the title)
 				title.append(seeds.title());
 			} else {
 				lines.addAll(seedLines);
@@ -226,7 +334,7 @@ public final class ControlHints {
 				book = new Line(key(NanoInput.SUIT_KEY), Txt.s("hint.does.soak_this_book_into_your", "soak this book into your suit"));
 			}
 		}
-		if (own && !lines.isEmpty() && seeds == null) {
+		if (own && !lines.isEmpty() && seeds == null && title.isEmpty()) {
 			title.append(SizeRules.size(player) != SizeRules.NORMAL ? SizeRules.label(SizeRules.size(player))
 				: DecoyRules.out(player) ? Txt.s("hint.title.decoy_out", "Decoy out") : Txt.s("hint.title.charged", "Charged up"));
 		}
@@ -235,16 +343,28 @@ public final class ControlHints {
 				title.append(Txt.s("hint.title.enchanted_book", "Enchanted book"));
 			}
 			lines.add(0, book);
-		} else if (state.absorbed() && !NanoSettings.tookIn && !NanoInput.SUIT_KEY.isUnbound()) {
-			// something the nanites can take in, in hand (until the first time anything's been taken in): how
+		} else if (state.absorbed() && !NanoInput.SUIT_KEY.isUnbound()) {
+			// something the nanites can take in, in hand: how. Once for each kind of thing, for a few seconds (1.9.0: it used
+			// to show until anything had been taken in, and top every list), and under a form's own controls
 			final net.minecraft.world.item.ItemStack held = !player.getMainHandItem().isEmpty() ? player.getMainHandItem() : player.getOffhandItem();
-			if (nanotechbody.form.InsideKind.of(held) != null) {
+			final nanotechbody.form.InsideKind kind = nanotechbody.form.InsideKind.of(held);
+			if (kind != null && takeInDue(player, kind)) {
+				final Line how = new Line(Txt.s("hint.keys.crouch_plus", "%s + %s", key(keys.keyShift), key(NanoInput.SUIT_KEY)),
+					Txt.s("hint.does.take_in", "take it in (it works from inside you)"));
 				if (title.isEmpty()) {
 					title.append(Txt.s("hint.title.take_in", "Your nanites can take this in"));
+					lines.add(0, how);
+				} else {
+					lines.add(how);
 				}
-				lines.add(0, new Line(Txt.s("hint.keys.crouch_plus", "%s + %s", key(keys.keyShift), key(NanoInput.SUIT_KEY)),
-					Txt.s("hint.does.take_in", "take it in (it works from inside you)")));
 			}
+		}
+		if (player.getMainHandItem().is(nanotechbody.item.NanoItems.NANITES) || player.getOffhandItem().is(nanotechbody.item.NanoItems.NANITES)) {
+			// spare Nanites in hand, with yours already in you: right-click does nothing with them (design 10)
+			if (title.isEmpty()) {
+				title.append(Txt.s("notice.nanites.title", "Nanites"));
+			}
+			lines.add(0, new Line(key(keys.keyUse), Txt.s("hint.does.nanites_spare", "nothing: yours are already in you")));
 		}
 		if (own && lines.isEmpty() && !NanoSettings.wheelUsed && !NanoInput.WHEEL_KEY.isUnbound()) {
 			// new to the powers: where to find them all (until the wheel's been opened once)
@@ -252,12 +372,46 @@ public final class ControlHints {
 			lines.add(new Line(key(NanoInput.MENU_KEY), Txt.s("hint.does.your_powers_and_how_to", "your powers, and how to use them")));
 		}
 		if (!lines.isEmpty() && !NanoInput.WHEEL_KEY.isUnbound()) {
-			lines.add(new Line(Txt.s("hint.keys.hold", "Hold %s", key(NanoInput.WHEEL_KEY)), Txt.s("hint.does.power_wheel", "power wheel")));
+			lines.add(new Line(Txt.s("hint.keys.hold", "Hold %s", key(NanoInput.WHEEL_KEY)), wheelFor != null
+				? Txt.s("hint.does.power_wheel_for", "power wheel: %s", wheelFor) : Txt.s("hint.does.power_wheel", "power wheel")));
 		}
 		return lines;
 	}
 
+	/** A one-time note, in the same kind of box as the hints: its title, then its lines (each in its pieces' colors). */
+	private static void drawNotice(final GuiGraphicsExtractor graphics, final Font font, final Notices.Notice notice, final int y) {
+		int width = font.width(notice.title());
+		for (Notices.Piece[] line : notice.lines()) {
+			int wide = 0;
+			for (Notices.Piece piece : line) {
+				wide += font.width(piece.text());
+			}
+			width = Math.max(width, wide);
+		}
+		final int x = 6;
+		graphics.fill(x - 3, y - 3, x + width + 3, y + 11 + notice.lines().size() * 10, 0x90000000);
+		graphics.text(font, notice.title(), x, y, TITLE, true);
+		int row = y + 12;
+		for (Notices.Piece[] line : notice.lines()) {
+			int at = x;
+			for (Notices.Piece piece : line) {
+				graphics.text(font, piece.text(), at, row, piece.color(), true);
+				at += font.width(piece.text());
+			}
+			row += 10;
+		}
+	}
+
 	/** The hint box as text, for the tests: "title: keys does; keys does" (empty: none). */
+	/** The lines in the corner right now, each as [what to press, what it does] (for the checks). */
+	public static List<String[]> current(final LocalPlayer player) {
+		final List<String[]> out = new ArrayList<>();
+		for (Line line : lines(player, NanoAttachments.get(player), Minecraft.getInstance().options, new StringBuilder())) {
+			out.add(new String[] {line.keys(), line.does()});
+		}
+		return out;
+	}
+
 	public static String describe(final LocalPlayer player) {
 		final StringBuilder title = new StringBuilder();
 		final List<Line> lines = lines(player, NanoAttachments.get(player), Minecraft.getInstance().options, title);
@@ -273,11 +427,23 @@ public final class ControlHints {
 		final LocalPlayer player = minecraft.player;
 		// (the whole HUD, this included, is left out when it's hidden with F1)
 		// (nor while the power wheel is open: it shows everything itself)
-		if (player == null || !NanoSettings.hints || !NanoInput.worldHasMod() || minecraft.debugEntries.isOverlayVisible()
+		if (player == null || !NanoInput.worldHasMod() || minecraft.debugEntries.isOverlayVisible()
 			|| minecraft.gui.screen() instanceof nanotechbody.client.PowerWheel) {
 			return;
 		}
+		if (minecraft.gui.screen() == null) {
+			ScanPulse.drawLook(graphics, player); // (what a lit ore box you look at holds: not a hint, so always)
+		}
+		if (!NanoSettings.hints) {
+			return;
+		}
 		final NanoState state = NanoAttachments.get(player);
+		// a one-time note (1.9.0), in the hints' place for a few seconds
+		final Notices.Notice notice = Notices.current(minecraft);
+		if (notice != null) {
+			drawNotice(graphics, minecraft.font, notice, state.suited() ? 30 : 6);
+			return;
+		}
 		if (!state.absorbed() || !state.feature(NanoFeatures.MASTER)) {
 			return;
 		}

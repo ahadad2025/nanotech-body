@@ -35,6 +35,25 @@ final class BridgeShape implements LiveShape {
 	/** Cubes in the arches hang below the walkway, deepest at the ends (the arch's own height is worked out from the length). */
 	private final boolean[] arch;
 	private final float[] phase;
+	/** Riptide in the rain (1.9.0): the wave is water. */
+	private boolean rain;
+	private int @org.jspecify.annotations.Nullable [] colors;
+	private boolean @org.jspecify.annotations.Nullable [] colored;
+
+	/** Is this bridge a wave of rain water (Riptide, in the rain)? */
+	boolean rain() {
+		return this.rain;
+	}
+
+	@Override
+	public int @org.jspecify.annotations.Nullable [] colors() {
+		return this.colors;
+	}
+
+	@Override
+	public boolean @org.jspecify.annotations.Nullable [] colored() {
+		return this.colored;
+	}
 
 	/** The way along the bridge: points on top of it from the near end to the far end, and how far along each one is (blocks). */
 	private double[] pathX = new double[0];
@@ -59,8 +78,9 @@ final class BridgeShape implements LiveShape {
 		this.phase = new float[n];
 	}
 
-	static BridgeShape of(final int n, final float[] pos, final float[] phase, final byte[] priority) {
+	static BridgeShape of(final int n, final float[] pos, final float[] phase, final byte[] priority, final PlayerFrame frame) {
 		final BridgeShape shape = new BridgeShape(n);
+		shape.rain = RainLook.rainy(frame, false) != null;
 		int m = 0;
 		for (int i = 0; i < n; i++) {
 			shape.phase[i] = phase[i];
@@ -111,6 +131,11 @@ final class BridgeShape implements LiveShape {
 			shape.across[i] = spots[j][1];
 			shape.lift[i] = spots[j][2];
 			shape.arch[i] = spots[j][3] > 0.5F;
+		}
+		if (shape.rain) {
+			// Riptide in the rain: a rolling wave of water
+			shape.colors = RainLook.colors(n, shape.hidden, null, shape.phase);
+			shape.colored = RainLook.all(n, shape.hidden);
 		}
 		return shape;
 	}
@@ -308,6 +333,12 @@ final class BridgeShape implements LiveShape {
 		}
 		this.at(Math.max(0.0, mine), spot);
 		final boolean onIt = mineGap < 0.8 * 0.8 && Math.abs(frame.worldY - (spot[1] + 1.0 / 32.0)) < 1.1;
+		// riding your own wave in first person (1.9.0): the cubes right around your eyes thin out, so the bridge's own
+		// see-through cubes don't wash the whole view cyan
+		final Minecraft minecraft = Minecraft.getInstance();
+		final boolean myView = minecraft.player != null && frame.entityId == minecraft.player.getId() && minecraft.options.getCameraType().isFirstPerson()
+			&& nanotechbody.client.look.BridgeRide.riding(minecraft.player);
+		final net.minecraft.world.phys.Vec3 eye = myView ? minecraft.gameRenderer.mainCamera().position() : null;
 		// the arches hang from a straight line between the two ends
 		final double endsDrop = this.pathY[this.pathY.length - 1] - this.pathY[0];
 		final Quaternionf turn = new Quaternionf();
@@ -360,9 +391,17 @@ final class BridgeShape implements LiveShape {
 			targetPos[p] = (float) (spot[0] + sideX * b - frame.worldX);
 			targetPos[p + 1] = (float) (y - frame.worldY);
 			targetPos[p + 2] = (float) (spot[2] + sideZ * b - frame.worldZ);
-			targetSize[p] = half;
-			targetSize[p + 1] = half;
-			targetSize[p + 2] = half;
+			float size = half;
+			if (eye != null) {
+				final double ex = spot[0] + sideX * b - eye.x;
+				final double ey = y - eye.y;
+				final double ez = spot[2] + sideZ * b - eye.z;
+				final double near = Math.sqrt(ex * ex + ey * ey + ez * ez);
+				size = near < 1.2 ? 0.0F : near < 2.2 ? half * (float) ((near - 1.2) / 1.0) : half;
+			}
+			targetSize[p] = size;
+			targetSize[p + 1] = size;
+			targetSize[p + 2] = size;
 		}
 	}
 

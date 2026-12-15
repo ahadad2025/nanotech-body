@@ -33,6 +33,7 @@ public class NanotechBody implements ModInitializer {
 		NanoAttachments.init();
 		NanoItems.init();
 		nanotechbody.block.NanoBlocks.init();
+		nanotechbody.water.WaterBlocks.init();
 		nanotechbody.gadget.ThrownNaniteFoam.init();
 		nanotechbody.gadget.Gadgets.init();
 		NanoSounds.init();

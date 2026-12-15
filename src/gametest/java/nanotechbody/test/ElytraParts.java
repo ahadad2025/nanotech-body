@@ -155,6 +155,26 @@ final class ElytraParts {
 		context.waitTicks(30);
 		context.runOnClient(client -> log("a moment later: " + nanotechbody.client.look.FireworkLook.going() + " going (expect 0: back in you)"));
 
+		// 3b. (1.9.0) the right-click picked for the trident instead: gliding on the elytra, it's still the boost, and the
+		// glider's hints say so
+		server.runOnServer(s -> {
+			Inside.set(player(s), Inside.of(player(s)).with(InsideKind.TRIDENT, new ItemStack(Items.TRIDENT)).withRightClick(nanotechbody.form.NanoUse.TRIDENT));
+			NanoAttachments.setEnergy(player(s), 50.0F);
+		});
+		context.waitTicks(3);
+		context.runOnClient(client -> log("the right-click picked for the trident, gliding: the hints say " + nanotechbody.client.look.ControlHints.describe(client.player)
+			+ " (expect a line for the right-click: boost)"));
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(8);
+		server.runOnServer(s -> {
+			final ServerPlayer p = player(s);
+			log(String.format(Locale.ROOT, "  boosted anyway: energy 50 -> %.1f (expect 40); thrown tridents %d (expect 0); still gliding %s", NanoAttachments.energy(p),
+				p.level().getEntitiesOfClass(net.minecraft.world.entity.projectile.arrow.ThrownTrident.class, new AABB(p.blockPosition()).inflate(60.0)).size(),
+				p.isFallFlying()));
+			Inside.set(p, Inside.of(p).with(InsideKind.TRIDENT, ItemStack.EMPTY).withRightClick(nanotechbody.form.NanoUse.GRAPPLE));
+		});
+		context.waitTicks(20);
+
 		// 4. the firework's banner picture: a shield with a banner inside, picked on the Look page
 		server.runOnServer(s -> {
 			final ItemStack shield = new ItemStack(Items.SHIELD);

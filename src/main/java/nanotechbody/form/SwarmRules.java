@@ -16,9 +16,12 @@ public final class SwarmRules {
 	private SwarmRules() {
 	}
 
-	/** Flying speed (blocks per tick): about 6.5 blocks a second, 10 with sprint held. */
+	/**
+	 * Flying speed (blocks per tick): about 6.5 blocks a second; on its boost (1.9.0: sprint held, going forward) 12,
+	 * costing more (see EnergyRules.SWARM_BOOST).
+	 */
 	public static final double SPEED = 0.33;
-	public static final double FAST = 0.5;
+	public static final double FAST = 0.6;
 	/** Rising and sinking speed (blocks per tick). */
 	public static final double CLIMB = 0.26;
 	/** How quickly it changes speed: the share of the difference made up each tick. */
@@ -28,6 +31,11 @@ public final class SwarmRules {
 	public static boolean flying(final Player player) {
 		final NanoState state = NanoAttachments.get(player);
 		return state.form() == NanoForm.SWARM && state.feature(NanoFeatures.SWARM) && !player.isSpectator() && !player.isPassenger();
+	}
+
+	/** On the swarm's boost (1.9.0): sprint held, going forward. */
+	public static boolean boosting(final Input input) {
+		return input.sprint() && input.forward();
 	}
 
 	/** One tick of flight: the speed the keys ask for, eased toward from the speed it has ({@code now}). */
@@ -43,7 +51,7 @@ public final class SwarmRules {
 		if (wish.lengthSqr() > 1.0) {
 			wish = wish.normalize();
 		}
-		final Vec3 target = wish.scale(input.sprint() ? FAST : SPEED).add(0.0, up * CLIMB, 0.0);
+		final Vec3 target = wish.scale(boosting(input) ? FAST : SPEED).add(0.0, up * CLIMB, 0.0);
 		return now.add(target.subtract(now).scale(FOLLOW));
 	}
 }
