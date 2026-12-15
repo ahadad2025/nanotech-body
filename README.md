@@ -24,7 +24,7 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 |---|---|---|
 | Glider | Jump while falling | Wings of cubes: glide where you look (dive by looking down; sprint twice for a steady glide). With an elytra inside you, it flies like an elytra, with a boost (see What's inside you) |
 | Soft landing | By itself | Your cubes soak up a fall of more than 3 blocks: you dip and keep going, unhurt |
-| Boat | By itself, at the top of water | A boat with oars. Press jump to get out and swim as yourself (a quick tap of jump gets you back in), or crouch to dive |
+| Boat | By itself, at the top of water | A boat with oars. Press jump to get out and swim as yourself (a quick tap of jump gets you back in), or crouch to dive. A friend can right-click you to ride in the back while you steer |
 | Bare-hand tools | Dig or hit with an empty hand | Your arm becomes the right tool, or a blade, and works in the air and in most forms. Your other hand snatches what you dig straight into your inventory |
 | Wall climber | Jump at a tall wall holding forward | Climb up, down and along walls; crouch lets go, jump leaps off |
 | Squeeze | Crouch-walk into a low gap | A small cube that fits through one-block gaps |
@@ -49,7 +49,7 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 | Slip through | Walk into bars, a fence, leaves or any gap | Your cubes stream through to the other side: bars, fences, leaves, doors with holes, and any gap a block leaves (a slab or a stair you can see past, the sliver round a chest, a cauldron's legs) |
 | Swarm shot | Punch a far mob with an empty hand | A ball of your nanites locks on, stings it for a second as a tiny swarm (2 hearts in all) and flies back to you, bringing anything lying there. No cooldown: up to 5 out at once |
 | Arrows pass through | By itself | An arrow opens a hole in your cubes, flies on through and out the other side, and the hole closes behind it (suit on or off; not as a ball or a disguise). Tridents, Tracker Arrows and Nanite Arrows still hit |
-| Seed Nanites | Use the item on a block or on water | Lift, carry, set down, pour and throw what you put them in (see below) |
+| Seed Nanites | Use the item on a block or on water | Lift, carry, set down, pour and throw what you put them in, or grow a crop (see below) |
 | Take things in | Hold crouch and press N with a tool, a weapon, a shield, a shulker box, an elytra or a lightning rod in your hand | It goes into your nanites, and your empty hand uses it (see What's inside you below) |
 | Water powers | Riptide in your nanites, out in the rain or by water | Swim through the rain, swim much faster underwater, and gather rain or the sea into water you shape, stand on and throw (see Riptide below) |
 | Building platform | On the power wheel (or give it a key) | Your legs spread into a 3 by 3 pad under your feet that stays put in the air: build from it. Hold jump to raise it and crouch to lower it, a block a second; tap a direction twice to slide it a block. Its edges hold you, friends can stand on it, and jumping twice takes it in with a soft landing |
@@ -198,6 +198,7 @@ A second kind of nanites, made to go into things instead of into you. **Crafting
 - **They stay in when it moves:** sand, gravel and concrete powder keep their nanites when they fall (concrete powder that lands in water turns to concrete with them still in it), and a piston carries them along with the block. One that breaks as it lands drops its Seed Nanite.
 - **Taking them out: the Nanite Magnet.** Use it on a block or water with your nanites in it and they stream out into your hand. They don't come back as Seed Nanites: a little of what they were made of drops out instead. One Seed Nanite is an eighth of a craft (half an iron nugget, half a redstone and an eighth of a copper ingot), so a pull usually gives an iron nugget or a redstone (now and then both); the copper core mostly burns up, so a copper nugget turns up only now and then and the whole copper ingot rarely; and once in a long while you get nothing at all. Over many pulls you get back a little less than you put in: nearly all the iron and redstone, hardly any of the copper. **Crafting:** redstone, nothing, redstone / iron ingot, nothing, iron ingot / three iron ingots. It wears down a little with each pull (iron ingots mend it at an anvil), and only works on nanites you put in (anyone's, in creative).
 - **Costs in survival:** 1 energy to lift (plus 1 for every 10 blocks of it) and 1 to throw. Carrying is free.
+- **On a crop** (from 1.15.0): one on wheat, carrots, potatoes, beetroot, a melon or pumpkin stem, a sweet berry bush or a sapling that's still growing brings it on a stage (a sapling, its next step toward a tree), and the 3 by 3 around it comes along too, a stage each over the next 10 seconds, with a cyan shimmer. A fully grown crop is treated like any other block. It works without nanites in you; bone meal is still the cheap way.
 
 The control hints in the top-left corner show these keys while you're looking at your own nanite blocks or water, or carrying some.
 
@@ -345,7 +346,7 @@ Ops (or anyone with cheats on, in single player) can set these for everyone in t
 ## Look and settings
 Everything is on the powers screen (I).
 - **Your look** (everyone sees it), with a preview of you that turns: where things inside show on your body (sheathed, on the shoulders, as spikes, etched into your back, orbiting you, or hidden), the suit's style (Sleek, Heavy, Scales or Symbiote), the mask (shown, hidden but still working, or just the eye slits), the suit's night vision, armor you wear in its own colors or the suit's, the nanites' shape (cubes, rounded cubes, tiles or beads), and the firework's picture. The nanites' light follows the game's Glint Speed, Glint Strength and Hide Lightning Flashes settings.
-- **The look settings** only change what you see: the cube body, form names, shimmer, glow, close-up detail, the climbing view, the bridge wave view, the flight time left, the swarm shot's aiming mark, cube hands, cube armor, cube size, quality (Lowest, Low, Normal or High: fewer cubes on slower computers) and cube mannequins. "Tap the wheel key" switches off the quick tap that repeats your last power. Control hints in the top-left corner list what your keys do in the form you're in.
+- **The look settings** only change what you see: the cube body, form names, shimmer, glow, close-up detail, the climbing view, the bridge wave view, the flight time left, the swarm shot's aiming mark, the ball's trail, cube hands, cube armor, cube size, quality (Lowest, Low, Normal or High: fewer cubes on slower computers) and cube mannequins. "Tap the wheel key" switches off the quick tap that repeats your last power. Control hints in the top-left corner list what your keys do in the form you're in.
 
 ## Compatibility
 - Tested with Sodium, Iris (with shaders) and Mod Menu on both game versions, on both of the game's graphics modes (OpenGL and Vulkan): on 26.4, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 22.0.0 (a release candidate), all out the same week as 26.4; on 26.3, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 21.0.2
@@ -363,7 +364,7 @@ Everything is on the powers screen (I).
 ## Commands (`/nano`, only on your screen)
 - `/nano`: the look settings; `/nano menu`: the powers screen; `/nano help`: the main powers in chat (`/nano help all`: every one); `/nano keys`: the key settings
 - `/nano on` / `off`: the cube look
-- `/nano shimmer|glow|detail|hands|armor|mannequins|climbview|waveview|labels|hints on|off`, `/nano fill 0.5-1`, `/nano quality lowest|low|normal|high`
+- `/nano shimmer|glow|detail|hands|armor|mannequins|climbview|waveview|trail|labels|hints on|off`, `/nano fill 0.5-1`, `/nano quality lowest|low|normal|high`
 - `/nano power <name> on|off`: switch one of your powers
 - `/nano say <text>`, `/nano emote <heart|smile|star|face>`
 - `/nano expel`: take your nanites out (so do "Take nanites out" on the power wheel and the button on the powers screen)
@@ -383,6 +384,11 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures and sounds were made with the help of Claude, an AI assistant.
 
 ## Version history
+### 1.15.0: small touches
+- **New: Seed Nanites grow crops.** One on a growing crop or sapling brings it on a stage, and the patch around it follows over the next few seconds
+- **New: a friend in your boat.** While you're the boat, another player can right-click you to sit in the back while you steer
+- **New: the ball's trail,** a short stream of its cubes behind a fast ball (switch it off in the look settings)
+
 ### 1.14.0: growing stronger
 - **New: feed your nanites.** Diamonds, gold blocks, amethyst, blaze rods and netherite scrap make them stronger: a bigger energy pool, faster refills, a longer scan, cheaper boosts and tougher landings
 - **New: the sun** tops up your energy a little faster
