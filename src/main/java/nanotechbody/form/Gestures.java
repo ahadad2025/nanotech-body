@@ -39,6 +39,11 @@ public final class Gestures {
 	public static final double SIMPLE_LANDING = 8.0;
 	/** The combos Simple controls switch off (their powers go on the power wheel, and a quick tap of its key repeats one). */
 	public static final int COMBOS = TAPS | BALL | SWARM;
+	/**
+	 * Switched on to begin with (1.16.0): all but the combos, whose powers have their own keys now (copying, the ball, the
+	 * swarm: one press each). Each one can still be switched back on on the powers screen.
+	 */
+	public static final int DEFAULTS = ALL & ~COMBOS;
 	/** All of them from before the swarm shot's (settings saved then get it switched on, like every gesture starts). */
 	public static final int ALL_BEFORE_SWARM_SHOT = TAPS | BALL | SWARM | THRUST | GLIDE | BLAST | BRIDGE | CLIMB;
 

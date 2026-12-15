@@ -1106,15 +1106,17 @@ public final class PowerWheel extends Screen {
 			case BALL -> slots.add(new Slot(Txt.s("wheel.stand_up", "Stand up"), Txt.s("wheel.stand_up.does", "Back on your feet."), null, icon(Items.SLIME_BALL), () -> act(NanoPayloads.Action.UNBALL))
 				.quick(Txt.s("wheel.tap", "tap %s", crouch)));
 			case SWARM -> slots.add(new Slot(Txt.s("wheel.pull_together", "Pull together"), Txt.s("wheel.back_into_body", "Back into your body."), null, icon(Items.AMETHYST_SHARD),
-				() -> act(NanoPayloads.Action.UNSWARM)).quick(crouch + " + " + jump));
+				() -> act(NanoPayloads.Action.UNSWARM)).quick(NanoInput.SWARM_KEY.isUnbound() ? crouch + " + " + jump : press(NanoInput.SWARM_KEY)));
 			case THRUST -> slots.add(new Slot(Txt.s("wheel.thrusters_off", "Thrusters off"), Txt.s("wheel.thrusters_off.does", "Cut the jets (the glider or a soft landing catches you)."), null,
 				icon(Items.FIREWORK_ROCKET), () -> act(NanoPayloads.Action.UNTHRUST)).quick(Txt.s("wheel.twice", "%s twice", jump)));
 			case CLIMB -> slots.add(new Slot(Txt.s("wheel.let_go", "Let go"), Txt.s("wheel.let_go_wall", "Let go of the wall."), null, icon(Items.LADDER), () -> act(NanoPayloads.Action.UNCLIMB))
 				.quick(crouch));
 			case MOB -> slots.add(new Slot(Txt.s("wheel.change_back", "Change back"), Txt.s("wheel.back_into_own_body", "Back into your own body."), null, icon(Items.PLAYER_HEAD),
-				() -> act(NanoPayloads.Action.UNMOB)).quick(Txt.s("wheel.double_tap_away", "double-tap %s looking away", crouch)));
+				() -> act(NanoPayloads.Action.UNMOB)).quick(NanoInput.COPY_KEY.isUnbound() ? Txt.s("wheel.double_tap_away", "double-tap %s looking away", crouch)
+					: Txt.s("wheel.key_looking_away", "press %s looking away", key(NanoInput.COPY_KEY))));
 			case BLOCK -> slots.add(new Slot(Txt.s("wheel.change_back", "Change back"), Txt.s("wheel.back_into_own_body", "Back into your own body."), null, icon(Items.PLAYER_HEAD),
-				() -> act(NanoPayloads.Action.UNDISGUISE)).quick(Txt.s("wheel.double_tap", "double-tap %s", crouch)));
+				() -> act(NanoPayloads.Action.UNDISGUISE)).quick(NanoInput.COPY_KEY.isUnbound() ? Txt.s("wheel.double_tap", "double-tap %s", crouch)
+					: press(NanoInput.COPY_KEY)));
 			case WALL -> slots.add(new Slot(Txt.s("wheel.pull_wall_in", "Pull the wall in"), Txt.s("wheel.back_into_body", "Back into your body."), null, icon(Items.SHIELD),
 				() -> act(NanoPayloads.Action.UNWALL)).quick(Txt.s("wheel.let_go_of", "let go of %s", key(NanoInput.WALL_KEY))));
 			case GRAPPLE -> slots.add(new Slot(Txt.s("wheel.let_go", "Let go"), Txt.s("wheel.let_go_grapple", "Let go of the grapple arm's hold."), null, icon(Items.LEAD),
@@ -1124,6 +1126,19 @@ public final class PowerWheel extends Screen {
 				() -> act(NanoPayloads.Action.UNPLATFORM)).quick(Txt.s("wheel.twice", "%s twice", jump)));
 			default -> {
 			}
+		}
+
+		// (1.16.0) something your nanites can take in, or an upgrade's food, in hand: taking it in, one pick
+		final ItemStack held = !player.getMainHandItem().isEmpty() ? player.getMainHandItem() : player.getOffhandItem();
+		final boolean takes = !held.isEmpty() && nanotechbody.form.InsideKind.of(held) != null;
+		final boolean feeds = !held.isEmpty() && !takes && nanotechbody.form.Upgrades.feeds(held) != null;
+		if (state.absorbed() && (takes || feeds) && !nanotechbody.server.SuitEnchanting.isBook(held)) {
+			final String suit = NanoInput.SUIT_KEY.isUnbound() ? null
+				: NanoSettings.simpleControls ? press(NanoInput.SUIT_KEY) : crouch + " + " + key(NanoInput.SUIT_KEY);
+			slots.add(new Slot(feeds ? Txt.s("wheel.feed_it", "Feed it to your nanites") : Txt.s("wheel.take_it_in", "Take it in"),
+				feeds ? Txt.s("wheel.feed_it.does", "Your nanites eat the %s in your hand, for an upgrade (the Inside you page has them all).", held.getHoverName().getString())
+					: Txt.s("wheel.take_it_in.does", "Your nanites take in the %s in your hand, and your empty hand uses it from inside you.", held.getHoverName().getString()),
+				null, held.copyWithCount(1), () -> act(NanoPayloads.Action.TAKE_IN)).quick(suit));
 		}
 
 		// forms: straight from the one you're in (1.9.0, see FormSwitch); the ones you can't go to from here are greyed out,
@@ -1143,7 +1158,7 @@ public final class PowerWheel extends Screen {
 			slots.add(priced(player, new Slot(Txt.s("wheel.thrusters", "Thrusters"), Txt.s("wheel.thrusters.does", "Fly where you look (from the ground you hop up first)."),
 				first(switchWhyNot(form, NanoForm.THRUST), busy, FormRules.hasRealGlider(player) ? Txt.s("wheel.busy.elytra", "Not while wearing an elytra") : null),
 				icon(Items.FIREWORK_ROCKET), () -> NanoInput.thrustKey(player, NanoAttachments.get(player)))
-				.quick(quick(Gestures.THRUST, Txt.s("wheel.thrusters.gesture", "%s twice in the air, holding the second", jump), NanoInput.THRUST_KEY)),
+				.quick(quick(Gestures.THRUST, Txt.s("wheel.thrusters.gesture", "%s twice quickly", jump), NanoInput.THRUST_KEY)),
 				Txt.s("wheel.thrusters.cost", "Costs %s (%s on the boosters).",
 					PowerGuide.energy(nanotechbody.form.EnergyRules.THRUST_START, nanotechbody.form.EnergyRules.THRUST * 20.0F),
 					amount(PowerGuide.boost() * 20.0F)), nanotechbody.form.EnergyRules.THRUST_START));
@@ -1152,7 +1167,7 @@ public final class PowerWheel extends Screen {
 			slots.add(new Slot(Txt.s("wheel.glider", "Glider"), Txt.s("wheel.glider.does", "Spread out into wings and glide where you look."),
 				first(switchWhyNot(form, NanoForm.GLIDER), busy, grounded ? Txt.s("wheel.glider.why_not", "Jump first: it opens in the air") : null),
 				icon(Items.FEATHER), () -> act(NanoPayloads.Action.GLIDE))
-				.quick(quick(Gestures.GLIDE, Txt.s("wheel.glider.gesture", "%s while falling", jump), NanoInput.GLIDE_KEY)));
+				.quick(quick(Gestures.GLIDE, Txt.s("wheel.glider.gesture", "%s in the air", jump), NanoInput.GLIDE_KEY)));
 		}
 		if (form != NanoForm.CLIMB && state.feature(NanoFeatures.CLIMB)) {
 			slots.add(new Slot(Txt.s("wheel.climb", "Wall climber"), Txt.s("wheel.climb.does", "Grab the wall in front of you and climb it."),
@@ -1246,6 +1261,12 @@ public final class PowerWheel extends Screen {
 				icon(Items.SNOWBALL), () -> NanoInput.swarmShot(player, NanoAttachments.get(player), false))
 				.quick(quick(Gestures.SWARM_SHOT, Txt.s("wheel.swarm_shot.gesture", "punch a far mob with an empty hand"), NanoInput.SWARM_SHOT_KEY)),
 				nanotechbody.form.EnergyRules.SWARM_SHOT, 0.0F));
+		}
+		if (state.feature(NanoFeatures.SAY) && NanoInput.EMOTE_KEY.isUnbound() && (form == NanoForm.SAY || FormSwitch.byKey(form, NanoForm.SAY))) {
+			// (1.16.0: the emote's key gave B to the ball, so it's here)
+			slots.add(new Slot(Txt.s("wheel.say_again", "Say it again"), Txt.s("wheel.say_again.does",
+				"Your body spells out the last thing you said with /nano say again (a heart if you haven't said anything yet)."), null, icon(Items.PAPER),
+				() -> NanoInput.sayAgain(NanoAttachments.get(player))).quick("/nano say"));
 		}
 		if (state.feature(NanoFeatures.SCAN)) {
 			slots.add(priced(player, new Slot(Txt.s("wheel.scan", "Scan pulse"), Txt.s("wheel.scan.does", "Light up ores and creatures nearby, through walls."),
@@ -1387,7 +1408,7 @@ public final class PowerWheel extends Screen {
 	}
 
 	/** Why the wheel can't take you straight into that form from the one you're in (null if it can: see FormSwitch). */
-	private static @Nullable String switchWhyNot(final NanoForm from, final NanoForm to) {
+	static @Nullable String switchWhyNot(final NanoForm from, final NanoForm to) {
 		if (from == to || FormSwitch.byKey(from, to)) {
 			return null;
 		}
@@ -1455,8 +1476,12 @@ public final class PowerWheel extends Screen {
 	}
 
 	/** The quick way for a power with a gesture: the gesture if it's switched on, else its own key if set (null: neither). */
+	/** How to do it without the wheel: (1.16.0) its own key first (one press), else its gesture if that's on. */
 	private static @Nullable String quick(final int gesture, final String gestureText, final KeyMapping own) {
-		return NanoSettings.gesture(gesture) ? gestureText : press(own);
+		if (!own.isUnbound()) {
+			return press(own);
+		}
+		return NanoSettings.gesture(gesture) ? gestureText : null;
 	}
 
 	/** "press H", or null if the key isn't set. */

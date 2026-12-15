@@ -72,6 +72,8 @@ public final class NanoSettings {
 		int firstSteps = 0;
 		/** 1.11.0: the mod's items found so far (ids, for the Handbook's entries). */
 		String found = "";
+		/** 1.16.0: the controls these were last moved over to (missing: from before 1.16.0; see ControlsMove). */
+		Integer controls = null;
 	}
 
 	/** One-time messages (bits of shownOnce). */
@@ -95,6 +97,8 @@ public final class NanoSettings {
 		public static final int VEIN = 1 << 6;
 		/** 1.13.0: the first lava shell (how long it lasts, and the wait). */
 		public static final int LAVA_SHELL = 1 << 7;
+		/** 1.16.0: the note in chat about the new keys, after moving older settings over. */
+		public static final int CONTROLS = 1 << 8;
 	}
 
 	/** Has this one-time message been shown yet? */
@@ -143,8 +147,15 @@ public final class NanoSettings {
 			firstSteps = saved.firstSteps;
 			found = saved.found == null ? "" : saved.found;
 			final int known = saved.gesturesKnown != null ? saved.gesturesKnown : nanotechbody.form.Gestures.ALL_BEFORE_SWARM_SHOT;
-			gestures = saved.gestures == null ? nanotechbody.form.Gestures.ALL
+			gestures = saved.gestures == null ? nanotechbody.form.Gestures.DEFAULTS
 				: saved.gestures & nanotechbody.form.Gestures.ALL | nanotechbody.form.Gestures.ALL & ~known;
+			controls = saved.controls == null ? 0 : saved.controls;
+			if (controls < CONTROLS && gestures == nanotechbody.form.Gestures.ALL) {
+				// 1.16.0: from before, with every gesture still on: the combos go off (their powers have keys now). Any switched
+				// off by hand mean they were looked at, so they stay as they are
+				gestures = nanotechbody.form.Gestures.DEFAULTS;
+				combosMoved = true;
+			}
 			nanotechbody.form.Gestures.clientGlide = gesture(nanotechbody.form.Gestures.GLIDE);
 			detail = saved.detail;
 			cubeHands = saved.cubeHands;
@@ -185,6 +196,7 @@ public final class NanoSettings {
 		saved.clashesTold = clashesTold;
 		saved.firstSteps = firstSteps;
 		saved.found = found;
+		saved.controls = controls;
 		saved.gestures = gestures;
 		saved.gesturesKnown = nanotechbody.form.Gestures.ALL;
 		saved.detail = detail;
@@ -270,7 +282,12 @@ public final class NanoSettings {
 	public static volatile int simpleToggles = 0;
 	public static volatile int clashesTold = 0;
 	/** The gestures that start powers with the game's own keys, each switched on or off (Gestures bits). */
-	public static volatile int gestures = nanotechbody.form.Gestures.ALL;
+	public static volatile int gestures = nanotechbody.form.Gestures.DEFAULTS;
+	/** The controls the settings have been moved over to (1.16.0, see ControlsMove): CONTROLS once they have. */
+	public static volatile int controls = 0;
+	public static final int CONTROLS = 16;
+	/** The combos were switched off by the move over to 1.16.0's controls, this time playing (for its note in chat). */
+	public static volatile boolean combosMoved = false;
 
 	/** The suit's colors, plates and lights (SuitColors numbers); everyone sees them. */
 	public static volatile int suitPlates = 0;

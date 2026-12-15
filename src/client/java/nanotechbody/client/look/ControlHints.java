@@ -81,12 +81,15 @@ public final class ControlHints {
 		return mapping.getTranslatedKeyMessage().getString();
 	}
 
-	/** How to start a power: its gesture if that's on, else its own key if one is set (null: no way right now). */
+	/**
+	 * How to start a power: (1.16.0) its own key first, if one is set (one press), else its gesture if that's on (null: no
+	 * way right now but the power wheel).
+	 */
 	private static String starter(final int gesture, final String gestureKeys, final KeyMapping own) {
-		if (NanoSettings.gesture(gesture)) {
-			return gestureKeys;
+		if (!own.isUnbound()) {
+			return key(own);
 		}
-		return own.isUnbound() ? null : key(own);
+		return NanoSettings.gesture(gesture) ? gestureKeys : null;
 	}
 
 	/**
@@ -94,8 +97,12 @@ public final class ControlHints {
 	 * (The power wheel has the rest.)
 	 */
 	private static void switchLines(final List<Line> lines, final NanoState state, final String jump, final String crouch) {
-		if (state.feature(NanoFeatures.MOB_COPY) && NanoSettings.gesture(nanotechbody.form.Gestures.TAPS)) {
-			lines.add(new Line(Txt.s("hint.keys.double_tap_mob", "Double-tap %s at a mob", crouch), Txt.s("hint.does.copy_it_instead", "copy it instead")));
+		if (state.feature(NanoFeatures.MOB_COPY)) {
+			final String copy = !NanoInput.COPY_KEY.isUnbound() ? Txt.s("hint.keys.at_a_mob", "%s at a mob", key(NanoInput.COPY_KEY))
+				: NanoSettings.gesture(nanotechbody.form.Gestures.TAPS) ? Txt.s("hint.keys.double_tap_mob", "Double-tap %s at a mob", crouch) : null;
+			if (copy != null) {
+				lines.add(new Line(copy, Txt.s("hint.does.copy_it_instead", "copy it instead")));
+			}
 		}
 		if (state.feature(NanoFeatures.SWARM)) {
 			final String start = starter(nanotechbody.form.Gestures.SWARM, crouch + " + " + jump, NanoInput.SWARM_KEY);
@@ -103,7 +110,12 @@ public final class ControlHints {
 				lines.add(new Line(start, Txt.s("hint.does.scout_swarm", "scout swarm")));
 			}
 		}
-		if (state.feature(NanoFeatures.THRUST)) {
+		final net.minecraft.client.player.LocalPlayer player = Minecraft.getInstance().player;
+		if (player != null && (nanotechbody.form.FormRules.hasRealGlider(player) || state.feature(NanoFeatures.GLIDER)
+			&& nanotechbody.form.FormRules.glidesFrom(state.form()) && !nanotechbody.form.FormRules.elytraInside(player).isEmpty())) {
+			// (1.16.0) an elytra, inside or worn: two jumps open it, the way they open a worn one (the thrusters light from it)
+			lines.add(new Line(Txt.s("hint.keys.twice", "%s twice", jump), Txt.s("hint.does.elytra", "elytra")));
+		} else if (state.feature(NanoFeatures.THRUST)) {
 			final String start = NanoSettings.gesture(nanotechbody.form.Gestures.THRUST) ? Txt.s("hint.keys.twice", "%s twice", jump)
 				: NanoInput.THRUST_KEY.isUnbound() ? null : key(NanoInput.THRUST_KEY);
 			if (start != null) {
@@ -182,17 +194,19 @@ public final class ControlHints {
 				}
 			}
 			case GLIDER -> {
-				title.append(Txt.s("hint.title.glider", "Glider"));
-				if (nanotechbody.form.ThrustRules.cruising(player)) {
+				final boolean elytra = !nanotechbody.form.FormRules.elytraInside(player).isEmpty();
+				title.append(elytra ? Txt.s("hint.title.glider_elytra", "Glider (elytra)") : Txt.s("hint.title.glider", "Glider"));
+				if (elytra) {
+					// (1.16.0) an elytra inside: sprint is the boost, whatever's in your hand (the empty hand's right-click is too)
+					lines.add(new Line(key(keys.keySprint), nanotechbody.form.EnergyRules.affords(player, nanotechbody.form.EnergyRules.ELYTRA_BOOST)
+						? Txt.s("hint.does.boost_energy", "boost (%s energy)", Math.round(nanotechbody.form.EnergyRules.ELYTRA_BOOST))
+						: Txt.s("hint.does.boost_no_energy", "boost (not enough energy)")));
+					lines.add(new Line(Txt.s("hint.keys.look_down_up", "Look down / up"), Txt.s("hint.does.dive_float", "dive / float")));
+				} else if (nanotechbody.form.ThrustRules.cruising(player)) {
 					lines.add(new Line(Txt.s("hint.keys.tap", "Tap %s", key(keys.keySprint)), Txt.s("hint.does.steady_glide_off", "steady glide off")));
 				} else {
 					lines.add(new Line(Txt.s("hint.keys.look_down_up", "Look down / up"), Txt.s("hint.does.dive_float", "dive / float")));
 					lines.add(new Line(Txt.s("hint.keys.twice", "%s twice", key(keys.keySprint)), Txt.s("hint.does.steady_glide", "steady glide")));
-				}
-				if (player.isFallFlying() && !nanotechbody.form.FormRules.elytraInside(player).isEmpty()) {
-					// an elytra inside: the empty hand's right-click is a boost
-					lines.add(new Line(key(keys.keyUse), nanotechbody.form.EnergyRules.affords(player, nanotechbody.form.EnergyRules.ELYTRA_BOOST)
-						? Txt.s("hint.does.boost_empty_hand", "boost (empty hand)") : Txt.s("hint.does.boost_no_energy", "boost (not enough energy)")));
 				}
 				if (state.feature(NanoFeatures.THRUST)) {
 					final String start = starter(nanotechbody.form.Gestures.THRUST, jump, NanoInput.THRUST_KEY);
@@ -240,12 +254,14 @@ public final class ControlHints {
 				title.append(Txt.s("hint.title.scout_swarm", "Scout swarm"));
 				lines.add(new Line(jump + " / " + crouch, Txt.s("hint.does.up_down", "up / down")));
 				lines.add(new Line(key(keys.keySprint), Txt.s("hint.does.swarm_boost", "boost (faster, costs more)")));
-				lines.add(new Line(crouch + " + " + jump, Txt.s("hint.does.pull_back_together", "pull back together")));
+				lines.add(new Line(NanoInput.SWARM_KEY.isUnbound() ? crouch + " + " + jump : key(NanoInput.SWARM_KEY),
+					Txt.s("hint.does.pull_back_together", "pull back together")));
 			}
 			case BLOCK -> {
 				title.append(Txt.s("hint.title.block_disguise", "Block disguise"));
 				lines.add(new Line(Txt.s("hint.keys.tap", "Tap %s", crouch), Txt.s("hint.does.lock_to_the_block_grid", "lock to the block grid")));
-				lines.add(new Line(Txt.s("hint.keys.double_tap", "Double-tap %s", crouch), Txt.s("hint.does.change_back", "change back")));
+				lines.add(new Line(NanoInput.COPY_KEY.isUnbound() ? Txt.s("hint.keys.double_tap", "Double-tap %s", crouch) : key(NanoInput.COPY_KEY),
+					Txt.s("hint.does.change_back", "change back")));
 				switchLines(lines, state, jump, crouch);
 			}
 			case SQUEEZE -> {
@@ -271,7 +287,8 @@ public final class ControlHints {
 			}
 			case MOB -> {
 				title.append(Txt.s("hint.title.mob_copy", "Mob copy"));
-				lines.add(new Line(Txt.s("hint.keys.double_tap_away", "Double-tap %s looking away", crouch), Txt.s("hint.does.change_back", "change back")));
+				lines.add(new Line(NanoInput.COPY_KEY.isUnbound() ? Txt.s("hint.keys.double_tap_away", "Double-tap %s looking away", crouch)
+					: Txt.s("hint.keys.looking_away", "%s looking away", key(NanoInput.COPY_KEY)), Txt.s("hint.does.change_back", "change back")));
 				if (tools) {
 					lines.add(new Line(Txt.s("hint.keys.empty_hand", "Empty hand"), Txt.s("hint.does.dig", "dig")));
 				}
@@ -356,8 +373,8 @@ public final class ControlHints {
 			if (SizeRules.size(player) != SizeRules.NORMAL) {
 				lines.add(new Line(key(NanoInput.SIZE_KEY), Txt.s("hint.does.back_to_your_own_size", "back to your own size")));
 			} else if (grow) {
-				lines.add(new Line(key(NanoInput.SIZE_KEY), state.form() == NanoForm.GLIDER
-					? Txt.s("hint.does.giant_tiny", "giant (%s + %s: tiny)", crouch, key(NanoInput.SIZE_KEY)) : Txt.s("hint.does.giant", "giant")));
+				// (1.16.0: one key a line; tiny is on the power wheel, and crouch + the size key still does it)
+				lines.add(new Line(key(NanoInput.SIZE_KEY), Txt.s("hint.does.giant", "giant")));
 			}
 		}
 		// nanite-ed blocks or water: carrying some, or looking at your own (first, and named, in your own body)

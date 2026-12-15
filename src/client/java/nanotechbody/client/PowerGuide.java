@@ -26,6 +26,17 @@ public final class PowerGuide {
 		return key.isUnbound() ? wheel() : Txt.s("guide.press", "press %s", key(key));
 	}
 
+	/**
+	 * How to start a power that has a gesture too (1.16.0): its own key first, one press ("press B", or with what to look at),
+	 * else its gesture if that's on, else the power wheel.
+	 */
+	private static String how(final net.minecraft.client.KeyMapping own, final int gesture, final String gestureText, final String withKey) {
+		if (!own.isUnbound()) {
+			return withKey;
+		}
+		return NanoSettings.gesture(gesture) ? gestureText : wheel();
+	}
+
 	private static String wheel() {
 		return Txt.s("guide.pick_on_wheel", "pick it on the power wheel");
 	}
@@ -110,9 +121,10 @@ public final class PowerGuide {
 		final String sizeKey = key(NanoInput.SIZE_KEY);
 		final String bridgeKey = key(NanoInput.BRIDGE_KEY);
 		return List.of(
-			power(NanoFeatures.GLIDER, "glider", "Glider", Txt.s("power.glider.how", "jump while falling"),
-				"A wing of cubes catches the air and you sail where you look. Look down to dive faster, up to float slower. Landing ends it."
-					+ " (A real elytra wins.)", null),
+			power(NanoFeatures.GLIDER, "glider", "Glider", Txt.s("power.glider.how", "jump in the air"),
+				"A wing of cubes catches the air and you sail where you look. It opens on your first press of jump in the air, with a few"
+					+ " blocks of air under you. Look down to dive faster, up to float slower. Landing ends it."
+					+ " (A real elytra wins.) With an elytra inside you it flies like one: jumping twice opens it, and sprint boosts.", null),
 			power(NanoFeatures.CUSHION, "cushion", "Soft landing", Txt.s("power.cushion.how", "happens by itself"),
 				Txt.s("power.cushion.more", "Land a fall of more than 3 blocks and your cubes soak it up: you dip, a ripple runs out across the ground, and you keep"
 					+ " going without getting hurt.") + Txt.s("power.cushion.chilled", " Chilled, they only soak up half of it."), "",
@@ -132,29 +144,33 @@ public final class PowerGuide {
 					+ " Gliding into a wall while holding forward grabs it too.", null),
 			power(NanoFeatures.SQUEEZE, "squeeze", "Squeeze", Txt.s("power.squeeze.how", "crouch-walk into a gap too low for you"),
 				"You become a small cube that fits through 1-block-high gaps. Stop crouching once there's room to stand.", null),
-			power(NanoFeatures.BALL, "ball", "Ball", Txt.s("power.ball.how", "crouch while sprinting"),
+			power(NanoFeatures.BALL, "ball", "Ball", how(NanoInput.BALL_KEY, nanotechbody.form.Gestures.BALL, Txt.s("power.ball.how", "crouch while sprinting"), press(NanoInput.BALL_KEY)),
 				"You roll up into a ball that keeps its speed, steers with the move keys (even in the air), rolls up steps and bounces"
 					+ " without getting hurt. Hold jump and every bounce goes higher, up to over 20 blocks; hold crouch to brake, crouch"
 					+ " again to stand up. (At the edge of a drop, crouching just stops you the way it always does.)",
 				Txt.s("power.ball.cost", "a big bounce takes energy, like a soft landing.")),
-			power(NanoFeatures.BLOCK, "block", "Block disguise", Txt.s("power.block.how", "double-tap crouch at a block"),
+			power(NanoFeatures.BLOCK, "block", "Block disguise", how(NanoInput.COPY_KEY, nanotechbody.form.Gestures.TAPS, Txt.s("power.block.how", "double-tap crouch at a block"),
+				Txt.s("power.block.how_key", "press %s at a block", key(NanoInput.COPY_KEY))),
 				"You become a copy of the full block you're looking at (up to 16 blocks away). A single tap locks you onto the block grid."
-					+ " Mobs that didn't see you change ignore you. Double-tap crouch again to change back.", null),
-			power(NanoFeatures.MIMIC, "mimic", "Copy a player", Txt.s("power.mimic.how", "double-tap crouch at a player"),
-				"Your cubes copy their skin (a mannequin works too). Double-tap crouch looking away for your own skin again.", null),
+					+ " Mobs that didn't see you change ignore you. Do the same again to change back.", null),
+			power(NanoFeatures.MIMIC, "mimic", "Copy a player", how(NanoInput.COPY_KEY, nanotechbody.form.Gestures.TAPS, Txt.s("power.mimic.how", "double-tap crouch at a player"),
+				Txt.s("power.mimic.how_key", "press %s at a player", key(NanoInput.COPY_KEY))),
+				"Your cubes copy their skin (a mannequin works too). Do the same looking away for your own skin again.", null),
 			power(NanoFeatures.COPY_NAME, "copyname", "Copy their name too", Txt.s("power.copyname.how", "goes with copying a player"),
 				"When you copy someone, the name over your head becomes theirs as well. Off: your own name stays.", null),
-			power(NanoFeatures.MOB_COPY, "mobcopy", "Copy a mob", Txt.s("power.mobcopy.how", "double-tap crouch at a mob"),
+			power(NanoFeatures.MOB_COPY, "mobcopy", "Copy a mob", how(NanoInput.COPY_KEY, nanotechbody.form.Gestures.TAPS, Txt.s("power.mobcopy.how", "double-tap crouch at a mob"),
+				Txt.s("power.mobcopy.how_key", "press %s at a mob", key(NanoInput.COPY_KEY))),
 				"You become a copy of it (up to iron golem size): its size, color and sounds too, and mobs of that kind leave you alone,"
-					+ " unless you hit one or it saw you change. Double-tap crouch looking away to change back.",
+					+ " unless you hit one or it saw you change. Do the same looking away to change back.",
 				Txt.s("guide.cost_line", "%s.", energy(nanotechbody.form.EnergyRules.MOB_START, nanotechbody.form.EnergyRules.MOB * second))),
-			power(NanoFeatures.SWARM, "swarm", "Scout swarm", Txt.s("power.swarm.how", "hold crouch and press jump"),
+			power(NanoFeatures.SWARM, "swarm", "Scout swarm", how(NanoInput.SWARM_KEY, nanotechbody.form.Gestures.SWARM, Txt.s("power.swarm.how", "hold crouch and press jump"), press(NanoInput.SWARM_KEY)),
 				"Your body becomes a flying cloud of its cubes that fits through one-block holes; mobs can't target you. Jump rises,"
 					+ " crouch sinks. The same keys again pull you back together.",
 				Txt.s("guide.cost_line", "%s.", energy(nanotechbody.form.EnergyRules.SWARM_START, nanotechbody.form.EnergyRules.SWARM * second))),
 			power(NanoFeatures.THRUST, "thrust", "Thrusters", Txt.s("power.thrust.how", "jump twice quickly"),
 				"Jets of nanites fire from your palms and feet (jump while gliding works too; right above the ground, hold the second"
-					+ " jump a moment; in creative, where two jumps are the game's own flying, jump three times). Fly where you look; jump"
+					+ " jump a moment; in creative, where two jumps are the game's own flying, jump three times; with an elytra worn or"
+					+ " inside you, two jumps open the elytra, and a third lights them). Fly where you look; jump"
 					+ " climbs, crouch sinks, sprint boosts, sprint twice cruises (you fly on by yourself: steer by looking), let go to"
 					+ " hover. Land, or jump twice again, to stop. From a disguise, the swarm or the ball they light straight away.",
 				Txt.s("power.thrust.cost2", "%s (%s boosting, %s cruising). If it runs out in the air, the glider catches you.",

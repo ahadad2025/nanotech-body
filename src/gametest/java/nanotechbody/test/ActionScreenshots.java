@@ -73,6 +73,13 @@ public class ActionScreenshots implements FabricClientGameTest {
 				setHud(client, false);
 				client.options.fov().set(70);
 				NanoSettings.cubeMannequins = true;
+				// (1.16.0) the gestures as they were before, every one on, so the older parts check what they always have, and
+				// a key for the emote, which has none of its own any more (B is the ball's): "keysreal" checks 1.16.0's controls
+				NanoSettings.gestures = nanotechbody.form.Gestures.ALL;
+				nanotechbody.client.NanoInput.sendGestures();
+				nanotechbody.client.NanoInput.EMOTE_KEY.setKey(com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD.getOrCreate(
+					com.mojang.blaze3d.platform.InputConstants.KEY_0));
+				net.minecraft.client.KeyMapping.resetMapping();
 			});
 
 			server.runOnServer(s -> System.out.println("[nanotech-test] nanites recipe loaded: " + s.getRecipeManager().byKey(
@@ -282,6 +289,15 @@ public class ActionScreenshots implements FabricClientGameTest {
 			}
 			if (wants.test("v115")) {
 				V115Parts.v115(context, server);
+			}
+			if (wants.test("elytrareal")) {
+				ElytraRealParts.elytraReal(context, server);
+			}
+			if (wants.test("keysreal")) {
+				KeysRealParts.keysReal(context, server);
+			}
+			if (wants.test("v116")) {
+				V116Parts.v116(context, server);
 			}
 			if (wants.test("shothits")) {
 				ShotHitParts.shots(context, server);

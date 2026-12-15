@@ -189,7 +189,7 @@ public final class NanoScreen extends OptionsSubScreen {
 			gestureSwitch("thrust", "Jump twice in the air", "Thrusters on (just above the ground, hold the second jump a moment).", "Jumping twice still turns them off.",
 				nanotechbody.form.Gestures.THRUST, NanoInput.THRUST_KEY));
 		this.list.addSmall(
-			gestureSwitch("glide", "Jump while falling", "Open the glider.", "", nanotechbody.form.Gestures.GLIDE, NanoInput.GLIDE_KEY),
+			gestureSwitch("glide", "Jump in the air", "Open the glider.", "", nanotechbody.form.Gestures.GLIDE, NanoInput.GLIDE_KEY),
 			gestureSwitch("blast", "Crouch + punch", "Let the kinetic charge out.", "", nanotechbody.form.Gestures.BLAST, NanoInput.BLAST_KEY));
 		this.list.addSmall(
 			gestureSwitch("bridge", "Crouch at an edge", "Keep pushing forward: a bridge out the way you look.", "",
@@ -300,10 +300,10 @@ public final class NanoScreen extends OptionsSubScreen {
 		return CycleButton.<Boolean>builder(simple -> simple ? Txt.t("screen.controls.simple", "Simple") : Txt.t("screen.controls.classic", "Classic"),
 				NanoSettings.simpleControls)
 			.withValues(List.of(false, true))
-			.withTooltip(value -> Tooltip.create(Txt.t("screen.controls.about", "Simple: for trackpads and one hand on the keys. The combos are off (copy,"
-				+ " the swarm and the ball are on the power wheel, and a quick tap of its key repeats the last power), %s takes things in"
-				+ " with no crouch (the suit is on the wheel), falls of 8 blocks or more land as superhero landings by themselves,"
-				+ " and crouch and sprint become taps. Classic: everything as it always was.", NanoInput.SUIT_KEY.getTranslatedKeyMessage().getString())))
+			.withTooltip(value -> Tooltip.create(Txt.t("screen.controls.about", "Simple: for trackpads and one hand on the keys. %s takes things in"
+				+ " with no crouch (the suit is on the power wheel), falls of 8 blocks or more land as superhero landings by themselves,"
+				+ " crouch and sprint become taps, and the two-key moves stay off whatever their switches below say. Classic: your keys"
+				+ " and the switches below, as they are.", NanoInput.SUIT_KEY.getTranslatedKeyMessage().getString())))
 			.create(Txt.t("screen.controls", "Controls"), (button, value) -> {
 				setSimple(this.minecraft, value);
 				this.rebuildWidgets();

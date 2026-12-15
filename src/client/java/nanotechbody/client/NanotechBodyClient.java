@@ -65,6 +65,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 		nanotechbody.form.RiptideRules.onLeap = player -> NanoInput.send(new NanoPayloads.Action(NanoPayloads.Action.RIPTIDE_LEAP));
 		nanotechbody.client.water.WaterClient.init();
 		FormRules.clientHasPowers = NanoInput::worldHasMod;
+		FormRules.clientThrustPress = NanoInput::thrustPressNow;
 		ClimbRules.clientInput = player -> player instanceof LocalPlayer local ? local.input.keyPresses : Input.EMPTY;
 		NanoSettings.load();
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Splat.TYPE, (payload, context) ->
@@ -210,6 +211,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 				NanoInput.sendGestures();
 				NanoInput.sendSuitColors();
 				NanoInput.sendLooks();
+				ControlsMove.join(client); // 1.16.0: older settings move over to the new keys, once
 				KeyClash.check(client); // keys shared with another mod: said once, the first world each time
 			}));
 		// a "Nanotech Body" button in the corner of the pause menu opens the powers screen too

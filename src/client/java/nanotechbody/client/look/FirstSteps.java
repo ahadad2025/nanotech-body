@@ -112,7 +112,7 @@ public final class FirstSteps {
 			final String crouch = minecraft.options.keyShift.getTranslatedKeyMessage().getString();
 			lines.add(step(now, SCAN, Txt.s("first_steps.scan", "Scan: press %s", key(NanoInput.SCAN_KEY))));
 			lines.add(step(now, THRUST, Txt.s("first_steps.thrust", "Thrusters: %s twice in the air", jump)));
-			lines.add(step(now, GLIDE, Txt.s("first_steps.glide", "Glide: %s while falling", jump)));
+			lines.add(step(now, GLIDE, Txt.s("first_steps.glide", "Glide: %s in the air, up high", jump)));
 			lines.add(step(now, LANDING, Txt.s("first_steps.landing", "Superhero landing: hold %s as you land", crouch)));
 			lines.add(step(now, WHEEL, Txt.s("first_steps.wheel", "Power wheel: hold %s", key(NanoInput.WHEEL_KEY))));
 			if (!NanoSettings.simpleControls) {
