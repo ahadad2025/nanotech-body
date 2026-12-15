@@ -27,7 +27,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
 /**
- * Turns key presses into form requests (the world double-checks every request):
+ * Turns key presses into form requests (the world double-checks every request). From 1.16.0 the main powers have their
+ * own keys (one press: B the ball, Y the scout swarm, M copying what you look at), and the two-key moves below that start
+ * them are switched off to begin with (the powers screen switches them back on):
  *  - double-tap crouch while looking at a block: disguise as that block
  *  - double-tap crouch while disguised: change back
  *  - double-tap crouch while looking at a player (or a mannequin): copy their skin; again (looking away): your own skin back
@@ -38,13 +40,13 @@ import net.minecraft.world.phys.HitResult;
  *  - crouch while sprinting: roll up into a ball; crouch again to stand back up
  *  - hold crouch and press jump: come apart into the scout swarm; the same again to pull back together
  *  - hold the shield wall key (Z unless you change it): spread out into a wall in front of you; let go to pull back
- *  - the emote key (B unless you change it): spell out your last /nano say or /nano emote again (a heart at first)
+ *  - the emote key (not set unless you set it; the power wheel has it too): spell out your last /nano say or /nano emote again
  *  - the scan key (V unless you change it): a pulse that lights up ores and creatures nearby, through walls
  *  - the suit key (N unless you change it): suit up (armor plating, a helmet and its display), or take it off
  *  - jump twice quickly (or jump while gliding): light the thrusters; jump twice again to cut them
  *  - right-click a far block with an empty hand: the grapple arm grabs it and reels you in; jump or crouch to let go
  *    (a far mob: the arm grabs the mob and reels it in to you)
- * Boats, gliders and cushions start on their own (water, jumping mid-fall, landing).
+ * Boats, gliders and cushions start on their own (water, jumping in the air, landing).
  */
 public final class NanoInput {
 	private NanoInput() {
@@ -97,8 +99,8 @@ public final class NanoInput {
 	 */
 	public static final KeyMapping WALL_KEY = new KeyMapping("key.nanotechbody.wall", InputConstants.KEY_Z, KEYS);
 	private static boolean wallWasDown;
-	/** The emote key: says your last body text again. */
-	public static final KeyMapping EMOTE_KEY = new KeyMapping("key.nanotechbody.emote", InputConstants.KEY_B, KEYS);
+	/** The emote key: says your last body text again (1.16.0: not set to begin with, B is the ball's; the power wheel has it). */
+	public static final KeyMapping EMOTE_KEY = new KeyMapping("key.nanotechbody.emote", InputConstants.UNKNOWN.getValue(), KEYS);
 	/** The scan pulse key: ores and creatures nearby light up through walls for a few seconds. */
 	public static final KeyMapping SCAN_KEY = new KeyMapping("key.nanotechbody.scan", InputConstants.KEY_V, KEYS);
 	/** The suit key: suit up, or take the suit off. */
@@ -111,14 +113,15 @@ public final class NanoInput {
 	public static final KeyMapping WHEEL_KEY = new KeyMapping("key.nanotechbody.wheel", InputConstants.KEY_LALT, KEYS);
 	/** The size key: giant (crouching: tiny), or back to your own size. */
 	public static final KeyMapping SIZE_KEY = new KeyMapping("key.nanotechbody.size", InputConstants.KEY_J, KEYS);
-	// Keys for the powers that start with a gesture: unbound until you set them (Controls, under Nanotech Body), for
-	// anyone who switches a gesture off, plays with a controller mod, or just wants a key for it.
-	/** Copy or disguise as what you're looking at; again to change back (a clean double tap of crouch does the same). */
-	public static final KeyMapping COPY_KEY = new KeyMapping("key.nanotechbody.copy", InputConstants.UNKNOWN.getValue(), KEYS);
-	/** Roll up into the ball (from standing too), or stand up again. */
-	public static final KeyMapping BALL_KEY = new KeyMapping("key.nanotechbody.ball", InputConstants.UNKNOWN.getValue(), KEYS);
-	/** Come apart into the scout swarm, or pull back together. */
-	public static final KeyMapping SWARM_KEY = new KeyMapping("key.nanotechbody.swarm", InputConstants.UNKNOWN.getValue(), KEYS);
+	// Keys for the powers that start with a gesture (Controls, under Nanotech Body). 1.16.0: the main ones have a key to
+	// begin with, one press each (M copy, B the ball, Y the swarm), and their two-key moves start switched off; the rest
+	// are on the power wheel and get a key if you set one (for a gesture you switch off, a controller mod, or just a key).
+	/** Copy or disguise as what you're looking at; again to change back (M: "mimic"; a clean double tap of crouch does the same). */
+	public static final KeyMapping COPY_KEY = new KeyMapping("key.nanotechbody.copy", InputConstants.KEY_M, KEYS);
+	/** Roll up into the ball (from standing too), or stand up again (B: "ball"). */
+	public static final KeyMapping BALL_KEY = new KeyMapping("key.nanotechbody.ball", InputConstants.KEY_B, KEYS);
+	/** Come apart into the scout swarm, or pull back together (Y: free in the game and next to the hand on the keys). */
+	public static final KeyMapping SWARM_KEY = new KeyMapping("key.nanotechbody.swarm", InputConstants.KEY_Y, KEYS);
 	/** Thrusters on (from the ground you hop up first), or off. */
 	public static final KeyMapping THRUST_KEY = new KeyMapping("key.nanotechbody.thrust", InputConstants.UNKNOWN.getValue(), KEYS);
 	/** Open the glider in mid-air (no fall needed first). */
@@ -413,6 +416,7 @@ public final class NanoInput {
 			}
 		}
 		gestureKeys(player, state);
+		ControlsMove.tell(minecraft);
 		cruiseTick(minecraft, player, state);
 		platformTaps(minecraft, player, state);
 		while (WHEEL_KEY.consumeClick()) {
@@ -545,9 +549,7 @@ public final class NanoInput {
 			}
 		}
 		while (EMOTE_KEY.consumeClick()) {
-			if (state.feature(NanoFeatures.SAY) && (state.form() == NanoForm.SAY || FormSwitch.byKey(state.form(), NanoForm.SAY))) {
-				send(new NanoPayloads.Say(lastSaid));
-			}
+			sayAgain(state);
 		}
 		if (tapsEnd >= 0 && tick >= tapsEnd) {
 			tapsEnd = -1;
@@ -613,7 +615,7 @@ public final class NanoInput {
 		if (player.isFallFlying() && NanoAttachments.get(player).form() == NanoForm.GLIDER
 			&& !nanotechbody.form.FormRules.elytraInside(player).isEmpty() && player.getMainHandItem().isEmpty()) {
 			useFresh = false;
-			send(new NanoPayloads.Action(NanoPayloads.Action.ELYTRA_BOOST));
+			elytraBoost(player);
 			return true;
 		}
 		final nanotechbody.form.InsideKind kind = nanotechbody.form.NanoUse.kind(choice);
@@ -865,8 +867,7 @@ public final class NanoInput {
 			player.getAbilities().flying = false;
 			player.onUpdateAbilities();
 			lightThrusters(player);
-		} else if (NanoSettings.gesture(nanotechbody.form.Gestures.THRUST) && FormSwitch.thrustGesture(state.form()) && quickAir && !player.onGround()
-			&& !player.getAbilities().mayfly && !player.isInWater() && !player.isPassenger() && !FormRules.hasRealGlider(player)) {
+		} else if (quickAir && doubleJumpLights(player, state)) {
 			// two quick presses, the second one in the air: well clear of the ground they light at once; just above it, the
 			// second one has to be held a moment (see the tick), so the next hop of someone bounding along never lights them
 			// (switched off, they light from their own key instead; jumping twice still turns them off). From most forms
@@ -878,6 +879,31 @@ public final class NanoInput {
 				thrustPending = tick;
 			}
 		}
+	}
+
+	/**
+	 * Can two quick jumps light the thrusters here? The gesture's on, it works from this form, you're in the air on your own
+	 * (not the game's creative flying, not swimming or riding), and there's no elytra to open instead: worn or (1.16.0)
+	 * inside, jumping twice opens the elytra, the way it does in the game itself.
+	 */
+	private static boolean doubleJumpLights(final LocalPlayer player, final NanoState state) {
+		return NanoSettings.gesture(nanotechbody.form.Gestures.THRUST) && FormSwitch.thrustGesture(state.form()) && !player.onGround()
+			&& !player.getAbilities().mayfly && !player.isInWater() && !player.isPassenger() && !FormRules.hasRealGlider(player)
+			&& (FormRules.elytraInside(player).isEmpty() || !FormRules.glidesFrom(state.form()));
+	}
+
+	/**
+	 * Would a press of jump this tick light the thrusters, as the second of two quick jumps (1.16.0)? The game asks before
+	 * this tick's presses are counted (see tick), whether the same press opens the glider: then it doesn't.
+	 */
+	public static boolean thrustPressNow() {
+		final Minecraft minecraft = Minecraft.getInstance();
+		final LocalPlayer player = minecraft.player;
+		if (player == null || minecraft.level == null || !worldHasMod()) {
+			return false;
+		}
+		final NanoState state = NanoAttachments.get(player);
+		return state.absorbed() && state.feature(NanoFeatures.THRUST) && tick + 1 - lastJumpTap <= THRUST_TAP && doubleJumpLights(player, state);
 	}
 
 	/** The game's own (creative) flying at the end of the last tick, and as it was before this one's presses. */
@@ -900,6 +926,15 @@ public final class NanoInput {
 		boolean tapped = false;
 		while (minecraft.options.keySprint.consumeClick()) {
 			tapped = state.form() == NanoForm.THRUST || state.form() == NanoForm.GLIDER;
+		}
+		if (tapped && flying && state.form() == NanoForm.GLIDER && !FormRules.elytraInside(player).isEmpty()) {
+			// (1.16.0) flying on an elytra inside: sprint is the boost, whatever's in your hand (as it boosts on thrusters and
+			// as the swarm); the steady glide is the nanite wings' own
+			if (nanotechbody.form.ThrustRules.cruising(player)) {
+				cruise(player, false);
+			}
+			elytraBoost(player);
+			return;
 		}
 		if (nanotechbody.form.ThrustRules.cruising(player)) {
 			String why = null;
@@ -938,6 +973,46 @@ public final class NanoInput {
 				sprintTapAt = tick;
 			}
 		}
+	}
+
+	/** Your last /nano say or /nano emote again (a heart at first): the emote key, or the power wheel's Say it again. */
+	public static void sayAgain(final NanoState state) {
+		if (state.feature(NanoFeatures.SAY) && (state.form() == NanoForm.SAY || FormSwitch.byKey(state.form(), NanoForm.SAY))) {
+			send(new NanoPayloads.Say(lastSaid));
+		}
+	}
+
+	/**
+	 * A power's own key pressed while the power can't be used (1.16.0): it says why, instead of nothing happening. Too cold
+	 * says so itself (see cold). True if it can't be used.
+	 */
+	static boolean unavailable(final NanoState state, final long bit, final String name) {
+		if (state.feature(bit)) {
+			return false;
+		}
+		if (!cold(state, bit) && state.absorbed()) {
+			label(!nanotechbody.form.WorldPowers.allows(bit) ? Txt.s("label.power_not_here", "%s isn't allowed in this world", name)
+				: Txt.s("label.power_off", "%s is switched off (switch it on with %s)", name, MENU_KEY.getTranslatedKeyMessage().getString()));
+		}
+		return true;
+	}
+
+	/** Can't go from the form you're in straight to this one by its key? Then it says why (as the power wheel does). True if so. */
+	static boolean cantSwitch(final NanoState state, final NanoForm to) {
+		final String why = PowerWheel.switchWhyNot(state.form(), to);
+		if (why != null) {
+			label(why);
+		}
+		return why != null;
+	}
+
+	/** A boost on the elytra inside (sprint, or the empty hand's right-click): a rocket's push, if there's the energy for it. */
+	static void elytraBoost(final LocalPlayer player) {
+		if (!nanotechbody.form.EnergyRules.affords(player, nanotechbody.form.EnergyRules.ELYTRA_BOOST)) {
+			label(Txt.s("label.boost_no_energy", "Not enough energy to boost"));
+			return;
+		}
+		send(new NanoPayloads.Action(NanoPayloads.Action.ELYTRA_BOOST));
 	}
 
 	/** Cruise on or off, here and (on thrusters, for what it costs) in the world. */
@@ -1068,19 +1143,15 @@ public final class NanoInput {
 		while (BALL_KEY.consumeClick()) {
 			if (state.form() == NanoForm.BALL) {
 				send(new NanoPayloads.Action(NanoPayloads.Action.UNBALL));
-			} else if (FormSwitch.byKey(state.form(), NanoForm.BALL) && state.feature(NanoFeatures.BALL)) {
+			} else if (!unavailable(state, NanoFeatures.BALL, Txt.s("wheel.ball", "Ball")) && !cantSwitch(state, NanoForm.BALL)) {
 				send(new NanoPayloads.Action(NanoPayloads.Action.BALL_KEY));
-			} else {
-				cold(state, NanoFeatures.BALL);
 			}
 		}
 		while (SWARM_KEY.consumeClick()) {
 			if (state.form() == NanoForm.SWARM) {
 				send(new NanoPayloads.Action(NanoPayloads.Action.UNSWARM));
-			} else if (FormSwitch.byKey(state.form(), NanoForm.SWARM) && state.feature(NanoFeatures.SWARM)) {
+			} else if (!unavailable(state, NanoFeatures.SWARM, Txt.s("wheel.swarm", "Scout swarm")) && !cantSwitch(state, NanoForm.SWARM)) {
 				send(new NanoPayloads.Action(NanoPayloads.Action.SWARM));
-			} else {
-				cold(state, NanoFeatures.SWARM);
 			}
 		}
 		while (THRUST_KEY.consumeClick()) {

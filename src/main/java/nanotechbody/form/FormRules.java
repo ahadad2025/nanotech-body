@@ -37,6 +37,11 @@ public final class FormRules {
 	 * you're in doesn't have the mod (then only the look changes, never the movement).
 	 */
 	public static BooleanSupplier clientHasPowers = () -> true;
+	/**
+	 * Set by the client (1.16.0): would the jump pressed right now light the thrusters, as the second of two quick jumps?
+	 * Then that same press doesn't open the glider as well (the game asks first). See NanoInput.thrustPressNow.
+	 */
+	public static BooleanSupplier clientThrustPress = () -> false;
 
 	/** Jump mid-fall without an elytra: the nanites make a glider. */
 	public static boolean canNanoGlide(final Player player) {
@@ -47,8 +52,7 @@ public final class FormRules {
 		if (player.level().isClientSide() && !Gestures.clientGlide && !player.isFallFlying() && state.form() != NanoForm.GLIDER) {
 			return false; // the glider gesture is switched off on this computer: only its key opens it (see the GLIDE request)
 		}
-		if (!state.feature(NanoFeatures.GLIDER) || state.form() == NanoForm.CLIMB || state.form() == NanoForm.BALL || state.form() == NanoForm.SWARM || state.form() == NanoForm.WALL || state.form() == NanoForm.BRIDGE
-			|| state.form() == NanoForm.SAY || state.form() == NanoForm.MOB) {
+		if (!state.feature(NanoFeatures.GLIDER) || !glidesFrom(state.form())) {
 			return false;
 		}
 		if (!player.isFallFlying() && state.feature(NanoFeatures.CLIMB)) {
@@ -58,13 +62,25 @@ public final class FormRules {
 				return false;
 			}
 		}
+		if (player.isFallFlying() || state.form() == NanoForm.GLIDER) {
+			// once gliding, keep going (the game resets fall distance to 1 while gliding)
+			return !player.onGround() && !player.isPassenger() && !player.isInWater() && !player.hasEffect(MobEffects.LEVITATION);
+		}
 		return !player.onGround()
 			&& !player.isPassenger()
 			&& !player.isInWater()
 			&& !player.hasEffect(MobEffects.LEVITATION)
-			// Starting needs a real fall, with room under you to glide (a hop down a hill or out of a tree isn't one); once
-			// gliding, keep going (the game resets fall distance to 1 while gliding). Its own key opens it anywhere in the air.
-			&& (player.isFallFlying() || state.form() == NanoForm.GLIDER || player.fallDistance > 1.0 && airBelow(player));
+			// (1.16.0) the first press of jump in the air opens it at once, no fall needed first: wherever there's room under
+			// you to glide (a hop down a hill isn't), and with an elytra inside anywhere in the air, the way a worn one opens.
+			// Not on the press that lights the thrusters instead (two quick jumps). Its own key opens it anywhere in the air.
+			&& !(player.level().isClientSide() && clientThrustPress.getAsBoolean())
+			&& (!elytraInside(player).isEmpty() || airBelow(player));
+	}
+
+	/** Can the glider open straight from this form (not a wall climber, a ball, the swarm, a wall, a bridge, big text or a mob copy)? */
+	public static boolean glidesFrom(final NanoForm form) {
+		return form != NanoForm.CLIMB && form != NanoForm.BALL && form != NanoForm.SWARM && form != NanoForm.WALL && form != NanoForm.BRIDGE
+			&& form != NanoForm.SAY && form != NanoForm.MOB;
 	}
 
 	/** How much open air (blocks) the glider needs under you to open by itself. */
