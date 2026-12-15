@@ -14,7 +14,8 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 3. **Press I** for the **powers screen**: every power with an on/off switch and a line on how to use it, the gesture switches, your suit's colors, **Your look** (how everyone sees you), and the look settings. (Also in the pause menu, top-left, and in Mod Menu.)
 4. `/nano help` lists the main powers in chat (`/nano help all` for every one).
 5. **On a trackpad?** Pick **Simple** controls at the top of the gestures on the powers screen (see Simple controls below).
-6. Cheat sheets to keep open: [controls](media/reference/controls.png), [energy costs](media/reference/energy.png), [commands](media/reference/commands.png) and [every recipe](media/reference/all-recipes.png).
+6. **The first time your nanites go in** (from 1.11.0), a short checklist in the top-left corner walks you through the five things to try first (a scan, thrusters, a glide, a superhero landing and the power wheel), and the **Nanotech Body advancements tab** (press L) maps out the rest: every step from your first copper to every gadget, and challenges to show off with.
+7. Cheat sheets to keep open: [controls](media/reference/controls.png), [energy costs](media/reference/energy.png), [commands](media/reference/commands.png) and [every recipe](media/reference/all-recipes.png).
 
 **Crafting nanites:** iron block, diamond, iron block / gold nugget, redstone, gold nugget / iron nugget, redstone repeater, iron nugget. **Taking them out again:** "Take nanites out" on the power wheel, the button on the powers screen, or `/nano expel`. You get back the same Nanites item that went in (its name too), carrying your suit's enchantments and any kinetic charge. With them out it's plain Minecraft (none of the mod's keys or gestures do anything), and putting them back in gives nothing for free: your energy is as you left it, and nanites taken out while chilled keep thawing, just far more slowly out of you (fastest in your hand), then carry on at the usual speed once they're back in.
 
@@ -227,6 +228,13 @@ Things made with Seed Nanites, for anyone (no nanites in you needed). Their reci
 - **Recall Tonic** (Seed Nanites, an ender pearl and a glass bottle): drink it and stand still for 3 seconds, and the nanites take you apart and put you back together at your bed (or wherever you'd wake up), from anywhere, the Nether too. One use; moving stops it and keeps the tonic.
 - **Recall Vial and Hub** (an eye of ender, a recovery compass, two Seed Nanites and a glass bottle): right-click any block with it (your bed, a crafting table, a flower...) and some of your nanites stream out of you into it. That block is your hub, and the item becomes a **Recall Vial**. Right-click with the vial anywhere and you're at your hub at once, from any dimension. For 10 seconds after, right-click again to go back where you were; once you've gone back, the vial needs 30 seconds before it works again. Crouch and right-click a block to move the hub. Your hub glints now and then (only for you).
 
+## Advancements and challenges
+From 1.11.0. A **Nanotech Body** tab in the advancements screen (L) shows up once you have copper or Seed Nanites, or meet a nanite mob. Its main line is the way to your nanites (Something in the copper, Seeded, The real thing, Part of you now), with a branch for each gadget (Lights on, Hold back the lava, Home in one sip, Let it dig, Tagged, A trader in the know) and Up and away for the first steps. Everything in it gives a little experience, never items.
+
+**Challenges:** Three-point landing (a superhero landing from 50 blocks or more), Frequent flyer (1,000 blocks on thrusters and the glider without touching the ground), Diamond sense (mine diamond ore within 10 seconds of scanning it), Bridge over troubled water (cross 12 blocks of water on your own bridge), Moo (disguise yourself as a cow), Just a block (a hostile mob passes within 3 blocks while you're a block), Full charge (a kinetic blast at full charge), Hold the line (stop 20 damage with one shield wall), Night watch (defend a village through a night) and All of it (every other one). Three-point landing earns **silver** suit lights, Frequent flyer **gold**, and All of it a slow **rainbow shimmer**; **copper** lights are there for everyone.
+
+**The Nanotech Handbook** (a book and Seed Nanites): right-click to read about every gadget and power, filled in as you find them (what you haven't found yet is "???" with a hint where to look).
+
 ## Nanite Base Protection
 From 1.10.0. Craft it from a Nether Star in the middle, Seed Nanites on the four sides and Glow Nanites in the corners. It's a set of 4 **nanite rods**: put them down around what you want to keep safe, and when the 4th goes down, a dome of nanites rises over everything between them.
 - **Its shape** follows the rods: their outline from above, from 50 blocks below the lowest rod to 100 above the highest, with a rounded roof. A rod inside the others doesn't shape it. The dome stays up while 3 rods stand, and comes down with fewer; put a rod back and it rises again.
@@ -306,6 +314,13 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures and sounds were made with the help of Claude, an AI assistant.
 
 ## Version history
+### 1.11.0: advancements, challenges, the big moment and the Handbook
+- **New: a Nanotech Body advancements tab** that maps out the mod, from your first copper to every gadget. See Advancements and challenges above
+- **New: challenges** to show off with; three earn new suit lights (silver, gold and a rainbow shimmer), and copper lights are there for everyone
+- **New: the big moment.** The first time your nanites go in, the screen's edges glow cyan, a hum rises, the title comes up and your energy bar slides in, then a first-steps checklist walks you through a scan, thrusters, a glide, a superhero landing and the power wheel
+- **New: the Nanotech Handbook,** every gadget and power, filled in as you find them
+- **Clearer:** a ticked Getting started ladder on the powers screen before you have nanites, a goal in the corner ("Your goal: craft Nanites"), nanite mobs in cyan on the scan (and a few cubes scattering off them when hit, and a faint click), and a little nanite cube on a nanite trader's screen
+
 ### 1.10.0: Nanite Base Protection, the Nanite Beacon, villages, and the building platform
 - **New: Nanite Base Protection.** A set of 4 nanite rods (a Nether Star, Seed Nanites and Glow Nanites): put them down around what you want to keep safe, and a dome of nanites rises over everything between them. Inside it no hostile mobs spawn or get in, shots and explosions from outside stop at it, and other players can't break, build, open or hurt anything unless you let them in. See Nanite Base Protection above
 - **New: the Base screen.** Right-click a rod (or pick "Base" on the power wheel) to switch the dome on or off, pick the sky inside and how lit up it is, and let other players in
