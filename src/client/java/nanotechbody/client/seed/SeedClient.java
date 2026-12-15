@@ -222,6 +222,11 @@ public final class SeedClient {
 	}
 
 	/** The mouse wheel: nearer or farther while carrying, how much water while looking at yours. True if it was used here. */
+	/** Is the mouse wheel Seed Nanites' right now (carrying something, or looking at your own seeded water)? */
+	public static boolean scrollable(final Minecraft minecraft) {
+		return canUse(minecraft) && (carrying(minecraft) != null || target != null && targetWater);
+	}
+
 	public static boolean scroll(final Minecraft minecraft, final double amount) {
 		if (amount == 0.0 || !canUse(minecraft)) {
 			return false;
@@ -291,7 +296,7 @@ public final class SeedClient {
 			lines.add(new String[] {use, water ? Txt.s("hint.seed.pour", "pour it where you look") : Txt.s("hint.seed.set_down", "set it down where you look")});
 			lines.add(new String[] {attack, Txt.s("hint.seed.throw", "throw it")});
 			lines.add(new String[] {crouch + " + " + attack, Txt.s("hint.seed.send_back", "send it back")});
-			lines.add(new String[] {Txt.s("hint.seed.mouse_wheel", "Mouse wheel"), Txt.s("hint.seed.nearer_farther", "nearer / farther")});
+			lines.add(new String[] {Txt.s("hint.seed.mouse_wheel", "Scroll"), Txt.s("hint.seed.nearer_farther", "nearer / farther")});
 			return new Hint(water ? (count == 1 ? Txt.s("hint.seed.carrying_water_one", "Carrying 1 block of water")
 				: Txt.s("hint.seed.carrying_water", "Carrying %s blocks of water", count))
 				: (count == 1 ? Txt.s("hint.seed.carrying_one", "Carrying 1 block") : Txt.s("hint.seed.carrying", "Carrying %s blocks", count)), lines);
@@ -301,7 +306,7 @@ public final class SeedClient {
 		}
 		if (targetWater) {
 			lines.add(new String[] {use, Txt.s("hint.seed.lift_water", "lift %s of %s blocks", liftAmount(), Math.min(SeedRules.MOST_LIFTED, targetSize))});
-			lines.add(new String[] {Txt.s("hint.seed.mouse_wheel", "Mouse wheel"), Txt.s("hint.seed.more_less", "more / less")});
+			lines.add(new String[] {Txt.s("hint.seed.mouse_wheel", "Scroll"), Txt.s("hint.seed.more_less", "more / less")});
 			return new Hint(Txt.s("hint.seed.your_water", "Your nanite water"), lines);
 		}
 		final boolean opens = opens(minecraft, target) && minecraft.player.isWithinBlockInteractionRange(target, 0.0);

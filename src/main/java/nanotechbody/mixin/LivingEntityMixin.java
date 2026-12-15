@@ -91,6 +91,18 @@ public abstract class LivingEntityMixin {
 		ci.cancel();
 	}
 
+	/** Riptide: swimming through the rain, the way you swim underwater (see RiptideRules). */
+	@Inject(method = "travelInAir", at = @At("HEAD"), cancellable = true)
+	private void nanotech$rainSwim(final Vec3 input, final CallbackInfo ci) {
+		if (!((Object) this instanceof Player player) || !nanotechbody.form.RiptideRules.airSwimming(player)) {
+			return;
+		}
+		player.setDeltaMovement(nanotechbody.form.RiptideRules.airSwim(player, input, player.getDeltaMovement()));
+		player.move(MoverType.SELF, player.getDeltaMovement());
+		player.resetFallDistance();
+		ci.cancel();
+	}
+
 	/** A nanite body flows up steps and ledges instead of stopping at them (see FlowRules). */
 	@ModifyReturnValue(method = "maxUpStep", at = @At("RETURN"))
 	private float nanotech$flowStep(final float original) {
@@ -126,6 +138,24 @@ public abstract class LivingEntityMixin {
 	 * A boat floats: in water, the body is pushed up until it sits a little below the surface,
 	 * instead of slowly sinking the way swimming players do.
 	 */
+	/**
+	 * Riptide underwater: you swim much faster, and breaking the surface fast and rising, you leap out like a dolphin
+	 * (your own game works it out, and tells the world: see RiptideRules).
+	 */
+	@Inject(method = "travelInWater", at = @At("TAIL"))
+	private void nanotech$riptideSwim(final Vec3 input, final double baseGravity, final boolean isFalling, final double oldY, final CallbackInfo ci) {
+		if (!((Object) this instanceof Player player) || !nanotechbody.form.RiptideRules.fastSwim(player)) {
+			return;
+		}
+		Vec3 now = nanotechbody.form.RiptideRules.waterSwim(player, player.getDeltaMovement());
+		if (player.isLocalPlayer() && nanotechbody.form.RiptideRules.leapsNow(player, now)) {
+			now = nanotechbody.form.RiptideRules.leap(now);
+			nanotechbody.form.RiptideRules.leapt(player);
+			nanotechbody.form.RiptideRules.onLeap.accept(player);
+		}
+		player.setDeltaMovement(now);
+	}
+
 	@Inject(method = "travelInWater", at = @At("TAIL"))
 	private void nanotech$boatFloats(final Vec3 input, final double baseGravity, final boolean isFalling, final double oldY, final CallbackInfo ci) {
 		if (!((Object) this instanceof Player player) || NanoAttachments.get(player).form() != NanoForm.BOAT) {

@@ -46,6 +46,11 @@ public final class EnergyRules {
 	public static final float THRUST_BOOST = 2.5F / 20.0F;
 	public static final float SWARM_START = 1.0F;
 	public static final float SWARM = 0.5F / 20.0F;
+	/** 1.9.0: cruising on thrusters (most of the boosters' speed for less: see ThrustRules), and the swarm on its boost. */
+	public static final float THRUST_CRUISE = 1.75F / 20.0F;
+	public static final float SWARM_BOOST = 1.5F / 20.0F;
+	/** Cruise turns itself off with this much energy left, so it's never the cruise that drops you out of the sky. */
+	public static final float CRUISE_LOW = 10.0F;
 	public static final float WALL_START = 1.0F;
 	public static final float WALL = 0.25F / 20.0F;
 	/**
@@ -89,9 +94,14 @@ public final class EnergyRules {
 
 	/** What staying in this form (and size) costs per tick right now (0: nothing, and the pool refills). */
 	public static float upkeep(final NanoState state, final int size, final boolean boosting) {
+		return upkeep(state, size, boosting, false);
+	}
+
+	/** The same, cruising on thrusters or not (1.9.0). */
+	public static float upkeep(final NanoState state, final int size, final boolean boosting, final boolean cruising) {
 		float upkeep = switch (state.form()) {
-			case THRUST -> boosting ? THRUST_BOOST : THRUST;
-			case SWARM -> SWARM;
+			case THRUST -> cruising ? THRUST_CRUISE : boosting ? THRUST_BOOST : THRUST;
+			case SWARM -> boosting ? SWARM_BOOST : SWARM;
 			case WALL -> WALL;
 			case MOB -> MOB;
 			default -> 0.0F;

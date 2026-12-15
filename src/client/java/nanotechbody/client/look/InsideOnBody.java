@@ -75,6 +75,9 @@ public final class InsideOnBody extends RenderLayer<AvatarRenderState, PlayerMod
 			if (TakeLook.arriving(player, kind)) {
 				continue; // (just taken in: still on its way up your arm)
 			}
+			if (kind == InsideKind.TRIDENT && thrown(player)) {
+				continue; // (thrown: it's out there, on its way back)
+			}
 			final ItemStackRenderState item = new ItemStackRenderState();
 			minecraft.getItemModelResolver().updateForTopItem(item, stack, ItemDisplayContext.FIXED, player.level(), player, player.getId() * 31 + kind.ordinal());
 			if (!item.isEmpty()) {
@@ -341,6 +344,34 @@ public final class InsideOnBody extends RenderLayer<AvatarRenderState, PlayerMod
 			}
 		});
 	}
+
+	/**
+	 * Is this player's trident from inside them out, thrown? (Yours, the world tells this game; someone else's: a thrown
+	 * trident of theirs is about. Looked for once a tick.)
+	 */
+	private static boolean thrown(final Player player) {
+		final Minecraft minecraft = Minecraft.getInstance();
+		if (player == minecraft.player) {
+			return nanotechbody.client.NanoInput.tridentIsOut(minecraft);
+		}
+		final long tick = player.level().getGameTime();
+		final Boolean known = THROWN_SEEN.get(player.getId());
+		if (known != null && THROWN_TICK.getOrDefault(player.getId(), -1L) == tick) {
+			return known;
+		}
+		final boolean out = !player.level().getEntitiesOfClass(net.minecraft.world.entity.projectile.arrow.ThrownTrident.class,
+			player.getBoundingBox().inflate(96.0), trident -> trident.getOwner() == player).isEmpty();
+		if (THROWN_SEEN.size() > 64) {
+			THROWN_SEEN.clear();
+			THROWN_TICK.clear();
+		}
+		THROWN_SEEN.put(player.getId(), out);
+		THROWN_TICK.put(player.getId(), tick);
+		return out;
+	}
+
+	private static final java.util.Map<Integer, Boolean> THROWN_SEEN = new java.util.HashMap<>();
+	private static final java.util.Map<Integer, Long> THROWN_TICK = new java.util.HashMap<>();
 
 	private static float fract(final float x) {
 		return x - (float) Math.floor(x);

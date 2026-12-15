@@ -1,8 +1,11 @@
 package nanotechbody.client.look;
 
 import nanotechbody.NanotechBody;
+import nanotechbody.client.NanoInput;
 import nanotechbody.client.NanoSettings;
+import nanotechbody.Txt;
 import nanotechbody.form.EnergyRules;
+import nanotechbody.form.NanoForm;
 import nanotechbody.form.NanoAttachments;
 import nanotechbody.form.NanoState;
 import nanotechbody.form.SizeRules;
@@ -70,10 +73,24 @@ public final class EnergyHud {
 		drawn = false;
 		final Minecraft minecraft = Minecraft.getInstance();
 		final LocalPlayer player = minecraft.player;
-		if (player == null || !NanoSettings.enabled || minecraft.gameMode == null || !minecraft.gameMode.canHurtPlayer()) {
+		if (player == null || !NanoSettings.enabled || minecraft.gameMode == null) {
 			return;
 		}
 		final NanoState state = NanoAttachments.get(player);
+		// 1.9.0: what a quick tap of the power wheel's key repeats, small, where the bar starts (with the bar hidden too,
+		// and in creative, where there's no bar)
+		final net.minecraft.world.item.ItemStack repeat = state.absorbed()
+			? nanotechbody.client.PowerWheel.lastIcon(player) : null;
+		if (repeat != null && !NanoInput.WHEEL_KEY.isUnbound()) {
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(graphics.guiWidth() / 2, rowY(graphics, player) - 2.0F);
+			graphics.pose().scale(0.5F, 0.5F);
+			graphics.item(repeat, 0, 0);
+			graphics.pose().popMatrix();
+		}
+		if (!minecraft.gameMode.canHurtPlayer()) {
+			return;
+		}
 		if (!state.absorbed() || !EnergyRules.fair(player)) {
 			fullSince = -1L;
 			shown = EnergyRules.MAX;
@@ -109,16 +126,29 @@ public final class EnergyHud {
 		final int y = rowY(graphics, player);
 		drawn = true;
 
-		final boolean low = energy <= EnergyRules.LOW;
+		// 1.9.0: flying on thrusters or as the swarm, the number is how long the flight has left at what you're spending now;
+		// gliding (refilling), a plus sign. At 10 seconds left the bar blinks amber with a soft beep, at 5 a sharper one.
 		final float seconds = (now % 1_000_000_000_000L) / 1.0E9F;
+		final int left = flightLeft(player, state, energy);
+		if (left >= 0 && lastLeft > 10 && left <= 10 || left >= 0 && lastLeft > 5 && left <= 5) {
+			minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+				net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), left <= 5 ? 1.6F : 1.1F, left <= 5 ? 0.5F : 0.3F));
+		}
+		lastLeft = left;
+		// (and while "Not enough energy" is up: the bar blinks along with it, so you see what it's about)
+		final net.minecraft.network.chat.Component said = ((nanotechbody.client.mixin.HudAccessor) minecraft.gui.hud).nanotech$getOverlayMessage();
+		final boolean shortOf = said != null && ((nanotechbody.client.mixin.HudAccessor) minecraft.gui.hud).nanotech$getOverlayMessageTime() > 20
+			&& said.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words && words.getKey().equals("nanotechbody.energy.not_enough");
+		final boolean warning = (left >= 0 && left <= 10 || shortOf) && Mth.sin(seconds * (left >= 0 && left <= 5 || shortOf ? 18.0F : 10.0F)) > 0.0F;
+		final boolean low = energy <= EnergyRules.LOW || warning;
 		final int color = low ? AMBER : CYAN;
-		final int left = xRight - 81;
+		final int cubeLeft = xRight - 81;
 		// the nanite cube: a little square with a lit top edge
-		graphics.fill(left, y, left + 6, y + 6, ARGB.color((int) (230 * alpha), 0x10, 0x18, 0x1C));
-		graphics.fill(left + 1, y + 1, left + 5, y + 5, ARGB.color((int) (255 * alpha), color));
-		graphics.fill(left + 1, y + 1, left + 5, y + 2, ARGB.color((int) (255 * alpha), 0xFFFFFF));
+		graphics.fill(cubeLeft, y, cubeLeft + 6, y + 6, ARGB.color((int) (230 * alpha), 0x10, 0x18, 0x1C));
+		graphics.fill(cubeLeft + 1, y + 1, cubeLeft + 5, y + 5, ARGB.color((int) (255 * alpha), color));
+		graphics.fill(cubeLeft + 1, y + 1, cubeLeft + 5, y + 2, ARGB.color((int) (255 * alpha), 0xFFFFFF));
 		// the bar: a dark track, the fill, and a lighter line along its top
-		final int barLeft = left + 8;
+		final int barLeft = cubeLeft + 8;
 		final int barRight = xRight - 1;
 		graphics.fill(barLeft - 1, y, barRight + 1, y + 6, ARGB.color((int) (200 * alpha), 0x08, 0x0C, 0x10));
 		final int filled = Math.round((barRight - barLeft) * Mth.clamp(shown / EnergyRules.MAX, 0.0F, 1.0F));
@@ -133,9 +163,28 @@ public final class EnergyHud {
 			graphics.fill(barLeft, y + 1, barLeft + filled, y + 5, ARGB.color((int) (255 * alpha), scale(color, glow)));
 			graphics.fill(barLeft, y + 1, barLeft + filled, y + 2, ARGB.color((int) (200 * alpha), scale(color, 1.3F * glow)));
 		}
-		// the number, after the bar
-		final String number = Integer.toString(Mth.floor(energy));
+		// the number, after the bar (or the flight time left, or a plus gliding)
+		final String number = left >= 0 ? Txt.s("hud.flight_left", "about %s s", left)
+			: NanoSettings.flightTime && state.form() == NanoForm.GLIDER && energy < EnergyRules.MAX - 1.0E-3F ? "+" + Mth.floor(energy)
+			: Integer.toString(Mth.floor(energy));
 		graphics.text(minecraft.font, number, barRight + 4, y - 1, ARGB.color((int) (255 * alpha), low ? AMBER : 0xD8F6FF), true);
+	}
+
+	/** The flight time left shown last frame (seconds; -1: none), to beep as it passes 10 and 5. */
+	private static int lastLeft = -1;
+
+	/**
+	 * How many seconds of flight are left at what you're spending right now, on thrusters or as the swarm (-1: not flying
+	 * that way, or the plain number's wanted: see NanoSettings.flightTime).
+	 */
+	public static int flightLeft(final LocalPlayer player, final NanoState state, final float energy) {
+		if (!NanoSettings.flightTime || state.form() != NanoForm.THRUST && state.form() != NanoForm.SWARM) {
+			return -1;
+		}
+		final net.minecraft.world.entity.player.Input keys = player.input.keyPresses;
+		final float perTick = EnergyRules.upkeep(state, SizeRules.size(player), keys.sprint() && keys.forward(),
+			nanotechbody.form.ThrustRules.cruising(player));
+		return perTick <= 0.0F ? -1 : (int) (energy / (perTick * 20.0F));
 	}
 
 	/** A color made lighter (or darker), each channel capped. */

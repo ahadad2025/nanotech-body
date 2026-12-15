@@ -59,7 +59,7 @@ public final class ScanPulse {
 	/** At most this many ore blocks light up (the nearest). */
 	private static final int MOST_ORES = 500;
 
-	private record Ore(BlockPos pos, int color, float distance) {
+	private record Ore(BlockPos pos, int color, float distance, net.minecraft.world.item.ItemStack icon) {
 	}
 
 	private static final List<Ore> ORES = new ArrayList<>();
@@ -109,7 +109,7 @@ public final class ScanPulse {
 					final BlockState state = level.getBlockState(at);
 					final int color = oreColor(state);
 					if (color != 0 && (!fair || distance <= (rare(state) ? FAIR_RARE_ORES : FAIR_ORES))) {
-						ORES.add(new Ore(at.immutable(), color, distance));
+						ORES.add(new Ore(at.immutable(), color, distance, new net.minecraft.world.item.ItemStack(state.getBlock().asItem())));
 					}
 				}
 			}
@@ -126,7 +126,42 @@ public final class ScanPulse {
 		}
 		level.playLocalSound(player.getX(), player.getY() + 1.0, player.getZ(), NanoSounds.SCAN, SoundSource.PLAYERS, 0.9F, 1.0F, false);
 		ring(player);
+		// the first scan ever: what its colours mean (1.9.0)
+		Notices.scanned();
 		return true;
+	}
+
+	/**
+	 * The lit ore box you're looking straight at (through walls, as they're drawn), or null (1.9.0: its icon shows by the
+	 * crosshair while it's lit, so a box says what's in it).
+	 */
+	public static net.minecraft.world.item.@org.jspecify.annotations.Nullable ItemStack lookedAt(final LocalPlayer player) {
+		if (ORES.isEmpty()) {
+			return null;
+		}
+		final net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
+		final net.minecraft.world.phys.Vec3 end = eye.add(player.getViewVector(1.0F).scale(RANGE + 4.0));
+		Ore best = null;
+		double bestDistance = Double.MAX_VALUE;
+		for (Ore ore : ORES) {
+			if (lit(ore.distance) <= 0.0F) {
+				continue;
+			}
+			final java.util.Optional<net.minecraft.world.phys.Vec3> hit = new AABB(ore.pos).clip(eye, end);
+			if (hit.isPresent() && hit.get().distanceToSqr(eye) < bestDistance) {
+				bestDistance = hit.get().distanceToSqr(eye);
+				best = ore;
+			}
+		}
+		return best == null || best.icon.isEmpty() ? null : best.icon;
+	}
+
+	/** The icon of the lit ore box you look straight at, just off the crosshair (drawn with the control hints' layer). */
+	public static void drawLook(final net.minecraft.client.gui.GuiGraphicsExtractor graphics, final LocalPlayer player) {
+		final net.minecraft.world.item.ItemStack icon = lookedAt(player);
+		if (icon != null) {
+			graphics.item(icon, graphics.guiWidth() / 2 + 8, graphics.guiHeight() / 2 - 8);
+		}
 	}
 
 	/** When the ring reaches this far (seconds after it's sent out). */

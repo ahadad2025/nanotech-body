@@ -51,14 +51,19 @@ public final class NanoScreen extends OptionsSubScreen {
 		final Switch entry = new Switch(bit);
 		// switched off for everyone in this world by whoever runs it: shown, but not yours to switch
 		final boolean worldOff = !nanotechbody.form.WorldPowers.allows(bit);
-		final CycleButton<Boolean> button = CycleButton.onOffBuilder(on(bit))
+		// (1.9.0: with no nanites in you, a switch says it needs them, instead of an Off that looks like something to click)
+		final var me = Minecraft.getInstance().player;
+		final boolean none = live && me != null && !NanoAttachments.get(me).absorbed();
+		final CycleButton<Boolean> button = (none ? CycleButton.booleanBuilder(net.minecraft.network.chat.CommonComponents.OPTION_ON,
+				Txt.t("screen.needs_nanites", "needs nanites").withStyle(ChatFormatting.GRAY), on(bit))
+			: CycleButton.onOffBuilder(on(bit)))
 			.withTooltip(value -> Tooltip.create(worldOff
 				? Txt.t("screen.world_off", "Switched off for everyone in this world by whoever runs it (/nanoworld).") : tip))
 			.create(worldOff ? Txt.t("screen.world_off_name", "%s (world)", name) : name, (b, value) -> {
 				entry.clickedAt = this.ticks;
 				NanoInput.send(new NanoPayloads.Toggle(bit, value));
 			});
-		button.active = live && !worldOff;
+		button.active = live && !worldOff && !none;
 		entry.button = button;
 		this.switches.add(entry);
 		return button;
@@ -102,7 +107,13 @@ public final class NanoScreen extends OptionsSubScreen {
 		if (!live) {
 			this.note(Txt.t("screen.this_world_doesnt_have_nanotech", "This world doesn't have Nanotech Body, so powers are off here"));
 		} else if (!NanoAttachments.get(this.minecraft.player).absorbed()) {
+			// 1.9.0: how to get them, not just that you haven't (the full ladder comes later: see the design for the
+			// Getting started panel)
 			this.note(Txt.t("screen.you_havent_absorbed_any_nanites", "No nanites in you right now (right-click the Nanites item to take them in)"));
+			this.note(Txt.t("screen.getting_nanites", "Getting them: craft Nanites from 2 iron blocks, a diamond, a repeater, redstone, 2 gold nuggets and 2 iron"
+				+ " nuggets (in your recipe book once you've held a diamond)."));
+			this.note(Txt.t("screen.getting_seeds", "On the way: Seed Nanites (a copper ingot, 4 iron nuggets and 4 redstone) make gadgets, like lights, lava plugs"
+				+ " and a drink that takes you home. Some villagers and wandering traders sell them."));
 		}
 		final var me = this.minecraft.player;
 		if (me == null || nanotechbody.form.EnergyRules.fair(me)) {
@@ -122,8 +133,10 @@ public final class NanoScreen extends OptionsSubScreen {
 			this.list.addSmall(left, right);
 		}
 		this.list.addBig(this.takeOutButton(live));
+		this.list.addBig(this.keepButton(live));
 
 		this.list.addHeader(Txt.t("screen.gestures", "Gestures").withStyle(ChatFormatting.AQUA));
+		this.list.addBig(this.controlsButton());
 		this.note(Txt.t("screen.off_its_power_only_starts", "Off: its power only starts from its own key"));
 		this.list.addSmall(
 			gestureSwitch("taps", "Double-tap crouch", "Copy or disguise as what you're looking at.", "Changing back still takes a double tap.",
@@ -145,6 +158,10 @@ public final class NanoScreen extends OptionsSubScreen {
 		this.list.addSmall(
 			gestureSwitch("swarmshot", "Punch a far mob", "With an empty hand: throw a swarm shot at it.", "",
 				nanotechbody.form.Gestures.SWARM_SHOT, NanoInput.SWARM_SHOT_KEY), null);
+		this.list.addSmall(
+			lookSwitch("taprepeat", "Tap the wheel key", "A quick tap of the power wheel's key (not held) uses the last power you picked on the wheel again."
+				+ " Off: a tap opens the wheel and leaves it open.", NanoSettings.tapRepeats, value -> NanoSettings.tapRepeats = value),
+			null);
 		this.list.addBig(net.minecraft.client.gui.components.Button.builder(Txt.t("screen.keys_for_every_power", "Keys for every power..."),
 				button -> this.minecraft.gui.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(this, this.options)))
 			.tooltip(Tooltip.create(Txt.t("screen.keys_tip", "Every power has a key in Controls, under Nanotech Body. The ones for gestures are"
@@ -184,6 +201,12 @@ public final class NanoScreen extends OptionsSubScreen {
 		this.list.addSmall(
 			lookSwitch("waveview", "Bridge wave view", "Riding your bridge's wave, the view sits just behind and above the wave. Off: plain first person.",
 				NanoSettings.waveView, value -> NanoSettings.waveView = value),
+			lookSwitch("flighttime", "Flight time left", "Flying on thrusters or as the swarm, the number by the energy bar is how long you can keep"
+				+ " flying at what you're spending now, and it beeps at 10 and 5 seconds left. Off: the plain number.",
+				NanoSettings.flightTime, value -> NanoSettings.flightTime = value));
+		this.list.addSmall(
+			lookSwitch("aimmark", "Swarm shot aiming mark", "With an empty hand, a mob a swarm shot would hit (within 32 blocks, nothing in the way)"
+				+ " gets a thin cyan frame; past 32 blocks it's grey, with the distance.", NanoSettings.aimMark, value -> NanoSettings.aimMark = value),
 			null);
 		this.list.addSmall(
 			lookSwitch("hands", "Cube hands", "Your first-person hands made of cubes too.", NanoSettings.cubeHands, value -> NanoSettings.cubeHands = value),
@@ -226,6 +249,46 @@ public final class NanoScreen extends OptionsSubScreen {
 		return switchFor(power.bit(), Component.literal(power.name()), tip, live);
 	}
 
+	/**
+	 * Controls: Classic or Simple (1.9.0, for trackpads). Simple switches the combos off (double-tap crouch, crouch + jump,
+	 * sprint + crouch: they're on the power wheel, and a tap of its key repeats the last one), takes things in with the
+	 * suit key alone (the suit itself is on the wheel), makes big landings superhero landings by themselves, and turns on
+	 * the game's own toggle crouch and toggle sprint (back as they were when you switch back).
+	 */
+	private AbstractWidget controlsButton() {
+		return CycleButton.<Boolean>builder(simple -> simple ? Txt.t("screen.controls.simple", "Simple") : Txt.t("screen.controls.classic", "Classic"),
+				NanoSettings.simpleControls)
+			.withValues(List.of(false, true))
+			.withTooltip(value -> Tooltip.create(Txt.t("screen.controls.about", "Simple: for trackpads and one hand on the keys. The combos are off (copy,"
+				+ " the swarm and the ball are on the power wheel, and a quick tap of its key repeats the last power), %s takes things in"
+				+ " with no crouch (the suit is on the wheel), falls of 8 blocks or more land as superhero landings by themselves,"
+				+ " and crouch and sprint become taps. Classic: everything as it always was.", NanoInput.SUIT_KEY.getTranslatedKeyMessage().getString())))
+			.create(Txt.t("screen.controls", "Controls"), (button, value) -> {
+				setSimple(this.minecraft, value);
+				this.rebuildWidgets();
+			});
+	}
+
+	/** Simple controls on or off, with the game's own toggles to match (put back as they were when it's switched off). */
+	public static void setSimple(final Minecraft minecraft, final boolean simple) {
+		if (simple == NanoSettings.simpleControls) {
+			return;
+		}
+		NanoSettings.simpleControls = simple;
+		final var options = minecraft.options;
+		if (simple) {
+			NanoSettings.simpleToggles = (options.toggleCrouch().get() ? 1 : 0) | (options.toggleSprint().get() ? 2 : 0);
+			options.toggleCrouch().set(true);
+			options.toggleSprint().set(true);
+		} else {
+			options.toggleCrouch().set((NanoSettings.simpleToggles & 1) != 0);
+			options.toggleSprint().set((NanoSettings.simpleToggles & 2) != 0);
+		}
+		options.save();
+		NanoSettings.save();
+		NanoInput.sendGestures();
+	}
+
 	private static AbstractWidget gestureSwitch(final String id, final String name, final String does, final String still, final int bit,
 		final net.minecraft.client.KeyMapping key) {
 		final String keyName = key.isUnbound() ? Txt.s("screen.key_not_set", "not set yet (Keys for every power...)") : key.getTranslatedKeyMessage().getString();
@@ -234,9 +297,16 @@ public final class NanoScreen extends OptionsSubScreen {
 			.append((stillText.isEmpty() ? Txt.t("screen.gesture.off", "\nOff: it only starts from its own key.")
 				: Txt.t("screen.gesture.off_still", "\nOff: it only starts from its own key. %s", stillText))
 				.append(Txt.t("screen.gesture.its_key", "\nIts key: %s", keyName)).withStyle(ChatFormatting.WHITE));
-		return CycleButton.onOffBuilder(NanoSettings.gesture(bit))
-			.withTooltip(value -> Tooltip.create(tip))
-			.create(Txt.t("screen.gesture." + id, name), (button, value) -> NanoSettings.setGesture(bit, value));
+		// (Simple controls: the combos are off whatever their switches say, so they're shown greyed out)
+		final boolean simpleOff = NanoSettings.simpleControls && (bit & nanotechbody.form.Gestures.COMBOS) != 0;
+		final CycleButton<Boolean> button = CycleButton.onOffBuilder(NanoSettings.ownGesture(bit))
+			.withTooltip(value -> Tooltip.create(simpleOff ? Txt.t("screen.gesture.simple_off", "Off with Simple controls: on the power wheel instead (Controls, above).")
+				: tip))
+			.create(Txt.t("screen.gesture." + id, name), (b, value) -> {
+				NanoSettings.setGesture(bit, value);
+			});
+		button.active = !simpleOff;
+		return button;
 	}
 
 	private static String cap(final String text) {
@@ -273,6 +343,22 @@ public final class NanoScreen extends OptionsSubScreen {
 		return CycleButton.onOffBuilder(value)
 			.withTooltip(v -> Tooltip.create(Txt.t("screen.look." + id + ".about", about)))
 			.create(Txt.t("screen.look." + id, name), (button, v) -> setter.accept(v));
+	}
+
+	/**
+	 * "Keep items with nanites" (1.9.0 here too; first on the power wheel's Inside you page): taking your nanites out,
+	 * what's inside them stays with them.
+	 */
+	private AbstractWidget keepButton(final boolean live) {
+		final var me = this.minecraft.player;
+		final boolean have = me != null && NanoAttachments.get(me).absorbed();
+		final AbstractWidget button = CycleButton.onOffBuilder(me != null && nanotechbody.form.Inside.of(me).keep())
+			.withTooltip(v -> Tooltip.create(Txt.t("wheel.inside.keep.does",
+				"Taking your nanites out, what's inside them stays with them (on the Nanites item, for when you take them in again). Off: it comes out into your inventory.")))
+			.create(Txt.t("wheel.inside.keep", "Keep items with nanites"), (b, v) -> NanoInput.send(new nanotechbody.net.NanoPayloads.InsideAct(
+				nanotechbody.net.NanoPayloads.InsideAct.KEEP, v ? 1 : 0)));
+		button.active = live && have;
+		return button;
 	}
 
 	/** Taking your nanites out: click once, then again to be sure (it's no thing to do by a slip). */

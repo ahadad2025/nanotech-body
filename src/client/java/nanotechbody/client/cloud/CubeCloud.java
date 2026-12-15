@@ -1364,7 +1364,7 @@ public final class CubeCloud {
 			case BALL -> BallShape.of(this.n, this.pos, this.phase, this.priority, frame.bodyYaw);
 			case SWARM -> SwarmShape.of(this.n, this.phase, this.priority);
 			case WALL -> WallShape.of(this.n, this.pos, this.phase, this.priority, frame);
-			case BRIDGE -> BridgeShape.of(this.n, this.pos, this.phase, this.priority);
+			case BRIDGE -> BridgeShape.of(this.n, this.pos, this.phase, this.priority, frame);
 			case SAY -> SayShape.of(this.n, this.pos, this.phase, this.priority, frame, oldForm == NanoForm.SAY && !firstTime);
 			default -> null;
 		};

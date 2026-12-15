@@ -109,6 +109,14 @@ public abstract class PlayerMixin {
 	}
 
 	/** Crouch sinks you on thrusters: it shouldn't also crouch you down (that's the game's sneaking pose and smaller box). */
+	/** Riptide: swimming through the rain, or leaping out of the water like a dolphin, you're posed swimming. */
+	@Inject(method = "getDesiredPose", at = @At("HEAD"), cancellable = true)
+	private void nanotech$riptidePose(final CallbackInfoReturnable<net.minecraft.world.entity.Pose> cir) {
+		if (nanotechbody.form.RiptideRules.swimPose((Player) (Object) this)) {
+			cir.setReturnValue(net.minecraft.world.entity.Pose.SWIMMING);
+		}
+	}
+
 	@WrapOperation(method = "getDesiredPose", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;isShiftKeyDown()Z"))
 	private boolean nanotech$thrustNoCrouch(final Player self, final Operation<Boolean> original) {
 		return original.call(self) && !ThrustRules.flying(self);
@@ -238,6 +246,12 @@ public abstract class PlayerMixin {
 			if (!this.nanotech$bladeSword.isEmpty() && !nanotechbody.form.SuitEnchants.spares(player, player.getRandom(), this.nanotech$bladeSword)) {
 				final boolean inside = nanotechbody.server.InsideServer.isInside(player, this.nanotech$bladeSword);
 				original.call(this.nanotech$bladeSword, target, attacker);
+				if (!inside && player instanceof net.minecraft.server.level.ServerPlayer server
+					&& nanotechbody.server.NanoServer.BLADE_TOLD.add(player.getUUID())) {
+					// (1.9.0: said once a game: it wears a sword you carry, and that's how it should be, but it should say so)
+					server.sendOverlayMessage(nanotechbody.Txt.t("blade.wears_carried", "Your nanite blade copies your %s: it wears that sword down a little",
+						this.nanotech$bladeSword.getHoverName()));
+				}
 				if (inside) {
 					nanotechbody.server.InsideServer.touched(player); // (worn inside your nanites: saved and sent)
 					this.nanotech$bladeTick = -1; // (and the blade looks again: the sword inside is a fresh copy now)

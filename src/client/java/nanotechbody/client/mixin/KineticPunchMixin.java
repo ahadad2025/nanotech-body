@@ -15,6 +15,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class KineticPunchMixin {
 	@Inject(method = "startAttack", at = @At("HEAD"))
 	private void nanotech$kineticPunch(final CallbackInfoReturnable<Boolean> cir) {
+		// (holding gathered water or carrying Seed Nanites' blocks, the click is theirs: throw, let go, send back)
+		if (NanoInput.handsBusy((Minecraft) (Object) this)) {
+			return;
+		}
 		NanoInput.kineticPunch((Minecraft) (Object) this);
 		// (and a punch at a mob out of reach, not crouching: a swarm shot at it)
 		NanoInput.swarmPunch((Minecraft) (Object) this);

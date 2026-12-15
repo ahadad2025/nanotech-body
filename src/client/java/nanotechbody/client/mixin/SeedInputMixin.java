@@ -16,14 +16,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class SeedInputMixin {
 	@Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
 	private void nanotech$seedUse(final CallbackInfo ci) {
-		if (SeedClient.use((Minecraft) (Object) this)) {
+		if (nanotechbody.client.water.WaterClient.use((Minecraft) (Object) this) || SeedClient.use((Minecraft) (Object) this)) {
 			ci.cancel();
 		}
 	}
 
 	@Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
 	private void nanotech$seedAttack(final CallbackInfoReturnable<Boolean> cir) {
-		if (SeedClient.attack((Minecraft) (Object) this)) {
+		if (nanotechbody.client.water.WaterClient.attack((Minecraft) (Object) this) || SeedClient.attack((Minecraft) (Object) this)) {
 			cir.setReturnValue(true);
 		}
 	}
@@ -31,7 +31,7 @@ public abstract class SeedInputMixin {
 	/** (Left-click still held from throwing: no digging into whatever's under the crosshair afterwards.) */
 	@Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
 	private void nanotech$seedHeld(final boolean down, final CallbackInfo ci) {
-		if (SeedClient.attackHeld()) {
+		if (SeedClient.attackHeld() || nanotechbody.client.water.WaterClient.attackHeld()) {
 			ci.cancel();
 		}
 	}

@@ -60,6 +60,9 @@ public class NanotechBodyClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		// Riptide: a dolphin leap out of the water, worked out here, is told to the world (so everyone sees you posed for it)
+		nanotechbody.form.RiptideRules.onLeap = player -> NanoInput.send(new NanoPayloads.Action(NanoPayloads.Action.RIPTIDE_LEAP));
+		nanotechbody.client.water.WaterClient.init();
 		FormRules.clientHasPowers = NanoInput::worldHasMod;
 		ClimbRules.clientInput = player -> player instanceof LocalPlayer local ? local.input.keyPresses : Input.EMPTY;
 		NanoSettings.load();
@@ -105,8 +108,13 @@ public class NanotechBodyClient implements ClientModInitializer {
 		});
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.BridgeRide.TYPE, (payload, context) ->
 			context.client().execute(() -> nanotechbody.client.look.BridgeRide.received(context.client(), payload)));
-		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.HandUseStop.TYPE, (payload, context) ->
-			NanoInput.handUseStopped(context.client(), payload.seq()));
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.HandUseStop.TYPE, (payload, context) -> {
+			if (payload.seq() < 0) {
+				NanoInput.tridentOut(payload.seq() == -1 ? -1 : -2 - payload.seq()); // (where the thrown trident is: see HandUseServer)
+			} else {
+				NanoInput.handUseStopped(context.client(), payload.seq());
+			}
+		});
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Soak.TYPE, (payload, context) ->
 			nanotechbody.client.look.SoakLook.start(payload.playerId(), payload.mainHand()));
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Grab.TYPE, (payload, context) ->
@@ -141,6 +149,8 @@ public class NanotechBodyClient implements ClientModInitializer {
 			nanotechbody.client.seed.SeedLook.tick(minecraft);
 			LoopSounds.tick(minecraft);
 			nanotechbody.client.look.ScanPulse.tick(minecraft);
+			nanotechbody.client.look.Notices.tick(minecraft);
+			nanotechbody.client.look.AimMark.tick(minecraft);
 			nanotechbody.client.look.GrabLook.tick(minecraft);
 			nanotechbody.client.look.SwarmShotLook.tick(minecraft);
 			nanotechbody.client.look.FireworkLook.tick(minecraft);
@@ -148,6 +158,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 			nanotechbody.client.look.UpgradeLook.tick(minecraft);
 		});
 		net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(NanoInput.WALL_KEY);
+		net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(NanoInput.WATER_KEY);
 		net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(NanoInput.EMOTE_KEY);
 		net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(NanoInput.SCAN_KEY);
 		net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(NanoInput.SUIT_KEY);
@@ -271,7 +282,8 @@ public class NanotechBodyClient implements ClientModInitializer {
 				.then(onOff("waveview", value -> NanoSettings.waveView = value))
 				.then(onOff("labels", value -> NanoSettings.labels = value))
 				.then(onOff("hints", value -> NanoSettings.hints = value))
-				.then(ClientCommands.literal("help").executes(NanotechBodyClient::help))
+				.then(ClientCommands.literal("help").executes(helped -> help(helped, false))
+					.then(ClientCommands.literal("all").executes(helped -> help(helped, true))))
 				.then(ClientCommands.literal("keys").executes(ctx -> {
 					// (after the chat closes, or it would close this too)
 					final Minecraft minecraft = Minecraft.getInstance();
@@ -431,8 +443,15 @@ public class NanotechBodyClient implements ClientModInitializer {
 	 * Every power and how to start it, short enough to fit in chat (two short ones share a line); point at one (chat
 	 * open) for more. The same words as the powers screen ({@link PowerGuide}).
 	 */
-	private static int help(final CommandContext<FabricClientCommandSource> context) {
+	/**
+	 * What each power is, in chat. 1.9.0: the short version is the wheel, eight powers and where the rest is (it used to be
+	 * about 30 lines, covering half the screen); /nano help all is the whole list.
+	 */
+	private static int help(final CommandContext<FabricClientCommandSource> context, final boolean all) {
 		final String menuKey = NanoInput.MENU_KEY.getTranslatedKeyMessage().getString();
+		if (!all) {
+			return shortHelp(context, menuKey);
+		}
 		context.getSource().sendFeedback(Txt.t("help.title", "Nanotech Body powers (point at one for more, or press %s for the powers screen):", menuKey).withStyle(ChatFormatting.AQUA));
 		if (!NanoInput.WHEEL_KEY.isUnbound()) {
 			context.getSource().sendFeedback(Txt.t("help.wheel", "Hold %s for the power wheel: everything you can do right now, around your crosshair.",
@@ -476,9 +495,40 @@ public class NanotechBodyClient implements ClientModInitializer {
 		}
 		context.getSource().sendFeedback(Txt.t("help.take_out", "Taking your nanites out: the power wheel, the powers screen or /nano expel (the Nanites item comes back with your suit's enchantments).")
 			.withStyle(ChatFormatting.GRAY));
-		context.getSource().sendFeedback(Txt.t("help.take_in", "Taking things in: hold %s and press %s with a tool, a weapon, a shield, a shulker box or an"
-			+ " elytra in your hand (a second of a kind swaps). With empty hands, the same shows what's inside you. What you wear counts as taken in.",
-			Component.keybind("key.sneak"), Component.keybind("key.nanotechbody.suit")).withStyle(ChatFormatting.GRAY));
+		context.getSource().sendFeedback(takeInHelp());
+		return 1;
+	}
+
+	/** Taking things in, in one line (either hand: the one you're using first). */
+	private static Component takeInHelp() {
+		return Txt.t("help.take_in2", "Taking things in: hold %s and press %s with a tool, a weapon, a shield, a shulker box or an"
+			+ " elytra in either hand (a second of a kind swaps). With both hands empty, the same shows what's inside you. What you wear counts as taken in.",
+			Component.keybind("key.sneak"), Component.keybind("key.nanotechbody.suit")).withStyle(ChatFormatting.GRAY);
+	}
+
+	/** The short help: the wheel, the first eight powers (two to a line), taking things in, and where the rest is. */
+	private static int shortHelp(final CommandContext<FabricClientCommandSource> context, final String menuKey) {
+		context.getSource().sendFeedback(Txt.t("help.title_short", "Nanotech Body (point at a power for more):").withStyle(ChatFormatting.AQUA));
+		if (!NanoInput.WHEEL_KEY.isUnbound()) {
+			context.getSource().sendFeedback(Txt.t("help.wheel", "Hold %s for the power wheel: everything you can do right now, around your crosshair.",
+				NanoInput.WHEEL_KEY.getTranslatedKeyMessage().getString()).withStyle(ChatFormatting.WHITE));
+		}
+		final java.util.List<PowerGuide.Power> powers = PowerGuide.powers();
+		for (int i = 0; i + 1 < Math.min(8, powers.size()); i += 2) {
+			final net.minecraft.network.chat.MutableComponent line = Component.empty();
+			for (PowerGuide.Power power : java.util.List.of(powers.get(i), powers.get(i + 1))) {
+				if (!line.getSiblings().isEmpty()) {
+					line.append(Component.literal("   "));
+				}
+				line.append(Component.literal(power.name() + ": ").withStyle(ChatFormatting.WHITE)
+					.append(Component.literal(power.how()).withStyle(ChatFormatting.GRAY))
+					.withStyle(style -> style.withHoverEvent(new HoverEvent.ShowText(Component.literal(power.more())))));
+			}
+			context.getSource().sendFeedback(line);
+		}
+		context.getSource().sendFeedback(takeInHelp());
+		context.getSource().sendFeedback(Txt.t("help.the_rest", "The rest: press %s for every power, its switch and its keys (or /nano help all, here).", menuKey)
+			.withStyle(ChatFormatting.AQUA));
 		return 1;
 	}
 

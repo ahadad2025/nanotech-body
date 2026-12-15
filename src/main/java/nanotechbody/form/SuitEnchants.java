@@ -76,9 +76,12 @@ public final class SuitEnchants {
 		Enchantments.KNOCKBACK, Enchantments.LOOTING, Enchantments.SWEEPING_EDGE, Enchantments.LUNGE, Enchantments.UNBREAKING, Enchantments.MENDING);
 	/** The mace's: the superhero landing is a smash from a height. */
 	private static final Set<ResourceKey<Enchantment>> LAND = Set.of(Enchantments.DENSITY, Enchantments.BREACH, Enchantments.WIND_BURST);
-	/** The bow's and the crossbow's (and the trident's lightning): the kinetic blast is what the nanites shoot. */
+	/**
+	 * The bow's and the crossbow's (and the trident's: its lightning, and Riptide's water powers, which clash with it):
+	 * the kinetic blast is what the nanites shoot.
+	 */
 	private static final Set<ResourceKey<Enchantment>> SHOT = Set.of(Enchantments.POWER, Enchantments.PUNCH, Enchantments.FLAME,
-		Enchantments.CHANNELING, Enchantments.QUICK_CHARGE, Enchantments.MULTISHOT, Enchantments.PIERCING, Enchantments.INFINITY);
+		Enchantments.CHANNELING, Enchantments.RIPTIDE, Enchantments.QUICK_CHARGE, Enchantments.MULTISHOT, Enchantments.PIERCING, Enchantments.INFINITY);
 
 	/** The suit's pieces, head to feet. */
 	public static final EquipmentSlot[] PIECES = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -130,7 +133,7 @@ public final class SuitEnchants {
 				return Part.BLAST;
 			}
 			if (key.identifier().getNamespace().equals("minecraft") && !armorOne(enchantment)) {
-				return null; // the fishing rod's, Loyalty, Riptide
+				return null; // the fishing rod's, Loyalty
 			}
 		}
 		// armor enchantments (and another mod's that go on armor), then another mod's for swords or tools
@@ -161,9 +164,6 @@ public final class SuitEnchants {
 		}
 		if (enchantment.is(Enchantments.LOYALTY)) {
 			return Txt.t("suit.why_not.loyalty", "your nanites always come back to you anyway");
-		}
-		if (enchantment.is(Enchantments.RIPTIDE)) {
-			return Txt.t("suit.why_not.riptide", "the thrusters already launch you, in water or out");
 		}
 		if (enchantment.is(Enchantments.LURE) || enchantment.is(Enchantments.LUCK_OF_THE_SEA)) {
 			return Txt.t("suit.why_not.fishing", "the suit doesn't fish");
@@ -825,6 +825,7 @@ public final class SuitEnchants {
 		Map.entry(Enchantments.PUNCH, "The kinetic blast throws things farther."),
 		Map.entry(Enchantments.FLAME, "The kinetic blast sets what it hits on fire."),
 		Map.entry(Enchantments.CHANNELING, "In a thunderstorm, the kinetic blast calls lightning down on what it hits (out under the sky)."),
+		Map.entry(Enchantments.RIPTIDE, "Water powers: in the rain, sprint in the air to swim through it, your bridge is a faster wave of rain water and your shield wall a curtain of rain that puts out fire and fireballs; underwater you swim much faster and leap out like a dolphin; and you can gather rain or the sea, shape it, stand on it and throw it (on the power wheel)."),
 		Map.entry(Enchantments.QUICK_CHARGE, "Hits you take charge up the kinetic blast faster."),
 		Map.entry(Enchantments.MULTISHOT, "The kinetic blast spreads out wider."),
 		Map.entry(Enchantments.PIERCING, "The kinetic blast reaches farther."),
@@ -838,8 +839,8 @@ public final class SuitEnchants {
 		Enchantments.EFFICIENCY, Enchantments.FORTUNE, Enchantments.SILK_TOUCH, Enchantments.SHARPNESS, Enchantments.SMITE,
 		Enchantments.BANE_OF_ARTHROPODS, Enchantments.IMPALING, Enchantments.FIRE_ASPECT, Enchantments.KNOCKBACK, Enchantments.LOOTING,
 		Enchantments.SWEEPING_EDGE, Enchantments.LUNGE, Enchantments.UNBREAKING, Enchantments.MENDING, Enchantments.DENSITY, Enchantments.BREACH, Enchantments.WIND_BURST,
-		Enchantments.POWER, Enchantments.PUNCH, Enchantments.FLAME, Enchantments.CHANNELING, Enchantments.QUICK_CHARGE, Enchantments.MULTISHOT,
-		Enchantments.PIERCING, Enchantments.INFINITY);
+		Enchantments.POWER, Enchantments.PUNCH, Enchantments.FLAME, Enchantments.CHANNELING, Enchantments.RIPTIDE, Enchantments.QUICK_CHARGE,
+		Enchantments.MULTISHOT, Enchantments.PIERCING, Enchantments.INFINITY);
 
 	/** Where this one comes in the order (another mod's come last). */
 	public static int order(final Holder<Enchantment> enchantment) {

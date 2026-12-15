@@ -5,7 +5,15 @@
       "conditions": {
         "items": [
           {
-            "items": "minecraft:copper_ingot"
+            "items": [
+              "minecraft:raw_copper",
+              "minecraft:copper_ingot",
+              "minecraft:copper_block",
+              "minecraft:raw_copper_block",
+              "minecraft:copper_ore",
+              "minecraft:deepslate_copper_ore",
+              "nanotechbody:seed_nanites"
+            ]
           }
         ]
       },

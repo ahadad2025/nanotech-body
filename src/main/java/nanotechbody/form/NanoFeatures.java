@@ -46,11 +46,16 @@ public final class NanoFeatures {
 	public static final int SEEDS = 1 << 27; // move what you've put Seed Nanites into: lift, carry, set down, pour, throw, walk through, walk on
 	/** The swarm shot: throw a ball of nanites that locks on, stings what you aimed at for a second, and flies back (see SwarmShotRules). */
 	public static final int SWARM_SHOT = 1 << 28;
-	/** Arrows slip through your cubes (the way you slip through bars): see ArrowRules. (Two bits are left after this.) */
+	/** Arrows slip through your cubes (the way you slip through bars): see ArrowRules. */
 	public static final int ARROWS = 1 << 29;
+	/**
+	 * Riptide's water powers (1.9.0): swimming through the rain and faster underwater, gathered water, the rain wave and
+	 * the rain curtain (see RiptideRules). Only with Riptide in your nanites. (One bit is left after this.)
+	 */
+	public static final int WATER = 1 << 30;
 
 	public static final int ALL = MASTER | BLOCK | BOAT | GLIDER | CUSHION | SQUEEZE | CLIMB | BALL | SWARM | WALL | BRIDGE | TOOLS | SAY | SCAN | SUIT | THRUST | MIMIC
-		| GRAPPLE | COPY_NAME | MOB_COPY | CHAMELEON | LANDING | KINETIC | DECOY | SIZE | FLOW | SLIP | SEEDS | SWARM_SHOT | ARROWS;
+		| GRAPPLE | COPY_NAME | MOB_COPY | CHAMELEON | LANDING | KINETIC | DECOY | SIZE | FLOW | SLIP | SEEDS | SWARM_SHOT | ARROWS | WATER;
 	/** "Everything on" from before climbing existed: saved players with that get climbing switched on too. */
 	public static final int ALL_BEFORE_CLIMB = MASTER | BLOCK | BOAT | GLIDER | CUSHION | SQUEEZE;
 	/** "Everything on" from before the ball existed: those players get the ball switched on too. */
@@ -93,6 +98,8 @@ public final class NanoFeatures {
 	public static final int ALL_BEFORE_FLOW = ALL_BEFORE_SIZE | SIZE;
 	/** "Everything on" from before 1.6.0's powers existed (1.1.0 to 1.5.0). */
 	public static final int ALL_BEFORE_SWARM_SHOT = ALL_BEFORE_FLOW | FLOW | SLIP | SEEDS;
+	/** "Everything on" from before the water powers existed (1.6.0 to 1.8.0). */
+	public static final int ALL_BEFORE_WATER = ALL_BEFORE_SWARM_SHOT | SWARM_SHOT | ARROWS;
 
 	/**
 	 * What cold stops (see ChillRules): every power that reshapes the body in a big way, and climbing. The rest (the
@@ -108,11 +115,11 @@ public final class NanoFeatures {
 			|| saved == ALL_BEFORE_TOOLS || saved == ALL_BEFORE_SAY || saved == ALL_BEFORE_SCAN || saved == ALL_BEFORE_SUIT || saved == ALL_BEFORE_THRUST
 			|| saved == ALL_BEFORE_MIMIC || saved == ALL_BEFORE_GRAPPLE || saved == ALL_BEFORE_COPY_NAME || saved == ALL_BEFORE_MOB_COPY || saved == ALL_BEFORE_CHAMELEON
 			|| saved == ALL_BEFORE_LANDING || saved == ALL_BEFORE_KINETIC || saved == ALL_BEFORE_DECOY || saved == ALL_BEFORE_SIZE
-			|| saved == ALL_BEFORE_FLOW || saved == ALL_BEFORE_SWARM_SHOT ? ALL : saved;
+			|| saved == ALL_BEFORE_FLOW || saved == ALL_BEFORE_SWARM_SHOT || saved == ALL_BEFORE_WATER ? ALL : saved;
 	}
 
 	/** Names used by the /nano chat command, in the order they're listed. */
-	public static final List<String> NAMES = List.of("block", "boat", "glider", "cushion", "squeeze", "climb", "ball", "swarm", "wall", "bridge", "tools", "say", "scan", "suit", "thrust", "mimic", "grapple", "copyname", "mobcopy", "chameleon", "landing", "kinetic", "decoy", "size", "flow", "slip", "seeds", "swarmshot", "arrows");
+	public static final List<String> NAMES = List.of("block", "boat", "glider", "cushion", "squeeze", "climb", "ball", "swarm", "wall", "bridge", "tools", "say", "scan", "suit", "thrust", "mimic", "grapple", "copyname", "mobcopy", "chameleon", "landing", "kinetic", "decoy", "size", "flow", "slip", "seeds", "swarmshot", "arrows", "water");
 
 	public static int byName(final String name) {
 		return switch (name) {
@@ -145,6 +152,7 @@ public final class NanoFeatures {
 			case "seeds" -> SEEDS;
 			case "swarmshot" -> SWARM_SHOT;
 			case "arrows" -> ARROWS;
+			case "water" -> WATER;
 			case "all" -> MASTER;
 			default -> 0;
 		};

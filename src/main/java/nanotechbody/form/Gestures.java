@@ -30,6 +30,15 @@ public final class Gestures {
 	public static final int SWARM_SHOT = 1 << 8;
 
 	public static final int ALL = TAPS | BALL | SWARM | THRUST | GLIDE | BLAST | BRIDGE | CLIMB | SWARM_SHOT;
+	/**
+	 * Not a gesture: Simple controls are on (1.9.0, for trackpads), sent with the gestures. The combos (double-tap crouch,
+	 * crouch + jump, sprint + crouch) are off, taking things in needs no crouch, and superhero landings happen by themselves.
+	 */
+	public static final int SIMPLE = 1 << 20;
+	/** Simple controls: a fall at least this far lands as a superhero landing with no crouch held (blocks). */
+	public static final double SIMPLE_LANDING = 8.0;
+	/** The combos Simple controls switch off (their powers go on the power wheel, and a quick tap of its key repeats one). */
+	public static final int COMBOS = TAPS | BALL | SWARM;
 	/** All of them from before the swarm shot's (settings saved then get it switched on, like every gesture starts). */
 	public static final int ALL_BEFORE_SWARM_SHOT = TAPS | BALL | SWARM | THRUST | GLIDE | BLAST | BRIDGE | CLIMB;
 

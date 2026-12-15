@@ -150,7 +150,7 @@ final class BridgeWaveParts {
 			BridgeRide.riding(client.player))));
 		context.waitTicks(40);
 
-		// 4. the view: behind and above the wave; with the wave view off, plain first person
+		// 4. the view: plain first person (1.9.0: the usual); with the wave view switched on, behind and above the wave
 		cliffs(server, 8, 0);
 		raise(context, server);
 		context.runOnClient(client -> ActionScreenshots.setHud(client, true));
@@ -158,16 +158,16 @@ final class BridgeWaveParts {
 		context.waitTicks(5);
 		context.getInput().releaseKey(options -> options.keyUp);
 		context.waitTicks(3);
-		context.runOnClient(client -> log(String.format(Locale.ROOT, "the wave view: the camera %.1f blocks behind your eyes and %.1f above (expect about 4 and 1)",
+		context.runOnClient(client -> log(String.format(Locale.ROOT, "the usual view (the wave view %s): the camera %.2f from your eyes (expect off, 0: first person)",
+			NanoSettings.waveView ? "on" : "off", client.gameRenderer.mainCamera().position().distanceTo(client.player.getEyePosition()))));
+		ActionScreenshots.snap(context, "bridgewave-first-person");
+		context.runOnClient(client -> NanoSettings.waveView = true);
+		context.waitTicks(3);
+		context.runOnClient(client -> log(String.format(Locale.ROOT, "the wave view switched on: the camera %.1f blocks behind your eyes and %.1f above (expect about 4 and 1)",
 			client.gameRenderer.mainCamera().position().distanceTo(client.player.getEyePosition()) , client.gameRenderer.mainCamera().position().y - client.player.getEyeY())));
 		ActionScreenshots.snap(context, "bridgewave-view");
-		context.runOnClient(client -> NanoSettings.waveView = false);
-		context.waitTicks(3);
-		context.runOnClient(client -> log(String.format(Locale.ROOT, "the wave view off: the camera %.2f from your eyes (expect 0: first person)",
-			client.gameRenderer.mainCamera().position().distanceTo(client.player.getEyePosition()))));
-		ActionScreenshots.snap(context, "bridgewave-first-person");
 		context.runOnClient(client -> {
-			NanoSettings.waveView = true;
+			NanoSettings.waveView = false;
 			ActionScreenshots.setHud(client, false);
 		});
 		context.getInput().holdKey(options -> options.keyUp);

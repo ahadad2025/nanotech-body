@@ -22,6 +22,18 @@ public final class ThrustRules {
 	/** Cruising speed and boosted speed (blocks per tick): 12 and 24 blocks a second. */
 	public static final double CRUISE = 0.6;
 	public static final double BOOST = 1.2;
+	/**
+	 * Cruise (1.9.0): flying on by itself where you look, at most of the boosters' speed (19 blocks a second), for less
+	 * than they cost. Each side keeps its own list of who's cruising: your game for your flight, the world for what it costs.
+	 */
+	public static final double CRUISE_SPEED = BOOST * 0.8;
+	public static final java.util.Set<java.util.UUID> CRUISING = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+	/** Is this player cruising (on thrusters, or holding a steady glide)? */
+	public static boolean cruising(final Player player) {
+		return CRUISING.contains(player.getUUID());
+	}
+
 	/** Straight up or down with jump or crouch (blocks per tick): 7 blocks a second. */
 	public static final double CLIMB = 0.35;
 	/** Going backward is slower: this share of the forward speed. */
@@ -44,14 +56,15 @@ public final class ThrustRules {
 		final float pitch = player.getXRot() * Mth.DEG_TO_RAD;
 		final Vec3 look = new Vec3(-Mth.sin(yaw) * Mth.cos(pitch), -Mth.sin(pitch), Mth.cos(yaw) * Mth.cos(pitch));
 		final Vec3 left = new Vec3(Mth.cos(yaw), 0.0, Mth.sin(yaw));
-		final double forward = (input.forward() ? 1.0 : 0.0) - (input.backward() ? BACK : 0.0);
+		final boolean cruise = cruising(player);
+		final double forward = cruise ? 1.0 : (input.forward() ? 1.0 : 0.0) - (input.backward() ? BACK : 0.0);
 		final double sideways = ((input.left() ? 1.0 : 0.0) - (input.right() ? 1.0 : 0.0)) * 0.75;
 		final double up = (input.jump() ? 1.0 : 0.0) - (input.shift() ? 1.0 : 0.0);
 		Vec3 wish = look.scale(forward).add(left.scale(sideways));
 		if (wish.lengthSqr() > 1.0) {
 			wish = wish.normalize();
 		}
-		Vec3 target = wish.scale(input.sprint() && input.forward() ? BOOST : CRUISE).add(0.0, up * CLIMB, 0.0);
+		Vec3 target = wish.scale(cruise ? CRUISE_SPEED : input.sprint() && input.forward() ? BOOST : CRUISE).add(0.0, up * CLIMB, 0.0);
 		if (forward == 0.0 && sideways == 0.0 && up == 0.0) {
 			// nothing held: hover, bobbing gently
 			target = new Vec3(0.0, BOB * Mth.sin((float) (player.tickCount * Math.PI * 2.0 / BOB_TICKS)), 0.0);

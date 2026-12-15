@@ -51,6 +51,14 @@ public final class KeyClash {
 		if (shared.isEmpty()) {
 			return;
 		}
+		// (1.9.0: said once, not every time the game starts: again only if the shared keys change, say with a new mod. The
+		// powers screen's "Keys for every power..." is there for changing them any time)
+		final int which = String.join("\n", shared).hashCode();
+		if (NanoSettings.clashesTold == which) {
+			return;
+		}
+		NanoSettings.clashesTold = which;
+		NanoSettings.save();
 		minecraft.gui.hud.getChat().addClientSystemMessage(Txt.t("key_clash.title", "Nanotech Body: some keys are also used by something else, so pressing one does both:").withStyle(ChatFormatting.AQUA));
 		for (String line : shared) {
 			minecraft.gui.hud.getChat().addClientSystemMessage(Component.literal("  " + line).withStyle(ChatFormatting.GRAY));

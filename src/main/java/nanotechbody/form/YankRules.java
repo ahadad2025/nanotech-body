@@ -107,9 +107,12 @@ public final class YankRules {
 		final AABB area = new AABB(eye, end).inflate(1.0 + AIM_SLACK);
 		Entity best = null;
 		double bestDistance = Double.MAX_VALUE;
+		// (1.9.0: nothing within reach of your hand: a right-click there is for it, a villager to trade with, say, even
+		// when the crosshair just misses it, never a yank)
+		final double reach = player.entityInteractionRange() + 1.0;
 		for (Entity entity : player.level().getEntities(player, area, e -> !e.isSpectator() && grabbable(e, player))) {
 			final java.util.Optional<Vec3> hit = entity.getBoundingBox().inflate(AIM_SLACK).clip(eye, end);
-			if (hit.isPresent()) {
+			if (hit.isPresent() && entity.getBoundingBox().distanceToSqr(eye) > reach * reach) {
 				final double distance = eye.distanceToSqr(hit.get());
 				if (distance < bestDistance) {
 					best = entity;

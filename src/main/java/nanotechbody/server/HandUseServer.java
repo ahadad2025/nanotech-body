@@ -38,6 +38,8 @@ public final class HandUseServer {
 	}
 
 	private static final Map<UUID, Use> USES = new HashMap<>();
+	/** Each player's thrown trident (a hand's copy) on its way, until it's back in them. */
+	private static final Map<UUID, net.minecraft.world.entity.projectile.arrow.ThrownTrident> THROWN = new HashMap<>();
 
 	/** Is one of this player's uses of a hand's copy going on? */
 	public static boolean using(final ServerPlayer player) {
@@ -49,6 +51,10 @@ public final class HandUseServer {
 		final InsideKind kind = NanoUse.kind(choice);
 		if (kind == null || player.isUsingItem() || !NanoUse.can(player) || NanoUse.choice(player) != choice) {
 			stopped(player, seq);
+			return;
+		}
+		if (kind == InsideKind.TRIDENT && recall(player)) {
+			stopped(player, seq); // it was out: it comes straight back instead
 			return;
 		}
 		final ItemStack real = Inside.of(player).get(kind);
@@ -95,6 +101,9 @@ public final class HandUseServer {
 	 */
 	public static void wearBack(final ServerPlayer player, final ItemStack copy, final NanoUse.Mark mark) {
 		final InsideKind kind = InsideKind.byOrdinal(mark.kind());
+		if (kind == InsideKind.TRIDENT && copy.isEmpty()) {
+			return; // thrown (a trident is never used up): its wear comes back with it (see cameBack)
+		}
 		final ItemStack real = kind == null ? ItemStack.EMPTY : Inside.of(player).get(kind);
 		if (real.isEmpty() || !copy.isEmpty() && !real.is(copy.getItem())) {
 			return;
@@ -121,8 +130,68 @@ public final class HandUseServer {
 		}
 	}
 
-	/** Gone (logged out): forget their use. */
+	/** Gone (logged out): forget their use (and their trident on its way: it can't come back now, and just goes). */
 	public static void forget(final ServerPlayer player) {
 		USES.remove(player.getUUID());
+		final net.minecraft.world.entity.projectile.arrow.ThrownTrident out = THROWN.remove(player.getUUID());
+		if (out != null && !out.isRemoved()) {
+			out.discard();
+		}
+		tridentOut(player, -1);
+	}
+
+	// ------------------------------------------------------------------ the trident thrown
+
+	/** A hand's copy of the trident inside was thrown (see mixin.ThrownTridentCopyMixin). */
+	public static void thrown(final ServerPlayer player, final net.minecraft.world.entity.projectile.arrow.ThrownTrident trident) {
+		final net.minecraft.world.entity.projectile.arrow.ThrownTrident before = THROWN.put(player.getUUID(), trident);
+		if (before != null && before != trident && !before.isRemoved()) {
+			before.discard(); // (only one out at a time)
+		}
+		tridentOut(player, trident.getId());
+	}
+
+	/**
+	 * The player's trident on its way is called back: it turns round at once and streams back into them. False if none
+	 * is out (one left in another world, or gone, is let go: a new one can be thrown).
+	 */
+	public static boolean recall(final ServerPlayer player) {
+		final net.minecraft.world.entity.projectile.arrow.ThrownTrident out = THROWN.get(player.getUUID());
+		if (out == null) {
+			return false;
+		}
+		if (out.isRemoved() || out.level() != player.level()) {
+			THROWN.remove(player.getUUID());
+			if (!out.isRemoved()) {
+				out.discard();
+			}
+			tridentOut(player, -1);
+			return false;
+		}
+		((nanotechbody.server.TridentRecall) out).nanotech$recall();
+		return true;
+	}
+
+	/**
+	 * A thrown copy came back to its owner (they touched it on its way back, or where it lay): it goes back into them, not
+	 * into the inventory, and its wear goes on the trident inside (see wearBack). Nobody else can pick one up.
+	 */
+	public static void cameBack(final ServerPlayer player, final net.minecraft.world.entity.projectile.arrow.ThrownTrident trident) {
+		if (THROWN.get(player.getUUID()) == trident) {
+			THROWN.remove(player.getUUID());
+			tridentOut(player, -1);
+		}
+		final ItemStack stack = trident.getPickupItemStackOrigin();
+		final NanoUse.Mark mark = stack.get(NanoItems.IN_USE);
+		if (mark != null) {
+			wearBack(player, stack, mark);
+		}
+	}
+
+	/** Tell the player's game where their trident is (its entity's number; -1: back in them), see NanoInput.tridentOut. */
+	private static void tridentOut(final ServerPlayer player, final int entityId) {
+		if (ServerPlayNetworking.canSend(player, NanoPayloads.HandUseStop.TYPE)) {
+			ServerPlayNetworking.send(player, new NanoPayloads.HandUseStop(entityId < 0 ? -1 : -2 - entityId));
+		}
 	}
 }
