@@ -10,39 +10,40 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 
 ## Getting started
 1. Get a **Nanites** item: in survival, craft one (below); in creative it's in the Tools tab, and you're given one the first time you join a world. Right-click with it to absorb it: your body turns into cubes.
-2. **Hold Left Alt** for the **power wheel**: everything you can do right now sits in a ring around your crosshair. Point at one and let go. It also shows how to do each one without the wheel. A quick tap of Left Alt uses the last one you picked again.
+2. **One press for each power** (from 1.16.0): **jump in the air** opens the glider, **jump twice quickly** lights the thrusters, and the main powers have their own keys: **B** ball, **Y** scout swarm, **M** copy what you're looking at (a block, a mob or a player), **V** scan, **N** suit, **Z** (hold) shield wall, **H** decoy, **J** giant. Press the same key again to go back. Change any of them in Controls, under Nanotech Body.
+   **Hold Left Alt** for the **power wheel**: everything you can do right now sits in a ring around your crosshair. Point at one and let go. It also shows each one's key. A quick tap of Left Alt uses the last one you picked again.
 3. **Press I** for the **powers screen**: every power with an on/off switch and a line on how to use it, the gesture switches, your suit's colors, **Your look** (how everyone sees you), and the look settings. (Also in the pause menu, top-left, and in Mod Menu.)
 4. `/nano help` lists the main powers in chat (`/nano help all` for every one).
 5. **On a trackpad?** Pick **Simple** controls at the top of the gestures on the powers screen (see Simple controls below).
 6. **The first time your nanites go in** (from 1.11.0), a short checklist in the top-left corner walks you through the five things to try first (a scan, thrusters, a glide, a superhero landing and the power wheel), and the **Nanotech Body advancements tab** (press L) maps out the rest: every step from your first copper to every gadget, and challenges to show off with.
-7. Cheat sheets to keep open: [controls](media/reference/controls.png), [energy costs](media/reference/energy.png), [commands](media/reference/commands.png) and [every recipe](media/reference/all-recipes.png).
+7. Cheat sheets to keep open (updated for 1.16.0): [controls](media/reference/controls.png), [energy costs](media/reference/energy.png), [commands](media/reference/commands.png) and [every recipe](media/reference/all-recipes.png).
 
 **Crafting nanites:** iron block, diamond, iron block / gold nugget, redstone, gold nugget / iron nugget, redstone repeater, iron nugget. **Taking them out again:** "Take nanites out" on the power wheel, the button on the powers screen, or `/nano expel`. You get back the same Nanites item that went in (its name too), carrying your suit's enchantments and any kinetic charge. With them out it's plain Minecraft (none of the mod's keys or gestures do anything), and putting them back in gives nothing for free: your energy is as you left it, and nanites taken out while chilled keep thawing, just far more slowly out of you (fastest in your hand), then carry on at the usual speed once they're back in.
 
 ## The powers
 | Power | How | What it does |
 |---|---|---|
-| Glider | Jump while falling | Wings of cubes: glide where you look (dive by looking down; sprint twice for a steady glide). With an elytra inside you, it flies like an elytra, with a boost (see What's inside you) |
+| Glider | Jump in the air | Wings of cubes: glide where you look (dive by looking down; sprint twice for a steady glide). It opens on your first press of jump in the air, wherever there's room under you to glide. With an elytra inside you, it flies like an elytra: jump twice to open it, the way you open a worn one, and sprint to boost (see What's inside you) |
 | Soft landing | By itself | Your cubes soak up a fall of more than 3 blocks: you dip and keep going, unhurt |
 | Boat | By itself, at the top of water | A boat with oars. Press jump to get out and swim as yourself (a quick tap of jump gets you back in), or crouch to dive. A friend can right-click you to ride in the back while you steer |
 | Bare-hand tools | Dig or hit with an empty hand | Your arm becomes the right tool, or a blade, and works in the air and in most forms. Your other hand snatches what you dig straight into your inventory |
 | Wall climber | Jump at a tall wall holding forward | Climb up, down and along walls; crouch lets go, jump leaps off |
 | Squeeze | Crouch-walk into a low gap | A small cube that fits through one-block gaps |
-| Ball | Crouch while sprinting | A fast rolling ball you can steer; hold jump and every bounce goes higher (over 20 blocks) |
-| Block disguise | Double-tap crouch at a block | Become a copy of that block (tap crouch to lock to the grid) |
-| Copy a player | Double-tap crouch at a player | Take on their skin (and name, if you like) |
-| Copy a mob | Double-tap crouch at a mob | Become a copy of it; mobs of that kind leave you alone |
-| Scout swarm | Hold crouch and press jump | A flying cloud of cubes that fits through tiny gaps; sprint to boost |
-| Thrusters | Jump twice quickly (three times in creative) | Fly where you look; sprint boosts, sprint twice cruises (you fly on by yourself, steering by looking), let go to hover |
+| Ball | Press B | A fast rolling ball you can steer; hold jump and every bounce goes higher (over 20 blocks) |
+| Block disguise | Press M at a block | Become a copy of that block (tap crouch to lock to the grid); M again changes you back |
+| Copy a player | Press M at a player | Take on their skin (and name, if you like); M looking away gives you yours back |
+| Copy a mob | Press M at a mob | Become a copy of it; mobs of that kind leave you alone. M at another mob becomes that one; M looking away changes you back |
+| Scout swarm | Press Y | A flying cloud of cubes that fits through tiny gaps; sprint to boost; Y again pulls you back together |
+| Thrusters | Jump twice quickly (three times in creative; with an elytra worn or inside you, two jumps open the elytra, and jumping while gliding lights them) | Fly where you look; sprint boosts, sprint twice cruises (you fly on by yourself, steering by looking), let go to hover |
 | Grapple arm | Right-click a far block or mob with an empty hand | Reel yourself to the block (up to 32 blocks), or grab the mob and reel it in to you (a hostile one takes a little damage while the hand holds it) |
 | Shield wall | Hold Z | A 3 by 2 wall that stops arrows, mobs and players. You stand inside it: hits on it cost energy instead of health, and walking forward pushes it on |
 | Bridge | Crouch at an edge and keep pushing forward | A bridge out the way you look, up to 28 blocks: across a gap or water, or a ramp up or down. You ride it as the crest of a wave, and it rolls up behind you (jump to hop off) |
 | Scan | Press V | Ores and creatures nearby light up through walls (only you see it), lava glows orange, underground the caves get sketched, and home shows on your screen (see Caves and getting around below) |
 | Suit | Press N | Armor in your empty armor slots, a mask with air and night vision, and a heads-up display. Hold an enchanted book and press N to soak it into your nanites (see Suit enchantments below). Pick its colors on the powers screen, and its style and mask on the Your look page |
-| Say it big | `/nano say GG`, or press B to repeat | Your body spells it out in giant letters, like a drone show, and your view floats out in front so you can read them (`/nano emote heart` for a picture) |
+| Say it big | `/nano say GG` (Say it again is on the power wheel) | Your body spells it out in giant letters, like a drone show, and your view floats out in front so you can read them (`/nano emote heart` for a picture) |
 | Chameleon | Crouch and hold still | You take on the colors behind you and nearly vanish |
 | Superhero landing | Hold crouch as you land a big fall | Land on one knee with a shockwave that throws mobs back |
-| Kinetic charge | Take hits, then crouch and punch | Hits you soak up come back out as a blast |
+| Kinetic charge | Take hits, then crouch and punch (or pick it on the power wheel) | Hits you soak up come back out as a blast |
 | Decoy | Press H | A running copy of you that monsters chase instead |
 | Giant and tiny | Press J (crouch + J for tiny) | A see-through giant two and a half times as tall, or a mini you |
 | Flow over rough ground | By itself | Walk up a block without jumping and run up two (or jump at it): forests and mountains go like plains |
@@ -50,7 +51,7 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 | Swarm shot | Punch a far mob with an empty hand | A ball of your nanites locks on, stings it for a second as a tiny swarm (2 hearts in all) and flies back to you, bringing anything lying there. No cooldown: up to 5 out at once |
 | Arrows pass through | By itself | An arrow opens a hole in your cubes, flies on through and out the other side, and the hole closes behind it (suit on or off; not as a ball or a disguise). Tridents, Tracker Arrows and Nanite Arrows still hit |
 | Seed Nanites | Use the item on a block or on water | Lift, carry, set down, pour and throw what you put them in, or grow a crop (see below) |
-| Take things in | Hold crouch and press N with a tool, a weapon, a shield, a shulker box, an elytra or a lightning rod in your hand | It goes into your nanites, and your empty hand uses it (see What's inside you below) |
+| Take things in | Hold crouch and press N with a tool, a weapon, a shield, a shulker box, an elytra or a lightning rod in your hand (or pick Take it in on the power wheel) | It goes into your nanites, and your empty hand uses it (see What's inside you below) |
 | Water powers | Riptide in your nanites, out in the rain or by water | Swim through the rain, swim much faster underwater, and gather rain or the sea into water you shape, stand on and throw (see Riptide below) |
 | Building platform | On the power wheel (or give it a key) | Your legs spread into a 3 by 3 pad under your feet that stays put in the air: build from it. Hold jump to raise it and crouch to lower it, a block a second; tap a direction twice to slide it a block. Its edges hold you, friends can stand on it, and jumping twice takes it in with a soft landing |
 | Drops come to you | By itself | Anything lying within 3 blocks that you can see and have room for comes to you along a thread of cubes (not something a player just threw) |
@@ -62,9 +63,9 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 | Lava shell | By itself, when you fall into lava | Your cubes harden into a glowing shell for up to 2 seconds: no burning, and it pushes you back out onto the bank (see Hard times below) |
 | Draw lightning | A lightning rod inside you, out in a thunderstorm | Lightning that would strike within 48 blocks of you strikes you instead: it doesn't hurt you, and it overcharges you (see Growing stronger below) |
 
-Every gesture can be switched off on the powers screen, and every power has its own key in Controls (the gesture ones start unset). Powers stack with forms where it makes sense: tools on thrusters or a wall, a decoy from a glide, a giant ball, and so on.
+**One press for each power** (from 1.16.0): every power starts from its own key, the jump key, or one pick on the power wheel. The two-key moves from before (double-tap crouch to copy, crouch + jump for the swarm, sprint + crouch for the ball) start switched off: switch them back on under Gestures on the powers screen. Every other gesture can be switched off there too, and any power can have its own key in Controls. A power's key with that power switched off says so. Powers stack with forms where it makes sense: tools on thrusters or a wall, a decoy from a glide, a giant ball, and so on.
 
-**Form to form** (from 1.9.0): press another form's key, do its move, or pick it on the power wheel, and you switch straight to it, without stopping as yourself in between. Disguised as a block, double-tap crouch at a cow to become the cow, hold crouch and press jump to scatter into a swarm, or jump twice to light your thrusters.
+**Form to form** (from 1.9.0): press another form's key, do its move, or pick it on the power wheel, and you switch straight to it, without stopping as yourself in between. Disguised as a block, press M at a cow to become the cow, Y to scatter into a swarm, or jump twice to light your thrusters.
 - In the air, you can go straight to the forms that work in the air (thrusters, the glider, the swarm, the ball, the wall climber and the grapple arm); copies, the shield wall and the bridge wait until you land.
 - The shield wall and the bridge come in first: from the wall you can go to anything but the bridge, and from the bridge to anything but the wall. Someone standing on your bridge keeps it up under them until they step off. A boat stays a boat until you climb out of the water.
 - A form's own controls win: on thrusters, jump and crouch still go up and down, and the ball's double-tap doesn't copy anything.
@@ -73,8 +74,8 @@ Every gesture can be switched off on the powers screen, and every power has its 
 **When a power doesn't go, it says why** (from 1.9.0): "Nothing close enough to blast" (the blast keeps its charge), "Not charged enough yet", "Too far to grab: 32 blocks at most", "No room to climb up here", and so on. With an empty hand, a mob a swarm shot would hit gets a thin cyan frame (grey with the distance from 32 to 64 blocks).
 
 ## Simple controls
-From 1.9.0, a **Controls: Classic / Simple** switch at the top of the gestures on the powers screen. Classic is how it's always been, and stays the default. Simple is for a trackpad and one hand on the keys:
-- The two-key moves switch off: copying (double-tap crouch), the swarm (crouch + jump) and the ball (sprint + crouch) are on the power wheel instead, and a quick tap of the wheel key repeats the last power.
+From 1.9.0, a **Controls: Classic / Simple** switch at the top of the gestures on the powers screen. Classic (the default) is your keys and the gesture switches as you set them. Simple is for a trackpad and one hand on the keys:
+- The two-key moves stay off whatever their switches say (from 1.16.0 they start off anyway: copying, the swarm and the ball have their own keys, M, Y and B), and a quick tap of the wheel key repeats the last power.
 - N takes what's in your hand in without crouching, and with empty hands opens the Inside you page. The suit is on the power wheel (an enchanted book still soaks in with N).
 - Falls of 8 blocks or more land as superhero landings by themselves.
 - Crouch and sprint become taps (the game's own Toggle settings, put back the way you had them when you go back to Classic).
@@ -96,7 +97,7 @@ From 1.8.0, your nanites can take things in.
 - **Axe:** when the empty hand hits someone who's blocking, the axe inside takes over that hit, so their shield goes down.
 - **Mace:** the superhero landing becomes a real smash. The mace's own damage for the fall at the middle, less toward the edge, over an area that grows with the fall (3 blocks across plus a quarter block for every block fallen, up to 12). It spares pets, villagers, traders, golems people made, allays and happy ghasts (players only where players can hurt each other). Soft ground gives way into a crater, some of it thrown out in a ring; stone, crops and anything holding items stay. It respects spawn protection, adventure mode and land claim mods, and `/nanoworld craters off` keeps the ground whole. While you fall, your fist turns into the mace head and grows with the fall.
 - **Spear:** the empty hand's left-click at a mob or the air is the game's own spear jab (its reach, through everything in a line); a click at a block still digs. The right-click can hold the spear out for a charge. The left-click can go back to the blade on the Inside you page.
-- **Elytra:** the glider flies like an elytra (and the elytra wears as you fly). The empty hand's right-click while gliding is a boost, whatever the right-click is picked for (hold a real bow to shoot as you fly): 10 energy for a rocket's push, and a burst behind you that hurts what's near it (never you or your pets; players only where they can hurt each other). The burst is a digital firework: a stream of your cubes bursts into a picture (pick it on the Your look page), then streams back to you. The glider's wings are the elytra in cubes.
+- **Elytra:** the glider flies like an elytra (and the elytra wears as you fly). Jump twice in the air to open it, the way you open a worn one (from 1.16.0; jump again while gliding for the thrusters). **Sprint** while gliding is a boost, whatever's in your hand, and so is the empty hand's right-click, whatever the right-click is picked for (hold a real bow to shoot as you fly); real rockets in your hand work too: 10 energy for a rocket's push, and a burst behind you that hurts what's near it (never you or your pets; players only where they can hurt each other). The burst is a digital firework: a stream of your cubes bursts into a picture (pick it on the Your look page), then streams back to you. The glider's wings are the elytra in cubes.
 - **Trident:** pick it for the empty hand's right-click: hold to ready it, let go to throw. It always comes back, as fast as Loyalty III, straight into your nanites (not your inventory), and its wear goes onto the one inside. Right-click again while it's out to call it straight back. Nobody else can pick it up; if it's lost (you change dimensions or leave), the thrown one is simply gone and the real one is still inside. It flies with the nanites' better enchantments on top. With Riptide on, in water or rain, the right-click is the game's own Riptide launch instead.
 - **Shulker box:** a pocket you carry. A button in your inventory (and a slot on the Inside you page) opens the box inside as the game's own shulker box screen. No box inside a box.
 - **Lightning rod** (from 1.14.0): draws a thunderstorm's lightning to you and grounds it through your cubes, overcharging you (see Growing stronger below).
@@ -384,6 +385,15 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures and sounds were made with the help of Claude, an AI assistant.
 
 ## Version history
+### 1.16.0: one press for each power
+- **Fixed: the elytra inside you.** Jumping twice in the air opens it now, the way you open a worn elytra (it used to light the thrusters instead), and **sprint** is its boost, whatever's in your hand. The empty hand's right-click still boosts, and real rockets in your hand work too
+- **Fixed: the glider opens on your first press of jump in the air**, wherever there's room under you to glide. You used to have to fall more than a block first: a press too soon did nothing, and a second one lit the thrusters
+- **New: one key for each main power.** **B** the ball, **Y** the scout swarm, **M** copies what you're looking at (a block, a mob or a player; again to change back). The two-key moves (double-tap crouch, crouch + jump, sprint + crouch) start switched off, and switch back on on the powers screen. The emote's key (B) is unset now: Say it again is on the power wheel
+- **Your keys move over by themselves:** the first world you join moves any of these keys you never changed to the new ones (never onto a key something else already uses), switches the two-key moves off if you'd never touched them, and says what moved in chat, once
+- **The one-press way, shown first:** the corner hints, the power wheel, the powers screen and the Handbook show each power's key first, and the flying hints are one key a line (tiny is on the power wheel). A power's key with that power switched off says so instead of doing nothing, and so does a form you can't switch to from where you are. When you hold something your nanites can take, the power wheel has **Take it in** (or **Feed it to your nanites**)
+- **Fixed:** the power wheel said the thrusters need the second jump held (two quick presses have worked since 1.2.0)
+- **Tested with real key presses:** the checks for flying, boosting and every new key now press the keys the way a finger does, instead of telling the game what happened
+
 ### 1.15.0: small touches
 - **New: Seed Nanites grow crops.** One on a growing crop or sapling brings it on a stage, and the patch around it follows over the next few seconds
 - **New: a friend in your boat.** While you're the boat, another player can right-click you to sit in the back while you steer
