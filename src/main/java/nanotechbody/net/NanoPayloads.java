@@ -659,6 +659,24 @@ public final class NanoPayloads {
 		}
 	}
 
+	/**
+	 * A player's lava shell came up, came down, or cracked (out of energy) (1.13.0, see server LavaShellServer): the glowing
+	 * shell around them, and for them the note in the corner.
+	 */
+	public record LavaShell(int entity, int state) implements CustomPacketPayload {
+		public static final int DOWN = 0;
+		public static final int UP = 1;
+		public static final int CRACKED = 2;
+		public static final Type<LavaShell> TYPE = new Type<>(id("lava_shell"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, LavaShell> CODEC =
+			StreamCodec.composite(ByteBufCodecs.VAR_INT, LavaShell::entity, ByteBufCodecs.VAR_INT, LavaShell::state, LavaShell::new);
+
+		@Override
+		public Type<LavaShell> type() {
+			return TYPE;
+		}
+	}
+
 	/** How the player looks to everyone, as they picked it on the Look page (see Looks: packed). */
 	public record LookPick(int packed) implements CustomPacketPayload {
 		public static final Type<LookPick> TYPE = new Type<>(id("looks"));
@@ -755,6 +773,7 @@ public final class NanoPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(JunkSet.TYPE, JunkSet.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(JunkAte.TYPE, JunkAte.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(TeamMarkers.TYPE, TeamMarkers.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(LavaShell.TYPE, LavaShell.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Firework.TYPE, Firework.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(InsideFx.TYPE, InsideFx.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(UpgradeFx.TYPE, UpgradeFx.CODEC);

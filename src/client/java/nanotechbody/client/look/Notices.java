@@ -111,6 +111,30 @@ public final class Notices {
 			8.0F);
 	}
 
+	/** The lava shell came up (1.13.0): "Your nanites took the heat"; the first time, what it is and the wait too. */
+	public static void lavaShell() {
+		final Piece[] heat = {new Piece(Txt.s("lava_shell.took_the_heat", "Your nanites took the heat"), HEAT)};
+		if (NanoSettings.shown(NanoSettings.Once.LAVA_SHELL) || !NanoSettings.hints) {
+			show(Txt.s("notice.lava_shell.title", "Lava shell"), List.<Piece[]>of(heat), 3.0F);
+			return;
+		}
+		NanoSettings.markShown(NanoSettings.Once.LAVA_SHELL);
+		show(Txt.s("notice.lava_shell.title", "Lava shell"), List.of(heat,
+			new Piece[] {new Piece(Txt.s("notice.lava_shell.what", "Up to 2 seconds of no burning, and it pushes you out."), TEXT)},
+			new Piece[] {new Piece(Txt.s("notice.lava_shell.wait", "Then it needs 30 seconds before it can come back."), TEXT)}),
+			8.0F);
+	}
+
+	/** The lava shell ran out of energy and cracked (1.13.0). */
+	public static void lavaShellCracked() {
+		show(Txt.s("notice.lava_shell.title", "Lava shell"), List.<Piece[]>of(new Piece[] {
+			new Piece(Txt.s("lava_shell.cracked", "Your shell cracked: out of energy"), CRACKED)}), 3.0F);
+	}
+
+	/** The lava shell's notes: the heat taken, and a crack. */
+	private static final int HEAT = 0xFFFFA050;
+	private static final int CRACKED = 0xFFFF6A5A;
+
 	/** After your first scan ever: what its colours mean, for 10 seconds (design 16). */
 	public static void scanned() {
 		if (NanoSettings.shown(NanoSettings.Once.SCAN_KEY) || !NanoSettings.hints) {

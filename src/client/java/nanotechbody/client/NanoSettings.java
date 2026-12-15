@@ -91,6 +91,8 @@ public final class NanoSettings {
 		public static final int PULL = 1 << 5;
 		/** 1.12.0: the first ore or log dug with the bare nanite hand without crouching (crouch to take the whole vein). */
 		public static final int VEIN = 1 << 6;
+		/** 1.13.0: the first lava shell (how long it lasts, and the wait). */
+		public static final int LAVA_SHELL = 1 << 7;
 	}
 
 	/** Has this one-time message been shown yet? */

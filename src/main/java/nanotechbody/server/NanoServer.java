@@ -1197,7 +1197,8 @@ public final class NanoServer {
 			NanoAttachments.setEnergy(player, most); // (a marker went out: it holds part of the pool)
 			energy = most;
 		}
-		if (energy < most && player.tickCount - counters.lastSpend >= EnergyRules.REFILL_DELAY && (grounded || gliding)) {
+		// (in lava, nothing refills: 1.13.0, so the lava shell comes up on what you had when you fell in)
+		if (energy < most && !player.isInLava() && player.tickCount - counters.lastSpend >= EnergyRules.REFILL_DELAY && (grounded || gliding)) {
 			final int food = player.getFoodData().getFoodLevel();
 			final float full = grounded ? EnergyRules.REFILL : EnergyRules.GLIDE_REFILL;
 			final float rate = food <= 0 ? 0.0F : food <= EnergyRules.HUNGRY ? full * EnergyRules.HUNGRY_SHARE : full;

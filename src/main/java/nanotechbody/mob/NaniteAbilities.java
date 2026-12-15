@@ -659,15 +659,31 @@ public final class NaniteAbilities {
 
 	// ---- guardian: its beam pulls you in while it charges
 
+	/**
+	 * How long each guardian's beam has been charging (ticks). (The game counts it only in your own game, for drawing the
+	 * beam: until 1.13.0 the pull waited on that count, which never moved here, so it never pulled anything.)
+	 */
+	private static final java.util.Map<Guardian, Integer> CHARGING = new java.util.WeakHashMap<>();
+
 	private static void guardian(final Guardian guardian) {
 		final LivingEntity target = guardian.getActiveAttackTarget();
-		if (target == null || !guardian.hasActiveAttackTarget() || guardian.getAttackAnimationScale(0.0F) < 0.1F
-			|| target instanceof Player player && (player.isCreative() || player.isSpectator())) {
+		if (target == null || !guardian.hasActiveAttackTarget()) {
+			CHARGING.remove(guardian);
+			return;
+		}
+		final int charged = CHARGING.merge(guardian, 1, Integer::sum);
+		if (charged < guardian.getAttackDuration() / 10 || target instanceof Player player && (player.isCreative() || player.isSpectator())) {
 			return;
 		}
 		final Vec3 pull = guardian.position().subtract(target.position()).normalize().scale(0.045);
-		target.setDeltaMovement(target.getDeltaMovement().add(pull));
-		target.needsSync = true;
+		if (target instanceof net.minecraft.server.level.ServerPlayer player) {
+			// (a player moves themselves: their own movement, with the pull on it, is sent to their game; 1.13.0, it never was)
+			player.setDeltaMovement(player.getKnownMovement().add(pull));
+			player.syncVelocity = true;
+		} else {
+			target.setDeltaMovement(target.getDeltaMovement().add(pull));
+			target.needsSync = true;
+		}
 	}
 
 	// ---- slimes: the little ones crawl back together

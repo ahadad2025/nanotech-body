@@ -83,6 +83,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 		// drops drawn in along a thread, and a vein lighting up before it comes out (1.12.0)
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Pull.TYPE, (payload, context) -> nanotechbody.client.look.PullLook.receive(payload));
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Vein.TYPE, (payload, context) -> nanotechbody.client.look.VeinLook.receive(payload));
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.LavaShell.TYPE, (payload, context) -> nanotechbody.client.look.LavaShellLook.receive(payload));
 		// where home is, with each scan (1.12.0): shown on screen while the scan's lights last
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Home.TYPE, (payload, context) -> context.client().execute(() -> showHome(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.JunkAte.TYPE, (payload, context) -> context.client().execute(() -> JunkScreen.ate(payload)));
@@ -115,6 +116,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 			nanotechbody.client.look.StrandLook.clear();
 			nanotechbody.client.look.PullLook.clear();
 			nanotechbody.client.look.VeinLook.clear();
+			nanotechbody.client.look.LavaShellLook.clear();
 			nanotechbody.client.look.HorizonMarks.clear();
 			JunkScreen.clear();
 			nanotechbody.client.world.FlowEvents.clear();
@@ -177,6 +179,8 @@ public class NanotechBodyClient implements ClientModInitializer {
 			nanotechbody.client.look.LavaSense.tick(minecraft);
 			nanotechbody.client.look.ListenLook.tick(minecraft);
 			nanotechbody.client.look.MarkerLook.tick(minecraft);
+			nanotechbody.client.look.CocoonLook.tick(minecraft);
+			nanotechbody.client.look.LavaShellLook.tick(minecraft);
 			nanotechbody.client.look.Notices.tick(minecraft);
 			nanotechbody.client.look.AimMark.tick(minecraft);
 			nanotechbody.client.look.GrabLook.tick(minecraft);
@@ -223,6 +227,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 		nanotechbody.client.look.EnergyHud.register();
 		nanotechbody.client.look.BigMoment.register();
 		nanotechbody.client.look.LavaSense.register();
+		nanotechbody.client.look.LavaShellLook.register();
 		nanotechbody.client.look.HorizonMarks.register();
 		nanotechbody.client.look.NaniteMobTells.register();
 		nanotechbody.gadget.HandbookItem.openHook = player -> HandbookScreen.open();
@@ -601,6 +606,10 @@ public class NanotechBodyClient implements ClientModInitializer {
 			case nanotechbody.server.HomeServer.PORTAL -> {
 				icon = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OBSIDIAN);
 				name = nanotechbody.Txt.s("marks.portal", "Portal back");
+			}
+			case nanotechbody.server.HomeServer.COCOON -> {
+				icon = new net.minecraft.world.item.ItemStack(nanotechbody.item.NanoItems.NANITES);
+				name = nanotechbody.Txt.s("marks.cocoon", "Your cocoon");
 			}
 			case nanotechbody.server.HomeServer.HUB -> {
 				icon = new net.minecraft.world.item.ItemStack(nanotechbody.gadget.Gadgets.RECALL_VIAL);

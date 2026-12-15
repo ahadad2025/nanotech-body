@@ -311,7 +311,22 @@ public final class PowerGuide {
 					+ " same ore), or the rest of the tree's logs (up to 32; only a real tree with its own leaves, never a log wall). Each"
 					+ " block is dug as if you dug it yourself: the same tool copied, the same drops, the same wear. It stops if something"
 					+ " is in your hand, the tool that gets that ore wears out, or you walk away.",
-				Txt.s("power.vein.cost", "%s energy for each block after the first.", amount(nanotechbody.form.EnergyRules.VEIN)))
+				Txt.s("power.vein.cost", "%s energy for each block after the first.", amount(nanotechbody.form.EnergyRules.VEIN))),
+			power(NanoFeatures.COCOON, "cocoon", "Nanite cocoon", Txt.s("power.cocoon.how", "happens by itself, when you die with nanites in you"),
+				"Everything you were carrying (and the shulker box inside you) waits for you in a glowing cocoon of nanites where you"
+					+ " died, instead of spilling on the ground. Only you, or a teammate on your team, can open it; nothing can break it"
+					+ " or move it, and it never goes away by itself. In lava it forms on the nearest bank, and falling out of the world,"
+					+ " where you last stood. A beam of light shows where it is when you're near, a scan shows it from anywhere in that"
+					+ " world, and home points to it. Up to 2 at a time. Tools inside you stay inside you, a little worn; your experience"
+					+ " drops as usual.",
+				Txt.s("power.cocoon.cost", "each cocoon holds %s of your energy (the end of your energy bar) until you open it.",
+					amount(nanotechbody.form.EnergyRules.COCOON))),
+			power(NanoFeatures.LAVA_SHELL, "lavashell", "Lava shell", Txt.s("power.lavashell.how", "happens by itself, when you fall into lava"),
+				"Your cubes harden into a glowing shell around you for up to 2 seconds: lava and fire can't hurt you inside it, and it"
+					+ " pushes you up and back toward where you last stood. When it comes down your nanites put out the flames. Then it"
+					+ " needs 30 seconds before it can come back, so it saves you from a slip, not a swim. It needs at least 15 energy"
+					+ " to come up, and cracks if your energy runs out.",
+				Txt.s("power.lavashell.cost", "%s energy a second while it's up.", amount(nanotechbody.server.LavaShellServer.COST)))
 		);
 	}
 

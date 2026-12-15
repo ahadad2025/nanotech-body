@@ -66,6 +66,8 @@ public class ActionScreenshots implements FabricClientGameTest {
 			server.runCommand("weather clear");
 			// these check how each power works, so powers are free here (fair-mode energy has its own part: "energy")
 			server.runCommand("nanoworld costs off");
+			// nanite cocoons (1.13.0) only in their own part ("v113"): elsewhere a death spills the way it always has
+			server.runCommand("nanoworld cocoon off");
 			server.runCommand("gamemode survival @a");
 			context.runOnClient(client -> {
 				setHud(client, false);
@@ -271,6 +273,9 @@ public class ActionScreenshots implements FabricClientGameTest {
 			}
 			if (wants.test("v112")) {
 				V112Parts.v112(context, server);
+			}
+			if (wants.test("v113")) {
+				V113Parts.v113(context, server);
 			}
 			if (wants.test("shothits")) {
 				ShotHitParts.shots(context, server);

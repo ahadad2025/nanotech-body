@@ -84,10 +84,25 @@ public final class EnergyRules {
 	/** A soft landing (and a ball's bounce, and a superhero landing): energy per point of fall damage it soaks up (1 a heart). */
 	public static final float CUSHION_PER_DAMAGE = 0.5F;
 
-	/** The most energy this player can have: the full pool, less what their markers out are holding (1.12.0). */
+	/**
+	 * The most energy this player can have: the full pool, less what their markers out are holding (1.12.0) and what
+	 * their Nanite Cocoons are holding (1.13.0).
+	 */
 	public static float max(final Player player) {
-		return MAX - Markers.held(player);
+		return MAX - held(player);
 	}
+
+	/** What's held out of the pool right now (markers, cocoons): nothing where powers are free. */
+	public static float held(final Player player) {
+		if (!fair(player)) {
+			return 0.0F;
+		}
+		final java.util.List<net.minecraft.core.GlobalPos> cocoons = player.getAttached(NanoAttachments.COCOONS);
+		return Markers.held(player) + (cocoons == null ? 0.0F : cocoons.size() * COCOON);
+	}
+
+	/** Each Nanite Cocoon out there holds this much of the pool (1.13.0). */
+	public static final float COCOON = 30.0F;
 
 	/** Do this player's powers cost energy (survival or adventure, in a world that hasn't switched costs off)? */
 	public static boolean fair(final Player player) {

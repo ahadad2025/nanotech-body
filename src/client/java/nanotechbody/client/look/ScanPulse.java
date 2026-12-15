@@ -186,8 +186,9 @@ public final class ScanPulse {
 		ring(player);
 		// the first scan ever: what its colours mean (1.9.0)
 		Notices.scanned();
-		// (1.12.0: and your markers, while its lights last)
+		// (1.12.0: and your markers, while its lights last; 1.13.0: and your cocoons)
 		MarkerLook.show(minecraft, HOLD + 1.0F);
+		CocoonLook.scanned(minecraft, HOLD + 1.0F);
 		return true;
 	}
 
