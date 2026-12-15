@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/seeded",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nanotechbody:nanite_foam"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.hold_back_the_lava"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.hold_back_the_lava.desc"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 10
+  }
+}

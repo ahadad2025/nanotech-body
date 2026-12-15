@@ -266,6 +266,9 @@ public class ActionScreenshots implements FabricClientGameTest {
 			if (wants.test("gallery110")) {
 				Gallery110Parts.gallery(context, server);
 			}
+			if (wants.test("advance")) {
+				AdvanceParts.advance(context, server);
+			}
 			if (wants.test("shothits")) {
 				ShotHitParts.shots(context, server);
 			}

@@ -1,0 +1,34 @@
+{
+  "parent": "nanotechbody:nanotech/seeded",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": {
+          "type": "minecraft:match_block",
+          "blocks": "nanotechbody:glow_nanites"
+        }
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nanotechbody:glow_nanites"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.lights_on"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.lights_on.desc"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 5
+  }
+}

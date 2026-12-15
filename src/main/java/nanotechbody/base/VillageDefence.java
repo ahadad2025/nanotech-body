@@ -235,6 +235,7 @@ public final class VillageDefence {
 		if (player != null) {
 			player.sendSystemMessage(Txt.t("village.remembers", "The village remembers: its trades are 10%% cheaper for you for 3 days")
 				.withStyle(ChatFormatting.GOLD));
+			nanotechbody.server.Advance.challenge(player, "night_watch");
 		}
 		NanotechBody.LOG.info("[nanotech] a village at {} remembers {}", bell.pos().toShortString(), player == null ? who : player.getName().getString());
 		// a gift, once a week for each village: brought over once the villagers are up and you're near (until noon)

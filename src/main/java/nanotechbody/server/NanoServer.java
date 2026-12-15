@@ -270,7 +270,12 @@ public final class NanoServer {
 		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.GestureBits.TYPE,
 			(payload, context) -> counters(context.player()).gestures = payload.bits() & (Gestures.ALL | Gestures.SIMPLE));
 		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.SuitColorPick.TYPE, (payload, context) -> {
-			final int packed = nanotechbody.form.SuitColors.clean(payload.packed());
+			int packed = nanotechbody.form.SuitColors.clean(payload.packed());
+			// silver, gold and the rainbow have to be earned (their challenges: see Advance); not yet, the suit's own
+			final String earnedBy = nanotechbody.form.SuitColors.earnedBy(nanotechbody.form.SuitColors.lights(packed));
+			if (earnedBy != null && !Advance.done(context.player(), earnedBy)) {
+				packed = nanotechbody.form.SuitColors.pack(nanotechbody.form.SuitColors.plates(packed), 0);
+			}
 			if (nanotechbody.form.SuitColors.of(context.player()) != packed || context.player().getAttached(NanoAttachments.SUIT_COLORS) == null) {
 				context.player().setAttached(NanoAttachments.SUIT_COLORS, packed);
 			}
@@ -476,6 +481,11 @@ public final class NanoServer {
 					}
 				}
 			}
+			case NanoPayloads.Action.FIRST_STEPS_DONE -> {
+				if (state.absorbed()) {
+					Advance.award(player, "up_and_away");
+				}
+			}
 			case NanoPayloads.Action.UNPLATFORM -> {
 				if (state.form() == NanoForm.PLATFORM) {
 					NanotechBody.event("[nanotech] {} took the building platform in", player.getName().getString());
@@ -565,6 +575,7 @@ public final class NanoServer {
 				// your game drew the pulse (it checked there was enough); the world takes what it costs
 				if (state.feature(NanoFeatures.SCAN) && !player.isSpectator()) {
 					spend(player, EnergyRules.SCAN);
+					Advance.scanned(player);
 				}
 			}
 			case NanoPayloads.Action.DECOY -> DecoyPower.toggle(player);
@@ -1785,6 +1796,7 @@ public final class NanoServer {
 		final ServerLevel level = player.level();
 		ChillServer.warm(player, "a kinetic blast"); // all that energy let out at once warms the nanites up
 		final int charge = NanoAttachments.charge(player);
+		Advance.blasted(player, charge);
 		final float power = KineticRules.power(charge);
 		// the blast's enchantments (see SuitEnchants): Piercing reaches farther, Multishot spreads wider, Power hits harder,
 		// Punch throws farther, Flame sets things alight, Channeling calls lightning down in a thunderstorm
@@ -1897,6 +1909,7 @@ public final class NanoServer {
 	 * can hurt each other), the ground's dust flies up in a ring, and everyone sees your legs burst out across the ground.
 	 */
 	private static void slam(final ServerPlayer player, final double fallDistance) {
+		Advance.landed(player, fallDistance);
 		final ServerLevel level = player.level();
 		final float power = LandingRules.power(fallDistance);
 		// with a mace inside: a real smash (see MaceSmash), its damage the mace's own, over an area that grows with the fall
@@ -2164,6 +2177,7 @@ public final class NanoServer {
 		counters.wallFacing = facing;
 		counters.wallMiddle = front;
 		counters.wallSlid = player.tickCount;
+		Advance.wallRaised(player);
 		return true;
 	}
 
@@ -2258,6 +2272,7 @@ public final class NanoServer {
 	 * back out of it (that hit's soaked up all the same).
 	 */
 	private static void wallPays(final ServerPlayer player, final float damage) {
+		Advance.wallSoaked(player, damage);
 		if (!EnergyRules.fair(player)) {
 			return;
 		}
@@ -2794,6 +2809,7 @@ public final class NanoServer {
 		}
 		if (current.form() != next.form() || !current.mob().equals(next.mob())) {
 			player.refreshDimensions();
+			Advance.became(player, next);
 			NanotechBody.LOG.debug("{} -> {}", player.getName().getString(), next.form());
 			if (current.absorbed() && next.absorbed()) {
 				formSound(player, current.form(), next.form());

@@ -1,0 +1,60 @@
+{
+  "criteria": {
+    "raw_copper": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:raw_copper"
+          }
+        ]
+      }
+    },
+    "copper": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:copper_ingot"
+          }
+        ]
+      }
+    },
+    "seeds": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "nanotechbody:seed_nanites"
+          }
+        ]
+      }
+    },
+    "met": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nanotechbody:seed_nanites"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.root"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.root.desc"
+    },
+    "frame": "task",
+    "background": "nanotechbody:gui/advancements/nanotech",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "requirements": [
+    [
+      "raw_copper",
+      "copper",
+      "seeds",
+      "met"
+    ]
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/part_of_you",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:leather"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.moo"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.moo.desc"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 30
+  }
+}

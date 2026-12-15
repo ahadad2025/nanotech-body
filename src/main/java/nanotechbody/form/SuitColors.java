@@ -16,6 +16,17 @@ public final class SuitColors {
 
 	/** The suit's own colors, then the sixteen dyes. */
 	public static final int COUNT = 1 + DyeColor.values().length;
+	/**
+	 * The lights have four more (1.11.0): copper for anyone, and silver, gold and a slow rainbow shimmer, each earned with a
+	 * challenge in the Nanotech Body advancements (see LOCKED and Advance).
+	 */
+	public static final int COPPER = COUNT;
+	public static final int SILVER = COUNT + 1;
+	public static final int GOLD = COUNT + 2;
+	public static final int RAINBOW = COUNT + 3;
+	public static final int LIGHTS_COUNT = COUNT + 4;
+	/** Which challenge earns each special light (index - SILVER). */
+	public static final String[] EARNED_BY = {"three_point_landing", "frequent_flyer", "all_of_it"};
 	/** The suit's own plates (the brightest shade of the graphite plating) and its own light. */
 	public static final int OWN_PLATES = 0x626C7A;
 	public static final int OWN_LIGHTS = 0x3FE6FF;
@@ -25,11 +36,20 @@ public final class SuitColors {
 	}
 
 	public static int lights(final int packed) {
-		return valid((packed >> 8) & 0xFF);
+		return validLights((packed >> 8) & 0xFF);
 	}
 
 	public static int pack(final int plates, final int lights) {
-		return valid(plates) | valid(lights) << 8;
+		return valid(plates) | validLights(lights) << 8;
+	}
+
+	public static int validLights(final int index) {
+		return index >= 0 && index < LIGHTS_COUNT ? index : 0;
+	}
+
+	/** The challenge a light has to be earned with (null: anyone can pick it). */
+	public static @org.jspecify.annotations.Nullable String earnedBy(final int lights) {
+		return lights >= SILVER && lights <= RAINBOW ? EARNED_BY[lights - SILVER] : null;
 	}
 
 	/** Anything out of range (an older or a tampered message) is the suit's own color. */
@@ -61,8 +81,24 @@ public final class SuitColors {
 		return scale(rgb, 1.45F);
 	}
 
-	/** The color the lights shine in (RGB): a dye's bright sign-text color (black lights don't shine at all). */
+	/**
+	 * The color the lights shine in (RGB): a dye's bright sign-text color (black lights don't shine at all), or copper,
+	 * silver, gold, or the rainbow's colour this moment (it goes round once every 12 seconds).
+	 */
 	public static int lightColor(final int index) {
+		final int light = validLights(index);
+		if (light == COPPER) {
+			return 0xF0905C;
+		}
+		if (light == SILVER) {
+			return 0xDCE6F0;
+		}
+		if (light == GOLD) {
+			return 0xFFCF3A;
+		}
+		if (light == RAINBOW) {
+			return net.minecraft.util.Mth.hsvToRgb((System.currentTimeMillis() % 12000L) / 12000.0F, 0.55F, 1.0F) & 0xFFFFFF;
+		}
 		final DyeColor dye = dye(index);
 		return dye == null ? OWN_LIGHTS : DyeRgb.text(dye);
 	}

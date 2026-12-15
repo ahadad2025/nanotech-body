@@ -66,6 +66,10 @@ public final class NanoSettings {
 		int simpleToggles = 0;
 		/** 1.9.0: which shared keys the key clash message last listed (it's said once for them, not every start). */
 		int clashesTold = 0;
+		/** 1.11.0: the first-steps checklist (FirstSteps bits): which are done, whether it's started, whether it's finished. */
+		int firstSteps = 0;
+		/** 1.11.0: the mod's items found so far (ids, for the Handbook's entries). */
+		String found = "";
 	}
 
 	/** One-time messages (bits of shownOnce). */
@@ -127,6 +131,8 @@ public final class NanoSettings {
 			lastPower = saved.lastPower == null ? "" : saved.lastPower;
 			simpleToggles = saved.simpleToggles;
 			clashesTold = saved.clashesTold;
+			firstSteps = saved.firstSteps;
+			found = saved.found == null ? "" : saved.found;
 			final int known = saved.gesturesKnown != null ? saved.gesturesKnown : nanotechbody.form.Gestures.ALL_BEFORE_SWARM_SHOT;
 			gestures = saved.gestures == null ? nanotechbody.form.Gestures.ALL
 				: saved.gestures & nanotechbody.form.Gestures.ALL | nanotechbody.form.Gestures.ALL & ~known;
@@ -136,7 +142,7 @@ public final class NanoSettings {
 			cubeArmor = saved.cubeArmor;
 			cubeMannequins = saved.cubeMannequins;
 			suitPlates = nanotechbody.form.SuitColors.valid(saved.suitPlates);
-			suitLights = nanotechbody.form.SuitColors.valid(saved.suitLights);
+			suitLights = nanotechbody.form.SuitColors.validLights(saved.suitLights);
 			looks = nanotechbody.form.Looks.clean(saved.looks);
 			final int level = nanotechbody.client.voxel.VoxelLevels.byName(saved.quality == null ? "" : saved.quality);
 			quality = level >= 0 ? level : nanotechbody.client.voxel.VoxelLevels.NORMAL;
@@ -167,6 +173,8 @@ public final class NanoSettings {
 		saved.lastPower = lastPower;
 		saved.simpleToggles = simpleToggles;
 		saved.clashesTold = clashesTold;
+		saved.firstSteps = firstSteps;
+		saved.found = found;
 		saved.gestures = gestures;
 		saved.gesturesKnown = nanotechbody.form.Gestures.ALL;
 		saved.detail = detail;
@@ -187,6 +195,25 @@ public final class NanoSettings {
 
 	/** How you look to everyone (see Looks: packed), picked on the Look page and sent to the world (see NanoInput.sendLooks). */
 	public static volatile int looks = 0;
+
+	/** The first-steps checklist (1.11.0, see FirstSteps). */
+	public static volatile int firstSteps = 0;
+
+	/** The mod's items found so far (1.11.0, for the Handbook): their ids, comma separated. */
+	private static volatile String found = "";
+
+	/** An item of the mod's carried: found (saved if it's new). */
+	public static void found(final String id) {
+		if (!found(id, false)) {
+			found = found.isEmpty() ? id : found + "," + id;
+			save();
+		}
+	}
+
+	/** Has it been found? (the second argument only tells this apart from marking it found) */
+	public static boolean found(final String id, final boolean unused) {
+		return ("," + found + ",").contains("," + id + ",");
+	}
 
 	/** Master switch: draw players as nanite cubes. */
 	public static volatile boolean enabled = true;
@@ -240,7 +267,7 @@ public final class NanoSettings {
 	/** Picks the suit's colors: kept here, and the world told (so everyone sees them). */
 	public static void setSuitColors(final int plates, final int lights) {
 		suitPlates = nanotechbody.form.SuitColors.valid(plates);
-		suitLights = nanotechbody.form.SuitColors.valid(lights);
+		suitLights = nanotechbody.form.SuitColors.validLights(lights);
 		NanoInput.sendSuitColors();
 	}
 

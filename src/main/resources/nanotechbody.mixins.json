@@ -63,6 +63,7 @@
 		"NaniteSkeletonMixin",
 		"NaniteSnowballMixin",
 		"NaniteSpawnMixin",
+		"NaniteTradeMixin",
 		"NaniteTradesMixin",
 		"NaniteTridentMixin",
 		"NaniteZombieMixin",

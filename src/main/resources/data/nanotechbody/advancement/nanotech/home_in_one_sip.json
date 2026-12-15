@@ -1,0 +1,33 @@
+{
+  "parent": "nanotechbody:nanotech/seeded",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:consume_item",
+      "conditions": {
+        "item": {
+          "items": "nanotechbody:recall_tonic"
+        }
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nanotechbody:recall_tonic"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.home_in_one_sip"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.home_in_one_sip.desc"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 10
+  }
+}

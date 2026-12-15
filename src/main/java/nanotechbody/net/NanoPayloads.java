@@ -124,6 +124,8 @@ public final class NanoPayloads {
 		public static final int UNPLATFORM = 52;
 		/** Slide the platform a block (a direction key tapped twice): PLATFORM_SLIDE + the way (south 0, west 1, north 2, east 3). */
 		public static final int PLATFORM_SLIDE = 53;
+		/** The first-steps checklist is done (1.11.0): "Up and away". (57: the slides take 53 to 56.) */
+		public static final int FIRST_STEPS_DONE = 57;
 
 		public static final Type<Action> TYPE = new Type<>(id("action"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Action> CODEC =
@@ -540,6 +542,18 @@ public final class NanoPayloads {
 	}
 
 	/** How the player looks to everyone, as they picked it on the Look page (see Looks: packed). */
+	/** Your nanites just went in (1.11.0): the first time in this world it's the big moment (see client BigMoment). */
+	public record TakeIn(boolean first) implements CustomPacketPayload {
+		public static final Type<TakeIn> TYPE = new Type<>(id("take_in"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, TakeIn> CODEC =
+			StreamCodec.composite(ByteBufCodecs.BOOL, TakeIn::first, TakeIn::new);
+
+		@Override
+		public Type<TakeIn> type() {
+			return TYPE;
+		}
+	}
+
 	public record LookPick(int packed) implements CustomPacketPayload {
 		public static final Type<LookPick> TYPE = new Type<>(id("looks"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, LookPick> CODEC =
@@ -626,6 +640,7 @@ public final class NanoPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(GestureBits.TYPE, GestureBits.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SuitColorPick.TYPE, SuitColorPick.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(LookPick.TYPE, LookPick.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(TakeIn.TYPE, TakeIn.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Firework.TYPE, Firework.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(InsideFx.TYPE, InsideFx.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(UpgradeFx.TYPE, UpgradeFx.CODEC);

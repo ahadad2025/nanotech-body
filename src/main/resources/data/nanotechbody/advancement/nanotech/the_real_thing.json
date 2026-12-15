@@ -1,0 +1,35 @@
+{
+  "parent": "nanotechbody:nanotech/seeded",
+  "criteria": {
+    "nanites": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "nanotechbody:nanites"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nanotechbody:nanites"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.the_real_thing"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.the_real_thing.desc"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "nanites"
+    ]
+  ],
+  "rewards": {
+    "experience": 25
+  }
+}
