@@ -51,6 +51,7 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 | Seed Nanites | Use the item on a block or on water | Lift, carry, set down, pour and throw what you put them in (see below) |
 | Take things in | Hold crouch and press N with a tool, a weapon, a shield, a shulker box or an elytra in your hand | It goes into your nanites, and your empty hand uses it (see What's inside you below) |
 | Water powers | Riptide in your nanites, out in the rain or by water | Swim through the rain, swim much faster underwater, and gather rain or the sea into water you shape, stand on and throw (see Riptide below) |
+| Building platform | On the power wheel (or give it a key) | Your legs spread into a 3 by 3 pad under your feet that stays put in the air: build from it. Hold jump to raise it and crouch to lower it, a block a second; tap a direction twice to slide it a block. Its edges hold you, friends can stand on it, and jumping twice takes it in with a soft landing |
 
 Every gesture can be switched off on the powers screen, and every power has its own key in Controls (the gesture ones start unset). Powers stack with forms where it makes sense: tools on thrusters or a wall, a decoy from a glide, a giant ball, and so on.
 
@@ -226,14 +227,28 @@ Things made with Seed Nanites, for anyone (no nanites in you needed). Their reci
 - **Recall Tonic** (Seed Nanites, an ender pearl and a glass bottle): drink it and stand still for 3 seconds, and the nanites take you apart and put you back together at your bed (or wherever you'd wake up), from anywhere, the Nether too. One use; moving stops it and keeps the tonic.
 - **Recall Vial and Hub** (an eye of ender, a recovery compass, two Seed Nanites and a glass bottle): right-click any block with it (your bed, a crafting table, a flower...) and some of your nanites stream out of you into it. That block is your hub, and the item becomes a **Recall Vial**. Right-click with the vial anywhere and you're at your hub at once, from any dimension. For 10 seconds after, right-click again to go back where you were; once you've gone back, the vial needs 30 seconds before it works again. Crouch and right-click a block to move the hub. Your hub glints now and then (only for you).
 
+## Nanite Base Protection
+From 1.10.0. Craft it from a Nether Star in the middle, Seed Nanites on the four sides and Glow Nanites in the corners. It's a set of 4 **nanite rods**: put them down around what you want to keep safe, and when the 4th goes down, a dome of nanites rises over everything between them.
+- **Its shape** follows the rods: their outline from above, from 50 blocks below the lowest rod to 100 above the highest, with a rounded roof. A rod inside the others doesn't shape it. The dome stays up while 3 rods stand, and comes down with fewer; put a rod back and it rises again.
+- **The rods** glow, can't be pushed or blown up, and only you (or an operator in creative) can break them. A broken one drops as a single rod of its set.
+- **Inside a dome that's on:** no hostile mobs spawn (phantoms, patrols and sieges included), the ones outside are pushed back at the walls and roof, and endermen can't teleport in or take blocks. Shots from outside stop at it (yours and those of the players you let in pass), and nothing inside is hurt by a hostile mob or an explosion outside. Explosions, fire, lava, water, pistons, dispensers, hoppers and the wither can't change blocks inside.
+- **Other players** can't break, build, open or use anything inside, or hurt the animals, villagers and pets there, unless you let them in.
+- **The Base screen:** right-click one of your rods, or pick "Base" on the power wheel. Switch the dome on or off, pick the sky inside (the real sky, always day or sunset: only how it looks) and how lit up it is, and let in the players near you (or take them out again).
+- **The rules:** a dome is at most 100 blocks across; your domes that touch are one base, at most 250 by 250; your bases are 1,000 blocks apart; and no dome within 50 blocks of someone else's base unless they've let you in. Operators can change these with `/nanoworld base`.
+
+**The Nanite Beacon:** use Seed Nanites on a beacon (with its pyramid). Right-click it to pay for its powers, one iron, gold, emerald, diamond or netherite ingot each, and it gives all of them at once: Speed and Haste from a 1-level pyramid, Resistance and Jump Boost from 2, Strength from 3 and Regeneration at 4, level II on a full pyramid, and 10 blocks further than a beacon reaches. Near your dome, you choose who gets them on the Base screen. Each Nanite Beacon within 100 blocks of a dome's rods makes it 25 blocks higher.
+
+## Defending a village
+From 1.10.0. At night, hostile mobs you kill within 48 blocks of a village's bell count as defending it (not ones from spawners). Five in one night (or winning a raid there), and at dawn the bell rings by itself and the village remembers you for three days: its trades are 10% cheaper for you, its villagers turn to look at you, and the villager nearest the bell brings you a gift (bread, emeralds or something they trade; once a week for each village).
+
 ## Energy (survival)
 In survival (and adventure), the powers run on **nanite energy**: a bar above your hunger, 100 at most. Creative is free, and so is any world where an op has typed `/nanoworld costs off`.
 
 - **It refills fast** by itself once you stop using powers: 20 a second (empty to full in five seconds), starting half a second after you last spent any, while you're standing on something; gliding (the glider or an elytra), 5 a second. It uses a little food, the way sprinting does (a full bar costs about a quarter of a food point). Hungry (6 food or less) it refills at half the speed; starving, not at all.
 - **Quick powers take a small lump:** decoy 8, scan 8, grapple 1 a shot, swarm shot 4, an arrow passing through you 4, bridge 1 for every 4 blocks, tiny 1, lifting nanite blocks 1 (plus 1 for every 10 blocks), throwing them 1, an elytra boost 10, gathering water 2, setting it 0.2 a block, throwing it 2. In the shield wall, a hit on the wall costs half an energy point for each point of damage (out of energy, it caves in).
-- **Powers you stay in take a little to start and a trickle every second,** and nothing refills while one is running: thrusters 1 then 1 a second (2.5 on the boosters, 1.75 cruising), scout swarm 1 then 1 every 2 seconds (1.5 a second boosting), shield wall 1 then 1 every 4 seconds, mob copy 2 then 1 every 20 seconds, giant 4 then 1 every 5 seconds, swimming through the rain half a point a second.
+- **Powers you stay in take a little to start and a trickle every second,** and nothing refills while one is running: thrusters 1 then 1 a second (2.5 on the boosters, 1.75 cruising), scout swarm 1 then 1 every 2 seconds (1.5 a second boosting), shield wall 1 then 1 every 4 seconds, mob copy 2 then 1 every 20 seconds, giant 4 then 1 every 5 seconds, swimming through the rain half a point a second, the building platform 1 then 0.3 a second.
 - **Soft landings cost energy:** a soft landing, a ball's bounce and a superhero landing take 1 energy for each heart of fall damage they save. Without enough, the rest of the fall hurts.
-- **Running out ends what you're in, safely:** thrusters and the swarm turn into the glider if you're up in the air, swimming through the rain stops (you fall), the wall drops, a mob copy or a giant turns back into you.
+- **Running out ends what you're in, safely:** thrusters and the swarm turn into the glider if you're up in the air, swimming through the rain stops (you fall), the wall drops, a mob copy or a giant turns back into you, and the building platform comes in (a soft landing catches you).
 - **Free:** the glider, the boat, the wall climber, squeezing, slipping through, flowing over rough ground, the ball itself, block disguises, copying a player, the chameleon, saying things, the kinetic blast (it runs on the hits you've taken), the suit, and walking through or across your own nanite blocks and water.
 - **Tools and the suit are fair too:** your bare-hand tools use the one inside you if there is one, or else copy the best tool (or sword) you carry, enchantments and all, and that tool wears down as if you'd used it (never its last use). With none, they work like stone tools. The suit's armor is as strong as gold (iron in creative), and its mask makes your air last twice as long (forever in creative). The scan finds ores within 16 blocks, and diamonds, emeralds and ancient debris only within 8.
 
@@ -248,6 +263,7 @@ Ops (or anyone with cheats on, in single player) can set these for everyone in t
 - `/nanoworld chill off` stops cold (snowballs, powder snow...) chilling nanites (`on` brings it back)
 - `/nanoworld nanitemobs off`, `on` or a percent sets how common nanite mobs are (100 is the usual); `/nanoworld nanite <mobs> on` (or `off`) makes those mobs nanite mobs (or plain ones)
 - `/nanoworld craters off` keeps the ground whole when a mace inside makes the superhero landing a smash (`on` brings craters back)
+- `/nanoworld base` shows the rules for Nanite Base Protection; `/nanoworld base across <blocks>` (a dome's widest, 100), `size <blocks>` (a base's widest, 250), `spacing <blocks>` (between one player's bases, 1,000) and `clearance <blocks>` (from other players' bases, 50) change them, and `/nanoworld base off` stops new rods going down and switches every dome off (`on` brings them back)
 
 ## Look and settings
 Everything is on the powers screen (I).
@@ -290,6 +306,14 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures and sounds were made with the help of Claude, an AI assistant.
 
 ## Version history
+### 1.10.0: Nanite Base Protection, the Nanite Beacon, villages, and the building platform
+- **New: Nanite Base Protection.** A set of 4 nanite rods (a Nether Star, Seed Nanites and Glow Nanites): put them down around what you want to keep safe, and a dome of nanites rises over everything between them. Inside it no hostile mobs spawn or get in, shots and explosions from outside stop at it, and other players can't break, build, open or hurt anything unless you let them in. See Nanite Base Protection above
+- **New: the Base screen.** Right-click a rod (or pick "Base" on the power wheel) to switch the dome on or off, pick the sky inside and how lit up it is, and let other players in
+- **New: the Nanite Beacon.** Seed Nanites on a beacon: pay an ingot for each power and it gives all of them at once, reaches 10 blocks further, and raises a nearby dome by 25 blocks
+- **New: defending a village counts.** Five hostile mobs killed near a village's bell in one night (or a raid won there), and at dawn the bell rings, its trades are 10% cheaper for you for three days, and a villager brings you a gift. See Defending a village above
+- **New: the building platform.** Your legs spread into a 3 by 3 pad under your feet that stays put in the air: build from it, raise it, lower it and slide it a block at a time, and take it in with a soft landing. 1 energy, then 0.3 a second
+- **New: `/nanoworld base`** for operators: the size and spacing rules for bases, or bases off
+
 ### 1.9.0: form to form, the trident, and water
 - **New: form to form.** Press another form's key, do its move, or pick it on the power wheel, and you switch straight to it, without stopping as yourself in between: from a block or mob disguise straight to the scout swarm, another mob or thrusters, from thrusters straight to the swarm or the ball, and so on. In the air you go straight to the forms that work in the air; the shield wall and the bridge come in first (a bridge stays up under anyone standing on it until they step off). The power wheel shows every form you can go to, and greys out the rest with the reason. See Form to form above
 - **New: the trident inside.** Pick it for the empty hand's right-click: hold to ready it, let go to throw. It always comes back, straight into your nanites, and another right-click calls it back sooner. See What's inside you above
