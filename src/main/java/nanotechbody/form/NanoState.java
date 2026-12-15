@@ -33,7 +33,7 @@ import net.minecraft.world.level.block.state.BlockState;
  *                     ChillRules; never saved, a chill doesn't outlast a session)
  */
 public record NanoState(
-	NanoForm form, BlockState block, boolean snapped, boolean hidden, int features, boolean absorbed, boolean starterGiven, String text,
+	NanoForm form, BlockState block, boolean snapped, boolean hidden, long features, boolean absorbed, boolean starterGiven, String text,
 	boolean suited, Optional<ResolvableProfile> mimic, Optional<GrappleHold> grapple, Optional<MobCopy> mob, boolean blending, long chillEnds
 ) {
 	public static final NanoState DEFAULT = new NanoState(NanoForm.HUMAN, Blocks.AIR.defaultBlockState(), false, false, NanoFeatures.ALL, false, false, "", false,
@@ -46,14 +46,19 @@ public record NanoState(
 		BlockState.CODEC.optionalFieldOf("block", Blocks.AIR.defaultBlockState()).forGetter(NanoState::block),
 		Codec.BOOL.optionalFieldOf("snapped", false).forGetter(NanoState::snapped),
 		Codec.BOOL.optionalFieldOf("hidden", false).forGetter(NanoState::hidden),
-		Codec.INT.xmap(NanoFeatures::upgrade, f -> f).optionalFieldOf("features", NanoFeatures.ALL).forGetter(NanoState::features),
+		// (the switches: the low half as before 1.12.0, the high half beside it; without it, an older save: see upgrade)
+		Codec.INT.optionalFieldOf("features", (int) NanoFeatures.ALL).forGetter(state -> (int) state.features()),
+		Codec.INT.optionalFieldOf("features2").forGetter(state -> Optional.of((int) (state.features() >>> 32))),
+		// (which switches the saving version knew: a newer one turns on the ones added since, see NanoFeatures.load)
+		Codec.LONG.optionalFieldOf("features_seen").forGetter(state -> Optional.of(NanoFeatures.KNOWN)),
 		Codec.BOOL.optionalFieldOf("absorbed", false).forGetter(NanoState::absorbed),
 		Codec.BOOL.optionalFieldOf("starter_given", false).forGetter(NanoState::starterGiven),
 		Codec.STRING.optionalFieldOf("text", "").forGetter(NanoState::text),
 		Codec.BOOL.optionalFieldOf("suited", false).forGetter(NanoState::suited),
 		ResolvableProfile.CODEC.optionalFieldOf("mimic").forGetter(NanoState::mimic),
 		MobCopy.CODEC.optionalFieldOf("mob").forGetter(NanoState::mob)
-	).apply(instance, (form, block, snapped, hidden, features, absorbed, starterGiven, text, suited, mimic, mob) -> {
+	).apply(instance, (form, block, snapped, hidden, low, high, seen, absorbed, starterGiven, text, suited, mimic, mob) -> {
+		final long features = NanoFeatures.load(low, high, seen);
 		// a grapple in progress isn't saved: you come back standing (GRAPPLE without a hold turns back into the normal body);
 		// the same for a mob copy whose mob can't be read any more
 		final NanoForm loaded = form == NanoForm.GRAPPLE || form == NanoForm.MOB && mob.isEmpty() ? NanoForm.HUMAN : form;
@@ -75,7 +80,7 @@ public record NanoState(
 			BLOCK_STREAM.encode(buf, state.block);
 			buf.writeBoolean(state.snapped);
 			buf.writeBoolean(state.hidden);
-			ByteBufCodecs.VAR_INT.encode(buf, state.features);
+			buf.writeVarLong(state.features);
 			buf.writeBoolean(state.absorbed);
 			buf.writeBoolean(state.starterGiven);
 			TEXT_STREAM.encode(buf, state.text);
@@ -91,7 +96,7 @@ public record NanoState(
 			BLOCK_STREAM.decode(buf),
 			buf.readBoolean(),
 			buf.readBoolean(),
-			ByteBufCodecs.VAR_INT.decode(buf),
+			buf.readVarLong(),
 			buf.readBoolean(),
 			buf.readBoolean(),
 			TEXT_STREAM.decode(buf),
@@ -157,7 +162,7 @@ public record NanoState(
 			this.grapple, this.mob, this.blending, this.chillEnds);
 	}
 
-	public NanoState withFeatures(final int value) {
+	public NanoState withFeatures(final long value) {
 		return new NanoState(this.form, this.block, this.snapped, this.hidden, value, this.absorbed, this.starterGiven, this.text, this.suited, this.mimic,
 			this.grapple, this.mob, this.blending, this.chillEnds);
 	}
@@ -210,13 +215,13 @@ public record NanoState(
 	 * A power is usable only with nanites absorbed, the master switch on, and that power's switch on (and not one that
 	 * cold stops, while the body is chilled).
 	 */
-	public boolean feature(final int bit) {
+	public boolean feature(final long bit) {
 		return this.absorbed && NanoFeatures.has(this.features, bit) && WorldPowers.allows(bit)
 			&& (this.chillEnds == 0L || (bit & NanoFeatures.CHILL_STOPS) == 0);
 	}
 
 	/** The power's own switch (on/off as the player set it), whatever the cold is doing: for the menus. */
-	public boolean switchedOn(final int bit) {
+	public boolean switchedOn(final long bit) {
 		return this.absorbed && NanoFeatures.has(this.features, bit) && WorldPowers.allows(bit);
 	}
 }

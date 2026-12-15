@@ -87,6 +87,10 @@ public final class NanoSettings {
 		public static final int SCAN_KEY = 1 << 3;
 		/** Simple controls suggested (once). */
 		public static final int SIMPLE = 1 << 4;
+		/** 1.12.0: the first drop drawn in to you. */
+		public static final int PULL = 1 << 5;
+		/** 1.12.0: the first ore or log dug with the bare nanite hand without crouching (crouch to take the whole vein). */
+		public static final int VEIN = 1 << 6;
 	}
 
 	/** Has this one-time message been shown yet? */

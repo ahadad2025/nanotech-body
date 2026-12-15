@@ -14,7 +14,7 @@ public final class PowerGuide {
 	}
 
 	/** One power: its switch (a {@link NanoFeatures} bit), its name, how to start it (short), and more about it. */
-	public record Power(int bit, String name, String how, String more) {
+	public record Power(long bit, String name, String how, String more) {
 	}
 
 	private static String key(final net.minecraft.client.KeyMapping key) {
@@ -96,7 +96,7 @@ public final class PowerGuide {
 			+ " everything is free.");
 	}
 
-	private static Power power(final int bit, final String id, final String name, final String how, final String more, final String cost) {
+	private static Power power(final long bit, final String id, final String name, final String how, final String more, final String cost) {
 		return new Power(bit, Txt.s("power." + id, name), how, Txt.s("power." + id + ".more", more) + (cost != null ? cost(cost) : ""));
 	}
 
@@ -178,11 +178,16 @@ public final class PowerGuide {
 					+ (NanoInput.BRIDGE_KEY.isUnbound() ? "" : Txt.s("power.bridge.more_key", " %s again pulls it in.", bridgeKey)),
 				"", Txt.s("guide.cost_line", "%s.", perBlock(nanotechbody.form.EnergyRules.BRIDGE_PER_BLOCK))),
 			power(NanoFeatures.SCAN, "scan", "Scan", press(NanoInput.SCAN_KEY),
-				"A ring of light sweeps out: ores and creatures within 24 blocks light up through walls for 8 seconds. Only you see it."
+				Txt.s("power.scan.more", "A ring of light sweeps out: ores and creatures within 24 blocks light up through walls for 8 seconds. Only you see it."
 					+ " Outlines: red for monsters, green for other creatures, gold for players. Boxes, by ore: cyan diamond, beige iron,"
 					+ " yellow gold, red redstone, blue lapis, green emerald, grey coal, orange copper, white quartz, brown ancient debris."
-					+ " Look straight at a box to see its ore.",
-				Txt.s("power.scan.cost", "%s energy, and ores show within 16 blocks (diamonds, emeralds and ancient debris within 8).",
+					+ " Look straight at a box to see its ore.")
+					+ Txt.s("power.scan.more_fluids", " Lava glows orange through the ground, and water underground faint blue. Underground it"
+						+ " sketches the caves around you too: faint dotted lines where the floors meet the walls (fainter where you've already"
+						+ " been). And it shows home on your screen, with how far: a Recall Vial's hub you carry, your bed, or the spawn; in the"
+						+ " Nether, the portal back. (Even without a scan, your nanites feel lava: start digging a block with lava right behind"
+						+ " it and that edge of your screen flashes orange.)"), "",
+				Txt.s("power.scan.cost", "%s energy, and ores show within 16 blocks (diamonds, emeralds and ancient debris within 8; lava within 12).",
 					amount(nanotechbody.form.EnergyRules.SCAN))),
 			power(NanoFeatures.SUIT, "suit", "Suit", press(NanoInput.SUIT_KEY),
 				Txt.s("power.suit.more", "Your nanites build armor in every armor slot you've left empty (as strong as iron), plus a mask: air under water, night"
@@ -276,12 +281,42 @@ public final class PowerGuide {
 					+ " what you put them in. Not chests and other blocks that store things, doors, beds or anything unbreakable."
 					+ " Sand and gravel keep them when they fall. A Nanite Magnet takes them back out.",
 				Txt.s("power.seeds.cost", "%s energy to lift, plus %s; %s to throw.", amount(nanotechbody.form.EnergyRules.SEED_LIFT),
-					perBlock(nanotechbody.form.EnergyRules.SEED_PER_BLOCK), amount(nanotechbody.form.EnergyRules.SEED_THROW)))
+					perBlock(nanotechbody.form.EnergyRules.SEED_PER_BLOCK), amount(nanotechbody.form.EnergyRules.SEED_THROW))),
+			power(NanoFeatures.MARKER, "marker", "Markers", NanoInput.MARKER_KEY.isUnbound() ? wheel()
+					: Txt.s("power.marker.how_key", "press %s, or pick it on the power wheel", key(NanoInput.MARKER_KEY)),
+				"Leave a pinch of your nanites in the block you're looking at (up to 32 blocks away) and give it a name. Your markers"
+					+ " show where they are, through walls, with how far, while a scan's lights last and while the power wheel is open"
+					+ " (up to 512 blocks away), and a faint pattern of cyan dots shows on a marked block near you. Up to 8; use it again"
+					+ " on a marked block to take that one back, or take them back here. Break the block and its nanites come home. Share"
+					+ " markers (here, under your markers) lets teammates on the same team see yours.",
+				Txt.s("power.marker.cost", "each marker out holds %s of your energy (the end of your energy bar).", amount(nanotechbody.form.Markers.HOLDS))),
+			power(NanoFeatures.LISTEN, "listen", "Listen for villages", NanoInput.LISTEN_KEY.isUnbound() ? wheel()
+					: Txt.s("power.listen.how_key", "press %s, or pick it on the power wheel", key(NanoInput.LISTEN_KEY)),
+				"Stand still a moment and your nanites listen to the ground: an echo comes back from the nearest villages (up to 3,"
+					+ " within 256 blocks), and they show on your screen where they are, with how far, for 20 seconds. Move and the echo"
+					+ " is lost. Then your ears ring for a minute before you can listen again.",
+				Txt.s("power.listen.cost", "%s energy.", amount(nanotechbody.form.EnergyRules.LISTEN))),
+			power(NanoFeatures.JUNK, "junk", "Eat junk", Txt.s("power.junk.how", "happens by itself, once switched on (it starts off)"),
+				"You keep one stack of each kind of junk, and whatever you pick up past that your nanites eat instead: it flies into"
+					+ " you with a crunch and is gone, so your inventory doesn't fill up with it. Junk is cobblestone, cobbled deepslate,"
+					+ " dirt, gravel, andesite, diorite, granite, tuff and netherrack to begin with: change it with \"What counts as junk\""
+					+ " on the powers screen or the Inside you page, which also shows what's been eaten today. Never anything named or"
+					+ " enchanted, or anything a player threw.", null),
+			power(NanoFeatures.PULL, "pull", "Drops come to you", Txt.s("power.pull.how", "happens by itself"),
+				"Anything lying within 3 blocks that you could pick up comes to you along a thread of cubes, as long as you can see"
+					+ " it (over a block, or up out of a little pit) and have room for it. Not something a player threw in the last few"
+					+ " seconds (yours or a friend's), and not while you're disguised as a block or a mob.", null),
+			power(NanoFeatures.VEIN, "vein", "Take a whole vein", Txt.s("power.vein.how", "crouch and dig an ore, or a tree's log, with your bare nanite hand"),
+				"The blocks of the same ore touching it come out too, one after another (up to 16; the deepslate kind counts as the"
+					+ " same ore), or the rest of the tree's logs (up to 32; only a real tree with its own leaves, never a log wall). Each"
+					+ " block is dug as if you dug it yourself: the same tool copied, the same drops, the same wear. It stops if something"
+					+ " is in your hand, the tool that gets that ore wears out, or you walk away.",
+				Txt.s("power.vein.cost", "%s energy for each block after the first.", amount(nanotechbody.form.EnergyRules.VEIN)))
 		);
 	}
 
 	/** A power whose "more" is already put together in the player's language (key filled in): the same, without looking it up. */
-	private static Power power(final int bit, final String id, final String name, final String how, final String more, final String unused,
+	private static Power power(final long bit, final String id, final String name, final String how, final String more, final String unused,
 		final String cost) {
 		return new Power(bit, Txt.s("power." + id, name), how, more + (cost != null ? cost(cost) : ""));
 	}

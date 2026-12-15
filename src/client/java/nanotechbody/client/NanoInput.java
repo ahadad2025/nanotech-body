@@ -136,12 +136,17 @@ public final class NanoInput {
 	public static final KeyMapping SWARM_SHOT_KEY = new KeyMapping("key.nanotechbody.swarm_shot", InputConstants.UNKNOWN.getValue(), KEYS);
 	/** The building platform (1.10.0): a pad of you under your feet that stays put in the air; again to take it in. */
 	public static final KeyMapping PLATFORM_KEY = new KeyMapping("key.nanotechbody.platform", InputConstants.UNKNOWN.getValue(), KEYS);
+	/** Listen for villages (1.12.0): stand still a moment. */
+	public static final KeyMapping LISTEN_KEY = new KeyMapping("key.nanotechbody.listen", InputConstants.UNKNOWN.getValue(), KEYS);
+	/** Put a marker on the block you're looking at (1.12.0), or take one back. */
+	public static final KeyMapping MARKER_KEY = new KeyMapping("key.nanotechbody.marker", InputConstants.UNKNOWN.getValue(), KEYS);
 	/** All the keys above, for registering. */
 	public static final KeyMapping[] GESTURE_KEYS = {COPY_KEY, BALL_KEY, SWARM_KEY, THRUST_KEY, GLIDE_KEY, BLAST_KEY, BRIDGE_KEY, CLIMB_KEY, SWARM_SHOT_KEY,
-		PLATFORM_KEY};
+		PLATFORM_KEY, LISTEN_KEY, MARKER_KEY};
 	/** Every Nanotech Body key (for spotting keys shared with other mods: see KeyClash). */
 	public static final KeyMapping[] ALL_KEYS = {WALL_KEY, EMOTE_KEY, SCAN_KEY, SUIT_KEY, DECOY_KEY, MENU_KEY, WHEEL_KEY, SIZE_KEY,
-		COPY_KEY, BALL_KEY, SWARM_KEY, THRUST_KEY, GLIDE_KEY, BLAST_KEY, BRIDGE_KEY, CLIMB_KEY, SWARM_SHOT_KEY, WATER_KEY, PLATFORM_KEY};
+		COPY_KEY, BALL_KEY, SWARM_KEY, THRUST_KEY, GLIDE_KEY, BLAST_KEY, BRIDGE_KEY, CLIMB_KEY, SWARM_SHOT_KEY, WATER_KEY, PLATFORM_KEY, LISTEN_KEY,
+		MARKER_KEY};
 	/** Thrusters asked for from the ground: sent once the hop has you in the air (a tick number, or -1). */
 	private static int thrustAfterHop = -1;
 	/** Your size last tick (a change shows a label). */
@@ -204,7 +209,7 @@ public final class NanoInput {
 	 * Chilled (see ChillRules), a power the cold stops says so instead of doing nothing: true if it did (this power is
 	 * switched on, and only the cold is stopping it).
 	 */
-	static boolean cold(final NanoState state, final int bit) {
+	static boolean cold(final NanoState state, final long bit) {
 		if (!state.chilled() || !state.switchedOn(bit) || (bit & NanoFeatures.CHILL_STOPS) == 0) {
 			return false;
 		}
@@ -1053,6 +1058,12 @@ public final class NanoInput {
 		}
 		while (PLATFORM_KEY.consumeClick()) {
 			platformKey(state);
+		}
+		while (LISTEN_KEY.consumeClick()) {
+			nanotechbody.client.look.ListenLook.start(net.minecraft.client.Minecraft.getInstance());
+		}
+		while (MARKER_KEY.consumeClick()) {
+			nanotechbody.client.look.MarkerLook.use(net.minecraft.client.Minecraft.getInstance());
 		}
 		while (BALL_KEY.consumeClick()) {
 			if (state.form() == NanoForm.BALL) {

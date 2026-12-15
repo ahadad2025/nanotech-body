@@ -77,8 +77,17 @@ public final class EnergyRules {
 	public static final float SEED_LIFT = 1.0F;
 	public static final float SEED_PER_BLOCK = 0.1F;
 	public static final float SEED_THROW = 1.0F;
+	/** Taking a whole vein (1.12.0): each block that comes out after the one you dug yourself. */
+	public static final float VEIN = 1.0F;
+	/** Listening for villages (1.12.0), once the echo comes back. */
+	public static final float LISTEN = 30.0F;
 	/** A soft landing (and a ball's bounce, and a superhero landing): energy per point of fall damage it soaks up (1 a heart). */
 	public static final float CUSHION_PER_DAMAGE = 0.5F;
+
+	/** The most energy this player can have: the full pool, less what their markers out are holding (1.12.0). */
+	public static float max(final Player player) {
+		return MAX - Markers.held(player);
+	}
 
 	/** Do this player's powers cost energy (survival or adventure, in a world that hasn't switched costs off)? */
 	public static boolean fair(final Player player) {

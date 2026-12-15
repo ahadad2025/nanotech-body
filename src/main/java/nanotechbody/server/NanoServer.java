@@ -265,6 +265,8 @@ public final class NanoServer {
 		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.Disguise.TYPE, (payload, context) -> disguise(context.player(), payload.pos()));
 		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.Action.TYPE, (payload, context) -> action(context.player(), payload.action()));
 		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.Toggle.TYPE, (payload, context) -> toggle(context.player(), payload.feature(), payload.on()));
+		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.MarkerEdit.TYPE, (payload, context) -> MarkerServer.edit(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.JunkSet.TYPE, (payload, context) -> JunkServer.set(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.SuitEnchant.TYPE, (payload, context) ->
 			SuitEnchanting.toggle(context.player(), payload.enchantment(), payload.on()));
 		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.GestureBits.TYPE,
@@ -576,8 +578,12 @@ public final class NanoServer {
 				if (state.feature(NanoFeatures.SCAN) && !player.isSpectator()) {
 					spend(player, EnergyRules.SCAN);
 					Advance.scanned(player);
+					HomeServer.scanned(player); // (1.12.0: and where home is)
+					MarkerServer.sendTeam(player, 9); // (and teammates' shared markers)
 				}
 			}
+			case NanoPayloads.Action.LISTEN -> ListenServer.start(player);
+			case NanoPayloads.Action.TEAM_MARKERS -> MarkerServer.sendTeam(player, 1);
 			case NanoPayloads.Action.DECOY -> DecoyPower.toggle(player);
 			case NanoPayloads.Action.SIZE -> SizePower.toggle(player);
 			case NanoPayloads.Action.SIZE_GIANT -> SizePower.toggle(player, false);
@@ -982,12 +988,13 @@ public final class NanoServer {
 		}
 	}
 
-	private static void toggle(final ServerPlayer player, final int feature, final boolean on) {
+	private static void toggle(final ServerPlayer player, final long asked, final boolean on) {
+		final long feature = asked & NanoFeatures.KNOWN;
 		if (feature == 0) {
 			return;
 		}
 		final NanoState state = NanoAttachments.get(player);
-		final int features = on ? state.features() | feature : state.features() & ~feature;
+		final long features = on ? state.features() | feature : state.features() & ~feature;
 		setForm(player, state.withFeatures(features));
 	}
 
@@ -1089,7 +1096,7 @@ public final class NanoServer {
 	}
 
 	/** A sound only this player hears. */
-	private static void notify(final ServerPlayer player, final SoundEvent sound, final float volume, final float pitch) {
+	public static void notify(final ServerPlayer player, final SoundEvent sound, final float volume, final float pitch) {
 		player.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(
 			net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), SoundSource.PLAYERS,
 			player.getX(), player.getEyeY(), player.getZ(), volume, pitch, player.getRandom().nextLong()));
@@ -1185,12 +1192,17 @@ public final class NanoServer {
 		final boolean grounded = grounded(player, state);
 		// (gliding refills too, slower: the glider, or an elytra)
 		final boolean gliding = !grounded && (state.form() == NanoForm.GLIDER || player.isFallFlying());
-		if (energy < EnergyRules.MAX && player.tickCount - counters.lastSpend >= EnergyRules.REFILL_DELAY && (grounded || gliding)) {
+		final float most = EnergyRules.max(player);
+		if (energy > most) {
+			NanoAttachments.setEnergy(player, most); // (a marker went out: it holds part of the pool)
+			energy = most;
+		}
+		if (energy < most && player.tickCount - counters.lastSpend >= EnergyRules.REFILL_DELAY && (grounded || gliding)) {
 			final int food = player.getFoodData().getFoodLevel();
 			final float full = grounded ? EnergyRules.REFILL : EnergyRules.GLIDE_REFILL;
 			final float rate = food <= 0 ? 0.0F : food <= EnergyRules.HUNGRY ? full * EnergyRules.HUNGRY_SHARE : full;
 			if (rate > 0.0F) {
-				final float added = Math.min(rate, EnergyRules.MAX - energy);
+				final float added = Math.min(rate, most - energy);
 				NanoAttachments.setEnergy(player, energy + added);
 				player.causeFoodExhaustion(added * EnergyRules.EXHAUSTION);
 			}

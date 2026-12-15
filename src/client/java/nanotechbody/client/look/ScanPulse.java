@@ -62,7 +62,39 @@ public final class ScanPulse {
 	private record Ore(BlockPos pos, int color, float distance, net.minecraft.world.item.ItemStack icon) {
 	}
 
+	/**
+	 * A fluid's surface lit by the scan (1.12.0): lava (a soft orange sheet over each pool, through walls) and water
+	 * underground (a faint blue one; open water under the sky isn't news).
+	 */
+	private record Surface(BlockPos pos, float top, boolean lava, float distance) {
+	}
+
+	/** How far fluids light up (blocks): lava, and water underground; farther where powers are free. */
+	public static final float LAVA_RANGE = 12.0F;
+	public static final float WATER_RANGE = 10.0F;
+	/** At most this many surface blocks light up (the nearest). */
+	private static final int MOST_SURFACES = 600;
+	public static final int LAVA = 0xFFFF7A1A;
+	public static final int WATER = 0xFF3A8CFF;
+
+	/**
+	 * The cave sketched (1.12.0): underground, the scan traces faint dotted lines along where each tunnel's floor meets
+	 * its walls, so you see the shape of the caves around you through the rock; tunnels you've already been through are
+	 * drawn fainter than new ones.
+	 */
+	private record Edge(float x1, float y1, float z1, float x2, float y2, float z2, float distance, boolean visited) {
+	}
+
+	/** How far the sketch reaches (blocks; farther where powers are free), and its most lines (the nearest). */
+	public static final float SKETCH_RANGE = 16.0F;
+	private static final int MOST_EDGES = 2000;
+	private static final List<Edge> EDGES = new ArrayList<>();
+	/** Where you've been this time in the world: 8-block cells (for the sketch's fainter old tunnels). */
+	private static final java.util.Set<Long> VISITED = new java.util.HashSet<>();
+	private static net.minecraft.resources.@org.jspecify.annotations.Nullable ResourceKey<net.minecraft.world.level.Level> visitedIn;
+
 	private static final List<Ore> ORES = new ArrayList<>();
+	private static final List<Surface> SURFACES = new ArrayList<>();
 	/** Creatures lit up: entity id to its distance when scanned. */
 	private static final Map<Integer, Float> CREATURES = new HashMap<>();
 	private static long startNanos = -1L;
@@ -94,8 +126,13 @@ public final class ScanPulse {
 		startNanos = System.nanoTime();
 		origin = player.position().add(0.0, 1.0, 0.0);
 		ORES.clear();
+		SURFACES.clear();
+		EDGES.clear();
 		CREATURES.clear();
 		final BlockPos center = BlockPos.containing(origin);
+		// underground (no sky over your head): the caves get sketched too
+		final boolean underground = !level.canSeeSky(BlockPos.containing(player.getEyePosition()));
+		final float sketch = fair ? SKETCH_RANGE : RANGE;
 		final int r = (int) RANGE;
 		final BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
 		for (int dx = -r; dx <= r; dx++) {
@@ -111,12 +148,33 @@ public final class ScanPulse {
 					if (color != 0 && (!fair || distance <= (rare(state) ? FAIR_RARE_ORES : FAIR_ORES))) {
 						ORES.add(new Ore(at.immutable(), color, distance, new net.minecraft.world.item.ItemStack(state.getBlock().asItem())));
 					}
+					if (underground && distance <= sketch && state.isAir()) {
+						edges(level, at, distance);
+					}
+					final net.minecraft.world.level.material.FluidState fluid = state.getFluidState();
+					if (!fluid.isEmpty()) {
+						final boolean lava = fluid.is(net.minecraft.tags.FluidTags.LAVA);
+						final boolean water = !lava && fluid.is(net.minecraft.tags.FluidTags.WATER);
+						if ((lava && distance <= (fair ? LAVA_RANGE : RANGE) || water && distance <= (fair ? WATER_RANGE : RANGE * 0.75F))
+							&& !level.getFluidState(at.above()).is(lava ? net.minecraft.tags.FluidTags.LAVA : net.minecraft.tags.FluidTags.WATER)
+							&& (lava || !level.canSeeSky(at.above()))) {
+							SURFACES.add(new Surface(at.immutable(), fluid.getHeight(level, at), lava, distance));
+						}
+					}
 				}
 			}
 		}
 		ORES.sort((a, b) -> Float.compare(a.distance, b.distance));
 		while (ORES.size() > MOST_ORES) {
 			ORES.removeLast();
+		}
+		SURFACES.sort((a, b) -> Float.compare(a.distance, b.distance));
+		while (SURFACES.size() > MOST_SURFACES) {
+			SURFACES.removeLast();
+		}
+		EDGES.sort((a, b) -> Float.compare(a.distance, b.distance));
+		while (EDGES.size() > MOST_EDGES) {
+			EDGES.removeLast();
 		}
 		for (Entity entity : level.getEntities(player, new AABB(origin, origin).inflate(RANGE), e -> e instanceof LivingEntity && e.isAlive())) {
 			final float distance = (float) entity.position().distanceTo(origin);
@@ -128,6 +186,8 @@ public final class ScanPulse {
 		ring(player);
 		// the first scan ever: what its colours mean (1.9.0)
 		Notices.scanned();
+		// (1.12.0: and your markers, while its lights last)
+		MarkerLook.show(minecraft, HOLD + 1.0F);
 		return true;
 	}
 
@@ -200,6 +260,50 @@ public final class ScanPulse {
 		}
 	}
 
+	/** An air block on solid floor: its floor's edges against solid walls (each side that has one). */
+	private static void edges(final ClientLevel level, final BlockPos at, final float distance) {
+		final BlockPos below = at.below();
+		if (!level.getBlockState(below).isFaceSturdy(level, below, net.minecraft.core.Direction.UP)) {
+			return;
+		}
+		final boolean visited = VISITED.contains(cell(at));
+		final float x = at.getX();
+		final float y = at.getY() + 0.02F;
+		final float z = at.getZ();
+		for (net.minecraft.core.Direction side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+			final BlockPos wall = at.relative(side);
+			if (!level.getBlockState(wall).isFaceSturdy(level, wall, side.getOpposite())) {
+				continue;
+			}
+			// the floor's edge on that side
+			switch (side) {
+				case NORTH -> EDGES.add(new Edge(x, y, z, x + 1.0F, y, z, distance, visited));
+				case SOUTH -> EDGES.add(new Edge(x, y, z + 1.0F, x + 1.0F, y, z + 1.0F, distance, visited));
+				case WEST -> EDGES.add(new Edge(x, y, z, x, y, z + 1.0F, distance, visited));
+				default -> EDGES.add(new Edge(x + 1.0F, y, z, x + 1.0F, y, z + 1.0F, distance, visited));
+			}
+		}
+	}
+
+	/** The 8-block cell a block is in. */
+	private static long cell(final BlockPos pos) {
+		return BlockPos.asLong(pos.getX() >> 3, pos.getY() >> 3, pos.getZ() >> 3);
+	}
+
+	/** Every tick: the cell you're in counts as visited (for the cave sketch). */
+	private static void visit(final Minecraft minecraft) {
+		if (minecraft.player == null || minecraft.level == null) {
+			return;
+		}
+		if (visitedIn != minecraft.level.dimension()) {
+			VISITED.clear();
+			visitedIn = minecraft.level.dimension();
+		}
+		if (VISITED.size() < 50000) {
+			VISITED.add(cell(minecraft.player.blockPosition()));
+		}
+	}
+
 	/** The ores that are worth the most (and so are only found close by where powers cost energy). */
 	private static boolean rare(final BlockState state) {
 		return state.is(ConventionalBlockTags.DIAMOND_ORES) || state.is(ConventionalBlockTags.EMERALD_ORES)
@@ -258,13 +362,39 @@ public final class ScanPulse {
 
 	/** Every tick: the lit ores (drawn through walls). (The ring is its nanites, see Dust.) */
 	public static void tick(final Minecraft minecraft) {
+		visit(minecraft);
 		final float t = seconds();
 		if (t > HOLD + reaches(RANGE) + 0.5F) {
-			if (!ORES.isEmpty() || !CREATURES.isEmpty()) {
+			if (!ORES.isEmpty() || !CREATURES.isEmpty() || !SURFACES.isEmpty() || !EDGES.isEmpty()) {
 				ORES.clear();
+				SURFACES.clear();
+				EDGES.clear();
 				CREATURES.clear();
 			}
 			return;
+		}
+		for (Edge edge : EDGES) {
+			final float light = lit(edge.distance);
+			if (light <= 0.0F) {
+				continue;
+			}
+			// (dotted: half of each edge, so the lines read as a sketch)
+			final float mx = (edge.x1 + edge.x2) * 0.5F;
+			final float mz = (edge.z1 + edge.z2) * 0.5F;
+			final int color = ARGB.multiplyAlpha(0xFFBFF4FF, light * (edge.visited ? 0.22F : 0.6F));
+			Gizmos.line(new Vec3(edge.x1 + (mx - edge.x1) * 0.25, edge.y1, edge.z1 + (mz - edge.z1) * 0.25),
+				new Vec3(mx + (edge.x2 - mx) * 0.25, edge.y2, mz + (edge.z2 - mz) * 0.25), color, 1.5F).setAlwaysOnTop();
+		}
+		for (Surface surface : SURFACES) {
+			final float light = lit(surface.distance);
+			if (light <= 0.0F) {
+				continue;
+			}
+			final double x = surface.pos.getX();
+			final double y = surface.pos.getY() + surface.top + 0.01;
+			final double z = surface.pos.getZ();
+			final int color = ARGB.multiplyAlpha(surface.lava ? LAVA : WATER, light * (surface.lava ? 0.32F : 0.16F));
+			Gizmos.rect(new Vec3(x, y, z), new Vec3(x + 1.0, y, z + 1.0), net.minecraft.core.Direction.UP, GizmoStyle.fill(color)).setAlwaysOnTop();
 		}
 		for (Ore ore : ORES) {
 			final float light = lit(ore.distance);
@@ -280,6 +410,16 @@ public final class ScanPulse {
 	/** How many ore blocks the last scan found (for tests). */
 	public static int oreCount() {
 		return ORES.size();
+	}
+
+	/** How many cave sketch lines the last scan drew (for tests). */
+	public static int edgeCount() {
+		return EDGES.size();
+	}
+
+	/** How many lava (or water) surface blocks the last scan found (for tests). */
+	public static int surfaceCount(final boolean lava) {
+		return (int) SURFACES.stream().filter(surface -> surface.lava == lava).count();
 	}
 
 	/** Extra light in your own body for a moment as the pulse goes out (0 when there's none). */

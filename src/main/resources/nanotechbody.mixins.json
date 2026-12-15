@@ -45,6 +45,7 @@
 		"HandUseMixin",
 		"InventoryMixin",
 		"ItemEntityAccess",
+		"JunkPickupMixin",
 		"JabServerMixin",
 		"LivingEntityMixin",
 		"LivingEntitySoundsInvoker",

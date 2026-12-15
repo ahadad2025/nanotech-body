@@ -903,6 +903,16 @@ public final class PowerWheel extends Screen {
 				Txt.s("wheel.inside.right_click.next", "Pick it to switch to %s.", jab ? Txt.s("wheel.inside.left_click.short.blade", "the blade")
 					: Txt.s("wheel.inside.left_click.short.spear", "the spear jab"))).tagged(Txt.s("wheel.inside.tag.left_click", "Left-click")));
 		}
+		// 1.12.0: eating junk, and what counts as junk
+		final boolean eating = NanoAttachments.get(player).switchedOn(NanoFeatures.JUNK);
+		slots.add(new Slot(Txt.s("wheel.inside.junk", "Eat junk"), Txt.s("wheel.inside.junk.does",
+			"You keep one stack of each kind of junk; what you pick up past that, your nanites eat (cobblestone, dirt, gravel and such)."),
+			null, icon(Items.COBBLESTONE), () -> NanoInput.send(new NanoPayloads.Toggle(NanoFeatures.JUNK, !eating)), null, eating,
+			eating ? Txt.s("wheel.enchant_on", "On: pick it to switch it off.") : Txt.s("wheel.enchant_off", "Off: pick it to switch it on."))
+			.tagged(Txt.s("wheel.inside.tag.junk", "Eat junk")));
+		slots.add(new Slot(Txt.s("wheel.inside.junk_kinds", "What counts as junk"), Txt.s("wheel.inside.junk_kinds.does",
+			"The nine kinds your nanites eat, and what they've eaten today."), null, icon(Items.GRAVEL),
+			() -> Minecraft.getInstance().gui.setScreen(new JunkScreen(null))));
 		final boolean keep = inside.keep();
 		slots.add(new Slot(Txt.s("wheel.inside.keep", "Keep items with nanites"), Txt.s("wheel.inside.keep.does",
 			"Taking your nanites out, what's inside them stays with them (on the Nanites item, for when you take them in again)."
@@ -1215,6 +1225,24 @@ public final class PowerWheel extends Screen {
 					}
 				}).quick(press(NanoInput.SCAN_KEY)), nanotechbody.form.EnergyRules.SCAN, 0.0F));
 		}
+		if (state.feature(NanoFeatures.MARKER)) {
+			// 1.12.0: a marker in the block you're looking at (or the one there taken back)
+			final net.minecraft.core.BlockPos aim = nanotechbody.client.look.MarkerLook.aim(player);
+			final boolean back = aim != null && nanotechbody.client.look.MarkerLook.marked(player, aim);
+			slots.add(new Slot(back ? Txt.s("wheel.marker_back", "Take the marker back") : Txt.s("wheel.marker", "Marker"),
+				back ? Txt.s("wheel.marker_back.does", "Its nanites come home, and the energy it held is yours again.")
+					: Txt.s("wheel.marker.does", "Leave a marker in the block you're looking at: it shows where it is, with how far, while a scan's lights"
+						+ " last and while this wheel is open. Each holds %s of your energy.", (int) nanotechbody.form.Markers.HOLDS),
+				nanotechbody.client.look.MarkerLook.whyNot(player), icon(nanotechbody.item.NanoItems.SEED_NANITES),
+				() -> nanotechbody.client.look.MarkerLook.use(Minecraft.getInstance())).quick(press(NanoInput.MARKER_KEY)));
+		}
+		if (state.feature(NanoFeatures.LISTEN)) {
+			// 1.12.0: an echo from the nearest villages
+			slots.add(priced(player, new Slot(Txt.s("wheel.listen", "Listen for villages"),
+				Txt.s("wheel.listen.does", "Stand still a moment: an echo comes back from the nearest villages, and shows where they are."),
+				nanotechbody.client.look.ListenLook.whyNot(player), icon(Items.BELL), () -> nanotechbody.client.look.ListenLook.start(Minecraft.getInstance()))
+				.quick(press(NanoInput.LISTEN_KEY)), nanotechbody.form.EnergyRules.LISTEN, 0.0F));
+		}
 		// with Riptide: water to gather (or, holding some, what to do with it)
 		if (nanotechbody.form.RiptideRules.on(player)) {
 			final nanotechbody.water.HeldWater water = nanotechbody.client.water.WaterClient.holding(Minecraft.getInstance());
@@ -1279,7 +1307,7 @@ public final class PowerWheel extends Screen {
 		{"wheel.blast", "Kinetic blast", "blast"}, {"wheel.swarm_shot", "Swarm shot", "swarmshot"}, {"wheel.scan", "Scan pulse", "scan"},
 		{"wheel.suit_up", "Suit up", "suit"}, {"wheel.suit_off", "Suit off", "suit"}, {"wheel.water.gather", "Gather water", "water"},
 		{"wheel.water.gather_rain", "Gather rain", "water"}, {"wheel.water.gather_sea", "Gather the sea", "water"},
-		{"wheel.platform", "Building platform", "platform"}};
+		{"wheel.platform", "Building platform", "platform"}, {"wheel.listen", "Listen for villages", "listen"}, {"wheel.marker", "Marker", "marker"}};
 
 	private static List<Slot> ided(final List<Slot> slots) {
 		final java.util.Map<String, String> ids = new java.util.HashMap<>();

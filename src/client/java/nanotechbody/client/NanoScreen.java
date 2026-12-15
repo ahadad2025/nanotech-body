@@ -38,16 +38,16 @@ public final class NanoScreen extends OptionsSubScreen {
 
 	/** A power switch, and when you last clicked it (it's left alone a moment, until the world has answered). */
 	private static final class Switch {
-		final int bit;
+		final long bit;
 		@Nullable CycleButton<Boolean> button;
 		int clickedAt = -100;
 
-		Switch(final int bit) {
+		Switch(final long bit) {
 			this.bit = bit;
 		}
 	}
 
-	private CycleButton<Boolean> switchFor(final int bit, final Component name, final Component tip, final boolean live) {
+	private CycleButton<Boolean> switchFor(final long bit, final Component name, final Component tip, final boolean live) {
 		final Switch entry = new Switch(bit);
 		// switched off for everyone in this world by whoever runs it: shown, but not yours to switch
 		final boolean worldOff = !nanotechbody.form.WorldPowers.allows(bit);
@@ -69,11 +69,39 @@ public final class NanoScreen extends OptionsSubScreen {
 		return button;
 	}
 
+	/** Your markers (1.12.0): each with where it is and how far, and a button to take it back. */
+	private void markers(final boolean live) {
+		final var player = Minecraft.getInstance().player;
+		if (!live || player == null || !NanoAttachments.get(player).feature(NanoFeatures.MARKER)) {
+			return;
+		}
+		final List<nanotechbody.form.Markers.Marker> markers = nanotechbody.form.Markers.of(player);
+		this.list.addHeader(Txt.t("screen.markers", "Your markers (%s of %s, holding %s energy)", markers.size(), nanotechbody.form.Markers.MOST,
+			(int) (markers.size() * nanotechbody.form.Markers.HOLDS)).withStyle(ChatFormatting.AQUA));
+		this.list.addBig(switchFor(NanoFeatures.SHARE_MARKERS, Txt.t("screen.share_markers", "Share markers with my team"),
+			Txt.t("screen.share_markers.tip", "Teammates (the same team, set with /team) see your markers with theirs, and you see theirs if they share too."),
+			live));
+		for (nanotechbody.form.Markers.Marker marker : markers) {
+			final String where = marker.dimension() == player.level().dimension()
+				? nanotechbody.client.look.HorizonMarks.distance(Math.sqrt(net.minecraft.world.phys.Vec3.atCenterOf(marker.pos()).distanceToSqr(player.position())))
+				: Txt.s("screen.marker_elsewhere", "in another world");
+			final net.minecraft.client.gui.components.Button label = net.minecraft.client.gui.components.Button.builder(
+				Component.literal(marker.name() + "  " + where), button -> { }).build();
+			label.active = false;
+			final net.minecraft.client.gui.components.Button back = net.minecraft.client.gui.components.Button.builder(
+				Txt.t("screen.marker_take_back", "Take it back"), button -> {
+					NanoInput.send(new NanoPayloads.MarkerEdit(nanotechbody.server.MarkerServer.REMOVE, marker.pos(), marker.name()));
+					button.active = false;
+				}).tooltip(Tooltip.create(Txt.t("screen.marker_take_back.tip", "Its nanites come home, and the energy it held is yours again."))).build();
+			this.list.addSmall(label, back);
+		}
+	}
+
 	public NanoScreen(final @Nullable Screen lastScreen) {
 		super(lastScreen, Minecraft.getInstance().options, Txt.t("screen.title", "Nanotech Body"));
 	}
 
-	private static boolean on(final int bit) {
+	private static boolean on(final long bit) {
 		final var player = Minecraft.getInstance().player;
 		return player != null && NanoAttachments.get(player).feature(bit);
 	}
@@ -142,6 +170,10 @@ public final class NanoScreen extends OptionsSubScreen {
 		}
 		this.list.addBig(this.takeOutButton(live));
 		this.list.addBig(this.keepButton(live));
+		// 1.12.0: what counts as junk (for Eat junk)
+		this.list.addBig(net.minecraft.client.gui.components.Button.builder(Txt.t("screen.junk", "What counts as junk..."),
+			button -> this.minecraft.gui.setScreen(new JunkScreen(this))).build());
+		this.markers(live);
 
 		this.list.addHeader(Txt.t("screen.gestures", "Gestures").withStyle(ChatFormatting.AQUA));
 		this.list.addBig(this.controlsButton());

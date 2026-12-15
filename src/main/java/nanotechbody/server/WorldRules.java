@@ -42,7 +42,8 @@ public final class WorldRules {
 	public static void init() {
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
 			final Integer saved = server.overworld().getAttached(NanoAttachments.WORLD_OFF);
-			WorldPowers.off = saved != null ? saved : 0;
+			final Integer high = server.overworld().getAttached(NanoAttachments.WORLD_OFF_HIGH);
+			WorldPowers.off = (high != null ? (long) high << 32 : 0L) | (saved != null ? saved & 0xFFFFFFFFL : 0L);
 			final Integer flags = server.overworld().getAttached(NanoAttachments.WORLD_FLAGS);
 			WorldPowers.setFlags(flags != null ? flags : 0);
 		});
@@ -175,7 +176,7 @@ public final class WorldRules {
 
 	private static int set(final CommandContext<CommandSourceStack> context, final boolean on) {
 		final String name = StringArgument.getString(context, "power");
-		final int bit = NanoFeatures.byName(name);
+		final long bit = NanoFeatures.byName(name);
 		if (bit == 0) {
 			context.getSource().sendFailure(Txt.t("world.no_such_power", "No power called \"%s\" (try: all, %s)", name, String.join(", ", NanoFeatures.NAMES)));
 			return 0;
@@ -183,7 +184,8 @@ public final class WorldRules {
 		final MinecraftServer server = context.getSource().getServer();
 		// "all on" allows every power again (any switched off one by one too), as it says; "all off" switches powers off as a whole
 		WorldPowers.off = on ? bit == NanoFeatures.MASTER ? 0 : WorldPowers.off & ~bit : WorldPowers.off | bit;
-		server.overworld().setAttached(NanoAttachments.WORLD_OFF, WorldPowers.off);
+		server.overworld().setAttached(NanoAttachments.WORLD_OFF, (int) WorldPowers.off);
+		server.overworld().setAttached(NanoAttachments.WORLD_OFF_HIGH, (int) (WorldPowers.off >>> 32));
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			tell(player);
 		}

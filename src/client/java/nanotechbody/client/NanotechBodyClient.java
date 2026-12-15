@@ -80,6 +80,16 @@ public class NanotechBodyClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.UpgradeFx.TYPE, (payload, context) -> nanotechbody.client.look.UpgradeLook.receive(payload));
 		// a nanite spider's strand (see StrandLook)
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Strand.TYPE, (payload, context) -> nanotechbody.client.look.StrandLook.receive(payload));
+		// drops drawn in along a thread, and a vein lighting up before it comes out (1.12.0)
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Pull.TYPE, (payload, context) -> nanotechbody.client.look.PullLook.receive(payload));
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Vein.TYPE, (payload, context) -> nanotechbody.client.look.VeinLook.receive(payload));
+		// where home is, with each scan (1.12.0): shown on screen while the scan's lights last
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Home.TYPE, (payload, context) -> context.client().execute(() -> showHome(payload)));
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.JunkAte.TYPE, (payload, context) -> context.client().execute(() -> JunkScreen.ate(payload)));
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.TeamMarkers.TYPE, (payload, context) ->
+			context.client().execute(() -> nanotechbody.client.look.MarkerLook.team(payload)));
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Listened.TYPE, (payload, context) ->
+			context.client().execute(() -> nanotechbody.client.look.ListenLook.receive(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Blast.TYPE, (payload, context) ->
 			nanotechbody.client.look.KineticLook.blast(payload.entityId(), payload.power(), payload.reach(), payload.spread(), payload.flame()));
 		// the powers this world has switched off for everyone (forgotten on leaving it)
@@ -103,6 +113,10 @@ public class NanotechBodyClient implements ClientModInitializer {
 			nanotechbody.client.look.TakeLook.clear();
 			nanotechbody.client.look.UpgradeLook.clear();
 			nanotechbody.client.look.StrandLook.clear();
+			nanotechbody.client.look.PullLook.clear();
+			nanotechbody.client.look.VeinLook.clear();
+			nanotechbody.client.look.HorizonMarks.clear();
+			JunkScreen.clear();
 			nanotechbody.client.world.FlowEvents.clear();
 			nanotechbody.client.gadget.CoolLight.clear();
 			nanotechbody.form.WorldPowers.off = 0;
@@ -159,6 +173,10 @@ public class NanotechBodyClient implements ClientModInitializer {
 			nanotechbody.client.seed.SeedLook.tick(minecraft);
 			LoopSounds.tick(minecraft);
 			nanotechbody.client.look.ScanPulse.tick(minecraft);
+			nanotechbody.client.look.VeinLook.tick(minecraft);
+			nanotechbody.client.look.LavaSense.tick(minecraft);
+			nanotechbody.client.look.ListenLook.tick(minecraft);
+			nanotechbody.client.look.MarkerLook.tick(minecraft);
 			nanotechbody.client.look.Notices.tick(minecraft);
 			nanotechbody.client.look.AimMark.tick(minecraft);
 			nanotechbody.client.look.GrabLook.tick(minecraft);
@@ -204,6 +222,8 @@ public class NanotechBodyClient implements ClientModInitializer {
 		nanotechbody.client.look.ControlHints.register();
 		nanotechbody.client.look.EnergyHud.register();
 		nanotechbody.client.look.BigMoment.register();
+		nanotechbody.client.look.LavaSense.register();
+		nanotechbody.client.look.HorizonMarks.register();
 		nanotechbody.client.look.NaniteMobTells.register();
 		nanotechbody.gadget.HandbookItem.openHook = player -> HandbookScreen.open();
 		nanotechbody.client.look.WallView.register();
@@ -278,6 +298,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.TakeLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.UpgradeLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.StrandLook::draw);
+		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.PullLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.seed.SeedLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.base.DomeLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.seed.MassSwarms::draw);
@@ -369,7 +390,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 
 	private static int power(final CommandContext<FabricClientCommandSource> ctx, final boolean on) {
 		final String name = StringArgumentType.getString(ctx, "name");
-		final int bit = NanoFeatures.byName(name);
+		final long bit = NanoFeatures.byName(name);
 		if (bit == 0) {
 			ctx.getSource().sendError(Txt.t("command.no_power", "No power called \"%s\". Try: all, %s", name, String.join(", ", NanoFeatures.NAMES)));
 			return 0;
@@ -563,6 +584,40 @@ public class NanotechBodyClient implements ClientModInitializer {
 		return status(ctx);
 	}
 
+
+	/** Home on screen after a scan (1.12.0): a bed, the spawn, the portal back, or the End's way out. */
+	private static void showHome(final NanoPayloads.Home home) {
+		final net.minecraft.client.Minecraft minecraft = net.minecraft.client.Minecraft.getInstance();
+		if (minecraft.level == null) {
+			return;
+		}
+		final net.minecraft.world.item.ItemStack icon;
+		final String name;
+		switch (home.kind()) {
+			case nanotechbody.server.HomeServer.BED -> {
+				icon = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BED.red());
+				name = nanotechbody.Txt.s("marks.home", "Home");
+			}
+			case nanotechbody.server.HomeServer.PORTAL -> {
+				icon = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OBSIDIAN);
+				name = nanotechbody.Txt.s("marks.portal", "Portal back");
+			}
+			case nanotechbody.server.HomeServer.HUB -> {
+				icon = new net.minecraft.world.item.ItemStack(nanotechbody.gadget.Gadgets.RECALL_VIAL);
+				name = nanotechbody.Txt.s("marks.hub", "Recall hub");
+			}
+			case nanotechbody.server.HomeServer.WAY_OUT -> {
+				icon = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ENDER_EYE);
+				name = nanotechbody.Txt.s("marks.way_out", "Way out");
+			}
+			default -> {
+				icon = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COMPASS);
+				name = nanotechbody.Txt.s("marks.spawn", "Spawn");
+			}
+		}
+		nanotechbody.client.look.HorizonMarks.show("home", java.util.List.of(new nanotechbody.client.look.HorizonMarks.Mark(icon, name,
+			net.minecraft.world.phys.Vec3.atCenterOf(home.pos()), minecraft.level.dimension(), 0xFFFFE6B0)), 9.0F);
+	}
 	private static int status(final CommandContext<FabricClientCommandSource> ctx) {
 		NanoSettings.save();
 		ctx.getSource().sendFeedback(Component.literal(
