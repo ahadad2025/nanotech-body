@@ -58,6 +58,8 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 | Listen for villages | On the power wheel (or give it a key) | Stand still a moment: an echo comes back from the nearest villages (up to 3 within 256 blocks), and they show on your screen where they are |
 | Markers | On the power wheel (or give it a key) | Leave a named marker in a block up to 32 blocks away; your markers show where they are, through walls, while a scan's lights last and while the power wheel is open (up to 8) |
 | Eat junk | By itself, once switched on (it starts off) | You keep one stack of each kind of junk; what you pick up past that is eaten instead (cobblestone, dirt, gravel and such; you choose what counts) |
+| Nanite cocoon | By itself, when you die with nanites in you | Everything you carried waits for you in a glowing cocoon where you died, that only you (or your team) can open (see Hard times below) |
+| Lava shell | By itself, when you fall into lava | Your cubes harden into a glowing shell for up to 2 seconds: no burning, and it pushes you back out onto the bank (see Hard times below) |
 
 Every gesture can be switched off on the powers screen, and every power has its own key in Controls (the gesture ones start unset). Powers stack with forms where it makes sense: tools on thrusters or a wall, a decoy from a glide, a giant ball, and so on.
 
@@ -85,7 +87,7 @@ From 1.8.0, your nanites can take things in.
 - **The Inside you page** on the power wheel (crouch + N with an empty hand opens it): everything inside with its wear, taking one out, what the empty hand's right-click does, and the "Keep items with nanites" switch.
 - **Wear:** things wear inside as you use them, but never past their last use. Mending Nanites used with your other hand empty mends everything inside and worn at once, and Mending on things inside works with experience.
 - **Taking your nanites out:** what's inside comes out into your inventory, or stays on the Nanites item if "Keep items with nanites" is on. Not enough room? A warning screen asks: drop the extras, keep them with your nanites, or don't take them out. A Nanites item carrying things never stacks, shows one wear bar, lists what it carries, spills it all if it's destroyed, and can't go into a shulker box or a bundle.
-- **Dying** drops what's inside where you died, the way the inventory does (kept with keep inventory on).
+- **Dying** (from 1.13.0): the tools inside stay inside you and come back with you, each worn by a tenth of its full durability (never past its last use). Ones with Curse of Vanishing are gone, and the shulker box goes into your nanite cocoon (see Hard times below). With keep inventory on, everything stays as it was.
 
 **Using what's inside**
 - **Tools and the blade:** the empty hand digs and fights with what's inside (its speed, its damage, its enchantments), and the wear goes on it.
@@ -266,13 +268,27 @@ From 1.12.0, your nanites help you find your way, underground and over the land.
 - **Markers:** look at a block up to 32 blocks away and leave a marker in it, with a name. Your markers show where they are, through walls, with how far, while a scan's lights last and while the power wheel is open, up to 512 blocks away. Up to 8, each holding 2 of your energy while it's out (the end of your energy bar is striped). Up close, a marked block has a faint pattern of cyan dots on it. Use the power on a marked block again to take it back, or take them back from the list on the powers screen. If the block is dug or blown up, its nanites come home and you're told. With **Share markers** on (under your markers on the powers screen), teammates on the same team (`/team`) see yours along with theirs
 - **Eat junk** (starts off; switch it on on the powers screen or the Inside you page): you keep one stack of each kind of junk, and whatever you pick up past that is eaten instead, with a crunch. Junk is cobblestone, cobbled deepslate, dirt, gravel, andesite, diorite, granite, tuff and netherrack to begin with: change it with "What counts as junk" (hold something and click a slot), which also shows what's been eaten today. Never anything named or enchanted, or anything a player threw
 
+## Hard times
+From 1.13.0, your nanites look after you when things go wrong.
+
+- **The nanite cocoon:** die with nanites in you (in a world that doesn't keep inventories) and everything you'd have dropped, your inventory, your armor and the shulker box inside you, waits for you in a **Nanite Cocoon**: a lump of your cubes, glowing and slowly pulsing, where you died. In lava it forms on the nearest solid ground beside the pool; if you fell out of the world (or died in mid-air), where you last stood; underwater is fine
+  - **Only you can open it,** or a teammate on your team (`/team`): right-click it and everything jumps back into your inventory (what doesn't fit lands at your feet). Nothing can break it or move it (lava, fire, explosions, withers, pistons), and it never goes away by itself
+  - **Finding it:** a faint beam of light in your suit's light colour rises from it when you're within 64 blocks, a scan shows it with how far from anywhere in that world, and home points to it until you open it
+  - **The cost:** while it's out there, part of you is in it: it holds 30 of your energy (the end of your energy bar is striped) until you open it. Up to 2 at a time; a third death with two out drops everything the old way. Your experience drops as usual
+  - The tools inside your nanites stay with you (see What's inside you), so you come back able to dig and fight
+  - Its own switch on the powers screen (on to begin with), and `/nanoworld cocoon off` turns it off for everyone
+- **The lava shell:** step or fall into lava with nanites in you and at least 15 energy, and your cubes harden into a glowing orange shell for up to 2 seconds. Inside it, lava and fire can't hurt you, and it shoves you up and back toward where you last stood (or the nearest bank), carrying you on over the lava if you come out above it. When it comes down, your nanites smother the flames. The corner of your screen says "Your nanites took the heat"
+  - 15 energy a second while it's up; if your energy runs out it cracks, with a sharp sound, and lava hurts as usual. Energy doesn't refill while you're in lava
+  - Then it needs 30 seconds before it can come back: it saves you from a slip, not a swim. Not with Fire Resistance (you don't need it), and not in creative
+  - Its own switch on the powers screen (on to begin with)
+
 ## Energy (survival)
 In survival (and adventure), the powers run on **nanite energy**: a bar above your hunger, 100 at most. Creative is free, and so is any world where an op has typed `/nanoworld costs off`.
 
 - **It refills fast** by itself once you stop using powers: 20 a second (empty to full in five seconds), starting half a second after you last spent any, while you're standing on something; gliding (the glider or an elytra), 5 a second. It uses a little food, the way sprinting does (a full bar costs about a quarter of a food point). Hungry (6 food or less) it refills at half the speed; starving, not at all.
 - **Quick powers take a small lump:** decoy 8, scan 8, listening for villages 30, each block of a whole vein after the first 1, grapple 1 a shot, swarm shot 4, an arrow passing through you 4, bridge 1 for every 4 blocks, tiny 1, lifting nanite blocks 1 (plus 1 for every 10 blocks), throwing them 1, an elytra boost 10, gathering water 2, setting it 0.2 a block, throwing it 2. In the shield wall, a hit on the wall costs half an energy point for each point of damage (out of energy, it caves in).
-- **Powers you stay in take a little to start and a trickle every second,** and nothing refills while one is running: thrusters 1 then 1 a second (2.5 on the boosters, 1.75 cruising), scout swarm 1 then 1 every 2 seconds (1.5 a second boosting), shield wall 1 then 1 every 4 seconds, mob copy 2 then 1 every 20 seconds, giant 4 then 1 every 5 seconds, swimming through the rain half a point a second, the building platform 1 then 0.3 a second.
-- **Markers hold energy:** each marker you have out holds 2 of the 100 while it's out (the end of the bar is striped); take it back and it's yours again.
+- **Powers you stay in take a little to start and a trickle every second,** and nothing refills while one is running: thrusters 1 then 1 a second (2.5 on the boosters, 1.75 cruising), scout swarm 1 then 1 every 2 seconds (1.5 a second boosting), shield wall 1 then 1 every 4 seconds, mob copy 2 then 1 every 20 seconds, giant 4 then 1 every 5 seconds, swimming through the rain half a point a second, the building platform 1 then 0.3 a second, the lava shell 15 a second (it needs at least 15 to come up).
+- **Markers and cocoons hold energy:** each marker you have out holds 2 of the 100 while it's out, and each nanite cocoon 30 until you open it (the end of the bar is striped); take it back (or open it) and it's yours again.
 - **Soft landings cost energy:** a soft landing, a ball's bounce and a superhero landing take 1 energy for each heart of fall damage they save. Without enough, the rest of the fall hurts.
 - **Running out ends what you're in, safely:** thrusters and the swarm turn into the glider if you're up in the air, swimming through the rain stops (you fall), the wall drops, a mob copy or a giant turns back into you, and the building platform comes in (a soft landing catches you).
 - **Free:** drops coming to you, eating junk, the glider, the boat, the wall climber, squeezing, slipping through, flowing over rough ground, the ball itself, block disguises, copying a player, the chameleon, saying things, the kinetic blast (it runs on the hits you've taken), the suit, and walking through or across your own nanite blocks and water.
@@ -283,7 +299,7 @@ The power wheel shows what each power costs, and greys out what you can't afford
 ## For servers and worlds
 Ops (or anyone with cheats on, in single player) can set these for everyone in the world. The world remembers them.
 - `/nanoworld` lists what's set
-- `/nanoworld <power> off` (or `on`) switches a power off for everyone (`all` for every power)
+- `/nanoworld <power> off` (or `on`) switches a power off for everyone (`all` for every power). `/nanoworld cocoon off`, for instance, makes deaths drop things the usual way
 - `/nanoworld costs off` makes every power free for everyone, as in creative (`on` brings energy back)
 - `/nanoworld starter off` stops new players in creative getting a free Nanites item on their first join (in survival nobody gets one: they craft it)
 - `/nanoworld chill off` stops cold (snowballs, powder snow...) chilling nanites (`on` brings it back)
@@ -332,6 +348,13 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures and sounds were made with the help of Claude, an AI assistant.
 
 ## Version history
+### 1.13.0: hard times
+- **New: the nanite cocoon.** Die with nanites in you and your things wait for you where you died, in a cocoon only you (or your team) can open. A beam, the scan and home lead you back to it; it holds 30 of your energy until you open it
+- **New: what's inside stays with you.** The tools inside your nanites come back with you when you die, a little worn
+- **New: the lava shell.** Fall into lava and your cubes harden around you for up to 2 seconds and push you back out
+- **Fixed:** a nanite guardian's beam now pulls you in while it charges
+- See Hard times above
+
 ### 1.12.0: caves and getting around
 - **New: drops come to you,** along a thread of cubes, from up to 3 blocks away
 - **New: take a whole vein.** Crouch and dig an ore with your bare nanite hand and the rest of the vein follows; a tree's log brings down the rest of the tree
