@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "lit=false": {"model": "nanotechbody:block/nanite_rod"},
+    "lit=true": {"model": "nanotechbody:block/nanite_rod_lit"}
+  }
+}

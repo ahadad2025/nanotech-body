@@ -134,11 +134,14 @@ public final class NanoInput {
 	public static final KeyMapping WATER_KEY = new KeyMapping("key.nanotechbody.water", InputConstants.KEY_U, KEYS);
 	/** A swarm shot at what you're looking at (a mob, things lying on the ground, or just the spot). Punching a far mob does it too. */
 	public static final KeyMapping SWARM_SHOT_KEY = new KeyMapping("key.nanotechbody.swarm_shot", InputConstants.UNKNOWN.getValue(), KEYS);
+	/** The building platform (1.10.0): a pad of you under your feet that stays put in the air; again to take it in. */
+	public static final KeyMapping PLATFORM_KEY = new KeyMapping("key.nanotechbody.platform", InputConstants.UNKNOWN.getValue(), KEYS);
 	/** All the keys above, for registering. */
-	public static final KeyMapping[] GESTURE_KEYS = {COPY_KEY, BALL_KEY, SWARM_KEY, THRUST_KEY, GLIDE_KEY, BLAST_KEY, BRIDGE_KEY, CLIMB_KEY, SWARM_SHOT_KEY};
+	public static final KeyMapping[] GESTURE_KEYS = {COPY_KEY, BALL_KEY, SWARM_KEY, THRUST_KEY, GLIDE_KEY, BLAST_KEY, BRIDGE_KEY, CLIMB_KEY, SWARM_SHOT_KEY,
+		PLATFORM_KEY};
 	/** Every Nanotech Body key (for spotting keys shared with other mods: see KeyClash). */
 	public static final KeyMapping[] ALL_KEYS = {WALL_KEY, EMOTE_KEY, SCAN_KEY, SUIT_KEY, DECOY_KEY, MENU_KEY, WHEEL_KEY, SIZE_KEY,
-		COPY_KEY, BALL_KEY, SWARM_KEY, THRUST_KEY, GLIDE_KEY, BLAST_KEY, BRIDGE_KEY, CLIMB_KEY, SWARM_SHOT_KEY, WATER_KEY};
+		COPY_KEY, BALL_KEY, SWARM_KEY, THRUST_KEY, GLIDE_KEY, BLAST_KEY, BRIDGE_KEY, CLIMB_KEY, SWARM_SHOT_KEY, WATER_KEY, PLATFORM_KEY};
 	/** Thrusters asked for from the ground: sent once the hop has you in the air (a tick number, or -1). */
 	private static int thrustAfterHop = -1;
 	/** Your size last tick (a change shows a label). */
@@ -406,6 +409,7 @@ public final class NanoInput {
 		}
 		gestureKeys(player, state);
 		cruiseTick(minecraft, player, state);
+		platformTaps(minecraft, player, state);
 		while (WHEEL_KEY.consumeClick()) {
 			if (minecraft.gui.screen() == null && state.absorbed() && !player.isSpectator()) {
 				PowerWheel.open(minecraft, player);
@@ -762,6 +766,40 @@ public final class NanoInput {
 	private static final int BOAT_HINTS = 3;
 	private static int boatHints;
 
+	/** The platform's key (and the power wheel): raise it under you, or take it in. */
+	public static void platformKey(final NanoState state) {
+		if (state.form() == NanoForm.PLATFORM || FormSwitch.byKey(state.form(), NanoForm.PLATFORM) && state.feature(NanoFeatures.PLATFORM)) {
+			send(new NanoPayloads.Action(NanoPayloads.Action.PLATFORM));
+		} else {
+			cold(state, NanoFeatures.PLATFORM);
+		}
+	}
+
+	/** When each movement key (forward, left, back, right) was last tapped, for sliding the platform with a double tap. */
+	private static final int[] DIRECTION_TAPS = {-100, -100, -100, -100};
+
+	/** On the platform: a movement key tapped twice slides it a block that way (forward is the way you face, to the nearest side). */
+	private static void platformTaps(final Minecraft minecraft, final LocalPlayer player, final NanoState state) {
+		final KeyMapping[] keys = {minecraft.options.keyUp, minecraft.options.keyLeft, minecraft.options.keyDown, minecraft.options.keyRight};
+		for (int k = 0; k < keys.length; k++) {
+			while (keys[k].consumeClick()) {
+				if (state.form() == NanoForm.PLATFORM && tick - DIRECTION_TAPS[k] <= DOUBLE_TAP) {
+					final net.minecraft.core.Direction facing = net.minecraft.core.Direction.fromYRot(player.getYRot());
+					final net.minecraft.core.Direction way = switch (k) {
+						case 1 -> facing.getCounterClockWise();
+						case 2 -> facing.getOpposite();
+						case 3 -> facing.getClockWise();
+						default -> facing;
+					};
+					send(new NanoPayloads.Action(NanoPayloads.Action.PLATFORM_SLIDE + way.get2DDataValue()));
+					DIRECTION_TAPS[k] = -100;
+				} else {
+					DIRECTION_TAPS[k] = tick;
+				}
+			}
+		}
+	}
+
 	private static @Nullable String label(final NanoForm form) {
 		return switch (form) {
 			case HUMAN -> Txt.s("form.cube", "Cube form");
@@ -776,6 +814,7 @@ public final class NanoInput {
 			case BRIDGE -> Txt.s("form.bridge", "Bridge");
 			case THRUST -> Txt.s("form.thrust", "Thrusters");
 			case GRAPPLE -> null; // a quick move, like a jump: no name popping up every time
+			case PLATFORM -> Txt.s("form.platform", "Building platform");
 			case BLOCK, SAY, MOB -> null; // (the world says what you've become)
 		};
 	}
@@ -789,6 +828,14 @@ public final class NanoInput {
 		final boolean quick = tick - lastJumpTap <= DOUBLE_TAP;
 		final boolean quickAir = tick - lastJumpTap <= THRUST_TAP;
 		lastJumpTap = tick;
+		if (state.form() == NanoForm.PLATFORM) {
+			// on the building platform, jump held lifts it; jumping twice takes it in
+			if (quick) {
+				lastJumpTap = -100;
+				send(new NanoPayloads.Action(NanoPayloads.Action.UNPLATFORM));
+			}
+			return;
+		}
 		if (!state.feature(NanoFeatures.THRUST)) {
 			if (quickAir && !player.onGround() && FormSwitch.thrustGesture(state.form()) && NanoSettings.gesture(nanotechbody.form.Gestures.THRUST)) {
 				cold(state, NanoFeatures.THRUST);
@@ -1002,6 +1049,9 @@ public final class NanoInput {
 	private static void gestureKeys(final LocalPlayer player, final NanoState state) {
 		while (COPY_KEY.consumeClick()) {
 			doubleTap(player, state);
+		}
+		while (PLATFORM_KEY.consumeClick()) {
+			platformKey(state);
 		}
 		while (BALL_KEY.consumeClick()) {
 			if (state.form() == NanoForm.BALL) {

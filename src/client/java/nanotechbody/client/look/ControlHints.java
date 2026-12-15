@@ -49,6 +49,23 @@ public final class ControlHints {
 			graphics -> ControlHints.draw(graphics, graphics.deltaTracker()));
 	}
 
+	/** Looking at a beacon: what a right-click does with it (null: not a beacon, or nothing to say). */
+	private static @org.jspecify.annotations.Nullable Line beaconHint(final LocalPlayer player) {
+		final Minecraft minecraft = Minecraft.getInstance();
+		if (!(minecraft.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit) || hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK
+			|| !player.level().getBlockState(hit.getBlockPos()).is(net.minecraft.world.level.block.Blocks.BEACON)) {
+			return null;
+		}
+		final String use = minecraft.options.keyUse.getTranslatedKeyMessage().getString();
+		if (nanotechbody.base.Domes.clientBeacons.contains(hit.getBlockPos())) {
+			return new Line(use, Txt.s("hint.does.nanite_beacon_powers", "its powers (a Nanite Beacon)"));
+		}
+		if (player.getMainHandItem().is(nanotechbody.item.NanoItems.SEED_NANITES)) { // (in the main hand: an empty one opens the beacon)
+			return new Line(use, Txt.s("hint.does.make_nanite_beacon", "make it a Nanite Beacon"));
+		}
+		return null;
+	}
+
 	private static String key(final KeyMapping mapping) {
 		return mapping.getTranslatedKeyMessage().getString();
 	}
@@ -246,6 +263,13 @@ public final class ControlHints {
 					lines.add(new Line(Txt.s("hint.keys.walk_across", "Walk across"), Txt.s("hint.does.it_pulls_in_behind_you", "it pulls in behind you")));
 				}
 			}
+			case PLATFORM -> {
+				title.append(Txt.s("hint.title.platform", "Building platform"));
+				lines.add(new Line(Txt.s("hint.keys.hold", "Hold %s", jump), Txt.s("hint.does.platform_up", "raise it (a block a second)")));
+				lines.add(new Line(Txt.s("hint.keys.hold", "Hold %s", crouch), Txt.s("hint.does.platform_down", "lower it")));
+				lines.add(new Line(Txt.s("hint.keys.direction_twice", "A direction twice"), Txt.s("hint.does.platform_slide", "slide it a block")));
+				lines.add(new Line(Txt.s("hint.keys.twice", "%s twice", jump), Txt.s("hint.does.platform_in", "take it in")));
+			}
 			case GRAPPLE -> {
 				title.append(Txt.s("hint.title.grapple_arm", "Grapple arm"));
 				lines.add(new Line(Txt.s("hint.keys.or", "%s or %s", jump, crouch), Txt.s("hint.does.let_go", "let go")));
@@ -321,6 +345,17 @@ public final class ControlHints {
 				title.append(seeds.title());
 			} else {
 				lines.addAll(seedLines);
+			}
+		}
+		// Seed Nanites in hand at a beacon: they make it a Nanite Beacon (1.10.0); at a Nanite Beacon, a right-click opens its powers
+		final Line beacon = beaconHint(player);
+		if (beacon != null) {
+			if (title.isEmpty() || own && seeds == null) {
+				title.setLength(0);
+				title.append(Txt.s("hint.title.beacon", "Beacon"));
+				lines.add(0, beacon);
+			} else {
+				lines.add(beacon);
 			}
 		}
 		// an enchanted book in hand with something the suit can take: the suit key soaks it in

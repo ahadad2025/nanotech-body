@@ -88,7 +88,9 @@ public class NanotechBodyClient implements ClientModInitializer {
 			nanotechbody.form.WorldPowers.setFlags(payload.flags());
 		});
 
+		nanotechbody.client.base.ClientDomes.init();
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			nanotechbody.client.base.ClientDomes.clear();
 			nanotechbody.client.seed.SeedClient.clear();
 			nanotechbody.client.seed.SeedLook.clear();
 			nanotechbody.client.seed.MassSwarms.clear();
@@ -140,6 +142,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 			CloudRegistry.part(player.getId(), arrow.getId(), at.x, at.y, at.z, (float) way.x, (float) way.y, (float) way.z);
 		};
 		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
+			nanotechbody.client.base.DomeSky.tick(minecraft);
 			FormClock.tick(minecraft);
 			NanoInput.tick(minecraft);
 			nanotechbody.client.look.FlowLook.tick(minecraft);
@@ -266,6 +269,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.UpgradeLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.StrandLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.seed.SeedLook::draw);
+		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.base.DomeLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.seed.MassSwarms::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.Dust::draw);
 		nanotechbody.client.seed.SeedClient.init();

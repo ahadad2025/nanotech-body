@@ -275,6 +275,7 @@ public abstract class LivingEntityMixin {
 	private void nanotech$swarmNoJump(final CallbackInfo ci) {
 		if ((Object) this instanceof Player player && (SwarmRules.flying(player) || ThrustRules.flying(player) || nanotechbody.form.GrappleRules.grappling(player)
 			|| NanoAttachments.get(player).form() == NanoForm.WALL
+			|| NanoAttachments.get(player).form() == NanoForm.PLATFORM
 			|| NanoAttachments.get(player).form() == NanoForm.SAY)) {
 			ci.cancel();
 		}

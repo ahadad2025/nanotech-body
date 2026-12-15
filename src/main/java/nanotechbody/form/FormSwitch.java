@@ -17,9 +17,12 @@ public final class FormSwitch {
 		return form == NanoForm.HUMAN || form == NanoForm.CUSHION || form == NanoForm.SAY;
 	}
 
-	/** Up in the air on its own power: from these, only into something that also manages up there. */
+	/**
+	 * Up in the air on its own power: from these, only into something that also manages up there (the building platform
+	 * counts: it comes in as you change, and you'd fall).
+	 */
 	private static boolean airborne(final NanoForm form) {
-		return form == NanoForm.GLIDER || form == NanoForm.THRUST || form == NanoForm.GRAPPLE;
+		return form == NanoForm.GLIDER || form == NanoForm.THRUST || form == NanoForm.GRAPPLE || form == NanoForm.PLATFORM;
 	}
 
 	/**
@@ -28,7 +31,7 @@ public final class FormSwitch {
 	 */
 	public static boolean airSafe(final NanoForm form) {
 		return form == NanoForm.THRUST || form == NanoForm.GLIDER || form == NanoForm.SWARM || form == NanoForm.BALL || form == NanoForm.CLIMB
-			|| form == NanoForm.GRAPPLE;
+			|| form == NanoForm.GRAPPLE || form == NanoForm.PLATFORM;
 	}
 
 	/**
@@ -47,12 +50,13 @@ public final class FormSwitch {
 		if (airborne(from)) {
 			return airSafe(to);
 		}
-		return !(from == NanoForm.WALL && to == NanoForm.BRIDGE || from == NanoForm.BRIDGE && to == NanoForm.WALL);
+		// (the wall, the bridge and the building platform are all blocks of you: one comes in before another goes up)
+		return !((from == NanoForm.WALL || from == NanoForm.BRIDGE) && (to == NanoForm.WALL || to == NanoForm.BRIDGE || to == NanoForm.PLATFORM));
 	}
 
 	/** Crouch + jump, the swarm's gesture: not on thrusters (that's down and up) or the grapple arm (either one lets go of it). */
 	public static boolean swarmGesture(final NanoForm from) {
-		return byKey(from, NanoForm.SWARM) && from != NanoForm.THRUST && from != NanoForm.GRAPPLE;
+		return byKey(from, NanoForm.SWARM) && from != NanoForm.THRUST && from != NanoForm.GRAPPLE && from != NanoForm.PLATFORM;
 	}
 
 	/**
@@ -60,7 +64,8 @@ public final class FormSwitch {
 	 * jump lights them, and on them two jumps cut them: see NanoInput.)
 	 */
 	public static boolean thrustGesture(final NanoForm from) {
-		return byKey(from, NanoForm.THRUST) && from != NanoForm.BALL && from != NanoForm.SWARM && from != NanoForm.GLIDER;
+		return byKey(from, NanoForm.THRUST) && from != NanoForm.BALL && from != NanoForm.SWARM && from != NanoForm.GLIDER
+			&& from != NanoForm.PLATFORM;
 	}
 
 	/**
@@ -76,7 +81,8 @@ public final class FormSwitch {
 	 * it, and the wall climber and the grapple arm let go with it. A double tap there is two of those, not a copy.
 	 */
 	public static boolean crouchIsOwn(final NanoForm form) {
-		return form == NanoForm.SWARM || form == NanoForm.THRUST || form == NanoForm.BALL || form == NanoForm.CLIMB || form == NanoForm.GRAPPLE;
+		return form == NanoForm.SWARM || form == NanoForm.THRUST || form == NanoForm.BALL || form == NanoForm.CLIMB || form == NanoForm.GRAPPLE
+			|| form == NanoForm.PLATFORM;
 	}
 
 	/** The copy key (or the wheel's copy): the gesture's forms, and the swarm too. */

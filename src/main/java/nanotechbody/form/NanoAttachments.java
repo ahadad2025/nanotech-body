@@ -69,6 +69,30 @@ public final class NanoAttachments {
 		builder -> builder.initializer(() -> 0).persistent(com.mojang.serialization.Codec.INT)
 	);
 
+	/** On each dimension (1.10.0): its Nanite Base Protection rod sets and Nanite Beacons (see base.Bases). */
+	public static final AttachmentType<nanotechbody.base.BaseData.World> BASES = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "bases"),
+		builder -> builder.persistent(nanotechbody.base.BaseData.World.CODEC)
+	);
+
+	/** On the overworld (1.10.0): who each base owner has let in, for all their domes. */
+	public static final AttachmentType<nanotechbody.base.BaseData.Friends> BASE_FRIENDS = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "base_friends"),
+		builder -> builder.persistent(nanotechbody.base.BaseData.Friends.CODEC)
+	);
+
+	/** On the overworld (1.10.0): the villages that remember who defended them, and their gifts (see base.VillageDefence). */
+	public static final AttachmentType<nanotechbody.base.VillageDefence.Memory> VILLAGE_MEMORY = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "village_memory"),
+		builder -> builder.persistent(nanotechbody.base.VillageDefence.Memory.CODEC)
+	);
+
+	/** On the overworld (1.10.0): the base limits ops set (see base.BaseLimits), kept with the world. */
+	public static final AttachmentType<nanotechbody.base.BaseLimits> BASE_LIMITS = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "base_limits"),
+		builder -> builder.persistent(nanotechbody.base.BaseLimits.CODEC)
+	);
+
 	/**
 	 * The suit's enchantments (see SuitEnchants): kept with your nanites, through death too, and synced to everyone (the
 	 * game needs them on both sides, and the suit shimmers with them).

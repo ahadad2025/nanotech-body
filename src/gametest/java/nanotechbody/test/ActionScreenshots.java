@@ -251,6 +251,21 @@ public class ActionScreenshots implements FabricClientGameTest {
 			if (wants.test("v191")) {
 				V191Parts.v191(context, server);
 			}
+			if (wants.test("base")) {
+				BaseParts.base(context, server);
+			}
+			if (wants.test("platform")) {
+				PlatformParts.platform(context, server);
+			}
+			if (wants.test("village")) {
+				VillageParts.village(context, server);
+			}
+			if (wants.test("beacon")) {
+				BeaconParts.beacon(context, server);
+			}
+			if (wants.test("gallery110")) {
+				Gallery110Parts.gallery(context, server);
+			}
 			if (wants.test("shothits")) {
 				ShotHitParts.shots(context, server);
 			}
@@ -3387,8 +3402,8 @@ public class ActionScreenshots implements FabricClientGameTest {
 			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 		});
 
-		// 5. as a mob: jumping twice lights the thrusters straight from the copy (1.9.0: form to form); the ball's move
-		// doesn't make a ball; and water doesn't make it a boat
+		// 5. as a mob: jumping twice lights the thrusters straight from the copy, and the ball's move makes a ball (1.9.0:
+		// form to form); and water doesn't make the ball a boat
 		server.runCommand("item replace entity @p weapon.mainhand with minecraft:air");
 		server.runCommand("tp @a " + x + " " + GROUND + " 0.5 0 0");
 		context.waitTicks(10);
@@ -3411,11 +3426,13 @@ public class ActionScreenshots implements FabricClientGameTest {
 		context.getInput().releaseKey(options -> options.keyUp);
 		context.getInput().releaseKey(options -> options.keySprint);
 		context.waitTicks(5);
-		logCopy(server, "after crouching while sprinting (the ball)");
+		logCopy(server, "after crouching while sprinting (the ball, straight from the copy: expect BALL)");
 		server.runCommand("fill " + (COPY_X - 12) + " " + (GROUND - 2) + " 14 " + (COPY_X - 8) + " " + (GROUND - 1) + " 18 minecraft:water");
 		server.runCommand("tp @a " + (COPY_X - 10 + 0.5) + " " + (GROUND + 0.5) + " 16.5 0 0");
 		context.waitTicks(40);
-		logCopy(server, "in deep water");
+		logCopy(server, "in deep water (expect BALL: not a boat)");
+		// (back into the cow for the rest: the zombie is copied straight from it)
+		server.runOnServer(s -> nanotechbody.server.NanoServer.setForm(s.getPlayerList().getPlayers().getFirst(), asCow[0]));
 		server.runCommand("tp @a " + x + " " + GROUND + " 0.5 0 0");
 		context.waitTicks(10);
 

@@ -131,7 +131,8 @@ public final class MaceSmash {
 					if (dy == 1 && state.isAir()) {
 						continue;
 					}
-					if (!(dy == 1 ? plant(level, pos, state) : soft(level, pos, state)) || !BreakCheck.mayBreak(player, level, pos, state)) {
+					if (!(dy == 1 ? plant(level, pos, state) : soft(level, pos, state)) || !BreakCheck.mayBreak(player, level, pos, state)
+						|| nanotechbody.base.DomeGuard.shields(level, pos)) {
 						break;
 					}
 					soft.add(pos.immutable());

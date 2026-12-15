@@ -118,6 +118,12 @@ public final class NanoPayloads {
 		/** Cruise on thrusters (1.9.0): flying on by itself at most of the boosters' speed, for less; and off again. */
 		public static final int CRUISE = 49;
 		public static final int UNCRUISE = 50;
+		/** The building platform (1.10.0): raise it under you (or take it in, on it). */
+		public static final int PLATFORM = 51;
+		/** Take the platform in (jump twice on it). */
+		public static final int UNPLATFORM = 52;
+		/** Slide the platform a block (a direction key tapped twice): PLATFORM_SLIDE + the way (south 0, west 1, north 2, east 3). */
+		public static final int PLATFORM_SLIDE = 53;
 
 		public static final Type<Action> TYPE = new Type<>(id("action"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Action> CODEC =
