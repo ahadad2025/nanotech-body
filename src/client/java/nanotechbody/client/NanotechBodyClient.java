@@ -181,6 +181,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 			nanotechbody.client.look.MarkerLook.tick(minecraft);
 			nanotechbody.client.look.CocoonLook.tick(minecraft);
 			nanotechbody.client.look.LavaShellLook.tick(minecraft);
+			nanotechbody.client.look.OverchargeLook.tick(minecraft);
 			nanotechbody.client.look.Notices.tick(minecraft);
 			nanotechbody.client.look.AimMark.tick(minecraft);
 			nanotechbody.client.look.GrabLook.tick(minecraft);
@@ -256,6 +257,19 @@ public class NanotechBodyClient implements ClientModInitializer {
 								.withStyle(ChatFormatting.DARK_GRAY));
 						}
 						lines.add(line);
+					}
+				}
+				// 1.14.0: the upgrades fed to them
+				final Integer upgrades = stack.get(nanotechbody.item.NanoItems.UPGRADES);
+				if (upgrades != null && upgrades != 0) {
+					lines.add(Component.empty());
+					lines.add(Txt.t("tooltip.nanites.upgrades", "Upgrades:").withStyle(ChatFormatting.GOLD));
+					for (nanotechbody.form.Upgrades.Track track : nanotechbody.form.Upgrades.Track.values()) {
+						final int level = nanotechbody.form.Upgrades.level(upgrades, track);
+						if (level > 0) {
+							lines.add(Component.literal(" ").append(nanotechbody.server.UpgradeServer.name(track)).append(" "
+								+ nanotechbody.server.UpgradeServer.roman(level)).withStyle(ChatFormatting.GRAY));
+						}
 					}
 				}
 				final Integer charge = stack.get(nanotechbody.item.NanoItems.KINETIC_CHARGE);
@@ -541,8 +555,8 @@ public class NanotechBodyClient implements ClientModInitializer {
 
 	/** Taking things in, in one line (either hand: the one you're using first). */
 	public static Component takeInHelp() {
-		return Txt.t("help.take_in2", "Taking things in: hold %s and press %s with a tool, a weapon, a shield, a shulker box or an"
-			+ " elytra in either hand (a second of a kind swaps). With both hands empty, the same shows what's inside you. What you wear counts as taken in.",
+		return Txt.t("help.take_in2", "Taking things in: hold %s and press %s with a tool, a weapon, a shield, a shulker box, an"
+			+ " elytra or a lightning rod in either hand (a second of a kind swaps). With both hands empty, the same shows what's inside you. What you wear counts as taken in.",
 			Component.keybind("key.sneak"), Component.keybind("key.nanotechbody.suit")).withStyle(ChatFormatting.GRAY);
 	}
 

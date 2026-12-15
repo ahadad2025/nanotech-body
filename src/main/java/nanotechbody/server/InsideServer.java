@@ -47,6 +47,11 @@ public final class InsideServer {
 				}
 				case NanoPayloads.InsideAct.USE -> HandUseServer.use(player, payload.value() & 15, payload.value() >>> 4);
 				case NanoPayloads.InsideAct.POCKET -> PocketServer.open(player);
+				case NanoPayloads.InsideAct.FEED -> {
+					if (payload.value() >= 0 && payload.value() < nanotechbody.form.Upgrades.Track.values().length) {
+						UpgradeServer.feedFromInventory(player, nanotechbody.form.Upgrades.Track.values()[payload.value()]);
+					}
+				}
 				case NanoPayloads.InsideAct.LEFT_CLICK -> {
 					if (NanoAttachments.get(player).absorbed()) {
 						Inside.set(player, Inside.of(player).withLeftClick(payload.value() == nanotechbody.form.NanoUse.LEFT_BLADE
@@ -82,6 +87,12 @@ public final class InsideServer {
 		}
 		if (!state.absorbed()) {
 			player.sendOverlayMessage(Txt.t("inside.absorb_first", "Absorb nanites first: it's your nanites that take things in"));
+			return;
+		}
+		// 1.14.0: an upgrade's food (diamonds, gold blocks, amethyst shards, blaze rods, netherite scrap) is fed to the nanites
+		final nanotechbody.form.Upgrades.Track track = nanotechbody.form.Upgrades.feeds(held);
+		if (track != null) {
+			UpgradeServer.feedFromHand(player, hand, track);
 			return;
 		}
 		final InsideKind kind = InsideKind.of(held);

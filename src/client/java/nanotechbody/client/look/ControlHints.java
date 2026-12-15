@@ -133,6 +133,25 @@ public final class ControlHints {
 		return true;
 	}
 
+	/** When the "feed your nanites" hint first showed for each upgrade track (1.14.0; game time), this time playing. */
+	private static final java.util.Map<nanotechbody.form.Upgrades.Track, Long> FEED_SINCE = new java.util.EnumMap<>(nanotechbody.form.Upgrades.Track.class);
+
+	/** Is the "feed your nanites" hint still due for this track (once for each, for a while; its bit is 16 up)? */
+	private static boolean feedDue(final LocalPlayer player, final nanotechbody.form.Upgrades.Track track) {
+		final int bit = 1 << (16 + track.ordinal());
+		if ((NanoSettings.takeInHinted & bit) != 0) {
+			return false;
+		}
+		final long now = player.level().getGameTime();
+		final long since = FEED_SINCE.computeIfAbsent(track, t -> now);
+		if (now - since > TAKE_IN_SHOWS || now < since) {
+			NanoSettings.takeInHinted |= bit;
+			NanoSettings.save();
+			return false;
+		}
+		return true;
+	}
+
 	/** The title and lines for this player right now (no lines: nothing to show). */
 	static List<Line> lines(final LocalPlayer player, final NanoState state, final Options keys, final StringBuilder title) {
 		final List<Line> lines = new ArrayList<>();
@@ -399,6 +418,20 @@ public final class ControlHints {
 					Txt.s("hint.does.take_in", "take it in (it works from inside you)"));
 				if (title.isEmpty()) {
 					title.append(Txt.s("hint.title.take_in", "Your nanites can take this in"));
+					lines.add(0, how);
+				} else {
+					lines.add(how);
+				}
+			}
+			// 1.14.0: an upgrade's food in hand: feeding it to your nanites (once for each track, for a few seconds)
+			final nanotechbody.form.Upgrades.Track track = nanotechbody.form.Upgrades.feeds(held);
+			if (track != null && nanotechbody.form.Upgrades.level(nanotechbody.form.Upgrades.of(player), track) < nanotechbody.form.Upgrades.MOST
+				&& feedDue(player, track)) {
+				final int level = nanotechbody.form.Upgrades.level(nanotechbody.form.Upgrades.of(player), track);
+				final Line how = new Line(Txt.s("hint.keys.crouch_plus", "%s + %s", key(keys.keyShift), key(NanoInput.SUIT_KEY)),
+					Txt.s("hint.does.feed", "feed it to your nanites (%s at once)", track.cost(level)));
+				if (title.isEmpty()) {
+					title.append(Txt.s("hint.title.feed", "An upgrade for your nanites"));
 					lines.add(0, how);
 				} else {
 					lines.add(how);

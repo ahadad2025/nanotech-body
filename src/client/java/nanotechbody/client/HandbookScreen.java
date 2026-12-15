@@ -127,6 +127,17 @@ public final class HandbookScreen extends Screen {
 				entry(out, Txt.t("handbook.nanites.energy", "Energy"), width);
 				text(out, Txt.t("screen.in_survival_powers_run_on", "In survival, powers run on energy: the bar over your hunger."), width);
 				text(out, Txt.t("screen.it_refills_while_you_rest", "It refills while you rest. Point at a power to see its cost."), width);
+				// 1.14.0: upgrades
+				out.add(FormattedCharSequence.EMPTY);
+				entry(out, Txt.t("handbook.nanites.upgrades", "Upgrades"), width);
+				text(out, Txt.t("handbook.upgrades.how", "Feed your nanites to make them stronger: hold the food and crouch + the suit key, or pick a track"
+					+ " on the Inside you page. Three levels a track; they stay with your nanites, even when you die. They count where powers"
+					+ " cost energy."), width);
+				for (nanotechbody.form.Upgrades.Track track : nanotechbody.form.Upgrades.Track.values()) {
+					text(out, Txt.t("handbook.upgrades.track", "%s: %s, %s, %s, then %s at a time; at its best, %s", nanotechbody.server.UpgradeServer.name(track),
+						new ItemStack(track.food).getHoverName(), track.cost(0), track.cost(1), track.cost(2),
+						nanotechbody.server.UpgradeServer.effect(track, nanotechbody.form.Upgrades.MOST)), width);
+				}
 			}
 			case 2 -> {
 				if (!haveNanites) {

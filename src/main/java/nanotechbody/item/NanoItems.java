@@ -50,6 +50,14 @@ public final class NanoItems {
 			.networkSynchronized(NaniteChill.Chill.STREAM_CODEC)
 			.build());
 
+	/** The upgrades fed to these nanites (1.14.0, packed: see Upgrades), carried while they're out of you. */
+	public static final net.minecraft.core.component.DataComponentType<Integer> UPGRADES = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "upgrades"),
+		net.minecraft.core.component.DataComponentType.<Integer>builder()
+			.persistent(com.mojang.serialization.Codec.INT)
+			.networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT)
+			.build());
+
 	public static final net.minecraft.core.component.DataComponentType<Integer> KINETIC_CHARGE = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
 		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "kinetic_charge"),
 		net.minecraft.core.component.DataComponentType.<Integer>builder()

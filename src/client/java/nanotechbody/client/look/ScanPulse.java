@@ -39,6 +39,8 @@ public final class ScanPulse {
 	}
 
 	public static final float RANGE = 24.0F;
+	/** How far this scan reaches (1.14.0: farther than RANGE with the Scan upgrade). */
+	private static float reach = RANGE;
 	/** Where powers cost energy: how far common ores and rare ones light up. */
 	public static final float FAIR_ORES = 16.0F;
 	public static final float FAIR_RARE_ORES = 8.0F;
@@ -108,6 +110,11 @@ public final class ScanPulse {
 		return seconds() >= COOLDOWN;
 	}
 
+	/** How far the last pulse went (for tests). */
+	public static float reach() {
+		return reach;
+	}
+
 	/** Sends out a pulse from where you stand (false when there isn't enough energy for one: you're told). */
 	public static boolean start(final Minecraft minecraft) {
 		final LocalPlayer player = minecraft.player;
@@ -133,19 +140,27 @@ public final class ScanPulse {
 		// underground (no sky over your head): the caves get sketched too
 		final boolean underground = !level.canSeeSky(BlockPos.containing(player.getEyePosition()));
 		final float sketch = fair ? SKETCH_RANGE : RANGE;
-		final int r = (int) RANGE;
+		// (1.14.0: farther with the Scan upgrade, where powers cost energy)
+		final int upgrade = nanotechbody.form.Upgrades.level(player, nanotechbody.form.Upgrades.Track.SCAN);
+		final float ores = fair ? nanotechbody.form.Upgrades.scanOres(upgrade) : RANGE;
+		final float rareOres = fair ? nanotechbody.form.Upgrades.scanRareOres(upgrade) : RANGE;
+		final float creatures = fair ? nanotechbody.form.Upgrades.scanCreatures(upgrade) : RANGE;
+		reach = Math.max(RANGE, Math.max(ores, creatures));
+		// (the blocks only as far as the ores go: creatures farther out are found by the entity search below)
+		final float blocks = Math.max(RANGE, ores);
+		final int r = (int) Math.ceil(blocks);
 		final BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
 		for (int dx = -r; dx <= r; dx++) {
 			for (int dy = -r; dy <= r; dy++) {
 				for (int dz = -r; dz <= r; dz++) {
 					final float distance = Mth.sqrt(dx * dx + dy * dy + dz * dz);
-					if (distance > RANGE) {
+					if (distance > blocks) {
 						continue;
 					}
 					at.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
 					final BlockState state = level.getBlockState(at);
 					final int color = oreColor(state);
-					if (color != 0 && (!fair || distance <= (rare(state) ? FAIR_RARE_ORES : FAIR_ORES))) {
+					if (color != 0 && distance <= (rare(state) ? rareOres : ores)) {
 						ORES.add(new Ore(at.immutable(), color, distance, new net.minecraft.world.item.ItemStack(state.getBlock().asItem())));
 					}
 					if (underground && distance <= sketch && state.isAir()) {
@@ -176,9 +191,9 @@ public final class ScanPulse {
 		while (EDGES.size() > MOST_EDGES) {
 			EDGES.removeLast();
 		}
-		for (Entity entity : level.getEntities(player, new AABB(origin, origin).inflate(RANGE), e -> e instanceof LivingEntity && e.isAlive())) {
+		for (Entity entity : level.getEntities(player, new AABB(origin, origin).inflate(creatures), e -> e instanceof LivingEntity && e.isAlive())) {
 			final float distance = (float) entity.position().distanceTo(origin);
-			if (distance <= RANGE) {
+			if (distance <= creatures) {
 				CREATURES.put(entity.getId(), distance);
 			}
 		}
@@ -201,7 +216,7 @@ public final class ScanPulse {
 			return null;
 		}
 		final net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
-		final net.minecraft.world.phys.Vec3 end = eye.add(player.getViewVector(1.0F).scale(RANGE + 4.0));
+		final net.minecraft.world.phys.Vec3 end = eye.add(player.getViewVector(1.0F).scale(reach + 4.0));
 		Ore best = null;
 		double bestDistance = Double.MAX_VALUE;
 		for (Ore ore : ORES) {
@@ -237,7 +252,7 @@ public final class ScanPulse {
 	 */
 	private static void ring(final LocalPlayer player) {
 		final net.minecraft.util.RandomSource random = player.getRandom();
-		final float back = reaches(RANGE);
+		final float back = reaches(reach);
 		for (int k = 0; k < RING; k++) {
 			final double angle = (k + random.nextFloat() * 0.6F) * Math.PI * 2.0 / RING;
 			final float c = (float) Math.cos(angle);
@@ -365,7 +380,7 @@ public final class ScanPulse {
 	public static void tick(final Minecraft minecraft) {
 		visit(minecraft);
 		final float t = seconds();
-		if (t > HOLD + reaches(RANGE) + 0.5F) {
+		if (t > HOLD + reaches(reach) + 0.5F) {
 			if (!ORES.isEmpty() || !CREATURES.isEmpty() || !SURFACES.isEmpty() || !EDGES.isEmpty()) {
 				ORES.clear();
 				SURFACES.clear();

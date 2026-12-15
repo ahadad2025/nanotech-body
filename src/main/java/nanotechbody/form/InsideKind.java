@@ -23,7 +23,9 @@ public enum InsideKind {
 	CROSSBOW("crossbow", "Crossbow"),
 	SHIELD("shield", "Shield"),
 	SHULKER_BOX("shulker_box", "Shulker box"),
-	ELYTRA("elytra", "Elytra");
+	ELYTRA("elytra", "Elytra"),
+	/** 1.14.0: a lightning rod (any of its copper looks): in a storm it draws lightning to you, and grounds it. */
+	LIGHTNING_ROD("lightning_rod", "Lightning rod");
 
 	public static final int COUNT = values().length;
 
@@ -101,6 +103,9 @@ public enum InsideKind {
 		}
 		if (stack.is(Items.ELYTRA) || stack.has(net.minecraft.core.component.DataComponents.GLIDER)) {
 			return ELYTRA;
+		}
+		if (net.minecraft.world.level.block.Block.byItem(stack.getItem()).defaultBlockState().is(net.minecraft.tags.BlockTags.LIGHTNING_RODS)) {
+			return LIGHTNING_ROD;
 		}
 		return null;
 	}

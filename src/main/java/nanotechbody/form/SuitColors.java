@@ -24,9 +24,11 @@ public final class SuitColors {
 	public static final int SILVER = COUNT + 1;
 	public static final int GOLD = COUNT + 2;
 	public static final int RAINBOW = COUNT + 3;
-	public static final int LIGHTS_COUNT = COUNT + 4;
+	/** 1.14.0: electric lights, white-blue and crackling, earned by being struck by lightning with a rod inside you. */
+	public static final int ELECTRIC = COUNT + 4;
+	public static final int LIGHTS_COUNT = COUNT + 5;
 	/** Which challenge earns each special light (index - SILVER). */
-	public static final String[] EARNED_BY = {"three_point_landing", "frequent_flyer", "all_of_it"};
+	public static final String[] EARNED_BY = {"three_point_landing", "frequent_flyer", "all_of_it", "struck"};
 	/** The suit's own plates (the brightest shade of the graphite plating) and its own light. */
 	public static final int OWN_PLATES = 0x626C7A;
 	public static final int OWN_LIGHTS = 0x3FE6FF;
@@ -49,7 +51,7 @@ public final class SuitColors {
 
 	/** The challenge a light has to be earned with (null: anyone can pick it). */
 	public static @org.jspecify.annotations.Nullable String earnedBy(final int lights) {
-		return lights >= SILVER && lights <= RAINBOW ? EARNED_BY[lights - SILVER] : null;
+		return lights >= SILVER && lights <= ELECTRIC ? EARNED_BY[lights - SILVER] : null;
 	}
 
 	/** Anything out of range (an older or a tampered message) is the suit's own color. */
@@ -98,6 +100,12 @@ public final class SuitColors {
 		}
 		if (light == RAINBOW) {
 			return net.minecraft.util.Mth.hsvToRgb((System.currentTimeMillis() % 12000L) / 12000.0F, 0.55F, 1.0F) & 0xFFFFFF;
+		}
+		if (light == ELECTRIC) {
+			// white-blue, with a quick crackle now and then
+			final long now = System.currentTimeMillis();
+			final boolean crackle = (now / 70L * 2654435761L >>> 7 & 15L) == 0L;
+			return crackle ? 0xFFFFFF : 0xB8E4FF;
 		}
 		final DyeColor dye = dye(index);
 		return dye == null ? OWN_LIGHTS : dye.getTextColor() & 0xFFFFFF;

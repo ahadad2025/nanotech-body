@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/something_in_the_copper",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:written_book"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.someone_elses_notes"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.someone_elses_notes.desc"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 20
+  }
+}

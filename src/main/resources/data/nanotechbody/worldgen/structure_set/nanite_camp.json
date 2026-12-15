@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "nanotechbody:nanite_camp",
+      "weight": 9
+    },
+    {
+      "structure": "nanotechbody:nanite_bunker",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 64,
+    "separation": 24,
+    "salt": 1416721083
+  }
+}

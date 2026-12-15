@@ -910,6 +910,40 @@ public final class PowerWheel extends Screen {
 		slots.add(new Slot(Txt.s("wheel.inside.junk_kinds", "What counts as junk"), Txt.s("wheel.inside.junk_kinds.does",
 			"The nine kinds your nanites eat, and what they've eaten today."), null, icon(Items.GRAVEL),
 			() -> Minecraft.getInstance().gui.setScreen(new JunkScreen(null))));
+		// 1.14.0: a lightning rod inside: whether it draws a storm's lightning to you
+		if (!inside.get(InsideKind.LIGHTNING_ROD).isEmpty()) {
+			final boolean drawing = NanoAttachments.get(player).switchedOn(NanoFeatures.LIGHTNING);
+			slots.add(new Slot(Txt.s("wheel.inside.lightning", "Draw lightning"), Txt.s("wheel.inside.lightning.does",
+				"In a thunderstorm, out under the sky, lightning near you strikes you instead: the rod grounds it, and it overcharges you."
+					+ " Off: the rod only grounds what happens to hit you."),
+				null, inside.get(InsideKind.LIGHTNING_ROD).copy(), () -> NanoInput.send(new NanoPayloads.Toggle(NanoFeatures.LIGHTNING, !drawing)), null, drawing,
+				drawing ? Txt.s("wheel.enchant_on", "On: pick it to switch it off.") : Txt.s("wheel.enchant_off", "Off: pick it to switch it on."))
+				.tagged(Txt.s("wheel.inside.tag.lightning", "Lightning")));
+		}
+		// 1.14.0: the upgrades fed to your nanites, a slot for each track: its level, what it does now and next, and what the
+		// next level eats (picking it feeds it from your inventory)
+		final int packed = nanotechbody.form.Upgrades.of(player);
+		final boolean free = !nanotechbody.form.EnergyRules.fair(player);
+		for (nanotechbody.form.Upgrades.Track track : nanotechbody.form.Upgrades.Track.values()) {
+			final int level = nanotechbody.form.Upgrades.level(packed, track);
+			final boolean best = level >= nanotechbody.form.Upgrades.MOST;
+			final int cost = best ? 0 : track.cost(level);
+			final int have = player.getInventory().countItem(track.food);
+			final String name = nanotechbody.server.UpgradeServer.name(track).getString();
+			final String food = new ItemStack(track.food).getHoverName().getString();
+			String does = level == 0 ? Txt.s("wheel.upgrade.none", "Not fed yet: %s.", nanotechbody.server.UpgradeServer.effect(track, 0).getString())
+				: Txt.s("wheel.upgrade.now", "Now: %s.", nanotechbody.server.UpgradeServer.effect(track, level).getString());
+			if (!best) {
+				does += " " + Txt.s("wheel.upgrade.next", "Next: %s.", nanotechbody.server.UpgradeServer.effect(track, level + 1).getString());
+			}
+			final String whyNot = best ? Txt.s("wheel.upgrade.best", "As good as it gets")
+				: !player.isCreative() && have < cost ? Txt.s("wheel.upgrade.needs", "Needs %s %s (you have %s)", cost, food, have) : null;
+			final String note = free ? Txt.s("wheel.upgrade.free", "Upgrades count where powers cost energy (not here).")
+				: best ? null : Txt.s("wheel.upgrade.feed", "Pick it to feed your nanites %s %s.", cost, food);
+			slots.add(new Slot(level == 0 ? name : name + " " + nanotechbody.server.UpgradeServer.roman(level), does, whyNot, new ItemStack(track.food),
+				() -> NanoInput.send(new NanoPayloads.InsideAct(NanoPayloads.InsideAct.FEED, track.ordinal())), null, null, note)
+				.tagged(name)); // (its own name under it: five boxes all saying "Upgrade" told you nothing)
+		}
 		final boolean keep = inside.keep();
 		slots.add(new Slot(Txt.s("wheel.inside.keep", "Keep items with nanites"), Txt.s("wheel.inside.keep.does",
 			"Taking your nanites out, what's inside them stays with them (on the Nanites item, for when you take them in again)."
@@ -985,7 +1019,7 @@ public final class PowerWheel extends Screen {
 	private static String howToTakeIn() {
 		final Minecraft minecraft = Minecraft.getInstance();
 		return Txt.s("wheel.inside.how_take_in", "To take something in, hold %s and press %s with it in your hand: a tool, a weapon, a shield, a"
-			+ " shulker box or an elytra.", minecraft.options.keyShift.getTranslatedKeyMessage().getString(), key(NanoInput.SUIT_KEY));
+			+ " shulker box, an elytra or a lightning rod.", minecraft.options.keyShift.getTranslatedKeyMessage().getString(), key(NanoInput.SUIT_KEY));
 	}
 
 	/** A picture for each enchantment, glinting while it's on (an enchanted book for ones the wheel doesn't know). */
@@ -1112,7 +1146,7 @@ public final class PowerWheel extends Screen {
 				.quick(quick(Gestures.THRUST, Txt.s("wheel.thrusters.gesture", "%s twice in the air, holding the second", jump), NanoInput.THRUST_KEY)),
 				Txt.s("wheel.thrusters.cost", "Costs %s (%s on the boosters).",
 					PowerGuide.energy(nanotechbody.form.EnergyRules.THRUST_START, nanotechbody.form.EnergyRules.THRUST * 20.0F),
-					amount(nanotechbody.form.EnergyRules.THRUST_BOOST * 20.0F)), nanotechbody.form.EnergyRules.THRUST_START));
+					amount(PowerGuide.boost() * 20.0F)), nanotechbody.form.EnergyRules.THRUST_START));
 		}
 		if (form != NanoForm.GLIDER && state.feature(NanoFeatures.GLIDER)) {
 			slots.add(new Slot(Txt.s("wheel.glider", "Glider"), Txt.s("wheel.glider.does", "Spread out into wings and glide where you look."),

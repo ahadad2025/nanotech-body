@@ -47,9 +47,9 @@ public final class InsideOnBody extends RenderLayer<AvatarRenderState, PlayerMod
 	public record Drawn(int showing, List<Shown> items, boolean rightArmBusy, boolean leftArmBusy) {
 	}
 
-	/** Weapons, worn on the back (or shoulder) in this order, and tools, worn on the forearms. */
+	/** Weapons, worn on the back (or shoulder) in this order (1.14.0: and a lightning rod, like an aerial), and tools, worn on the forearms. */
 	private static final InsideKind[] WEAPONS = {InsideKind.SWORD, InsideKind.MACE, InsideKind.SPEAR, InsideKind.TRIDENT, InsideKind.BOW,
-		InsideKind.CROSSBOW};
+		InsideKind.CROSSBOW, InsideKind.LIGHTNING_ROD};
 	private static final InsideKind[] RIGHT_TOOLS = {InsideKind.PICKAXE, InsideKind.SHOVEL, InsideKind.HOE};
 	private static final InsideKind[] LEFT_TOOLS = {InsideKind.AXE, InsideKind.SHEARS, InsideKind.HOE};
 	private static final int FULL_BRIGHT = 15728880;

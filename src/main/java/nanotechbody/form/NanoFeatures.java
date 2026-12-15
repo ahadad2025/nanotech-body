@@ -74,14 +74,16 @@ public final class NanoFeatures {
 	public static final long LAVA_SHELL = 1L << 38;
 	/** The nanite cocoon (1.13.0): die with nanites in you and your things wait for you in a cocoon where you died. */
 	public static final long COCOON = 1L << 39;
+	/** Draw lightning (1.14.0): a lightning rod inside you draws a storm's lightning to you (off: it only grounds it). */
+	public static final long LIGHTNING = 1L << 40;
 	/** Every switch this version knows (saved with the switches: a newer version turns on what this one didn't know). */
-	public static final long KNOWN = (PLATFORM << 1) - 1 | PULL | VEIN | MARKER | LISTEN | JUNK | SHARE_MARKERS | LAVA_SHELL | COCOON;
+	public static final long KNOWN = (PLATFORM << 1) - 1 | PULL | VEIN | MARKER | LISTEN | JUNK | SHARE_MARKERS | LAVA_SHELL | COCOON | LIGHTNING;
 	/** What 1.12.0 added: on for everyone coming from an older version (whatever else they'd switched). Not JUNK: it starts off. */
 	public static final long NEW_IN_112 = PULL | VEIN | MARKER | LISTEN;
 
 	public static final long ALL = MASTER | BLOCK | BOAT | GLIDER | CUSHION | SQUEEZE | CLIMB | BALL | SWARM | WALL | BRIDGE | TOOLS | SAY | SCAN | SUIT | THRUST | MIMIC
 		| GRAPPLE | COPY_NAME | MOB_COPY | CHAMELEON | LANDING | KINETIC | DECOY | SIZE | FLOW | SLIP | SEEDS | SWARM_SHOT | ARROWS | WATER | PLATFORM
-		| PULL | VEIN | MARKER | LISTEN | LAVA_SHELL | COCOON;
+		| PULL | VEIN | MARKER | LISTEN | LAVA_SHELL | COCOON | LIGHTNING;
 	/** "Everything on" from before climbing existed: saved players with that get climbing switched on too. */
 	public static final long ALL_BEFORE_CLIMB = MASTER | BLOCK | BOAT | GLIDER | CUSHION | SQUEEZE;
 	/** "Everything on" from before the ball existed: those players get the ball switched on too. */
@@ -168,7 +170,7 @@ public final class NanoFeatures {
 	}
 
 	/** Names used by the /nano chat command, in the order they're listed. */
-	public static final List<String> NAMES = List.of("block", "boat", "glider", "cushion", "squeeze", "climb", "ball", "swarm", "wall", "bridge", "tools", "say", "scan", "suit", "thrust", "mimic", "grapple", "copyname", "mobcopy", "chameleon", "landing", "kinetic", "decoy", "size", "flow", "slip", "seeds", "swarmshot", "arrows", "water", "platform", "pull", "vein", "marker", "listen", "junk", "sharemarkers", "lavashell", "cocoon");
+	public static final List<String> NAMES = List.of("block", "boat", "glider", "cushion", "squeeze", "climb", "ball", "swarm", "wall", "bridge", "tools", "say", "scan", "suit", "thrust", "mimic", "grapple", "copyname", "mobcopy", "chameleon", "landing", "kinetic", "decoy", "size", "flow", "slip", "seeds", "swarmshot", "arrows", "water", "platform", "pull", "vein", "marker", "listen", "junk", "sharemarkers", "lavashell", "cocoon", "lightning");
 
 	public static long byName(final String name) {
 		return switch (name) {
@@ -211,6 +213,7 @@ public final class NanoFeatures {
 			case "sharemarkers" -> SHARE_MARKERS;
 			case "lavashell" -> LAVA_SHELL;
 			case "cocoon" -> COCOON;
+			case "lightning" -> LIGHTNING;
 			case "all" -> MASTER;
 			default -> 0;
 		};

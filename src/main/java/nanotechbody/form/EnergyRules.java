@@ -89,7 +89,52 @@ public final class EnergyRules {
 	 * their Nanite Cocoons are holding (1.13.0).
 	 */
 	public static float max(final Player player) {
-		return MAX - held(player);
+		return ceiling(player) - held(player);
+	}
+
+	/** How far past the most a strike of lightning on a rod inside you overcharges you (1.14.0), drained in 30 seconds. */
+	public static final float OVERCHARGE = 50.0F;
+	public static final int OVERCHARGE_DRAIN_TICKS = 600;
+
+	/** The most energy there can be right now: the most, or more while overcharged. */
+	public static float top(final Player player) {
+		return max(player) + (NanoAttachments.overcharged(player) ? OVERCHARGE : 0.0F);
+	}
+
+	/** The pool's size: 100, or more with the Capacity upgrade (1.14.0; where powers cost energy). */
+	public static float ceiling(final Player player) {
+		return Upgrades.ceiling(Upgrades.level(player, Upgrades.Track.CAPACITY));
+	}
+
+	/**
+	 * How much refills a tick (1.14.0): standing (or gliding), with the Refill upgrade, and a little more out in the
+	 * sun (design 36: open sky over your head, by day, no rain).
+	 */
+	public static float refill(final Player player, final boolean gliding) {
+		final int level = Upgrades.level(player, Upgrades.Track.REFILL);
+		final float second = gliding ? Upgrades.glideRefill(level) : Upgrades.refill(level);
+		return (second + (sunny(player) ? gliding ? SUN_GLIDE : SUN : 0.0F)) / 20.0F;
+	}
+
+	/** Out in the sun's light: the sky over your head, by day, and clear weather. */
+	public static boolean sunny(final Player player) {
+		final net.minecraft.world.level.Level level = player.level();
+		final net.minecraft.core.BlockPos head = net.minecraft.core.BlockPos.containing(player.getEyePosition());
+		return level.dimensionType().hasSkyLight() && level.isBrightOutside() && !level.isRaining() && level.canSeeSky(head);
+	}
+
+	/** Out in the sun, the refill's extra a second (1.14.0, design 36): standing, and gliding. */
+	public static final float SUN = 2.0F;
+	public static final float SUN_GLIDE = 1.0F;
+
+	/** The thrusters' boost a tick (1.14.0: less with the Thrust upgrade). */
+	public static float thrustBoost(final Player player) {
+		return Upgrades.boost(Upgrades.level(player, Upgrades.Track.THRUST)) / 20.0F;
+	}
+
+	/** Energy for each point of damage a landing or a hit on the shield wall soaks up (1.14.0: less with Toughness). */
+	public static float perDamage(final Player player) {
+		return Upgrades.perDamage(Upgrades.level(player, Upgrades.Track.TOUGHNESS));
 	}
 
 	/** What's held out of the pool right now (markers, cocoons): nothing where powers are free. */
@@ -126,8 +171,17 @@ public final class EnergyRules {
 
 	/** The same, cruising on thrusters or not (1.9.0). */
 	public static float upkeep(final NanoState state, final int size, final boolean boosting, final boolean cruising) {
+		return upkeep(state, size, boosting, cruising, THRUST_BOOST);
+	}
+
+	/** The same for this player (1.14.0: their Thrust upgrade makes the boost cheaper). */
+	public static float upkeep(final Player player, final NanoState state, final int size, final boolean boosting, final boolean cruising) {
+		return upkeep(state, size, boosting, cruising, thrustBoost(player));
+	}
+
+	private static float upkeep(final NanoState state, final int size, final boolean boosting, final boolean cruising, final float boost) {
 		float upkeep = switch (state.form()) {
-			case THRUST -> cruising ? THRUST_CRUISE : boosting ? THRUST_BOOST : THRUST;
+			case THRUST -> cruising ? THRUST_CRUISE : boosting ? boost : THRUST;
 			case SWARM -> boosting ? SWARM_BOOST : SWARM;
 			case WALL -> WALL;
 			case MOB -> MOB;

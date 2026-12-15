@@ -1126,12 +1126,14 @@ public final class NanoServer {
 		// chilled nanites are stiff: they only soften part of it
 		final float wanted = state.chilled() ? damage * ChillRules.CUSHION_SHARE : damage;
 		// whole points for a fall (the game counts falls in whole points), any amount for a crash
-		float soaked = Math.min(wanted, energy / EnergyRules.CUSHION_PER_DAMAGE);
+		// (1.14.0: the Toughness upgrade makes each point cheaper)
+		final float perDamage = EnergyRules.perDamage(player);
+		float soaked = Math.min(wanted, energy / perDamage);
 		if (!crash) {
 			soaked = (float) Math.floor(soaked);
 		}
 		if (soaked > 0.0F) {
-			NanoAttachments.setEnergy(player, energy - soaked * EnergyRules.CUSHION_PER_DAMAGE);
+			NanoAttachments.setEnergy(player, energy - soaked * perDamage);
 			counters.lastSpend = player.tickCount;
 		}
 		if (soaked < (crash ? wanted : (float) Math.floor(wanted)) - 1.0E-3F) {
@@ -1169,7 +1171,7 @@ public final class NanoServer {
 		float energy = NanoAttachments.energy(player);
 		final int size = SizeRules.size(player);
 		final Input input = player.getLastClientInput();
-		final float upkeep = state.absorbed() ? EnergyRules.upkeep(state, size, input.sprint() && input.forward(),
+		final float upkeep = state.absorbed() ? EnergyRules.upkeep(player, state, size, input.sprint() && input.forward(),
 			nanotechbody.form.ThrustRules.cruising(player)) : 0.0F;
 		if (upkeep > 0.0F) {
 			energy = Math.max(0.0F, energy - upkeep);
@@ -1192,14 +1194,15 @@ public final class NanoServer {
 		// (gliding refills too, slower: the glider, or an elytra)
 		final boolean gliding = !grounded && (state.form() == NanoForm.GLIDER || player.isFallFlying());
 		final float most = EnergyRules.max(player);
-		if (energy > most) {
+		if (energy > most && !NanoAttachments.overcharged(player)) {
 			NanoAttachments.setEnergy(player, most); // (a marker went out: it holds part of the pool)
 			energy = most;
 		}
 		// (in lava, nothing refills: 1.13.0, so the lava shell comes up on what you had when you fell in)
 		if (energy < most && !player.isInLava() && player.tickCount - counters.lastSpend >= EnergyRules.REFILL_DELAY && (grounded || gliding)) {
 			final int food = player.getFoodData().getFoodLevel();
-			final float full = grounded ? EnergyRules.REFILL : EnergyRules.GLIDE_REFILL;
+			// (1.14.0: faster with the Refill upgrade, and a little faster out in the sun)
+			final float full = EnergyRules.refill(player, !grounded);
 			final float rate = food <= 0 ? 0.0F : food <= EnergyRules.HUNGRY ? full * EnergyRules.HUNGRY_SHARE : full;
 			if (rate > 0.0F) {
 				final float added = Math.min(rate, most - energy);
@@ -1818,8 +1821,10 @@ public final class NanoServer {
 		final int powerLevel = nanotechbody.form.SuitEnchants.level(player, part, net.minecraft.world.item.enchantment.Enchantments.POWER);
 		final int punch = nanotechbody.form.SuitEnchants.level(player, part, net.minecraft.world.item.enchantment.Enchantments.PUNCH);
 		final boolean flame = nanotechbody.form.SuitEnchants.level(player, part, net.minecraft.world.item.enchantment.Enchantments.FLAME) > 0;
+		// (1.14.0: overcharged by lightning, Channeling needs no storm, and calls down all its bolts: see the end)
+		final boolean overcharged = LightningRodServer.overcharged(player);
 		final boolean channeling = nanotechbody.form.SuitEnchants.level(player, part, net.minecraft.world.item.enchantment.Enchantments.CHANNELING) > 0
-			&& level.isThundering();
+			&& (level.isThundering() || overcharged);
 		final double range = KineticRules.range(power) * (1.0 + 0.15 * piercing);
 		final double halfAngle = multishot > 0 ? KineticRules.MULTISHOT_HALF_ANGLE : KineticRules.HALF_ANGLE;
 		final Vec3 eye = player.getEyePosition();
@@ -1882,6 +1887,30 @@ public final class NanoServer {
 				}
 			}
 			thrown++;
+		}
+		// overcharged, with Channeling: the rest of its bolts come down too, on the ground across the blast (beyond the
+		// clear space round you, out under the sky)
+		if (channeling && overcharged) {
+			final net.minecraft.util.RandomSource random = level.getRandom();
+			for (int tries = 0; bolts < KineticRules.MAX_BOLTS && tries < KineticRules.MAX_BOLTS * 4; tries++) {
+				final double yaw = Math.toRadians((random.nextDouble() * 2.0 - 1.0) * halfAngle);
+				final double along = KineticRules.BOLT_CLEAR + random.nextDouble() * Math.max(1.0, range - KineticRules.BOLT_CLEAR);
+				final Vec3 way = new Vec3(flat.x * Math.cos(yaw) - flat.z * Math.sin(yaw), 0.0, flat.x * Math.sin(yaw) + flat.z * Math.cos(yaw));
+				final net.minecraft.core.BlockPos spot = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,
+					net.minecraft.core.BlockPos.containing(player.position().add(way.scale(along))));
+				if (!level.canSeeSky(spot)) {
+					continue;
+				}
+				final net.minecraft.world.entity.LightningBolt bolt = net.minecraft.world.entity.EntityTypes.LIGHTNING_BOLT.create(level,
+					net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+				if (bolt != null) {
+					bolt.snapTo(Vec3.atBottomCenterOf(spot));
+					bolt.setCause(player);
+					level.addFreshEntity(bolt);
+					bolts++;
+				}
+			}
+			level.playSound(null, player.getX(), player.getY(), player.getZ(), net.minecraft.sounds.SoundEvents.TRIDENT_THUNDER, SoundSource.WEATHER, 5.0F, 0.8F);
 		}
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), NanoSounds.KINETIC_BLAST, SoundSource.PLAYERS, 0.8F + 0.6F * power, 1.1F - 0.25F * power);
 		if (flame) {
@@ -2288,7 +2317,7 @@ public final class NanoServer {
 		if (!EnergyRules.fair(player)) {
 			return;
 		}
-		final float cost = damage * EnergyRules.WALL_HIT;
+		final float cost = damage * EnergyRules.perDamage(player); // (1.14.0: less with the Toughness upgrade)
 		if (NanoAttachments.energy(player) >= cost) {
 			spend(player, cost);
 			return;
