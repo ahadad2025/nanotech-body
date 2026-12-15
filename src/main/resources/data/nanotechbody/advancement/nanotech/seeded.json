@@ -1,0 +1,35 @@
+{
+  "parent": "nanotechbody:nanotech/something_in_the_copper",
+  "criteria": {
+    "seeds": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "nanotechbody:seed_nanites"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nanotechbody:seed_nanites"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.seeded"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.seeded.desc"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "seeds"
+    ]
+  ],
+  "rewards": {
+    "experience": 10
+  }
+}

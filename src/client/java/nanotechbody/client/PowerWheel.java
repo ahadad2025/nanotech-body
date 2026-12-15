@@ -146,6 +146,7 @@ public final class PowerWheel extends Screen {
 
 	/** Opens the wheel with what you can do right now (and pages for your suit's enchantments, if it has any). */
 	public static void open(final Minecraft minecraft, final LocalPlayer player) {
+		nanotechbody.client.look.FirstSteps.done(nanotechbody.client.look.FirstSteps.WHEEL);
 		final List<Tab> tabs = tabsFor(player);
 		if (tabs.isEmpty()) {
 			NanoInput.label(Txt.s("wheel.all_off", "Every power is switched off (press %s)", NanoInput.MENU_KEY.getTranslatedKeyMessage().getString()));

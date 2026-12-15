@@ -58,6 +58,7 @@ public final class NaniteFoam {
 		final BlockState foam = NanoBlocks.NANITE_FOAM.defaultBlockState();
 		int made = 0;
 		boolean hissed = false;
+		boolean pluggedLava = false;
 		for (BlockPos pos : spots) {
 			if (made >= MOST) {
 				break;
@@ -71,6 +72,7 @@ public final class NaniteFoam {
 				continue;
 			}
 			hissed |= there.is(Blocks.LAVA) || there.is(BlockTags.FIRE);
+			pluggedLava |= there.is(Blocks.LAVA);
 			level.setBlock(pos, foam, Block.UPDATE_ALL);
 			made++;
 		}
@@ -78,6 +80,9 @@ public final class NaniteFoam {
 		level.playSound(null, at.x, at.y, at.z, nanotechbody.NanoSounds.GATHER, SoundSource.BLOCKS, 0.5F, 1.4F);
 		if (hissed) {
 			level.playSound(null, at.x, at.y, at.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.7F, 1.2F);
+		}
+		if (pluggedLava && player != null) {
+			nanotechbody.server.Advance.award(player, "hold_back_the_lava");
 		}
 		SeedServer.effect(level, center, SeedPayloads.Effect.FOAMED, made);
 		return made;

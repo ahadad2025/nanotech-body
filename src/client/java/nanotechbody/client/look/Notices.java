@@ -102,6 +102,8 @@ public final class Notices {
 			new Piece[] {new Piece(Txt.s("notice.scan.red", "Red") + " ", 0xFFFF4040), new Piece(Txt.s("notice.scan.monsters", "monsters") + "   ", TEXT),
 				new Piece(Txt.s("notice.scan.green", "Green") + " ", 0xFF50FF70), new Piece(Txt.s("notice.scan.creatures", "other creatures") + "   ", TEXT),
 				new Piece(Txt.s("notice.scan.gold", "Gold") + " ", 0xFFFFD040), new Piece(Txt.s("notice.scan.players", "players"), TEXT)},
+			new Piece[] {new Piece(Txt.s("notice.scan.cyan", "Cyan") + " ", 0xFF40E8FF), new Piece(Txt.s("notice.scan.nanite_mobs",
+				"nanite mobs (some drop Seed Nanites)"), TEXT)},
 			new Piece[] {new Piece(Txt.s("notice.scan.boxes", "Boxes, by ore:") + " ", TEXT),
 				new Piece(Txt.s("notice.scan.diamond", "diamond") + " ", 0xFF5CF2E8), new Piece(Txt.s("notice.scan.iron", "iron") + " ", 0xFFE8C8A8),
 				new Piece(Txt.s("notice.scan.gold_ore", "gold") + " ", 0xFFFFD43C), new Piece(Txt.s("notice.scan.redstone", "redstone") + " ", 0xFFFF3030),

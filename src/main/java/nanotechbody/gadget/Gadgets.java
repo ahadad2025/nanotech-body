@@ -138,6 +138,10 @@ public final class Gadgets {
 		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.build(key));
 	}
 
+	// ---------------------------------------------------------------- the Nanotech Handbook (1.11.0)
+
+	public static final Item HANDBOOK = item("handbook", HandbookItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+
 	public static void init() {
 		Trackers.init();
 		NanitePaint.init();
@@ -158,6 +162,7 @@ public final class Gadgets {
 			output.accept(NANITE_BRUSH);
 			output.accept(RECALL_TONIC);
 			output.accept(RECALL_VIAL_AND_HUB);
+			output.accept(HANDBOOK);
 		});
 	}
 }

@@ -130,8 +130,11 @@ public class NanotechBodyClient implements ClientModInitializer {
 			CloudRegistry.slam(payload.entityId(), payload.power(), payload.radius());
 			if (context.player() != null && context.player().getId() == payload.entityId()) {
 				NanoInput.label(Txt.s("label.landing", "Superhero landing"));
+				nanotechbody.client.look.FirstSteps.done(nanotechbody.client.look.FirstSteps.LANDING);
 			}
 		});
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.TakeIn.TYPE, (payload, context) ->
+			nanotechbody.client.look.BigMoment.start(payload.first()));
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.SoftLanding.TYPE, (payload, context) ->
 			CloudRegistry.softLanding(payload.entityId(), payload.power()));
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.ArrowThrough.TYPE, (payload, context) ->
@@ -143,6 +146,10 @@ public class NanotechBodyClient implements ClientModInitializer {
 		};
 		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
 			nanotechbody.client.base.DomeSky.tick(minecraft);
+			nanotechbody.client.look.FirstSteps.tick(minecraft);
+			nanotechbody.client.look.BigMoment.tick(minecraft);
+			nanotechbody.client.look.NaniteMobTells.tick(minecraft);
+			HandbookScreen.tick(minecraft);
 			FormClock.tick(minecraft);
 			NanoInput.tick(minecraft);
 			nanotechbody.client.look.FlowLook.tick(minecraft);
@@ -196,6 +203,9 @@ public class NanotechBodyClient implements ClientModInitializer {
 		nanotechbody.client.look.SuitHud.register();
 		nanotechbody.client.look.ControlHints.register();
 		nanotechbody.client.look.EnergyHud.register();
+		nanotechbody.client.look.BigMoment.register();
+		nanotechbody.client.look.NaniteMobTells.register();
+		nanotechbody.gadget.HandbookItem.openHook = player -> HandbookScreen.open();
 		nanotechbody.client.look.WallView.register();
 		// what the nanites item is for, on its tooltip
 		net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, tooltipContext, flag, lines) -> {
@@ -504,7 +514,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 	}
 
 	/** Taking things in, in one line (either hand: the one you're using first). */
-	private static Component takeInHelp() {
+	public static Component takeInHelp() {
 		return Txt.t("help.take_in2", "Taking things in: hold %s and press %s with a tool, a weapon, a shield, a shulker box or an"
 			+ " elytra in either hand (a second of a kind swaps). With both hands empty, the same shows what's inside you. What you wear counts as taken in.",
 			Component.keybind("key.sneak"), Component.keybind("key.nanotechbody.suit")).withStyle(ChatFormatting.GRAY);

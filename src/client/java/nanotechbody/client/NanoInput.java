@@ -536,6 +536,7 @@ public final class NanoInput {
 		while (SCAN_KEY.consumeClick()) {
 			if (state.feature(NanoFeatures.SCAN) && ScanPulse.ready()) {
 				ScanPulse.start(minecraft);
+				nanotechbody.client.look.FirstSteps.done(nanotechbody.client.look.FirstSteps.SCAN);
 			}
 		}
 		while (EMOTE_KEY.consumeClick()) {

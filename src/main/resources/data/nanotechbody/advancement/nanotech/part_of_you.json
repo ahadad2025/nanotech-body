@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/the_real_thing",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nanotechbody:nanites"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.part_of_you"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.part_of_you.desc"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 25
+  }
+}

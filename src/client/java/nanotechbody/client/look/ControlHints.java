@@ -49,6 +49,17 @@ public final class ControlHints {
 			ControlHints::draw);
 	}
 
+	/** Has the Nanites item with them already (then the goal's done: the item says to right-click it)? */
+	private static boolean carriesNanites(final LocalPlayer player) {
+		final net.minecraft.world.entity.player.Inventory inventory = player.getInventory();
+		for (int i = 0; i < inventory.getContainerSize(); i++) {
+			if (inventory.getItem(i).is(nanotechbody.item.NanoItems.NANITES)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** Looking at a beacon: what a right-click does with it (null: not a beacon, or nothing to say). */
 	private static @org.jspecify.annotations.Nullable Line beaconHint(final LocalPlayer player) {
 		final Minecraft minecraft = Minecraft.getInstance();
@@ -479,15 +490,26 @@ public final class ControlHints {
 			drawNotice(graphics, minecraft.font, notice, state.suited() ? 30 : 6);
 			return;
 		}
-		if (!state.absorbed() || !state.feature(NanoFeatures.MASTER)) {
+		if (!state.absorbed()) {
+			// before your nanites (1.11.0): once you're on the way (copper, Seed Nanites, a nanite mob), what it's all for
+			if (nanotechbody.client.NanoAdvancements.done("root") && !NanoInput.MENU_KEY.isUnbound() && !carriesNanites(player)) {
+				final String goal = Txt.s("hint.goal_nanites", "Your goal: craft Nanites (press %s)", key(NanoInput.MENU_KEY));
+				final int y = 6;
+				graphics.fill(3, y - 3, 6 + minecraft.font.width(goal) + 3, y + 10, 0x70000000);
+				graphics.text(minecraft.font, goal, 6, y, TITLE, true);
+			}
+			return;
+		}
+		if (!state.feature(NanoFeatures.MASTER)) {
 			return;
 		}
 		final StringBuilder title = new StringBuilder();
 		final List<Line> lines = lines(player, state, minecraft.options, title);
+		final Font font = minecraft.font;
 		if (lines.isEmpty()) {
+			FirstSteps.draw(graphics, font, state.suited() ? 30 : 6); // (the first-steps checklist, 1.11.0: in the box's place)
 			return;
 		}
-		final Font font = minecraft.font;
 		int width = font.width(title.toString());
 		for (Line line : lines) {
 			width = Math.max(width, font.width(line.keys() + "  " + line.does()));
@@ -504,5 +526,6 @@ public final class ControlHints {
 			graphics.text(font, line.does(), x + font.width(line.keys() + "  "), row, TEXT, true);
 			row += 10;
 		}
+		FirstSteps.draw(graphics, font, y + height + 6); // (the first-steps checklist, 1.11.0: under the box)
 	}
 }

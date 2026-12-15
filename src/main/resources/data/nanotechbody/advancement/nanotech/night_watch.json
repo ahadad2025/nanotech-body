@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/part_of_you",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:bell"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.night_watch"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.night_watch.desc"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  }
+}

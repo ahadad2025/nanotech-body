@@ -107,6 +107,9 @@ public class NaniteDiggerBlockEntity extends BlockEntity {
 
 	/** Started by a player (an empty hand) or by redstone (null). */
 	void start(final ServerLevel level, final @Nullable Player player) {
+		if (player instanceof net.minecraft.server.level.ServerPlayer starter) {
+			nanotechbody.server.Advance.award(starter, "let_it_dig");
+		}
 		if (this.running) {
 			if (player != null) {
 				player.sendOverlayMessage(Txt.t("nanite_digger_block_entity.its_already_digging", "It's already digging"));

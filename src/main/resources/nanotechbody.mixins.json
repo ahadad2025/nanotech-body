@@ -26,6 +26,7 @@
 		"NaniteNameMixin",
 		"NaniteSkeletonMixin",
 		"NaniteSpawnMixin",
+		"NaniteTradeMixin",
 		"NaniteTradesMixin",
 		"NaniteTridentMixin",
 		"ThrownTridentCopyMixin",

@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/seeded",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:emerald"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.trader_in_the_know"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.trader_in_the_know.desc"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 10
+  }
+}

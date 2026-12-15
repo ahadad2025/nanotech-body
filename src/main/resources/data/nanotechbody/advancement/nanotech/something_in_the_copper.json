@@ -1,0 +1,35 @@
+{
+  "parent": "nanotechbody:nanotech/root",
+  "criteria": {
+    "copper": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:copper_ingot"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:copper_ingot"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.something_in_the_copper"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.something_in_the_copper.desc"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "copper"
+    ]
+  ],
+  "rewards": {
+    "experience": 5
+  }
+}

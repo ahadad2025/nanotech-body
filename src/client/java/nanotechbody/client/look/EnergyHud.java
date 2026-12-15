@@ -107,7 +107,7 @@ public final class EnergyHud {
 			shown = energy;
 		}
 		final boolean draining = EnergyRules.upkeep(state, SizeRules.size(player), false) > 0.0F;
-		final float alpha;
+		float alpha;
 		if (energy >= EnergyRules.MAX - 1.0E-3F && !draining) {
 			if (fullSince < 0L) {
 				fullSince = now;
@@ -121,9 +121,15 @@ public final class EnergyHud {
 			fullSince = -1L;
 			alpha = 1.0F;
 		}
+		// (the first time your nanites go in, the bar slides in partway through the big moment: see BigMoment)
+		final float slideIn = BigMoment.energyIn();
+		if (slideIn <= 0.0F) {
+			return;
+		}
+		alpha *= slideIn;
 
 		final int xRight = graphics.guiWidth() / 2 + 91;
-		final int y = rowY(graphics, player);
+		final int y = rowY(graphics, player) + Math.round((1.0F - slideIn) * 10.0F);
 		drawn = true;
 
 		// 1.9.0: flying on thrusters or as the swarm, the number is how long the flight has left at what you're spending now;

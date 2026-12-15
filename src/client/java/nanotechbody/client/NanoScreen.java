@@ -87,6 +87,11 @@ public final class NanoScreen extends OptionsSubScreen {
 	 * A gray note, on as many lines as it needs: a long one (or a long translation) would otherwise run off both sides of
 	 * the screen and under the scroll bar. Too long for one line, it breaks after a colon first, then wherever it must.
 	 */
+	/** A step of the Getting started ladder: ticked once you've done it (see the Nanotech Body advancements). */
+	private static Component step(final boolean done, final Component text) {
+		return Component.literal(done ? "\u2714 " : "\u25A1 ").append(text);
+	}
+
 	private void note(final Component text) {
 		final String plain = text.getString();
 		// (as wide as the buttons, and a little more, but not as far as the scroll bar)
@@ -107,13 +112,16 @@ public final class NanoScreen extends OptionsSubScreen {
 		if (!live) {
 			this.note(Txt.t("screen.this_world_doesnt_have_nanotech", "This world doesn't have Nanotech Body, so powers are off here"));
 		} else if (!NanoAttachments.get(this.minecraft.player).absorbed()) {
-			// 1.9.0: how to get them, not just that you haven't (the full ladder comes later: see the design for the
-			// Getting started panel)
+			// how to get them (1.9.0), as a ladder ticked as you climb it (1.11.0, the Getting started panel)
 			this.note(Txt.t("screen.you_havent_absorbed_any_nanites", "No nanites in you right now (right-click the Nanites item to take them in)"));
-			this.note(Txt.t("screen.getting_nanites", "Getting them: craft Nanites from 2 iron blocks, a diamond, a repeater, redstone, 2 gold nuggets and 2 iron"
-				+ " nuggets (in your recipe book once you've held a diamond)."));
-			this.note(Txt.t("screen.getting_seeds", "On the way: Seed Nanites (a copper ingot, 4 iron nuggets and 4 redstone) make gadgets, like lights, lava plugs"
-				+ " and a drink that takes you home. Some villagers and wandering traders sell them."));
+			this.list.addHeader(Txt.t("screen.getting_started", "Getting started").withStyle(ChatFormatting.YELLOW));
+			this.note(step(NanoAdvancements.done("seeded"), Txt.t("screen.step.seeds", "Seed Nanites: a copper ingot, 4 iron nuggets and 4 redstone make 8."
+				+ " Some villagers and wandering traders sell them.")));
+			this.note(step(NanoAdvancements.done("lights_on") || NanoAdvancements.done("hold_back_the_lava") || NanoAdvancements.done("home_in_one_sip")
+				|| NanoAdvancements.done("let_it_dig") || NanoAdvancements.done("tagged"), Txt.t("screen.step.gadgets",
+				"Gadgets: Seed Nanites make lights, lava plugs, a drink that takes you home and more (see your recipe book).")));
+			this.note(step(NanoAdvancements.done("the_real_thing"), Txt.t("screen.step.nanites", "Nanites: 2 iron blocks, a diamond, a repeater, redstone,"
+				+ " 2 gold nuggets and 2 iron nuggets (in your recipe book once you've held a diamond).")));
 		}
 		final var me = this.minecraft.player;
 		if (me == null || nanotechbody.form.EnergyRules.fair(me)) {
@@ -313,22 +321,39 @@ public final class NanoScreen extends OptionsSubScreen {
 		return text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1);
 	}
 
-	/** A suit color button: the suit's own color, then the sixteen dyes (named the way the game names them). */
+	/**
+	 * A suit color button: the suit's own color, then the sixteen dyes (named the way the game names them); the lights
+	 * also copper, and silver, gold and the rainbow once their challenges are done (1.11.0).
+	 */
 	private static AbstractWidget suitColor(final boolean plates, final int value, final Component name, final Component about) {
 		final List<Integer> values = new java.util.ArrayList<>();
 		for (int i = 0; i < nanotechbody.form.SuitColors.COUNT; i++) {
 			values.add(i);
 		}
+		if (!plates) {
+			values.add(nanotechbody.form.SuitColors.COPPER);
+			for (int i = nanotechbody.form.SuitColors.SILVER; i <= nanotechbody.form.SuitColors.RAINBOW; i++) {
+				if (NanoAdvancements.done(nanotechbody.form.SuitColors.earnedBy(i)) || i == value) {
+					values.add(i);
+				}
+			}
+		}
+		final Component earned = plates ? about : about.copy().append(" ").append(Txt.t("screen.suit_color.earned",
+			"Silver, gold and a slow rainbow shimmer are earned with challenges in the Nanotech Body advancements (press L)."));
 		return CycleButton.<Integer>builder(index -> {
 				final net.minecraft.world.item.DyeColor dye = nanotechbody.form.SuitColors.dye(index);
 				final int rgb = plates ? nanotechbody.form.SuitColors.plateTint(index) : nanotechbody.form.SuitColors.lightColor(index);
-				final Component word = dye != null ? Component.translatable("color.minecraft." + dye.getName())
+				final Component word = !plates && index == nanotechbody.form.SuitColors.COPPER ? Txt.t("screen.suit_color.copper", "Copper")
+					: !plates && index == nanotechbody.form.SuitColors.SILVER ? Txt.t("screen.suit_color.silver", "Silver")
+					: !plates && index == nanotechbody.form.SuitColors.GOLD ? Txt.t("screen.suit_color.gold", "Gold")
+					: !plates && index == nanotechbody.form.SuitColors.RAINBOW ? Txt.t("screen.suit_color.rainbow", "Rainbow shimmer")
+					: dye != null ? Component.translatable("color.minecraft." + dye.getName())
 					: plates ? Txt.t("screen.suit_color.graphite", "Graphite") : Txt.t("screen.suit_color.nanite_cyan", "Nanite cyan");
 				// a little square of the color, then its name in the button's own white
 				return Component.empty().append(Component.literal("\u25A0").withStyle(style -> style.withColor(rgb))).append(" ").append(word);
 			}, value)
 			.withValues(values)
-			.withTooltip(v -> Tooltip.create(about))
+			.withTooltip(v -> Tooltip.create(earned))
 			.create(name, (button, v) -> {
 				if (plates) {
 					NanoSettings.setSuitColors(v, NanoSettings.suitLights);

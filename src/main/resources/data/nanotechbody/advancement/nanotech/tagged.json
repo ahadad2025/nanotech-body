@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/seeded",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nanotechbody:nanite_tag"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.tagged"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.tagged.desc"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 5
+  }
+}

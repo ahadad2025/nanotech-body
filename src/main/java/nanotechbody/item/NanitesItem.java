@@ -38,6 +38,12 @@ public class NanitesItem extends Item {
 		}
 		if (player instanceof ServerPlayer serverPlayer) {
 			NanoServer.setForm(serverPlayer, state.withAbsorbed(true));
+			// the first time in this world: the big moment (and the first-steps checklist after it); later, a short one
+			final boolean first = !nanotechbody.server.Advance.done(serverPlayer, "part_of_you");
+			nanotechbody.server.Advance.award(serverPlayer, "part_of_you");
+			if (net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(serverPlayer, nanotechbody.net.NanoPayloads.TakeIn.TYPE)) {
+				net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(serverPlayer, new nanotechbody.net.NanoPayloads.TakeIn(first));
+			}
 			final ItemStack stack = player.getItemInHand(hand);
 			// what's enchanted onto them goes into the suit, a kinetic charge they were holding goes back into you, and
 			// the item itself is kept as it was, for when you take them out again
