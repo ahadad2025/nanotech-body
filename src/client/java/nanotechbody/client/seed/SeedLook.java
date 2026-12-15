@@ -247,6 +247,17 @@ public final class SeedLook {
 						cz + (RANDOM.nextDouble() - 0.5) * 0.6, t + RANDOM.nextFloat() * 0.15F, 0.35F + RANDOM.nextFloat() * 0.2F, 0, 0.035F, true, 0.0F));
 				}
 			}
+			case SeedPayloads.Effect.GROWN -> {
+				// (1.15.0) a cyan shimmer rising up through the plant from its roots, and a few lit cubes drifting off its top
+				for (int i = 0; i < 30; i++) {
+					final double x = pos.getX() + 0.15 + RANDOM.nextDouble() * 0.7;
+					final double z = pos.getZ() + 0.15 + RANDOM.nextDouble() * 0.7;
+					final double top = pos.getY() + 0.5 + RANDOM.nextDouble() * 0.45;
+					bits.add(new Bit(x, pos.getY() + 0.02, z, x + (RANDOM.nextDouble() - 0.5) * 0.2, i < 8 ? top + 0.4 + RANDOM.nextDouble() * 0.4 : top,
+						z + (RANDOM.nextDouble() - 0.5) * 0.2, t + RANDOM.nextFloat() * 0.5F, 0.5F + RANDOM.nextFloat() * 0.4F, 0,
+						0.028F + RANDOM.nextFloat() * 0.018F, true, 0.0F));
+				}
+			}
 			case SeedPayloads.Effect.OPENED -> WallParting.opened(pos, state);
 			case SeedPayloads.Effect.CLOSED -> WallParting.closed(pos);
 			case SeedPayloads.Effect.SPLASH -> {

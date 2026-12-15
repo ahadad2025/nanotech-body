@@ -38,6 +38,10 @@ final class OnBodyParts {
 
 	static void onBody(final ClientGameTestContext context, final TestServerContext server) {
 		ActionScreenshots.setFormEverywhere(server, NanoForm.HUMAN);
+		// (drops coming to you, from 1.12.0, would land in the empty hand these looks need: off for this part)
+		context.runOnClient(client -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+			new nanotechbody.net.NanoPayloads.Toggle(nanotechbody.form.NanoFeatures.PULL, false)));
+		server.runCommand("clear @a");
 		server.runCommand("tp @a " + CX + " " + GROUND + " 0.5 0 0");
 		context.waitTicks(40);
 		server.runCommand("fill " + (X - 6) + " " + GROUND + " -6 " + (X + 6) + " " + (GROUND + 5) + " 6 minecraft:air");
@@ -199,6 +203,8 @@ final class OnBodyParts {
 		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
 		server.runOnServer(s -> Inside.set(player(s), Inside.EMPTY));
 		server.runCommand("effect clear @a");
+		context.runOnClient(client -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+			new nanotechbody.net.NanoPayloads.Toggle(nanotechbody.form.NanoFeatures.PULL, true)));
 		context.waitTicks(3);
 	}
 }

@@ -312,7 +312,7 @@
   "nanotechbody.power.block.more": "You become a copy of the full block you're looking at (up to 16 blocks away). A single tap locks you onto the block grid. Mobs that didn't see you change ignore you. Double-tap crouch again to change back.",
   "nanotechbody.power.boat": "Boat",
   "nanotechbody.power.boat.how": "happens by itself in water",
-  "nanotechbody.power.boat.more": "Floating at the top of water, you become a boat with oars and move fast. Press jump to get out and swim as yourself (a quick tap of jump gets you back in), or crouch to dive. It ends on dry land.",
+  "nanotechbody.power.boat.more": "Floating at the top of water, you become a boat with oars and move fast. Press jump to get out and swim as yourself (a quick tap of jump gets you back in), or crouch to dive. It ends on dry land. A friend can right-click you to ride in the back while you steer.",
   "nanotechbody.power.bridge": "Bridge",
   "nanotechbody.power.bridge.how": "crouch at an edge and keep pushing forward",
   "nanotechbody.power.bridge.how_key": "crouch at an edge and keep pushing forward, or press %s",
@@ -1424,5 +1424,9 @@
   "nanotechbody.field_notes.page3": "Day 20.\n\nThey learned my shape.\n\nI found my own hand on the workbench, made of cubes, and when I waved, it waved back. I think they want to be part of something.",
   "nanotechbody.field_notes.page4": "How they go together:\n\niron block, diamond, iron block\n\ngold nugget, redstone, gold nugget\n\niron nugget, repeater, iron nugget",
   "nanotechbody.field_notes.page5": "I'm going under the mountain.\n\nDon't follow.",
-  "nanotechbody.field_notes.title": "Field notes"
+  "nanotechbody.field_notes.title": "Field notes",
+  "nanotechbody.seed_nanites_item.on_a_crop": "On a crop or sapling that's still growing: it grows a stage, and the patch around it does too.",
+  "nanotechbody.boat_ride.aboard": "%s climbed into your boat: you steer",
+  "nanotechbody.screen.look.trail": "Ball trail",
+  "nanotechbody.screen.look.trail.about": "A fast ball leaves a short trail of its cubes behind it, yours and other players'."
 }

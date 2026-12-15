@@ -118,6 +118,8 @@ public final class SeedPayloads {
 		public static final int NANITEBALL_BURN = 22;
 		/** A nanite zombie digging into the ground or out of it: its nanites churning there (state: its entity id). */
 		public static final int NANITE_DIG = 23;
+		/** A plant growing a stage with Seed Nanites (1.15.0): a cyan shimmer up through it (state: the block it was). */
+		public static final int GROWN = 24;
 		public static final Type<Effect> TYPE = new Type<>(id("seed_effect"));
 		public static final StreamCodec<ByteBuf, Effect> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, Effect::kind,

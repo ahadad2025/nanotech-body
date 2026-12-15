@@ -247,7 +247,8 @@ public final class NanoScreen extends OptionsSubScreen {
 		this.list.addSmall(
 			lookSwitch("aimmark", "Swarm shot aiming mark", "With an empty hand, a mob a swarm shot would hit (within 32 blocks, nothing in the way)"
 				+ " gets a thin cyan frame; past 32 blocks it's grey, with the distance.", NanoSettings.aimMark, value -> NanoSettings.aimMark = value),
-			null);
+			lookSwitch("trail", "Ball trail", "A fast ball leaves a short trail of its cubes behind it, yours and other players'.", NanoSettings.trail,
+				value -> NanoSettings.trail = value));
 		this.list.addSmall(
 			lookSwitch("hands", "Cube hands", "Your first-person hands made of cubes too.", NanoSettings.cubeHands, value -> NanoSettings.cubeHands = value),
 			lookSwitch("armor", "Cube armor", "Armor drawn as cubes over the body.", NanoSettings.cubeArmor, value -> NanoSettings.cubeArmor = value));

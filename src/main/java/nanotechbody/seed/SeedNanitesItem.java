@@ -41,6 +41,11 @@ public class SeedNanitesItem extends Item {
 			}
 			return InteractionResult.SUCCESS;
 		}
+		// a plant that's still growing (1.15.0): it grows a stage, and the patch around it after (a grown one is seeded below)
+		if (SeedGrowth.growing(level.getBlockState(context.getClickedPos()))) {
+			return player instanceof ServerPlayer serverPlayer ? SeedGrowth.use(serverPlayer, context.getClickedPos(), context.getItemInHand())
+				: InteractionResult.SUCCESS;
+		}
 		// aiming at water in front of the block (the bottom of a pond, say): that's the water, see use(). Not when you're
 		// in the water yourself: then it's the block you're looking at (the water you're in isn't in front of anything)
 		if (!player.isInWater()) {
@@ -79,6 +84,8 @@ public class SeedNanitesItem extends Item {
 	public void appendHoverText(final ItemStack stack, final Item.TooltipContext context, final TooltipDisplay display, final Consumer<Component> builder,
 		final TooltipFlag flag) {
 		builder.accept(Txt.t("seed_nanites_item.use_on_a_block_one", "Use on a block (one each) or on water (one for the whole pond).").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("seed_nanites_item.on_a_crop", "On a crop or sapling that's still growing: it grows a stage, and the patch around it does too.")
+			.withStyle(ChatFormatting.GRAY));
 		builder.accept(Txt.t("seed_nanites_item.with_nanites_in_you_you", "With nanites in you, you can then lift it, carry it, set it down, pour it or throw it.")
 			.withStyle(ChatFormatting.GRAY));
 	}
