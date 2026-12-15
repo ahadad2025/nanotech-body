@@ -10,17 +10,18 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 
 ## Getting started
 1. Get a **Nanites** item: in survival, craft one (below); in creative it's in the Tools tab, and you're given one the first time you join a world. Right-click with it to absorb it: your body turns into cubes.
-2. **Hold Left Alt** for the **power wheel**: everything you can do right now sits in a ring around your crosshair. Point at one and let go. It also shows how to do each one without the wheel.
+2. **Hold Left Alt** for the **power wheel**: everything you can do right now sits in a ring around your crosshair. Point at one and let go. It also shows how to do each one without the wheel. A quick tap of Left Alt uses the last one you picked again.
 3. **Press I** for the **powers screen**: every power with an on/off switch and a line on how to use it, the gesture switches, your suit's colors, **Your look** (how everyone sees you), and the look settings. (Also in the pause menu, top-left, and in Mod Menu.)
-4. `/nano help` lists every power in chat.
-5. Cheat sheets to keep open: [controls](media/reference/controls.png), [energy costs](media/reference/energy.png), [commands](media/reference/commands.png) and [every recipe](media/reference/all-recipes.png).
+4. `/nano help` lists the main powers in chat (`/nano help all` for every one).
+5. **On a trackpad?** Pick **Simple** controls at the top of the gestures on the powers screen (see Simple controls below).
+6. Cheat sheets to keep open: [controls](media/reference/controls.png), [energy costs](media/reference/energy.png), [commands](media/reference/commands.png) and [every recipe](media/reference/all-recipes.png).
 
 **Crafting nanites:** iron block, diamond, iron block / gold nugget, redstone, gold nugget / iron nugget, redstone repeater, iron nugget. **Taking them out again:** "Take nanites out" on the power wheel, the button on the powers screen, or `/nano expel`. You get back the same Nanites item that went in (its name too), carrying your suit's enchantments and any kinetic charge. With them out it's plain Minecraft (none of the mod's keys or gestures do anything), and putting them back in gives nothing for free: your energy is as you left it, and nanites taken out while chilled keep thawing, just far more slowly out of you (fastest in your hand), then carry on at the usual speed once they're back in.
 
 ## The powers
 | Power | How | What it does |
 |---|---|---|
-| Glider | Jump while falling | Wings of cubes: glide where you look (dive by looking down). With an elytra inside you, it flies like an elytra, with a boost (see What's inside you) |
+| Glider | Jump while falling | Wings of cubes: glide where you look (dive by looking down; sprint twice for a steady glide). With an elytra inside you, it flies like an elytra, with a boost (see What's inside you) |
 | Soft landing | By itself | Your cubes soak up a fall of more than 3 blocks: you dip and keep going, unhurt |
 | Boat | By itself, at the top of water | A boat with oars. Press jump to get out and swim as yourself (a quick tap of jump gets you back in), or crouch to dive |
 | Bare-hand tools | Dig or hit with an empty hand | Your arm becomes the right tool, or a blade, and works in the air and in most forms. Your other hand snatches what you dig straight into your inventory |
@@ -30,8 +31,8 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 | Block disguise | Double-tap crouch at a block | Become a copy of that block (tap crouch to lock to the grid) |
 | Copy a player | Double-tap crouch at a player | Take on their skin (and name, if you like) |
 | Copy a mob | Double-tap crouch at a mob | Become a copy of it; mobs of that kind leave you alone |
-| Scout swarm | Hold crouch and press jump | A flying cloud of cubes that fits through tiny gaps |
-| Thrusters | Jump twice quickly | Fly where you look; sprint boosts, let go to hover |
+| Scout swarm | Hold crouch and press jump | A flying cloud of cubes that fits through tiny gaps; sprint to boost |
+| Thrusters | Jump twice quickly (three times in creative) | Fly where you look; sprint boosts, sprint twice cruises (you fly on by yourself, steering by looking), let go to hover |
 | Grapple arm | Right-click a far block or mob with an empty hand | Reel yourself to the block (up to 32 blocks), or grab the mob and reel it in to you (a hostile one takes a little damage while the hand holds it) |
 | Shield wall | Hold Z | A 3 by 2 wall that stops arrows, mobs and players. You stand inside it: hits on it cost energy instead of health, and walking forward pushes it on |
 | Bridge | Crouch at an edge and keep pushing forward | A bridge out the way you look, up to 28 blocks: across a gap or water, or a ramp up or down. You ride it as the crest of a wave, and it rolls up behind you (jump to hop off) |
@@ -49,13 +50,30 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 | Arrows pass through | By itself | An arrow opens a hole in your cubes, flies on through and out the other side, and the hole closes behind it (suit on or off; not as a ball or a disguise). Tridents, Tracker Arrows and Nanite Arrows still hit |
 | Seed Nanites | Use the item on a block or on water | Lift, carry, set down, pour and throw what you put them in (see below) |
 | Take things in | Hold crouch and press N with a tool, a weapon, a shield, a shulker box or an elytra in your hand | It goes into your nanites, and your empty hand uses it (see What's inside you below) |
+| Water powers | Riptide in your nanites, out in the rain or by water | Swim through the rain, swim much faster underwater, and gather rain or the sea into water you shape, stand on and throw (see Riptide below) |
 
 Every gesture can be switched off on the powers screen, and every power has its own key in Controls (the gesture ones start unset). Powers stack with forms where it makes sense: tools on thrusters or a wall, a decoy from a glide, a giant ball, and so on.
+
+**Form to form** (from 1.9.0): press another form's key, do its move, or pick it on the power wheel, and you switch straight to it, without stopping as yourself in between. Disguised as a block, double-tap crouch at a cow to become the cow, hold crouch and press jump to scatter into a swarm, or jump twice to light your thrusters.
+- In the air, you can go straight to the forms that work in the air (thrusters, the glider, the swarm, the ball, the wall climber and the grapple arm); copies, the shield wall and the bridge wait until you land.
+- The shield wall and the bridge come in first: from the wall you can go to anything but the bridge, and from the bridge to anything but the wall. Someone standing on your bridge keeps it up under them until they step off. A boat stays a boat until you climb out of the water.
+- A form's own controls win: on thrusters, jump and crouch still go up and down, and the ball's double-tap doesn't copy anything.
+- The power wheel shows every form you can switch to, and greys out the rest with the reason ("Land first: it needs the ground", "Pull the wall in first"...).
+
+**When a power doesn't go, it says why** (from 1.9.0): "Nothing close enough to blast" (the blast keeps its charge), "Not charged enough yet", "Too far to grab: 32 blocks at most", "No room to climb up here", and so on. With an empty hand, a mob a swarm shot would hit gets a thin cyan frame (grey with the distance from 32 to 64 blocks).
+
+## Simple controls
+From 1.9.0, a **Controls: Classic / Simple** switch at the top of the gestures on the powers screen. Classic is how it's always been, and stays the default. Simple is for a trackpad and one hand on the keys:
+- The two-key moves switch off: copying (double-tap crouch), the swarm (crouch + jump) and the ball (sprint + crouch) are on the power wheel instead, and a quick tap of the wheel key repeats the last power.
+- N takes what's in your hand in without crouching, and with empty hands opens the Inside you page. The suit is on the power wheel (an enchanted book still soaks in with N).
+- Falls of 8 blocks or more land as superhero landings by themselves.
+- Crouch and sprint become taps (the game's own Toggle settings, put back the way you had them when you go back to Classic).
+- Jumping twice for thrusters stays, since it's one key.
 
 ## What's inside you
 From 1.8.0, your nanites can take things in.
 - **How:** hold the crouch key and press the suit key (N) with it in your hand. It works by the key itself, so toggle sneak, swimming, thrusters and the ball all work too. An enchanted book is soaked in the usual way.
-- **What fits:** one each of pickaxe, axe, shovel, hoe, shears, sword, mace, spear, trident, bow, crossbow, shield, shulker box and elytra. A second of a kind swaps: the one inside comes out into your hand. (The trident's own powers come in 1.9.0.)
+- **What fits:** one each of pickaxe, axe, shovel, hoe, shears, sword, mace, spear, trident, bow, crossbow, shield, shulker box and elytra. A second of a kind swaps: the one inside comes out into your hand.
 - **Armor** you wear counts as taken in while you wear it (take it off in your inventory to take it out). Those slots get a small cyan mark in the corner.
 - **The Inside you page** on the power wheel (crouch + N with an empty hand opens it): everything inside with its wear, taking one out, what the empty hand's right-click does, and the "Keep items with nanites" switch.
 - **Wear:** things wear inside as you use them, but never past their last use. Mending Nanites used with your other hand empty mends everything inside and worn at once, and Mending on things inside works with experience.
@@ -68,7 +86,8 @@ From 1.8.0, your nanites can take things in.
 - **Axe:** when the empty hand hits someone who's blocking, the axe inside takes over that hit, so their shield goes down.
 - **Mace:** the superhero landing becomes a real smash. The mace's own damage for the fall at the middle, less toward the edge, over an area that grows with the fall (3 blocks across plus a quarter block for every block fallen, up to 12). It spares pets, villagers, traders, golems people made, allays and happy ghasts (players only where players can hurt each other). Soft ground gives way into a crater, some of it thrown out in a ring; stone, crops and anything holding items stay. It respects spawn protection, adventure mode and land claim mods, and `/nanoworld craters off` keeps the ground whole. While you fall, your fist turns into the mace head and grows with the fall.
 - **Spear:** the empty hand's left-click at a mob or the air is the game's own spear jab (its reach, through everything in a line); a click at a block still digs. The right-click can hold the spear out for a charge. The left-click can go back to the blade on the Inside you page.
-- **Elytra:** the glider flies like an elytra (and the elytra wears as you fly). The empty hand's right-click in the air is a boost: 10 energy for a rocket's push, and a burst behind you that hurts what's near it (never you or your pets; players only where they can hurt each other). The burst is a digital firework: a stream of your cubes bursts into a picture (pick it on the Your look page), then streams back to you. The glider's wings are the elytra in cubes.
+- **Elytra:** the glider flies like an elytra (and the elytra wears as you fly). The empty hand's right-click while gliding is a boost, whatever the right-click is picked for (hold a real bow to shoot as you fly): 10 energy for a rocket's push, and a burst behind you that hurts what's near it (never you or your pets; players only where they can hurt each other). The burst is a digital firework: a stream of your cubes bursts into a picture (pick it on the Your look page), then streams back to you. The glider's wings are the elytra in cubes.
+- **Trident:** pick it for the empty hand's right-click: hold to ready it, let go to throw. It always comes back, as fast as Loyalty III, straight into your nanites (not your inventory), and its wear goes onto the one inside. Right-click again while it's out to call it straight back. Nobody else can pick it up; if it's lost (you change dimensions or leave), the thrown one is simply gone and the real one is still inside. It flies with the nanites' better enchantments on top. With Riptide on, in water or rain, the right-click is the game's own Riptide launch instead.
 - **Shulker box:** a pocket you carry. A button in your inventory (and a slot on the Inside you page) opens the box inside as the game's own shulker box screen. No box inside a box.
 
 **Enchantments both ways**
@@ -76,6 +95,19 @@ From 1.8.0, your nanites can take things in.
 - **Slow upgrades:** once a minute of play, something inside or worn may grow one of its enchantments a level, up to the nanites' own level (never past the game's most), and the nanites may grow one of their own toward what's inside. Each thing's chance wanders through hot and cold spells. Things that can still grow sparkle on your body, quicker when their luck runs hot. When one grows, everyone nearby sees it lift out above you with a ring of light and its new level.
 
 **Watching it happen:** taking a thing in, it lifts off your palm as its own pixel picture, spirals up your arm and snaps into you; taking it out, cubes pour down your arm and print it in your hand, handle first. Everyone nearby sees it. What's inside also shows on your body (crossed on your back, on your forearms, at your waist), or however you pick on the Your look page.
+
+## Riptide: water powers
+From 1.9.0. Soak Riptide into your nanites from a book, or take in a trident that has it. It can't be on together with Channeling (switch between them on the power wheel's Blast page). While your nanites are chilled, none of this works. Like every power, the water powers have a switch on the powers screen (or `/nano power water off`), and ops can switch them off for everyone with `/nanoworld water off`.
+- **Swim through the rain:** with rain falling on you, sprint in mid-air. You swim through the rain in the swimming pose, going where you look, about 6 blocks a second.
+- **Underwater:** you swim much faster (about 10 blocks a second instead of 3.6), and swimming fast at the surface and looking up, you leap out like a dolphin.
+- **Gather water:** on the power wheel ("Gather rain" out in the rain, or "Gather the sea" in water or looking at water up to 6 blocks away), or with the "Gather water" key (U). It floats where you look; scrolling (the mouse wheel, or two fingers on a trackpad) brings it nearer or pushes it farther (2 to 8 blocks).
+  - **Shapes:** ball, floor, wall or pillar. The wheel's Shape choice goes to the next one, and so does pressing the water key again. Crouch and scroll to stretch or squash it.
+  - **Set it** (right-click): solid water you can stand on, in the empty spaces it covers. Rain water can hang in mid-air while it rains, and splashes down when the rain stops; sea water has to rest on something, and lasts about a minute.
+  - **Throw it** (left-click): it bursts where it hits, putting out burning creatures, fire and campfires, knocking back what's near, and hurting blazes and endermen. It spares what the mace smash spares.
+  - **Let it go:** crouch and left-click; it splashes down and is gone.
+  - It's never real water: no source blocks, no floods. It can't be gathered where water boils away (the Nether).
+- **Rain wave:** with Riptide on and rain falling on you, the bridge's wave is rolling rain water, and you ride it at 12 blocks a second instead of 9.
+- **Rain curtain:** the shield wall, raised in the rain with Riptide on, is a curtain of rain: whatever is up against it is put out (blazes and endermen are hurt a little), and fireballs flying at it fizzle out before they reach it.
 
 ## Cold
 A snowball, a Stray's arrow or powder snow (and on 26.4, a Frostbite's ice ball or freezing touch) chills your nanites for a moment: 2.5 seconds, less if it happens again right away. While you're chilled, the big reshaping powers stop until you warm up: slipping, arrows passing through, size, the ball, the swarm, the bridge, disguises and copies, the chameleon, the shield wall, thrusters, the grapple, the decoy, the swarm shot and climbing. You keep the suit, the glider, your tools and stepping up blocks, and soft landings take in half a fall. Frost shows on your cubes, and a snowflake with a small bar under the energy bar shows how long is left; trying a stopped power says "Too cold to reshape!" Medical Nanites, a kinetic blast, lava, fire or a fall of 8 blocks warms you up at once, and water cuts it short. Just being somewhere snowy does nothing. Mobs know it: zombies, skeletons, illagers and piglins throw snowballs at you while your nanite body is on, from 2 to 14 blocks away, most of all when you're reshaped. Every nanite one does, and about one in four plain ones (half as often). Snowballs stack to 64, and `/nanoworld chill off` turns cold off for a world.
@@ -142,13 +174,13 @@ The **Nanite Swarm** is a mob of its own: a loose cloud of grey cubes, deep in c
 Nanite things turn up in chests too, now and then: Seed Nanites, Naniteballs, Nanite Arrows and more, in mineshafts, dungeons, strongholds, nether fortresses, bastions, ancient cities and end cities.
 
 ## Seed Nanites
-A second kind of nanites, made to go into things instead of into you. **Crafting:** iron nugget, redstone, iron nugget / redstone, copper ingot, redstone / iron nugget, redstone, iron nugget makes 8.
+A second kind of nanites, made to go into things instead of into you. **Crafting:** iron nugget, redstone, iron nugget / redstone, copper ingot, redstone / iron nugget, redstone, iron nugget makes 8. The recipe shows up in the recipe book once you have any copper (raw copper too), or kill a nanite mob.
 - **Put them in:** use one on a block (one for each block; blocks side by side are one piece) or on water (one spreads through the whole pond, up to 256 blocks of it). Anyone can put them in. A shimmer of nanite light shows where they are.
 - **Move them:** only you can move what you put them in, and only with nanites in you too. With an empty hand, look at it (up to 24 blocks away) and right-click: it lifts out of the world and floats where you look. Then:
   - **right-click** sets it down where you look, keeping its shape (water pours in);
   - **left-click** throws it: blocks knock mobs back and hurt them, water puts out fires;
   - **crouch + left-click** sends it back where it came from;
-  - **the mouse wheel** moves it nearer or farther. Looking at your water, the wheel picks how much of it to lift.
+  - **the mouse wheel** (or two-finger scrolling on a trackpad) moves it nearer or farther. Looking at your water, it picks how much of it to lift.
 - **Your own walls open for you:** walk into blocks you put them in and they slide aside to let you through, then close behind you. Crouch and hold still on them to sink through; jump into them overhead to go up. Anyone else's stay solid.
 - **Your own water holds you up:** walk and run across it; crouch to sink in. (A big fall still plunges in.)
 - **Not in:** chests and other blocks that store things, doors, beds, tall plants, pistons, or anything unbreakable. Break a block they're in and the Seed Nanite drops out with it (not in creative).
@@ -169,10 +201,11 @@ Hold an enchanted book and press N: your nanites soak it up. Every enchantment g
 | | Unbreaking, Mending | Where tools have to be earned, the tools and swords your hand copies wear out slower, and experience mends them |
 | **Landing** (the superhero landing) | Density, Breach, Wind Burst | Like a mace: it hits harder the farther you fell, goes through armor, and when it hits something, bounces you back up into the air |
 | **Blast** (the kinetic blast) | Power, Punch, Flame, Channeling, Quick Charge, Multishot, Piercing | It hits harder, throws things farther, sets them on fire, calls lightning down in a thunderstorm, charges up faster, spreads wider, or reaches farther |
+| | Riptide | Water powers: swimming through the rain, faster swimming, and gathering water (see Riptide: water powers above) |
 
-**Switching them:** the suit keeps every one you give it, even ones the game won't put on the same item: Sharpness and Smite, Fortune and Silk Touch, Protection and Fire Protection, Multishot and Piercing. Those can't both be on at once, so the one you had first stays on and the new one waits, switched off. Hold the power wheel key and scroll (or press Tab, or click the names along the top) to the **Armor**, **Hands**, **Landing** and **Blast** pages: point at one and let go to switch it on or off (switching one on switches off whatever it clashes with), or click them one after another. On ones glint and have a light in the corner.
+**Switching them:** the suit keeps every one you give it, even ones the game won't put on the same item: Sharpness and Smite, Fortune and Silk Touch, Protection and Fire Protection, Multishot and Piercing, Channeling and Riptide. Those can't both be on at once, so the one you had first stays on and the new one waits, switched off. Hold the power wheel key and scroll (or press Tab, or click the names along the top) to the **Armor**, **Hands**, **Landing** and **Blast** pages: point at one and let go to switch it on or off (switching one on switches off whatever it clashes with), or click them one after another. On ones glint and have a light in the corner.
 
-It works the anvil's way: a book with the level your suit already has raises it by one, and a higher level replaces a lower. Infinity soaks into the blast (the swarm shot and thrown blocks cost no energy, and a bow inside doesn't use up arrows), and Lunge onto the hands (for a spear inside). A few have nothing to work on, so they stay on the book: Loyalty (your nanites come back anyway), Riptide (the thrusters already launch you), Lure and Luck of the Sea (the suit doesn't fish) and the curses. The enchantments stay with your nanites, through death too. Real armor you wear keeps its own and gets the suit's armor ones on top, and an elytra or a carved pumpkin doesn't get in the way. Enchanted armor pieces shimmer violet; with Flame, the blast burns orange.
+It works the anvil's way: a book with the level your suit already has raises it by one, and a higher level replaces a lower. Infinity soaks into the blast (the swarm shot and thrown blocks cost no energy, and a bow inside doesn't use up arrows), and Lunge onto the hands (for a spear inside). A few have nothing to work on, so they stay on the book: Loyalty (your nanites come back anyway), Lure and Luck of the Sea (the suit doesn't fish) and the curses. The enchantments stay with your nanites, through death too. Real armor you wear keeps its own and gets the suit's armor ones on top, and an elytra or a carved pumpkin doesn't get in the way. Enchanted armor pieces shimmer violet; with Flame, the blast burns orange.
 
 You can also enchant the Nanites item itself, one at a time: at an anvil, at an enchanting table, or on a crafting table with enchanted books (each book comes back with whatever didn't fit). Absorb it and it's all in your suit. Taking your nanites out puts the suit's enchantments back on the item (which ones were off too), and its tooltip lists them by part.
 
@@ -197,14 +230,14 @@ Things made with Seed Nanites, for anyone (no nanites in you needed). Their reci
 In survival (and adventure), the powers run on **nanite energy**: a bar above your hunger, 100 at most. Creative is free, and so is any world where an op has typed `/nanoworld costs off`.
 
 - **It refills fast** by itself once you stop using powers: 20 a second (empty to full in five seconds), starting half a second after you last spent any, while you're standing on something; gliding (the glider or an elytra), 5 a second. It uses a little food, the way sprinting does (a full bar costs about a quarter of a food point). Hungry (6 food or less) it refills at half the speed; starving, not at all.
-- **Quick powers take a small lump:** decoy 8, scan 8, grapple 1 a shot, swarm shot 4, an arrow passing through you 4, bridge 1 for every 4 blocks, tiny 1, lifting nanite blocks 1 (plus 1 for every 10 blocks), throwing them 1, an elytra boost 10. In the shield wall, a hit on the wall costs half an energy point for each point of damage (out of energy, it caves in).
-- **Powers you stay in take a little to start and a trickle every second,** and nothing refills while one is running: thrusters 1 then 1 a second (2.5 on the boosters), scout swarm 1 then 1 every 2 seconds, shield wall 1 then 1 every 4 seconds, mob copy 2 then 1 every 20 seconds, giant 4 then 1 every 5 seconds.
+- **Quick powers take a small lump:** decoy 8, scan 8, grapple 1 a shot, swarm shot 4, an arrow passing through you 4, bridge 1 for every 4 blocks, tiny 1, lifting nanite blocks 1 (plus 1 for every 10 blocks), throwing them 1, an elytra boost 10, gathering water 2, setting it 0.2 a block, throwing it 2. In the shield wall, a hit on the wall costs half an energy point for each point of damage (out of energy, it caves in).
+- **Powers you stay in take a little to start and a trickle every second,** and nothing refills while one is running: thrusters 1 then 1 a second (2.5 on the boosters, 1.75 cruising), scout swarm 1 then 1 every 2 seconds (1.5 a second boosting), shield wall 1 then 1 every 4 seconds, mob copy 2 then 1 every 20 seconds, giant 4 then 1 every 5 seconds, swimming through the rain half a point a second.
 - **Soft landings cost energy:** a soft landing, a ball's bounce and a superhero landing take 1 energy for each heart of fall damage they save. Without enough, the rest of the fall hurts.
-- **Running out ends what you're in, safely:** thrusters and the swarm turn into the glider if you're up in the air, the wall drops, a mob copy or a giant turns back into you.
+- **Running out ends what you're in, safely:** thrusters and the swarm turn into the glider if you're up in the air, swimming through the rain stops (you fall), the wall drops, a mob copy or a giant turns back into you.
 - **Free:** the glider, the boat, the wall climber, squeezing, slipping through, flowing over rough ground, the ball itself, block disguises, copying a player, the chameleon, saying things, the kinetic blast (it runs on the hits you've taken), the suit, and walking through or across your own nanite blocks and water.
 - **Tools and the suit are fair too:** your bare-hand tools use the one inside you if there is one, or else copy the best tool (or sword) you carry, enchantments and all, and that tool wears down as if you'd used it (never its last use). With none, they work like stone tools. The suit's armor is as strong as gold (iron in creative), and its mask makes your air last twice as long (forever in creative). The scan finds ores within 16 blocks, and diamonds, emeralds and ancient debris only within 8.
 
-The power wheel shows what each power costs, and greys out what you can't afford right now.
+The power wheel shows what each power costs, and greys out what you can't afford right now. Flying on thrusters or as the swarm, the number by the energy bar is about how many seconds of flight you have left at what you're spending (it beeps at 10 and 5).
 
 ## For servers and worlds
 Ops (or anyone with cheats on, in single player) can set these for everyone in the world. The world remembers them.
@@ -219,12 +252,12 @@ Ops (or anyone with cheats on, in single player) can set these for everyone in t
 ## Look and settings
 Everything is on the powers screen (I).
 - **Your look** (everyone sees it), with a preview of you that turns: where things inside show on your body (sheathed, on the shoulders, as spikes, etched into your back, orbiting you, or hidden), the suit's style (Sleek, Heavy, Scales or Symbiote), the mask (shown, hidden but still working, or just the eye slits), the suit's night vision, armor you wear in its own colors or the suit's, the nanites' shape (cubes, rounded cubes, tiles or beads), and the firework's picture. The nanites' light follows the game's Glint Speed, Glint Strength and Hide Lightning Flashes settings.
-- **The look settings** only change what you see: the cube body, form names, shimmer, glow, close-up detail, the climbing view, the bridge wave view, cube hands, cube armor, cube size, quality (Lowest, Low, Normal or High: fewer cubes on slower computers) and cube mannequins. Control hints in the top-left corner list what your keys do in the form you're in.
+- **The look settings** only change what you see: the cube body, form names, shimmer, glow, close-up detail, the climbing view, the bridge wave view, the flight time left, the swarm shot's aiming mark, cube hands, cube armor, cube size, quality (Lowest, Low, Normal or High: fewer cubes on slower computers) and cube mannequins. "Tap the wheel key" switches off the quick tap that repeats your last power. Control hints in the top-left corner list what your keys do in the form you're in.
 
 ## Compatibility
 - Tested with Sodium, Iris (with shaders) and Mod Menu on both game versions, on both of the game's graphics modes (OpenGL and Vulkan): on 26.4, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 22.0.0 (a release candidate), all out the same week as 26.4; on 26.3, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 21.0.2
 - **NeoForge:** from 1.6.0 there's a NeoForge file for Minecraft 26.3 (tested with NeoForge 26.3.0.119), with the same powers
-- If one of its keys is also another mod's key (a voice chat or map mod, say), the first world you join says so in chat, with a link to change keys
+- If one of its keys is also another mod's key (a voice chat or map mod, say), the first world you join says so in chat (once), with a link to change keys
 - On a server, the server and everyone who joins need the mod (it adds an item and a block). Everyone sees everyone's cubes and forms
 
 ## Won't start?
@@ -235,7 +268,7 @@ Everything is on the powers screen (I).
 - Still stuck? Open an issue here with the file `logs/latest.log` (or the crash report from `crash-reports`), and which files are in your `mods` folder
 
 ## Commands (`/nano`, only on your screen)
-- `/nano`: the look settings; `/nano menu`: the powers screen; `/nano help`: every power in chat; `/nano keys`: the key settings
+- `/nano`: the look settings; `/nano menu`: the powers screen; `/nano help`: the main powers in chat (`/nano help all`: every one); `/nano keys`: the key settings
 - `/nano on` / `off`: the cube look
 - `/nano shimmer|glow|detail|hands|armor|mannequins|climbview|waveview|labels|hints on|off`, `/nano fill 0.5-1`, `/nano quality lowest|low|normal|high`
 - `/nano power <name> on|off`: switch one of your powers
@@ -257,6 +290,23 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures and sounds were made with the help of Claude, an AI assistant.
 
 ## Version history
+### 1.9.0: form to form, the trident, and water
+- **New: form to form.** Press another form's key, do its move, or pick it on the power wheel, and you switch straight to it, without stopping as yourself in between: from a block or mob disguise straight to the scout swarm, another mob or thrusters, from thrusters straight to the swarm or the ball, and so on. In the air you go straight to the forms that work in the air; the shield wall and the bridge come in first (a bridge stays up under anyone standing on it until they step off). The power wheel shows every form you can go to, and greys out the rest with the reason. See Form to form above
+- **New: the trident inside.** Pick it for the empty hand's right-click: hold to ready it, let go to throw. It always comes back, straight into your nanites, and another right-click calls it back sooner. See What's inside you above
+- **New: Riptide works.** Soak it from a book, or take in a trident that has it. In the rain, sprint in mid-air to swim through the rain; underwater you swim much faster and leap out like a dolphin. See Riptide: water powers above
+- **New: gather water.** With Riptide, gather the rain falling on you or the sea you look at into water you hold (the U key, or the power wheel). Shape it into a ball, a floor, a wall or a pillar, set it as solid water you can stand on, or throw it to put out fires and hurt blazes and endermen
+- **New: the rain wave and the rain curtain.** With Riptide in the rain, the bridge's wave is rain water and goes faster, and the shield wall is a curtain of rain that puts out fire and stops fireballs
+- **New: cruise and boost.** On thrusters, sprint twice and you fly on by yourself at about 19 blocks a second for 1.75 energy a second, steering by looking (tap sprint or press back to stop). On the glider, sprint twice for a steady glide. As the scout swarm, sprint while going forward to boost: about 12 blocks a second for 1.5 energy a second (sprinting used to go 10 for nothing extra)
+- **New: flight time left.** Flying on thrusters or as the swarm, the number by the energy bar is about how many seconds you can keep going; at 10 seconds the bar blinks amber with a soft beep, at 5 with a sharper one. A switch on the powers screen brings back the plain number
+- **New: Simple controls,** for a trackpad and one hand on the keys. See Simple controls above
+- **New: tap the wheel key** (Left Alt) quickly and it uses the last power you picked on the wheel again; its icon shows small above the energy bar. A switch on the powers screen turns it off
+- **New: a power that doesn't go says why** ("Nothing close enough to blast", "Not charged enough yet", "Too far to grab", "No room to climb up here"...), and the energy bar blinks along with "Not enough energy". The kinetic blast keeps its charge when there's nothing to hit
+- **New: the swarm shot's aiming mark.** With an empty hand, a mob a swarm shot would hit gets a thin cyan frame; from 32 to 64 blocks it's grey, with the distance
+- **Getting started is clearer:** holding the Nanites item says to right-click; the powers screen says how to craft nanites and Seed Nanites before you have any (its switches say "needs nanites"); your first copper says what it makes, and your first Seed Nanites what they're for; the Seed Nanites recipe shows up for any copper and when you kill a nanite mob; nanite mobs' drops sparkle as they fall; the first scan explains its colours, and looking straight at a box shows its ore; and in creative, where jumping twice is the game's own flying, jumping three times lights the thrusters
+- **Quieter:** `/nano help` is short (`/nano help all` lists everything), the key-clash message shows once for each set of shared keys, the "take it in" hint shows for 10 seconds the first time you hold each kind of thing (and never above a form's own controls), the nanite blade says once that it wears down a sword you carry, and the power wheel hides the chat while it's open
+- **Clearer controls:** hints in the corner for the water powers and the elytra boost, a key for gathering water (U), labels on the Inside you page's switches (and Keep items with nanites on the powers screen too), scrolling that behaves on a trackpad (a step for each notch's worth), and a power wheel that only uses what's under the pointer. The bridge's wave view is now off unless you switch it on
+- **Fixed:** riding the bridge's wave in first person, the cubes in front of your eyes washed the screen cyan (they fade out near your view now); the grapple arm could grab a mob already within your reach, like a villager you meant to trade with; the elytra boost only worked with the empty hand's right-click set to the grapple arm; and carrying Seed Nanites' blocks (or holding water), a click could also fire a swarm shot or let out a kinetic charge
+
 ### 1.8.0: taking things in, you are the shape, and your look
 - **New: take things into your nanites.** Hold the crouch key and press the suit key (N) with a tool, a weapon, a shield, a shulker box or an elytra in your hand. One of each kind fits; a second of a kind swaps. Your empty hand then digs, chops and fights with what's inside, and armor you wear counts as taken in. See What's inside you above
 - **New: use what's inside.** The empty hand's right-click can draw the bow, load the crossbow or raise the shield inside. A mace inside makes the superhero landing a real smash with a crater, a spear inside turns your jab into a spear's, an axe inside knocks shields down, an elytra inside turns the glider into elytra flight with a boost that bursts into a digital firework, and a shulker box inside is a pocket you carry
