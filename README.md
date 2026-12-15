@@ -37,7 +37,7 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 | Grapple arm | Right-click a far block or mob with an empty hand | Reel yourself to the block (up to 32 blocks), or grab the mob and reel it in to you (a hostile one takes a little damage while the hand holds it) |
 | Shield wall | Hold Z | A 3 by 2 wall that stops arrows, mobs and players. You stand inside it: hits on it cost energy instead of health, and walking forward pushes it on |
 | Bridge | Crouch at an edge and keep pushing forward | A bridge out the way you look, up to 28 blocks: across a gap or water, or a ramp up or down. You ride it as the crest of a wave, and it rolls up behind you (jump to hop off) |
-| Scan | Press V | Ores and creatures nearby light up through walls (only you see it) |
+| Scan | Press V | Ores and creatures nearby light up through walls (only you see it), lava glows orange, underground the caves get sketched, and home shows on your screen (see Caves and getting around below) |
 | Suit | Press N | Armor in your empty armor slots, a mask with air and night vision, and a heads-up display. Hold an enchanted book and press N to soak it into your nanites (see Suit enchantments below). Pick its colors on the powers screen, and its style and mask on the Your look page |
 | Say it big | `/nano say GG`, or press B to repeat | Your body spells it out in giant letters, like a drone show, and your view floats out in front so you can read them (`/nano emote heart` for a picture) |
 | Chameleon | Crouch and hold still | You take on the colors behind you and nearly vanish |
@@ -53,6 +53,11 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 | Take things in | Hold crouch and press N with a tool, a weapon, a shield, a shulker box or an elytra in your hand | It goes into your nanites, and your empty hand uses it (see What's inside you below) |
 | Water powers | Riptide in your nanites, out in the rain or by water | Swim through the rain, swim much faster underwater, and gather rain or the sea into water you shape, stand on and throw (see Riptide below) |
 | Building platform | On the power wheel (or give it a key) | Your legs spread into a 3 by 3 pad under your feet that stays put in the air: build from it. Hold jump to raise it and crouch to lower it, a block a second; tap a direction twice to slide it a block. Its edges hold you, friends can stand on it, and jumping twice takes it in with a soft landing |
+| Drops come to you | By itself | Anything lying within 3 blocks that you can see and have room for comes to you along a thread of cubes (not something a player just threw) |
+| Take a whole vein | Crouch and dig an ore or a tree's log with your bare hand | The rest of the vein (up to 16 blocks) or the rest of the tree (up to 32 logs) comes out after it, each dug as if you dug it |
+| Listen for villages | On the power wheel (or give it a key) | Stand still a moment: an echo comes back from the nearest villages (up to 3 within 256 blocks), and they show on your screen where they are |
+| Markers | On the power wheel (or give it a key) | Leave a named marker in a block up to 32 blocks away; your markers show where they are, through walls, while a scan's lights last and while the power wheel is open (up to 8) |
+| Eat junk | By itself, once switched on (it starts off) | You keep one stack of each kind of junk; what you pick up past that is eaten instead (cobblestone, dirt, gravel and such; you choose what counts) |
 
 Every gesture can be switched off on the powers screen, and every power has its own key in Controls (the gesture ones start unset). Powers stack with forms where it makes sense: tools on thrusters or a wall, a decoy from a glide, a giant ball, and so on.
 
@@ -249,15 +254,28 @@ From 1.10.0. Craft it from a Nether Star in the middle, Seed Nanites on the four
 ## Defending a village
 From 1.10.0. At night, hostile mobs you kill within 48 blocks of a village's bell count as defending it (not ones from spawners). Five in one night (or winning a raid there), and at dawn the bell rings by itself and the village remembers you for three days: its trades are 10% cheaper for you, its villagers turn to look at you, and the villager nearest the bell brings you a gift (bread, emeralds or something they trade; once a week for each village).
 
+## Caves and getting around
+From 1.12.0, your nanites help you find your way, underground and over the land.
+
+- **The scan, underground:** besides ores and creatures, lava within 12 blocks glows orange through the ground and water underground shows faint blue. Faint dotted lines trace where the cave floors meet the walls, so you see the shape of the caves around you through the rock; tunnels you've already been through are fainter than new ones
+- **Home on your screen:** with every scan, home shows where it is with how far: the hub of a Recall Vial you carry, otherwise your bed (or respawn anchor) when it's in this world, otherwise the world spawn. In the Nether it's the portal you came in through, and in the End the way out
+- **The lava warning:** always on with nanites in you, scan or no scan. Start digging a block with lava right behind it (or beside it) and that edge of your screen flashes orange, with a quiet sizzle and a note. Only the blocks touching the one you're digging, never further
+- **Take a whole vein:** crouch and dig an ore with the bare nanite hand. The touching blocks of the same ore light up for a moment and come out one after another, up to 16 (the deepslate kind counts as the same ore). A tree's log brings down the rest of the tree, up to 32 logs; only a real tree, with its own leaves on it, so a log cabin's walls stay standing. Each block is dug as if you dug it yourself, with the same tool, drops, wear and protection rules, and it stops if something's in your hand, the tool wears out, energy runs out, or you walk away
+- **Drops come to you:** anything lying within 3 blocks that you can see and have room for comes in along a thread of cubes, over a block or up out of a little pit. Never something a player threw in the last few seconds (yours or a friend's), never through a wall, and not while disguised as a block or a mob
+- **Listen for villages:** stand still a moment and an echo comes back from the nearest villages (up to 3 within 256 blocks, twice as far in creative). They show on your screen with a bell and how far, for 20 seconds. Moving spoils it (nothing paid), and afterwards your ears ring for a minute
+- **Markers:** look at a block up to 32 blocks away and leave a marker in it, with a name. Your markers show where they are, through walls, with how far, while a scan's lights last and while the power wheel is open, up to 512 blocks away. Up to 8, each holding 2 of your energy while it's out (the end of your energy bar is striped). Up close, a marked block has a faint pattern of cyan dots on it. Use the power on a marked block again to take it back, or take them back from the list on the powers screen. If the block is dug or blown up, its nanites come home and you're told. With **Share markers** on (under your markers on the powers screen), teammates on the same team (`/team`) see yours along with theirs
+- **Eat junk** (starts off; switch it on on the powers screen or the Inside you page): you keep one stack of each kind of junk, and whatever you pick up past that is eaten instead, with a crunch. Junk is cobblestone, cobbled deepslate, dirt, gravel, andesite, diorite, granite, tuff and netherrack to begin with: change it with "What counts as junk" (hold something and click a slot), which also shows what's been eaten today. Never anything named or enchanted, or anything a player threw
+
 ## Energy (survival)
 In survival (and adventure), the powers run on **nanite energy**: a bar above your hunger, 100 at most. Creative is free, and so is any world where an op has typed `/nanoworld costs off`.
 
 - **It refills fast** by itself once you stop using powers: 20 a second (empty to full in five seconds), starting half a second after you last spent any, while you're standing on something; gliding (the glider or an elytra), 5 a second. It uses a little food, the way sprinting does (a full bar costs about a quarter of a food point). Hungry (6 food or less) it refills at half the speed; starving, not at all.
-- **Quick powers take a small lump:** decoy 8, scan 8, grapple 1 a shot, swarm shot 4, an arrow passing through you 4, bridge 1 for every 4 blocks, tiny 1, lifting nanite blocks 1 (plus 1 for every 10 blocks), throwing them 1, an elytra boost 10, gathering water 2, setting it 0.2 a block, throwing it 2. In the shield wall, a hit on the wall costs half an energy point for each point of damage (out of energy, it caves in).
+- **Quick powers take a small lump:** decoy 8, scan 8, listening for villages 30, each block of a whole vein after the first 1, grapple 1 a shot, swarm shot 4, an arrow passing through you 4, bridge 1 for every 4 blocks, tiny 1, lifting nanite blocks 1 (plus 1 for every 10 blocks), throwing them 1, an elytra boost 10, gathering water 2, setting it 0.2 a block, throwing it 2. In the shield wall, a hit on the wall costs half an energy point for each point of damage (out of energy, it caves in).
 - **Powers you stay in take a little to start and a trickle every second,** and nothing refills while one is running: thrusters 1 then 1 a second (2.5 on the boosters, 1.75 cruising), scout swarm 1 then 1 every 2 seconds (1.5 a second boosting), shield wall 1 then 1 every 4 seconds, mob copy 2 then 1 every 20 seconds, giant 4 then 1 every 5 seconds, swimming through the rain half a point a second, the building platform 1 then 0.3 a second.
+- **Markers hold energy:** each marker you have out holds 2 of the 100 while it's out (the end of the bar is striped); take it back and it's yours again.
 - **Soft landings cost energy:** a soft landing, a ball's bounce and a superhero landing take 1 energy for each heart of fall damage they save. Without enough, the rest of the fall hurts.
 - **Running out ends what you're in, safely:** thrusters and the swarm turn into the glider if you're up in the air, swimming through the rain stops (you fall), the wall drops, a mob copy or a giant turns back into you, and the building platform comes in (a soft landing catches you).
-- **Free:** the glider, the boat, the wall climber, squeezing, slipping through, flowing over rough ground, the ball itself, block disguises, copying a player, the chameleon, saying things, the kinetic blast (it runs on the hits you've taken), the suit, and walking through or across your own nanite blocks and water.
+- **Free:** drops coming to you, eating junk, the glider, the boat, the wall climber, squeezing, slipping through, flowing over rough ground, the ball itself, block disguises, copying a player, the chameleon, saying things, the kinetic blast (it runs on the hits you've taken), the suit, and walking through or across your own nanite blocks and water.
 - **Tools and the suit are fair too:** your bare-hand tools use the one inside you if there is one, or else copy the best tool (or sword) you carry, enchantments and all, and that tool wears down as if you'd used it (never its last use). With none, they work like stone tools. The suit's armor is as strong as gold (iron in creative), and its mask makes your air last twice as long (forever in creative). The scan finds ores within 16 blocks, and diamonds, emeralds and ancient debris only within 8.
 
 The power wheel shows what each power costs, and greys out what you can't afford right now. Flying on thrusters or as the swarm, the number by the energy bar is about how many seconds of flight you have left at what you're spending (it beeps at 10 and 5).
@@ -314,6 +332,15 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures and sounds were made with the help of Claude, an AI assistant.
 
 ## Version history
+### 1.12.0: caves and getting around
+- **New: drops come to you,** along a thread of cubes, from up to 3 blocks away
+- **New: take a whole vein.** Crouch and dig an ore with your bare nanite hand and the rest of the vein follows; a tree's log brings down the rest of the tree
+- **New: listen for villages,** and see where the nearest ones are
+- **New: markers,** named and seen from up to 512 blocks away; each holds a little of your energy
+- **New: eat junk,** for the cobblestone you can't carry any more of (it starts off)
+- **The scan does more:** lava and underground water through the ground, a sketch of the caves around you, and home on your screen. Digging a block with lava right behind it warns you
+- See Caves and getting around above
+
 ### 1.11.0: advancements, challenges, the big moment and the Handbook
 - **New: a Nanotech Body advancements tab** that maps out the mod, from your first copper to every gadget. See Advancements and challenges above
 - **New: challenges** to show off with; three earn new suit lights (silver, gold and a rainbow shimmer), and copper lights are there for everyone
