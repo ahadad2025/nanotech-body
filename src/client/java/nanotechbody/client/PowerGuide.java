@@ -259,6 +259,14 @@ public final class PowerGuide {
 				Txt.s("power.water.cost", "%s energy to gather water, %s to set it, %s to throw it; swimming through the rain, %s a second.",
 					amount(nanotechbody.water.WaterRules.GATHER_COST), perBlock(nanotechbody.water.WaterRules.SET_COST_EACH),
 					amount(nanotechbody.water.WaterRules.THROW_COST), amount(nanotechbody.water.WaterRules.RAIN_SWIM_COST * second))),
+			power(NanoFeatures.PLATFORM, "platform", "Building platform", NanoInput.PLATFORM_KEY.isUnbound()
+					? Txt.s("power.platform.how", "pick it on the power wheel (or give it a key)")
+					: Txt.s("power.platform.how_key", "press %s, or pick it on the power wheel", key(NanoInput.PLATFORM_KEY)),
+				"Your legs and lower body spread into a 3 by 3 pad of cubes under your feet, and it stays put in the air: build"
+					+ " from it, place and break blocks as on the ground. Its edges hold you as if you were crouching. Hold jump to"
+					+ " raise it and hold crouch to lower it, a block a second; tap a direction twice to slide it a block that way."
+					+ " Friends can stand on it too. Jump twice (or pick it again) to take it in: a soft landing catches you.",
+				Txt.s("guide.cost_line", "%s.", energy(nanotechbody.form.EnergyRules.PLATFORM_START, nanotechbody.form.EnergyRules.PLATFORM * second))),
 			power(NanoFeatures.SEEDS, "seeds", "Seed Nanites", Txt.s("power.seeds.how", "use the Seed Nanites item on a block or on water"),
 				"Put a pinch of nanites into a block (one each; blocks side by side are one piece) or into a pond (one for all of"
 					+ " it). Then, with an empty hand, look at it and right-click to lift it: it floats where you look. Right-click to"

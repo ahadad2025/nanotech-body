@@ -1356,7 +1356,7 @@ public final class CubeCloud {
 			}
 			case CUSHION -> FormShapes.cushion();
 			case SQUEEZE -> FormShapes.squeeze();
-			case HUMAN, CLIMB, BALL, SWARM, WALL, BRIDGE, SAY, THRUST, GRAPPLE -> null;
+			case HUMAN, CLIMB, BALL, SWARM, WALL, BRIDGE, SAY, THRUST, GRAPPLE, PLATFORM -> null;
 		};
 		// the climber and the ball: shapes that move with you, worked out from where each cube sits on the body now
 		this.live = switch (newForm) {
@@ -1365,6 +1365,7 @@ public final class CubeCloud {
 			case SWARM -> SwarmShape.of(this.n, this.phase, this.priority);
 			case WALL -> WallShape.of(this.n, this.pos, this.phase, this.priority, frame);
 			case BRIDGE -> BridgeShape.of(this.n, this.pos, this.phase, this.priority, frame);
+			case PLATFORM -> PlatformShape.of(this.n, this.pos, this.phase, this.priority, frame);
 			case SAY -> SayShape.of(this.n, this.pos, this.phase, this.priority, frame, oldForm == NanoForm.SAY && !firstTime);
 			default -> null;
 		};

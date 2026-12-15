@@ -49,6 +49,9 @@ public final class EnergyRules {
 	/** 1.9.0: cruising on thrusters (most of the boosters' speed for less: see ThrustRules), and the swarm on its boost. */
 	public static final float THRUST_CRUISE = 1.75F / 20.0F;
 	public static final float SWARM_BOOST = 1.5F / 20.0F;
+	/** The building platform (1.10.0): 1 to raise it, then 0.3 a second (less than hovering on thrusters). */
+	public static final float PLATFORM_START = 1.0F;
+	public static final float PLATFORM = 0.3F / 20.0F;
 	/** Cruise turns itself off with this much energy left, so it's never the cruise that drops you out of the sky. */
 	public static final float CRUISE_LOW = 10.0F;
 	public static final float WALL_START = 1.0F;
@@ -104,6 +107,7 @@ public final class EnergyRules {
 			case SWARM -> boosting ? SWARM_BOOST : SWARM;
 			case WALL -> WALL;
 			case MOB -> MOB;
+			case PLATFORM -> PLATFORM;
 			default -> 0.0F;
 		};
 		if (size == SizeRules.GIANT) {

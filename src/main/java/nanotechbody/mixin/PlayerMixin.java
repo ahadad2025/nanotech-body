@@ -132,9 +132,15 @@ public abstract class PlayerMixin {
 		return state.form() == NanoForm.WALL && state.feature(NanoFeatures.WALL) || state.form() == NanoForm.SAY ? Vec3.ZERO : input;
 	}
 
-	/** Crouch sinks the swarm; it shouldn't also stop it at edges the way sneaking does. */
+	/**
+	 * Crouch sinks the swarm; it shouldn't also stop it at edges the way sneaking does. On the building platform, its
+	 * edges hold you as sneaking would, crouched or not (1.10.0).
+	 */
 	@ModifyReturnValue(method = "isStayingOnGroundSurface", at = @At("RETURN"))
 	private boolean nanotech$swarmDoesntSneak(final boolean original) {
+		if (NanoAttachments.get((Player) (Object) this).form() == NanoForm.PLATFORM) {
+			return true;
+		}
 		return original && !SwarmRules.flying((Player) (Object) this) && !ThrustRules.flying((Player) (Object) this);
 	}
 

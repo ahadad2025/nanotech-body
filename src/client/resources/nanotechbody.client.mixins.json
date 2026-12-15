@@ -41,7 +41,9 @@
 		"JabMixin",
 		"ContainerScreenAccessor",
 		"BridgeRideMixin",
-		"ChatUnderWheelMixin"
+		"ChatUnderWheelMixin",
+		"DomeLightMixin",
+		"DomeSkyMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

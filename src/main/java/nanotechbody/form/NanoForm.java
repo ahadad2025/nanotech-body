@@ -36,7 +36,12 @@ public enum NanoForm {
 	/** Reeled in by the grapple arm: the normal body, one arm stretched out into a strand to the spot it grabbed; normal box. */
 	GRAPPLE(null),
 	/** A copy of a mob (see {@link MobCopy}): the mob's own box, which depends on the mob, so it comes from the copy. */
-	MOB(null);
+	MOB(null),
+	/**
+	 * The building platform (1.10.0): your legs and lower body spread into a 3 by 3 pad of cubes under your feet that stays
+	 * put in the air; from the waist up you're still you. Normal box.
+	 */
+	PLATFORM(null);
 
 	private final @Nullable EntityDimensions dimensions;
 

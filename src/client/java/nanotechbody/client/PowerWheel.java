@@ -1074,6 +1074,9 @@ public final class PowerWheel extends Screen {
 				() -> act(NanoPayloads.Action.UNWALL)).quick(Txt.s("wheel.let_go_of", "let go of %s", key(NanoInput.WALL_KEY))));
 			case GRAPPLE -> slots.add(new Slot(Txt.s("wheel.let_go", "Let go"), Txt.s("wheel.let_go_grapple", "Let go of the grapple arm's hold."), null, icon(Items.LEAD),
 				() -> act(NanoPayloads.Action.UNGRAPPLE)).quick(Txt.s("wheel.or", "%s or %s", jump, crouch)));
+			case PLATFORM -> slots.add(new Slot(Txt.s("wheel.platform_in", "Take the platform in"), Txt.s("wheel.platform_in.does",
+				"Back onto your own legs (in the air, a soft landing catches you)."), null, icon(Items.SCAFFOLDING),
+				() -> act(NanoPayloads.Action.UNPLATFORM)).quick(Txt.s("wheel.twice", "%s twice", jump)));
 			default -> {
 			}
 		}
@@ -1123,6 +1126,15 @@ public final class PowerWheel extends Screen {
 				perBlock >= 1.0F ? Txt.s("wheel.cost_a_block", "Costs %s energy a block.", amount(perBlock))
 					: Txt.s("wheel.cost_every_blocks", "Costs 1 energy for every %s blocks.", amount(1.0F / perBlock)),
 				perBlock));
+		}
+		if (form != NanoForm.PLATFORM && state.feature(NanoFeatures.PLATFORM)) {
+			slots.add(priced(player, new Slot(Txt.s("wheel.platform", "Building platform"), Txt.s("wheel.platform.does",
+				"Your legs spread into a 3 by 3 pad under your feet that stays put in the air: build from it. Hold jump to raise it, hold"
+				+ " crouch to lower it, tap a direction twice to slide it a block."),
+				first(switchWhyNot(form, NanoForm.PLATFORM), riding ? busy : null),
+				icon(Items.SCAFFOLDING), () -> NanoInput.platformKey(NanoAttachments.get(player)))
+				.quick(NanoInput.PLATFORM_KEY.isUnbound() ? null : key(NanoInput.PLATFORM_KEY)),
+				nanotechbody.form.EnergyRules.PLATFORM_START, nanotechbody.form.EnergyRules.PLATFORM * 20.0F));
 		}
 		final Slot copy = copySlot(player, state);
 		if (copy != null) {
@@ -1239,6 +1251,12 @@ public final class PowerWheel extends Screen {
 		if (state.mimic().isPresent()) {
 			slots.add(new Slot(Txt.s("wheel.own_skin", "Your own skin"), Txt.s("wheel.own_skin.does", "Stop copying their skin."), null, icon(Items.NAME_TAG), () -> act(NanoPayloads.Action.UNMIMIC)));
 		}
+		if (nanotechbody.client.base.ClientDomes.ownsOne()) {
+			// 1.10.0: your Nanite Base Protection's settings (the dome you're in, or your nearest)
+			slots.add(new Slot(Txt.s("wheel.base", "Base"), Txt.s("wheel.base.does",
+				"Your dome's settings: switch it on or off, how it looks inside, and who you let in."),
+				null, icon(nanotechbody.base.BaseItems.ITEM), nanotechbody.client.base.BaseScreen::ask));
+		}
 		if (form == NanoForm.HUMAN && state.absorbed()) {
 			// last: your nanites out of you, back to the item (NanitesItem.takenOut)
 			slots.add(new Slot(Txt.s("wheel.take_out", "Take nanites out"), Txt.s("wheel.take_out.does",
@@ -1256,7 +1274,8 @@ public final class PowerWheel extends Screen {
 		{"wheel.decoy_back", "Call the decoy back", "decoy"}, {"wheel.giant", "Giant", "giant"}, {"wheel.tiny", "Tiny", "tiny"},
 		{"wheel.blast", "Kinetic blast", "blast"}, {"wheel.swarm_shot", "Swarm shot", "swarmshot"}, {"wheel.scan", "Scan pulse", "scan"},
 		{"wheel.suit_up", "Suit up", "suit"}, {"wheel.suit_off", "Suit off", "suit"}, {"wheel.water.gather", "Gather water", "water"},
-		{"wheel.water.gather_rain", "Gather rain", "water"}, {"wheel.water.gather_sea", "Gather the sea", "water"}};
+		{"wheel.water.gather_rain", "Gather rain", "water"}, {"wheel.water.gather_sea", "Gather the sea", "water"},
+		{"wheel.platform", "Building platform", "platform"}};
 
 	private static List<Slot> ided(final List<Slot> slots) {
 		final java.util.Map<String, String> ids = new java.util.HashMap<>();
@@ -1313,6 +1332,7 @@ public final class PowerWheel extends Screen {
 			case WALL -> Txt.s("wheel.why_not.wall_first", "Pull the wall in first");
 			case BRIDGE -> Txt.s("wheel.why_not.bridge_first", "Pull the bridge in first");
 			case BOAT -> Txt.s("wheel.why_not.boat", "Not as a boat: climb out of the water first");
+			case PLATFORM -> Txt.s("wheel.why_not.platform_first", "Take the platform in first: it's holding you up");
 			default -> Txt.s("wheel.why_not.land", "Land first: it needs the ground");
 		};
 	}

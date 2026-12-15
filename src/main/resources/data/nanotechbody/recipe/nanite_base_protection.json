@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GSG",
+    "SNS",
+    "GSG"
+  ],
+  "key": {
+    "G": "nanotechbody:glow_nanites",
+    "S": "nanotechbody:seed_nanites",
+    "N": "minecraft:nether_star"
+  },
+  "result": {
+    "id": "nanotechbody:nanite_base_protection",
+    "count": 1
+  }
+}

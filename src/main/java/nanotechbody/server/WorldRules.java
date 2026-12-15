@@ -62,6 +62,7 @@ public final class WorldRules {
 				.then(Commands.literal("chill")
 					.then(Commands.literal("off").executes(context -> flag(context, WorldPowers.NO_CHILL, true)))
 					.then(Commands.literal("on").executes(context -> flag(context, WorldPowers.NO_CHILL, false))))
+				.then(nanotechbody.base.BaseCommands.node())
 				.then(Commands.literal("craters")
 					.then(Commands.literal("off").executes(context -> flag(context, WorldPowers.NO_CRATERS, true)))
 					.then(Commands.literal("on").executes(context -> flag(context, WorldPowers.NO_CRATERS, false))))
