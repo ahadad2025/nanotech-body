@@ -92,6 +92,21 @@ public final class TileTextures {
 		return (shape & 0x3) | (style & 0x3) << 2 | (gray ? 1 << 4 : 0);
 	}
 
+	/**
+	 * (1.17.0) The same variant as a closed-up plate: a formed suit's cubes of the plain cube shape, in Sleek or a
+	 * Symbiote's style, show one smooth surface (an even face with a faint gradient, no bevel round each cube) instead of
+	 * a grid of separate cubes. Other shapes and styles keep their own look.
+	 */
+	public static int plate(final int variant) {
+		final boolean plain = shapeOf(variant) == nanotechbody.form.Looks.CUBES;
+		final int style = styleOf(variant);
+		return plain && (style == nanotechbody.form.Looks.SLEEK || style == nanotechbody.form.Looks.SYMBIOTE) ? variant | 1 << 5 : variant;
+	}
+
+	private static boolean plateOf(final int variant) {
+		return (variant >> 5 & 0x1) != 0;
+	}
+
 	private static int shapeOf(final int variant) {
 		return variant & 0x3;
 	}
@@ -158,9 +173,15 @@ public final class TileTextures {
 		final int style = styleOf(variant);
 		final float[] out = SHADE.clone();
 		final float mid = (TILE - 1) * 0.5F;
+		final boolean plate = plateOf(variant);
 		for (int y = 0; y < TILE; y++) {
 			for (int x = 0; x < TILE; x++) {
 				final int i = y * TILE + x;
+				if (plate) {
+					// a closed-up plate (see plate): even, the faintest gradient, a glossier sheen along a Symbiote's top
+					out[i] = style == nanotechbody.form.Looks.SYMBIOTE ? (y == 0 ? 1.3F : 1.06F - y * 0.008F) : 1.02F - y * 0.01F;
+					continue;
+				}
 				// the suit's styles first
 				if (style == nanotechbody.form.Looks.HEAVY) {
 					// deep machined edges, two spots wide, round a plate

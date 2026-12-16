@@ -125,7 +125,7 @@ public final class FirstSteps {
 		}
 		final int x = 6;
 		final int height = 11 + lines.size() * 10;
-		graphics.fill(x - 3, y - 3, x + width + 3, y + height, 0x70000000);
+		graphics.fill(x - 3, y - 3, x + width + 3, y + height, 0x58000000);
 		graphics.text(font, title, x, y, 0xFFFFE27A, true);
 		int row = y + 12;
 		for (String[] line : lines) {

@@ -141,6 +141,15 @@ public final class SuitRenderer {
 			return this.pose.on() ? done : 1.0F - done;
 		}
 
+		/** (1.17.0) A worn piece's sleeve: -1 the right (its outside toward -x), 1 the left, 0 not a sleeve. */
+		int arm(final ModelPart part) {
+			final PlayerModel model = this.model;
+			if (!this.armor || model == null) {
+				return 0;
+			}
+			return part == model.rightArm ? -1 : part == model.leftArm ? 1 : 0;
+		}
+
 		/** Which of the suit's pieces a part of a nanite armor piece's model is part of (a bit from SuitRules.bit; 0: none). */
 		int piece(final ModelPart part) {
 			final PlayerModel model = this.model;
@@ -529,8 +538,9 @@ public final class SuitRenderer {
 		final int role = frame.role(part);
 		if (!part.skipDraw && (role == MASK || role == EYES || role == GAUNTLET || role == WHOLE || role == ARMOR)) {
 			final boolean glint = role == ARMOR && (frame.glint & frame.piece(part)) != 0;
+			final int arm = frame.arm(part);
 			for (ModelPart.Cube cube : access.nanotech$getCubes()) {
-				glowCube(VoxelCube.of(cube, detail.texture(), detail.level()), role, poseStack.last(), buffer, frame, time, glint);
+				glowCube(VoxelCube.of(cube, detail.texture(), detail.level()), role, poseStack.last(), buffer, frame, time, glint, arm);
 			}
 		}
 		for (ModelPart child : access.nanotech$getChildren().values()) {
@@ -546,13 +556,14 @@ public final class SuitRenderer {
 	private static final float GLINT_STRENGTH = 0.36F;
 
 	private static void glowCube(final VoxelCube voxels, final int role, final PoseStack.Pose pose, final VertexConsumer buffer,
-		final Frame frame, final float time, final boolean glint) {
+		final Frame frame, final float time, final boolean glint, final int arm) {
 		final Matrix4f m = pose.pose();
 		final float xx = m.m00() / 16.0F, xy = m.m01() / 16.0F, xz = m.m02() / 16.0F;
 		final float yx = m.m10() / 16.0F, yy = m.m11() / 16.0F, yz = m.m12() / 16.0F;
 		final float zx = m.m20() / 16.0F, zy = m.m21() / 16.0F, zz = m.m22() / 16.0F;
 		final float tx = m.m30(), ty = m.m31(), tz = m.m32();
 		final float[] axes = new float[9];
+		final float[] shaped = new float[6];
 		final float[] data = voxels.data;
 		final float[] box = voxels.box;
 		final boolean fine = voxels.merge == 1;
@@ -567,11 +578,22 @@ public final class SuitRenderer {
 		final float flashes = nanotechbody.client.NanoLook.flash(1.0F);
 		for (int n = 0; n < voxels.count; n++) {
 			final int o = n * VoxelCube.STRIDE;
-			final float cx = data[o];
-			final float cy = data[o + 1];
-			final float cz = data[o + 2];
+			float cx = data[o];
+			float cy = data[o + 1];
+			float cz = data[o + 2];
 			if (role != ARMOR && !plated(frame, role, cx, cy, cz, box, fine)) {
 				continue;
+			}
+			if (role == ARMOR) {
+				// (1.17.0) the style's own silhouette, the same as the piece's cubes (see SuitFit.shape)
+				SuitFit.shape(style, arm, box, data, o, shaped);
+				cx = shaped[0];
+				cy = shaped[1];
+				cz = shaped[2];
+			} else {
+				shaped[3] = 1.0F;
+				shaped[4] = 1.0F;
+				shaped[5] = 1.0F;
 			}
 			final float wx = xx * cx + yx * cy + zx * cz + tx;
 			final float wy = xy * cx + yy * cy + zy * cz + ty;
@@ -633,15 +655,16 @@ public final class SuitRenderer {
 				continue;
 			}
 			final float grow = 1.06F;
-			final float hx = data[o + VoxelCube.HALF] * grow;
-			final float hy = data[o + VoxelCube.HALF + 1] * grow;
-			final float hz = data[o + VoxelCube.HALF + 2] * grow;
+			final float hx = data[o + VoxelCube.HALF] * grow * shaped[3];
+			final float hy = data[o + VoxelCube.HALF + 1] * grow * shaped[4];
+			final float hz = data[o + VoxelCube.HALF + 2] * grow * shaped[5];
 			axes[0] = xx * hx; axes[1] = xy * hx; axes[2] = xz * hx;
 			axes[3] = yx * hy; axes[4] = yy * hy; axes[5] = yz * hy;
 			axes[6] = zx * hz; axes[7] = zy * hz; axes[8] = zz * hz;
 			Glow.box(buffer, wx, wy, wz, axes, Glow.color(strength, hot, violet, lightRgb));
 		}
 	}
+
 
 	/** On an edge of its box (at the outside of two of its three directions). */
 	private static boolean edge(final float x, final float y, final float z, final float[] box) {

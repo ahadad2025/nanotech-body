@@ -120,8 +120,9 @@ public final class InsideOnBody extends RenderLayer<AvatarRenderState, PlayerMod
 			poseStack.pushPose();
 			model.root().translateAndRotate(poseStack);
 			model.body.translateAndRotate(poseStack);
-			poseStack.translate(0.0F, 5.5F / 16.0F, 2.7F / 16.0F);
-			draw(poseStack, collector, light, state, shield, 0.62F, 0.0F, 0.08F);
+			// (1.17.0: flat against the back, not standing off it)
+			poseStack.translate(0.0F, 5.5F / 16.0F, 2.3F / 16.0F);
+			draw(poseStack, collector, light, state, shield, 0.6F, 0.0F, 0.025F);
 			poseStack.popPose();
 		}
 		final Shown box = find(drawn, InsideKind.SHULKER_BOX);
@@ -152,9 +153,10 @@ public final class InsideOnBody extends RenderLayer<AvatarRenderState, PlayerMod
 			poseStack.pushPose();
 			model.root().translateAndRotate(poseStack);
 			model.body.translateAndRotate(poseStack);
-			poseStack.translate(0.0F, 6.0F / 16.0F, (shielded ? 3.4F : 2.6F) / 16.0F + i * 0.004F);
+			// (1.17.0: smaller, and close against the back, so their tips don't stand up past your shoulders)
+			poseStack.translate(0.0F, 6.6F / 16.0F, (shielded ? 3.0F : 2.3F) / 16.0F + i * 0.004F);
 			poseStack.rotate(Axis.ZP.rotationDegrees(angle));
-			draw(poseStack, collector, light, state, weapons.get(i), 0.82F, -45.0F, 0.0F);
+			draw(poseStack, collector, light, state, weapons.get(i), 0.66F, -45.0F, 0.0F);
 			poseStack.popPose();
 		}
 		// a tool along the outside of each forearm, its head at the elbow (stepping aside while the forearm is a tool itself)
@@ -164,18 +166,19 @@ public final class InsideOnBody extends RenderLayer<AvatarRenderState, PlayerMod
 			poseStack.pushPose();
 			model.root().translateAndRotate(poseStack);
 			model.rightArm.translateAndRotate(poseStack);
-			poseStack.translate(-3.35F / 16.0F, 6.5F / 16.0F, 0.0F);
+			// (1.17.0: lying along the forearm, not sticking out from it)
+			poseStack.translate(-2.45F / 16.0F, 6.5F / 16.0F, 0.0F);
 			poseStack.rotate(Axis.YP.rotationDegrees(90.0F));
-			draw(poseStack, collector, light, state, right, 0.5F, 135.0F, 0.0F);
+			draw(poseStack, collector, light, state, right, 0.42F, 135.0F, 0.0F);
 			poseStack.popPose();
 		}
 		if (left != null && !drawn.leftArmBusy() && model.leftArm.visible) {
 			poseStack.pushPose();
 			model.root().translateAndRotate(poseStack);
 			model.leftArm.translateAndRotate(poseStack);
-			poseStack.translate(3.35F / 16.0F, 6.5F / 16.0F, 0.0F);
+			poseStack.translate(2.45F / 16.0F, 6.5F / 16.0F, 0.0F);
 			poseStack.rotate(Axis.YP.rotationDegrees(-90.0F));
-			draw(poseStack, collector, light, state, left, 0.5F, -135.0F, 0.0F);
+			draw(poseStack, collector, light, state, left, 0.42F, -135.0F, 0.0F);
 			poseStack.popPose();
 		}
 	}

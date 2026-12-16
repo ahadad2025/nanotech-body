@@ -107,10 +107,10 @@ public final class LookScreen extends Screen {
 				case Looks.SYMBIOTE -> Txt.t("look_screen.style.symbiote", "Symbiote");
 				default -> Txt.t("look_screen.style.sleek", "Sleek");
 			}, v -> switch (v) {
-				case Looks.HEAVY -> Txt.t("look_screen.style.heavy.about", "Thick armored plates with deep edges.");
+				case Looks.HEAVY -> Txt.t("look_screen.style.heavy.about", "Thick armored plates with deep edges and broad pauldrons.");
 				case Looks.SCALES -> Txt.t("look_screen.style.scales.about", "Overlapping scales, each catching the light.");
-				case Looks.SYMBIOTE -> Txt.t("look_screen.style.symbiote.about", "Glossy black all over, with big white eyes.");
-				default -> Txt.t("look_screen.style.sleek.about", "Smooth plates with fine light lines: the usual.");
+				case Looks.SYMBIOTE -> Txt.t("look_screen.style.symbiote.about", "Glossy black all over, smooth and rounded, with big white eyes.");
+				default -> Txt.t("look_screen.style.sleek.about", "Smooth plates that fit close, with fine light lines: the usual.");
 			}, v -> pick(Looks.withStyle(NanoSettings.looks, v))))
 			.setRectangle(BUTTON_WIDE, 20, columnX, y);
 		y += ROW;

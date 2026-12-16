@@ -39,6 +39,15 @@ public final class ControlHints {
 	private static final int TITLE = 0xFF7FE8FF;
 	private static final int KEY = 0xFFFFFFFF;
 	private static final int TEXT = 0xFFB8C4CC;
+	/** (1.17.0) Saying the same thing this long (seconds), the box fades back to this much (it comes back when it changes). */
+	private static final float SETTLE = 8.0F;
+	private static final float FADED = 0.6F;
+	private static String shownBefore = "";
+	private static long shownSince;
+
+	private static int faded(final int argb, final float by) {
+		return (int) (((argb >>> 24) & 0xFF) * by) << 24 | argb & 0x00FFFFFF;
+	}
 
 	/** One line: what to press, and what it does. */
 	private record Line(String keys, String does) {
@@ -567,6 +576,7 @@ public final class ControlHints {
 		final List<Line> lines = lines(player, state, minecraft.options, title);
 		final Font font = minecraft.font;
 		if (lines.isEmpty()) {
+			shownBefore = ""; // (back again later, it starts bright)
 			FirstSteps.draw(graphics, font, state.suited() ? 30 : 6); // (the first-steps checklist, 1.11.0: in the box's place)
 			return;
 		}
@@ -578,12 +588,20 @@ public final class ControlHints {
 		// (below the suit's visor corner when you're suited up)
 		final int y = state.suited() ? 30 : 6;
 		final int height = 11 + lines.size() * 10;
-		graphics.fill(x - 3, y - 3, x + width + 3, y + height, 0x70000000);
-		graphics.text(font, title.toString(), x, y, TITLE, true);
+		// (1.17.0) lighter, and once it's said the same thing for a while it fades back, so it covers less of the view
+		final String said = title + lines.toString();
+		if (!said.equals(shownBefore)) {
+			shownBefore = said;
+			shownSince = System.currentTimeMillis();
+		}
+		final float age = (System.currentTimeMillis() - shownSince) / 1000.0F;
+		final float seen = age < SETTLE ? 1.0F : Math.max(FADED, 1.0F - (age - SETTLE) / 2.0F);
+		graphics.fill(x - 3, y - 3, x + width + 3, y + height, (int) (0x58 * seen) << 24);
+		graphics.text(font, title.toString(), x, y, faded(TITLE, seen), true);
 		int row = y + 12;
 		for (Line line : lines) {
-			graphics.text(font, line.keys(), x, row, KEY, true);
-			graphics.text(font, line.does(), x + font.width(line.keys() + "  "), row, TEXT, true);
+			graphics.text(font, line.keys(), x, row, faded(KEY, seen), true);
+			graphics.text(font, line.does(), x + font.width(line.keys() + "  "), row, faded(TEXT, seen), true);
 			row += 10;
 		}
 		FirstSteps.draw(graphics, font, y + height + 6); // (the first-steps checklist, 1.11.0: under the box)
