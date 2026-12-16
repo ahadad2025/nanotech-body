@@ -348,7 +348,7 @@ Ops (or anyone with cheats on, in single player) can set these for everyone in t
 
 ## Look and settings
 Everything is on the powers screen (I).
-- **Your look** (everyone sees it), with a preview of you that turns: where things inside show on your body (sheathed, on the shoulders, as spikes, etched into your back, orbiting you, or hidden), the suit's style (Sleek, Heavy, Scales or Symbiote), the mask (shown, hidden but still working, or just the eye slits), the suit's night vision, armor you wear in its own colors or the suit's, the nanites' shape (cubes, rounded cubes, tiles or beads), and the firework's picture. The nanites' light follows the game's Glint Speed, Glint Strength and Hide Lightning Flashes settings.
+- **Your look** (everyone sees it), with a preview of you that turns: where things inside show on your body (sheathed, on the shoulders, as spikes, etched into your back, orbiting you, or hidden), the suit's style (Sleek: smooth plates that fit close; Heavy: thick plates and broad pauldrons; Scales: overlapping rows; Symbiote: glossy black all over; from 1.17.0 the suit's cubes close up into plates once it has formed, and armor you take in lies close over you), the mask (shown, hidden but still working, or just the eye slits), the suit's night vision, armor you wear in its own colors or the suit's, the nanites' shape (cubes, rounded cubes, tiles or beads), and the firework's picture. The nanites' light follows the game's Glint Speed, Glint Strength and Hide Lightning Flashes settings.
 - **The look settings** only change what you see: the cube body, form names, shimmer, glow, close-up detail, the climbing view, the bridge wave view, the flight time left, the swarm shot's aiming mark, the ball's trail, cube hands, cube armor, cube size, quality (Lowest, Low, Normal or High: fewer cubes on slower computers) and cube mannequins. "Tap the wheel key" switches off the quick tap that repeats your last power. "Wheel keeps your pick" (from 1.16.1, off unless you switch it on) keeps the last power you pointed at picked when the pointer leaves it. Control hints in the top-left corner list what your keys do in the form you're in.
 
 ## Compatibility
@@ -387,6 +387,14 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures and sounds were made with the help of Claude, an AI assistant.
 
 ## Version history
+### 1.17.0: the new look
+- **The suit closes up into plates.** The cubes still fly in as you suit up, but once the suit has formed they close up and hold still: Sleek and Symbiote become one smooth surface, Heavy and Scales keep their own edges, and the lines of light always sit on top
+- **Each style has its own shape:** Heavy's sleeves flare into broad pauldrons, Scales lie in overlapping rows, a Symbiote is one smooth black skin, and Sleek stays close and clean
+- **Armor fits:** armor taken into the suit lies close over you instead of puffing out into a shell of cubes, and each piece still laps over the one below it
+- **Things inside you sit flush**, sheathed closer and smaller on your back and hips, with the shield flat
+- **Held water looks like water:** one rippling, see-through surface with a moving sheen, drops and a glint of nanites
+- **The dome is softer** (an even shell with a slow shimmer, a gentler line where it meets the ground), and **the corner tips** are lighter and fade back a little once they've said the same thing for a few seconds
+
 ### 1.16.1: the rain's hold, merged domes and a longer grapple
 - **Fixed: the dome's "Always day" sky.** It flashed and the moon bobbed, because the sky kept overshooting noon. It now slides to noon in about a second and stays there
 - **Fixed: water vanished behind a dome's wall**, from inside or outside. The wall no longer hides anything behind it
