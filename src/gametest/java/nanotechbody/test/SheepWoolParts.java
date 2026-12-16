@@ -11,6 +11,9 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -212,9 +215,84 @@ final class SheepWoolParts {
 		context.waitTicks(NaniteAbilities.HIDE_FOR + 10);
 		server.runOnServer(s -> check("Left alone, it stops hiding after a while", !NaniteAbilities.hiding(hider[1]), "hiding " + NaniteAbilities.hiding(hider[1])));
 
+		// (1.19.0) trouble coming, before any hit: ten sheep, each with a wolf after it (the wolves held still). Each one reacts,
+		// and not all the same way: some freeze and blend in, some bolt.
+		server.runCommand("fill " + (X - 23) + " " + (GROUND - 1) + " 8 " + (X + 9) + " " + (GROUND - 1) + " 40 minecraft:grass_block");
+		server.runCommand("fill " + (X - 23) + " " + GROUND + " 8 " + (X + 9) + " " + (GROUND + 4) + " 40 minecraft:air");
+		final Sheep[] herd = new Sheep[10];
+		server.runOnServer(s -> {
+			for (int i = 0; i < herd.length; i++) {
+				herd[i] = mob(s.overworld(), EntityTypes.SHEEP, X - 20.5 + i * 3, 10.5, 0.0F, true, true);
+			}
+		});
+		context.waitTicks(20);
+		server.runOnServer(s -> {
+			for (int i = 0; i < herd.length; i++) {
+				final Mob wolf = mob(s.overworld(), EntityTypes.WOLF, X - 20.5 + i * 3, 17.5, 180.0F, false, false);
+				wolf.setTarget(herd[i]);
+			}
+		});
+		context.waitTicks(25);
+		server.runOnServer(s -> {
+			int froze = 0;
+			int ran = 0;
+			for (Sheep one : herd) {
+				if (NaniteAbilities.hiding(one)) {
+					froze++;
+				} else if (one.getLastHurtByMob() != null) {
+					ran++;
+				}
+			}
+			check("A wolf after it: each sheep reacts before it's hit", froze + ran == herd.length, froze + " hid, " + ran + " bolted");
+			check("Not all the same way", froze > 0 && ran > 0, froze + " hid, " + ran + " bolted");
+		});
+		// a player coming at it: noticed with a weapon out and looking its way (running from farther off, walking up nearer,
+		// creeping up crouched only close by); never with empty hands or looking away (and never a spectator: the pictures'
+		// one, till now)
+		server.runCommand("gamemode creative @a");
+		context.waitTicks(2);
+		server.runOnServer(s -> {
+			final ServerLevel level = s.overworld();
+			final ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			final Sheep target = mob(level, EntityTypes.SHEEP, X + 0.5, 30.5, 0.0F, true, false);
+			final String[] seen = new String[1];
+			final java.util.function.BiConsumer<Double, Float> at = (away, yaw) -> {
+				final double eye = p.getEyeHeight();
+				final float pitch = (float) Math.toDegrees(Math.atan2(eye - 0.6, away));
+				p.snapTo(X + 0.5, GROUND, 30.5 - away, yaw, pitch);
+				p.setYHeadRot(yaw); // (where a player looks is where their head turns: the camera moves both)
+				seen[0] = NaniteAbilities.danger(level, target) == p ? "noticed" : "not noticed";
+			};
+			p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			p.setSprinting(false);
+			at.accept(4.0, 0.0F);
+			check("Empty hands, walking up 4 blocks off: not trouble", seen[0].equals("not noticed"), seen[0]);
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+			at.accept(4.0, 0.0F);
+			check("A sword out, walking up 4 blocks off: trouble", seen[0].equals("noticed"), seen[0]);
+			at.accept(6.0, 0.0F);
+			check("A sword out, walking 6 blocks off: not yet", seen[0].equals("not noticed"), seen[0]);
+			at.accept(4.0, 180.0F);
+			check("A sword out, 4 blocks off but looking away: not trouble", seen[0].equals("not noticed"), seen[0]);
+			p.setSprinting(true);
+			at.accept(7.0, 0.0F);
+			check("A sword out, running at it 7 blocks off: trouble", seen[0].equals("noticed"), seen[0]);
+			p.setSprinting(false);
+			p.setPose(net.minecraft.world.entity.Pose.CROUCHING);
+			at.accept(3.0, 0.0F);
+			check("Creeping up crouched 3 blocks off: not noticed", seen[0].equals("not noticed"), seen[0]);
+			at.accept(1.5, 0.0F);
+			check("Creeping up crouched, right by it: noticed", seen[0].equals("noticed"), seen[0]);
+			p.setPose(net.minecraft.world.entity.Pose.STANDING);
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BOW));
+			at.accept(4.0, 0.0F);
+			check("A bow in hand, 4 blocks off: trouble", seen[0].equals("noticed"), seen[0]);
+			p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+		});
+
 		FixedCamera.active = false;
 		server.runOnServer(s -> {
-			for (Entity e : s.overworld().getEntitiesOfClass(Entity.class, new AABB(X - 30, GROUND - 5, -30, X + 30, GROUND + 20, 30), e -> e.entityTags().contains("sheepwool"))) {
+			for (Entity e : s.overworld().getEntitiesOfClass(Entity.class, new AABB(X - 30, GROUND - 5, -30, X + 30, GROUND + 20, 40), e -> e.entityTags().contains("sheepwool"))) {
 				e.discard();
 			}
 		});

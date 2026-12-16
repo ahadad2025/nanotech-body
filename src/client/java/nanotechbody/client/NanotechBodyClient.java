@@ -612,7 +612,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 	}
 
 
-	/** Home on screen after a scan (1.12.0): a bed, the spawn, the portal back, or the End's way out. */
+	/** Home on screen after a scan (1.12.0): a bed, your base (1.19.0, with no bed), the spawn, the portal back, or the End's way out. */
 	private static void showHome(final NanoPayloads.Home home) {
 		final net.minecraft.client.Minecraft minecraft = net.minecraft.client.Minecraft.getInstance();
 		if (minecraft.level == null) {
@@ -640,6 +640,10 @@ public class NanotechBodyClient implements ClientModInitializer {
 			case nanotechbody.server.HomeServer.WAY_OUT -> {
 				icon = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ENDER_EYE);
 				name = nanotechbody.Txt.s("marks.way_out", "Way out");
+			}
+			case nanotechbody.server.HomeServer.BASE -> {
+				icon = new net.minecraft.world.item.ItemStack(nanotechbody.base.BaseItems.ITEM);
+				name = nanotechbody.Txt.s("marks.base", "Your base");
 			}
 			default -> {
 				icon = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COMPASS);

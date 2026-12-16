@@ -323,11 +323,23 @@ public class ActionScreenshots implements FabricClientGameTest {
 			if (wants.test("suitlook")) {
 				GalleryParts.suitLook(context, server);
 			}
+			if (wants.test("formsuit")) {
+				GalleryParts.formSuit(context, server);
+			}
 			if (wants.test("sheepwool")) {
 				SheepWoolParts.sheepWool(context, server);
 			}
+			if (wants.test("tonicbase")) {
+				TonicBaseParts.tonicBase(context, server);
+			}
+			if (wants.test("nanitejump")) {
+				NaniteJumpParts.naniteJump(context, server);
+			}
 			if (wants.test("wheellook")) {
 				WheelLookParts.wheelLook(context, server);
+			}
+			if (wants.test("screenlook")) {
+				ScreenLookParts.screenLook(context, server);
 			}
 			if (wants.test("shothits")) {
 				ShotHitParts.shots(context, server);
@@ -7208,6 +7220,44 @@ public class ActionScreenshots implements FabricClientGameTest {
 
 	/** The first widget on the current screen (or inside its list) whose text starts with this. */
 	static net.minecraft.client.gui.components.AbstractWidget findWidget(final Minecraft client, final String start) {
+		net.minecraft.client.gui.components.AbstractWidget found = findOnScreen(client, start);
+		// (1.19.0: the powers screen is in tabs: not on the one showing, the others are looked through, and the screen is
+		// left on the tab it's on)
+		if (found == null && client.gui.screen() instanceof nanotechbody.client.NanoScreen screen) {
+			final nanotechbody.client.NanoScreen.Page was = screen.page();
+			for (nanotechbody.client.NanoScreen.Page page : nanotechbody.client.NanoScreen.Page.values()) {
+				if (page != was) {
+					screen.show(page);
+					found = findOnScreen(client, start);
+					if (found != null) {
+						return found;
+					}
+				}
+			}
+			screen.show(was);
+		}
+		return found;
+	}
+
+	/**
+	 * The powers screen showing the tab with this widget, drawn once there (its rows place their buttons as they're drawn:
+	 * just after a change of tab, they're all still at the top corner).
+	 */
+	static void toItsTab(final ClientGameTestContext context, final String start) {
+		final boolean moved = context.computeOnClient(client -> {
+			if (!(client.gui.screen() instanceof nanotechbody.client.NanoScreen screen)) {
+				return false;
+			}
+			final nanotechbody.client.NanoScreen.Page was = screen.page();
+			findWidget(client, start);
+			return screen.page() != was;
+		});
+		if (moved) {
+			context.waitTicks(3);
+		}
+	}
+
+	private static net.minecraft.client.gui.components.AbstractWidget findOnScreen(final Minecraft client, final String start) {
 		final java.util.List<net.minecraft.client.gui.components.AbstractWidget> found = new java.util.ArrayList<>();
 		final java.util.function.Consumer<net.minecraft.client.gui.components.events.GuiEventListener> visit = new java.util.function.Consumer<>() {
 			@Override
@@ -7227,6 +7277,7 @@ public class ActionScreenshots implements FabricClientGameTest {
 	/** Scrolls the screen's list (if it has one), with the mouse wheel, until the row holding the widget whose text starts with this is in view.
 	 * (It goes by the row: the list keeps its rows' places up to date as it scrolls, while the buttons in a row only move when it's drawn.) */
 	private static void scrollIntoView(final ClientGameTestContext context, final String start) {
+		toItsTab(context, start);
 		for (int i = 0; i < 60; i++) {
 			final double[] state = context.computeOnClient(client -> {
 				net.minecraft.client.gui.components.AbstractSelectionList<?> list = null;
@@ -7272,6 +7323,7 @@ public class ActionScreenshots implements FabricClientGameTest {
 
 	/** Clicks the widget whose text starts with this with the mouse: moves the pointer to its middle and left-clicks. */
 	static void clickWidget(final ClientGameTestContext context, final String start) {
+		toItsTab(context, start);
 		final double[] at = context.computeOnClient(client -> {
 			final net.minecraft.client.gui.components.AbstractWidget widget = findWidget(client, start);
 			return widget == null ? null : centerOf(client, widget);
@@ -8595,10 +8647,16 @@ public class ActionScreenshots implements FabricClientGameTest {
 			context.runOnClient(client -> client.gui.setScreen(new nanotechbody.client.NanoScreen(null)));
 			context.waitTicks(8);
 			context.takeScreenshot("lang-" + code + "-2-screen");
-			// every button on the powers screen whose words are wider than the button (they would scroll)
+			// every button on the powers screen whose words are wider than the button (they would scroll), on each of its tabs
 			final String tooWide = context.computeOnClient(client -> {
 				final java.util.List<String> wide = new java.util.ArrayList<>();
-				final java.util.ArrayDeque<net.minecraft.client.gui.components.events.GuiEventListener> todo = new java.util.ArrayDeque<>(client.gui.screen().children());
+				final java.util.ArrayDeque<net.minecraft.client.gui.components.events.GuiEventListener> todo = new java.util.ArrayDeque<>();
+				for (nanotechbody.client.NanoScreen.Page page : nanotechbody.client.NanoScreen.Page.values()) {
+					if (client.gui.screen() instanceof nanotechbody.client.NanoScreen screen) {
+						screen.show(page);
+						todo.addAll(screen.children());
+					}
+				}
 				int seen = 0;
 				while (!todo.isEmpty()) {
 					final net.minecraft.client.gui.components.events.GuiEventListener next = todo.pop();
@@ -8936,9 +8994,11 @@ public class ActionScreenshots implements FabricClientGameTest {
 		context.runOnClient(client -> client.gui.setScreen(new nanotechbody.client.NanoScreen(null)));
 		context.waitTicks(5);
 		context.runOnClient(client -> {
-			final net.minecraft.client.gui.components.AbstractWidget note = findWidget(client, "No nanites in you");
+			// (the note is on the Powers tab, where the screen opens; the button on the Nanites tab, which findWidget shows)
+			final String note = client.gui.screen() instanceof nanotechbody.client.NanoScreen screen
+				? screen.notes().stream().filter(one -> one.startsWith("No nanites in you")).findFirst().orElse(null) : null;
 			final net.minecraft.client.gui.components.AbstractWidget button = findWidget(client, "Take your nanites out");
-			System.out.println("[nanotech-test] nanitesout: the powers screen says: " + (note == null ? "(no note)" : "\"" + note.getMessage().getString() + "\"")
+			System.out.println("[nanotech-test] nanitesout: the powers screen says: " + (note == null ? "(no note)" : "\"" + note + "\"")
 				+ "; its take-out button " + (button == null ? "missing" : button.active ? "can be clicked" : "greyed out"));
 		});
 		context.runOnClient(client -> client.gui.setScreen(null));

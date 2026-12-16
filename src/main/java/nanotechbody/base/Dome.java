@@ -239,6 +239,11 @@ public final class Dome {
 		return area(xs, zs) >= 4.0 - 1.0E-9 && width(xs, zs) >= 2.0 - 1.0E-9;
 	}
 
+	/** How much ground it covers, seen from above (square blocks). */
+	public double area() {
+		return area(xs, zs);
+	}
+
 	static double area(final double[] xs, final double[] zs) {
 		double twice = 0.0;
 		for (int i = 0; i < xs.length; i++) {

@@ -112,6 +112,8 @@ public final class PlayerFrame {
 	public int looks;
 	/** The suit's colors (SuitColors, packed). */
 	public int suitColors;
+	/** Suited up (the suit is on), for the forms: your skin's cubes take the suit's color (see CubeCloud.suitTint). */
+	public boolean suited;
 	/** How the resting body glows this pass (none in a form, while dying, or when invisible). */
 	public BodyGlow glow = BodyGlow.NONE;
 	/** Giant: how much of their size the cubes keep (they spread out instead of growing; 1 = normal). */
@@ -282,6 +284,7 @@ public final class PlayerFrame {
 			? BodyGlow.resting(this.entityId, state.ageInTicks / 20.0F, FormClock.gameSecondsSinceLookChange(this.entityId, state.ageInTicks),
 				state.boundingBoxHeight, root.pose().m31(), this.kinetic)
 			: BodyGlow.NONE;
+		this.suited = nanoState.suited();
 		if (nanoState.suited()) {
 			// suited up, the light between the cubes is the suit's lights' color
 			final Integer colors = ((FabricRenderState) state).getData(CloudRegistry.SUIT_COLORS);

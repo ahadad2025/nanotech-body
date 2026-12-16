@@ -109,5 +109,8 @@ final class BeaconParts {
 		server.runCommand("fill " + (X - 21) + " " + GROUND + " -21 " + (X + 21) + " " + (GROUND + 2) + " 21 minecraft:air");
 		context.waitTicks(110); // (the rods are found missing: the dome goes)
 		server.runCommand("kill @e[type=item]");
+		// (its screen closed: left open, the parts after this one pressed their keys into it)
+		context.runOnClient(client -> client.gui.setScreen(null));
+		context.waitTicks(2);
 	}
 }

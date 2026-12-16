@@ -24,8 +24,38 @@ import org.jspecify.annotations.Nullable;
  * The Nanotech Body screen: every power with an on/off switch (point at one to see how to use it), and the
  * look settings that only change what you see. Opened with its key (I unless you change it), from the pause
  * menu, or with {@code /nano menu}. Everything here can also be done with the {@code /nano} chat command.
+ * <p>
+ * 1.19.0: in tabs, the way the game's own Create World screen is (Powers, Nanites, Controls, Look), with the powers in
+ * the power wheel's groups. It used to be one long list: on a small screen, five rows at a time.
  */
 public final class NanoScreen extends OptionsSubScreen {
+	/** The screen's tabs, in order. */
+	public enum Page {
+		POWERS("screen.tab.powers", "Powers"),
+		NANITES("screen.tab.nanites", "Nanites"),
+		CONTROLS("screen.tab.controls", "Controls"),
+		LOOK("screen.tab.look", "Look");
+
+		final String key;
+		final String english;
+
+		Page(final String key, final String english) {
+			this.key = key;
+			this.english = english;
+		}
+
+		Component title() {
+			return Txt.t(this.key, this.english);
+		}
+	}
+
+	/** The tab showing (a new screen starts on Powers; Your look... and the other screens it opens come back to it). */
+	private Page page = Page.POWERS;
+	/** The tabs on screen (the line under them leaves a gap at the picked one: it opens into the list, as the game's do). */
+	private final List<MenuTab> tabs = new ArrayList<>();
+	/** The upgrades shown on the Nanites tab (it's drawn again when they change: a feed's answer from the world). */
+	private int shownUpgrades = -1;
+
 	/** The power switches on screen, to keep them showing what the world says (it has the last word). */
 	private final List<Switch> switches = new ArrayList<>();
 	/** Ticks since the screen opened. */
@@ -130,6 +160,81 @@ public final class NanoScreen extends OptionsSubScreen {
 		this.addOptions();
 	}
 
+	/** In the title's place, the tabs, along the header's bottom edge (as wide as the game makes its own). */
+	@Override
+	protected void addTitle() {
+		final Page[] pages = Page.values();
+		final int each = Math.max(56, (Math.min(400, this.width) - 28) / pages.length / 2 * 2);
+		final net.minecraft.client.gui.layouts.LinearLayout row = net.minecraft.client.gui.layouts.LinearLayout.horizontal();
+		this.tabs.clear();
+		for (Page one : pages) {
+			this.tabs.add(row.addChild(new MenuTab(one.title(), each, () -> this.page == one, () -> this.show(one), MenuTab.Inside.LIST)));
+		}
+		this.layout.addToHeader(row, settings -> settings.alignVerticallyBottom());
+	}
+
+	/** Shows a tab (its list from the top). */
+	public void show(final Page page) {
+		if (page != this.page) {
+			this.page = page;
+			this.rebuildWidgets();
+		}
+	}
+
+	/** The tab showing (for the tests). */
+	public Page page() {
+		return this.page;
+	}
+
+	/** The rows on the tab showing, and how far it scrolls (for the tests). */
+	public int listRows() {
+		return this.list.children().size();
+	}
+
+	public int listMaxScroll() {
+		return this.list.maxScrollAmount();
+	}
+
+	/** The notes on the tab showing (for the tests). */
+	public List<String> notes() {
+		return this.list instanceof NoteList notes ? List.copyOf(notes.texts) : List.of();
+	}
+
+	/** Scrolled to the tab's end (for the tests). */
+	public void scrollToEnd() {
+		this.list.setScrollAmount(this.list.maxScrollAmount());
+	}
+
+	/**
+	 * The game's rebuild, with the layout emptied first: OptionsSubScreen puts its list and buttons into the layout each
+	 * time (the game's own screens never rebuild), so they piled up, every old list drawn under the new one.
+	 */
+	@Override
+	protected void rebuildWidgets() {
+		this.layout.removeChildren();
+		super.rebuildWidgets();
+	}
+
+	/** Ctrl + Tab (Shift for back) and Ctrl + 1 to 4 go through the tabs, as in the game's own. */
+	@Override
+	public boolean keyPressed(final net.minecraft.client.input.KeyEvent event) {
+		if (event.hasControlDownWithQuirk()) {
+			final Page[] pages = Page.values();
+			int to = -1;
+			if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_TAB) {
+				to = Math.floorMod(this.page.ordinal() + (event.hasShiftDown() ? -1 : 1), pages.length);
+			} else if (event.key() >= com.mojang.blaze3d.platform.InputConstants.KEY_1
+				&& event.key() < com.mojang.blaze3d.platform.InputConstants.KEY_1 + pages.length) {
+				to = event.key() - com.mojang.blaze3d.platform.InputConstants.KEY_1;
+			}
+			if (to >= 0) {
+				this.show(pages[to]);
+				return true;
+			}
+		}
+		return super.keyPressed(event);
+	}
+
 	/** The game's list of options, and notes as tall as their lines. */
 	private static final class NoteList extends net.minecraft.client.gui.components.OptionsList {
 		private final OptionsSubScreen screen;
@@ -139,7 +244,27 @@ public final class NanoScreen extends OptionsSubScreen {
 			this.screen = screen;
 		}
 
+		/** The game's lines over and under the list, the top one with a gap where the picked tab opens into it. */
+		@Override
+		protected void extractListSeparators(final net.minecraft.client.gui.GuiGraphicsExtractor graphics) {
+			MenuTab picked = null;
+			if (this.screen instanceof NanoScreen nano) {
+				for (MenuTab tab : nano.tabs) {
+					if (tab.picked()) {
+						picked = tab;
+					}
+				}
+			}
+			MenuTab.headerLine(graphics, this.getX(), this.getY() - 2, this.getWidth(), picked);
+			MenuTab.tile(graphics, this.minecraft.level != null ? MenuTab.FOOTER_LINE_IN_WORLD : MenuTab.FOOTER_LINE, this.getX(), this.getBottom(),
+				0.0F, 0.0F, this.getWidth(), 2, 32, 2);
+		}
+
+		/** The notes' words, as they read (for the tests). */
+		final List<String> texts = new ArrayList<>();
+
 		void note(final Component text) {
+			this.texts.add(text.getString());
 			final Note note = new Note(this.screen.getFont().split(text, this.getRowWidth()));
 			this.addEntry(note, note.lines.size() * (this.screen.getFont().lineHeight + 1) + 6);
 		}
@@ -176,8 +301,46 @@ public final class NanoScreen extends OptionsSubScreen {
 
 	@Override
 	protected void addOptions() {
+		this.switches.clear();
+		this.takeOut = null;
 		final boolean live = live();
-		this.list.addHeader(Txt.t("screen.powers", "Powers").withStyle(ChatFormatting.AQUA));
+		switch (this.page) {
+			case POWERS -> this.powersPage(live);
+			case NANITES -> this.nanitesPage(live);
+			case CONTROLS -> this.controlsPage();
+			case LOOK -> this.lookPage();
+		}
+	}
+
+	/**
+	 * The powers' groups on the Powers tab: the power wheel's pages (Move, Body, Fight, World, Water), then the ones that
+	 * work by themselves. A power not named here goes in a last group of its own.
+	 */
+	private static final long[][] GROUPS = {
+		{NanoFeatures.GLIDER, NanoFeatures.THRUST, NanoFeatures.CLIMB, NanoFeatures.GRAPPLE, NanoFeatures.BRIDGE, NanoFeatures.PLATFORM, NanoFeatures.BALL,
+			NanoFeatures.BOAT, NanoFeatures.SQUEEZE},
+		{NanoFeatures.SWARM, NanoFeatures.MOB_COPY, NanoFeatures.BLOCK, NanoFeatures.MIMIC, NanoFeatures.COPY_NAME, NanoFeatures.SIZE, NanoFeatures.SUIT,
+			NanoFeatures.SAY, NanoFeatures.CHAMELEON},
+		{NanoFeatures.WALL, NanoFeatures.KINETIC, NanoFeatures.SWARM_SHOT, NanoFeatures.DECOY, NanoFeatures.LANDING},
+		{NanoFeatures.SCAN, NanoFeatures.MARKER, NanoFeatures.LISTEN, NanoFeatures.TOOLS, NanoFeatures.VEIN, NanoFeatures.PULL, NanoFeatures.SEEDS},
+		{NanoFeatures.WATER, NanoFeatures.LIGHTNING},
+		{NanoFeatures.CUSHION, NanoFeatures.FLOW, NanoFeatures.SLIP, NanoFeatures.ARROWS, NanoFeatures.JUNK, NanoFeatures.COCOON, NanoFeatures.LAVA_SHELL},
+	};
+
+	private static Component groupName(final int group) {
+		return switch (group) {
+			case 0 -> Txt.t("wheel.page.move", "Move");
+			case 1 -> Txt.t("wheel.page.body", "Body");
+			case 2 -> Txt.t("wheel.page.fight", "Fight");
+			case 3 -> Txt.t("wheel.page.world", "World");
+			case 4 -> Txt.t("screen.group.water", "Water and weather");
+			case 5 -> Txt.t("screen.group.by_themselves", "By themselves");
+			default -> Txt.t("screen.group.more", "More");
+		};
+	}
+
+	/** Powers: how to get them (if you haven't yet), all of them at once, then each one, in the wheel's groups. */
+	private void powersPage(final boolean live) {
 		if (!live) {
 			this.note(Txt.t("screen.this_world_doesnt_have_nanotech", "This world doesn't have Nanotech Body, so powers are off here"));
 		} else if (!NanoAttachments.get(this.minecraft.player).absorbed()) {
@@ -192,32 +355,105 @@ public final class NanoScreen extends OptionsSubScreen {
 			this.note(step(NanoAdvancements.done("the_real_thing"), Txt.t("screen.step.nanites", "Nanites: 2 iron blocks, a diamond, a repeater, redstone,"
 				+ " 2 gold nuggets and 2 iron nuggets (in your recipe book once you've held a diamond).")));
 		}
+		// (1.19.0: one paragraph, not three)
 		final var me = this.minecraft.player;
-		if (me == null || nanotechbody.form.EnergyRules.fair(me)) {
-			this.note(Txt.t("screen.in_survival_powers_run_on", "In survival, powers run on energy: the bar over your hunger."));
-			this.note(Txt.t("screen.it_refills_while_you_rest", "It refills while you rest. Point at a power to see its cost."));
-		}
-		if (!nanotechbody.form.WorldPowers.noChill) {
-			this.note(Txt.t("screen.cold", "Cold (a snowball, powder snow...) chills your nanites: the big reshaping powers stop a moment."));
+		final boolean costs = me == null || nanotechbody.form.EnergyRules.fair(me);
+		final boolean chills = !nanotechbody.form.WorldPowers.noChill;
+		if (costs || chills) {
+			this.note(costs && chills ? Txt.t("screen.powers.about", "In survival, powers run on energy, the bar over your hunger, and it refills as you"
+					+ " rest. Cold (a snowball, powder snow...) chills your nanites: the big reshaping powers stop a moment. Point at a power for more.")
+				: costs ? Txt.t("screen.powers.about_energy", "In survival, powers run on energy, the bar over your hunger, and it refills as you rest."
+					+ " Point at a power for more.")
+				: Txt.t("screen.cold", "Cold (a snowball, powder snow...) chills your nanites: the big reshaping powers stop a moment."));
 		}
 		this.list.addBig(switchFor(NanoFeatures.MASTER, Txt.t("screen.all_powers", "All powers"),
 			Txt.t("screen.every_power_at_once_off", "Every power at once. Off: you keep the cube look, but no forms or powers."), live));
 
-		final List<PowerGuide.Power> powers = PowerGuide.powers();
-		for (int i = 0; i < powers.size(); i += 2) {
-			final AbstractWidget left = powerSwitch(powers.get(i), live);
-			final AbstractWidget right = i + 1 < powers.size() ? powerSwitch(powers.get(i + 1), live) : null;
-			this.list.addSmall(left, right);
+		final List<PowerGuide.Power> powers = new ArrayList<>(PowerGuide.powers());
+		for (int group = 0; group <= GROUPS.length; group++) {
+			final List<PowerGuide.Power> here = new ArrayList<>();
+			if (group < GROUPS.length) {
+				for (long bit : GROUPS[group]) {
+					for (PowerGuide.Power power : powers) {
+						if (power.bit() == bit) {
+							here.add(power);
+						}
+					}
+				}
+				powers.removeAll(here);
+			} else {
+				here.addAll(powers); // (any left over)
+			}
+			if (here.isEmpty()) {
+				continue;
+			}
+			this.list.addHeader(groupName(group).copy().withStyle(ChatFormatting.AQUA));
+			for (int i = 0; i < here.size(); i += 2) {
+				this.list.addSmall(powerSwitch(here.get(i), live), i + 1 < here.size() ? powerSwitch(here.get(i + 1), live) : null);
+			}
 		}
+	}
+
+	/** Nanites: taking them out, keeping what's inside them, the junk they eat, what they've been fed, your markers. */
+	private void nanitesPage(final boolean live) {
 		this.list.addBig(this.takeOutButton(live));
 		this.list.addBig(this.keepButton(live));
 		// 1.12.0: what counts as junk (for Eat junk)
 		this.list.addBig(net.minecraft.client.gui.components.Button.builder(Txt.t("screen.junk", "What counts as junk..."),
 			button -> this.minecraft.gui.setScreen(new JunkScreen(this))).build());
+		this.upgrades(live);
 		this.markers(live);
+	}
 
-		this.list.addHeader(Txt.t("screen.gestures", "Gestures").withStyle(ChatFormatting.AQUA));
+	/**
+	 * What your nanites have been fed (1.14.0), a row for each kind: how good it is now, and a button that feeds it the
+	 * next level from your inventory (the power wheel's Upgrades page does the same).
+	 */
+	private void upgrades(final boolean live) {
+		final var me = this.minecraft.player;
+		if (!live || me == null) {
+			return;
+		}
+		final int packed = nanotechbody.form.Upgrades.of(me);
+		this.shownUpgrades = packed;
+		this.list.addHeader(Txt.t("wheel.page.upgrades", "Upgrades").withStyle(ChatFormatting.AQUA));
+		final boolean have = NanoAttachments.get(me).absorbed();
+		final boolean free = !nanotechbody.form.EnergyRules.fair(me);
+		this.note(free ? Txt.t("wheel.upgrade.free", "Upgrades count where powers cost energy (not here).")
+			: Txt.t("screen.upgrades.how", "Feed your nanites to make them stronger: here, on the power wheel's Upgrades page, or hold %s and press %s with"
+				+ " the food in your hand.", this.minecraft.options.keyShift.getTranslatedKeyMessage(), NanoInput.SUIT_KEY.getTranslatedKeyMessage()));
+		for (nanotechbody.form.Upgrades.Track track : nanotechbody.form.Upgrades.Track.values()) {
+			final int level = nanotechbody.form.Upgrades.level(packed, track);
+			final boolean best = level >= nanotechbody.form.Upgrades.MOST;
+			final int cost = best ? 0 : track.cost(level);
+			final int carried = me.getInventory().countItem(track.food);
+			final Component name = level == 0 ? nanotechbody.server.UpgradeServer.name(track)
+				: Component.empty().append(nanotechbody.server.UpgradeServer.name(track)).append(" " + nanotechbody.server.UpgradeServer.roman(level));
+			final Component food = new net.minecraft.world.item.ItemStack(track.food).getHoverName();
+			// (one wide button a track, its level and what the next one eats: two half ones ran out of room in most languages)
+			final Component does = Component.literal(level == 0
+					? Txt.s("wheel.upgrade.none", "Not fed yet: %s.", nanotechbody.server.UpgradeServer.effect(track, 0).getString())
+					: Txt.s("wheel.upgrade.now", "Now: %s.", nanotechbody.server.UpgradeServer.effect(track, level).getString()))
+				.append(best ? Component.empty() : Component.literal(" " + Txt.s("wheel.upgrade.next", "Next: %s.",
+					nanotechbody.server.UpgradeServer.effect(track, level + 1).getString())));
+			final net.minecraft.client.gui.components.Button feed = net.minecraft.client.gui.components.Button.builder(
+					Txt.t("screen.upgrade.row", "%s: %s", name, best ? Txt.t("wheel.upgrade.best", "As good as it gets")
+						: Txt.t("screen.upgrade.feed", "feed it %s %s", cost, food)), button -> {
+					NanoInput.send(new NanoPayloads.InsideAct(NanoPayloads.InsideAct.FEED, track.ordinal()));
+					button.active = false;
+				})
+				.tooltip(Tooltip.create(best || free ? does : does.copy().append("\n").append(Txt.t("wheel.upgrade.needs",
+					"Needs %s %s (you have %s)", cost, food, carried).withStyle(carried >= cost ? ChatFormatting.GRAY : ChatFormatting.RED))))
+				.build();
+			feed.active = have && !best && !free && (me.isCreative() || carried >= cost);
+			this.list.addBig(feed);
+		}
+	}
+
+	/** Controls: Classic or Simple, the gestures, the power wheel's switches, and every power's key. */
+	private void controlsPage() {
 		this.list.addBig(this.controlsButton());
+		this.list.addHeader(Txt.t("screen.gestures", "Gestures").withStyle(ChatFormatting.AQUA));
 		this.note(Txt.t("screen.off_its_power_only_starts", "Off: its power only starts from its own key"));
 		this.list.addSmall(
 			gestureSwitch("taps", "Double-tap crouch", "Copy or disguise as what you're looking at.", "Changing back still takes a double tap.",
@@ -239,6 +475,7 @@ public final class NanoScreen extends OptionsSubScreen {
 		this.list.addSmall(
 			gestureSwitch("swarmshot", "Punch a far mob", "With an empty hand: throw a swarm shot at it.", "",
 				nanotechbody.form.Gestures.SWARM_SHOT, NanoInput.SWARM_SHOT_KEY), null);
+		this.list.addHeader(Txt.t("screen.wheel_section", "Power wheel").withStyle(ChatFormatting.AQUA));
 		this.list.addSmall(
 			lookSwitch("taprepeat", "Tap the wheel key", "A quick tap of the power wheel's key (not held) uses the last power you picked on the wheel again."
 				+ " Off: a tap opens the wheel and leaves it open.", NanoSettings.tapRepeats, value -> NanoSettings.tapRepeats = value),
@@ -251,20 +488,23 @@ public final class NanoScreen extends OptionsSubScreen {
 				+ " empty until you set them: handy with a gesture switched off, or with a controller. Or hold %s for the power wheel:"
 				+ " everything you can do right now, around your crosshair.", NanoInput.WHEEL_KEY.getTranslatedKeyMessage().getString())))
 			.build());
+	}
 
-		this.list.addHeader(Txt.t("screen.suit_colors", "Suit colors (everyone sees them)").withStyle(ChatFormatting.AQUA));
+	/** Look: your look and the suit's colors (everyone sees them), then what only changes your own screen. */
+	private void lookPage() {
 		this.list.addBig(net.minecraft.client.gui.components.Button.builder(Txt.t("screen.your_look", "Your look..."),
 				button -> this.minecraft.gui.setScreen(new LookScreen(this)))
 			.tooltip(Tooltip.create(Txt.t("screen.your_look.tip", "How you look to everyone, with a turning preview of you: where what's inside"
 				+ " you shows, the suit's style and mask, the nanites' shape, the firework's picture...")))
 			.build());
+		this.list.addHeader(Txt.t("screen.suit_colors", "Suit colors (everyone sees them)").withStyle(ChatFormatting.AQUA));
 		this.list.addSmall(
 			suitColor(true, NanoSettings.suitPlates, Txt.t("screen.suit_plates", "Plates"),
 				Txt.t("screen.suit_plates.about", "The color of your suit's armor plates, mask and gauntlets.")),
 			suitColor(false, NanoSettings.suitLights, Txt.t("screen.suit_lights", "Lights"),
 				Txt.t("screen.suit_lights.about", "The color of your suit's light lines, eye slits and glow, and of its heads-up display.")));
 
-		this.list.addHeader(Txt.t("screen.look_only_on_your_screen", "Look (only on your screen)").withStyle(ChatFormatting.AQUA));
+		this.list.addHeader(Txt.t("screen.only_on_your_screen", "Only on your screen").withStyle(ChatFormatting.AQUA));
 		this.list.addSmall(
 			lookSwitch("body", "Cube body", "Your body and other players' drawn as cubes. Off: the normal look (powers still work).",
 				NanoSettings.enabled, value -> NanoSettings.enabled = value),
@@ -497,6 +737,13 @@ public final class NanoScreen extends OptionsSubScreen {
 		}
 		// the world has the last word: show what it says (a switch it didn't take flips back)
 		if (this.minecraft.player == null || this.ticks % 5 != 0) {
+			return;
+		}
+		if (this.page == Page.NANITES && this.shownUpgrades != -1 && nanotechbody.form.Upgrades.of(this.minecraft.player) != this.shownUpgrades) {
+			// fed: the rows again, with the new levels (where the list was scrolled to)
+			final double scrolled = this.list.scrollAmount();
+			this.rebuildWidgets();
+			this.list.setScrollAmount(scrolled);
 			return;
 		}
 		final NanoState state = NanoAttachments.get(this.minecraft.player);

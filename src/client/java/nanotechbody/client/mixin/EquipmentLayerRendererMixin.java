@@ -117,12 +117,13 @@ public abstract class EquipmentLayerRendererMixin {
 		final int style = nanotechbody.form.Looks.style(frame.looks);
 		final boolean suitColored = tiled && !nanite && nanotechbody.form.Looks.suitColoredArmor(frame.looks);
 		// (1.17.0) in the suit, armor lies close over you, shaped by the suit's style, instead of puffing out round the
-		// shoulders and head; once the suit has formed, its cubes close up into plates (see SuitFit)
+		// shoulders and head; once the suit has formed, its cubes can close up into plates (see SuitFit, Looks.plates)
 		final nanotechbody.client.look.SuitLook.Pose suited = avatar instanceof net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState data
 			? data.getData(nanotechbody.client.cloud.CloudRegistry.SUIT) : null;
 		final boolean inSuit = !inForm && suited != null && suited.on();
 		final float press = inSuit ? nanotechbody.client.voxel.SuitFit.press(style) : 1.0F;
-		final float fill = inSuit ? nanotechbody.client.voxel.SuitFit.fill(style) : 0.0F;
+		// (1.19.0: only if they've picked smooth plates in Your look; the usual is the suit's cubes again, which were liked better)
+		final float fill = inSuit && nanotechbody.form.Looks.plates(frame.looks) ? nanotechbody.client.voxel.SuitFit.fill(style) : 0.0F;
 		// (they close up over the half second after the ripple has run, smoothly, and halfway through show as one surface)
 		final float settle = inSuit ? Math.clamp((suited.seconds() - nanotechbody.client.look.SuitLook.CHANGE_TIME) / 0.5F, 0.0F, 1.0F) : 0.0F;
 		final float closeUp = settle * settle * (3.0F - 2.0F * settle);

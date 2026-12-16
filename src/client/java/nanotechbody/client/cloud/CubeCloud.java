@@ -73,6 +73,11 @@ public final class CubeCloud {
 	private final byte[] priority;
 	private final int[] formColor;
 	private final boolean[] usesFormColor;
+	/**
+	 * Suited up, in a form, your skin's own cubes take the suit's plate color (0: they keep the skin's), so a wall, a ball
+	 * or a swarm is made of the suit, its plates and its lights, not of your skin showing through it (1.19.0).
+	 */
+	private int suitTint;
 	private final int[] spotOf;
 	/** When (cloud time) each cube stops flying free and gets pulled to its spot. */
 	private final float[] releaseAt;
@@ -1376,6 +1381,18 @@ public final class CubeCloud {
 			System.arraycopy(liveColors, 0, this.formColor, 0, this.n * 6);
 			this.liveColored = this.live.colored();
 		}
+		// (1.19.0; not a disguise: a block or a mob you copy looks like it, suit or no suit)
+		this.suitTint = frame.suited && newForm != NanoForm.HUMAN && newForm != NanoForm.BLOCK && newForm != NanoForm.MOB
+			? 0xFF000000 | nanotechbody.form.SuitColors.platePaint(frame.suitColors, nanotechbody.form.Looks.style(frame.looks)) : 0;
+		if (this.suitTint != 0) {
+			for (int i = 0; i < this.n; i++) {
+				if (this.layerOf[i] == 0 && (this.liveColored == null || !this.liveColored[i])) {
+					// (each cube a shade lighter or darker, so the suit's color reads as nanites, not a flat paint)
+					final float vary = this.phase[i] / Mth.TWO_PI;
+					java.util.Arrays.fill(this.formColor, i * 6, i * 6 + 6, shade(this.suitTint, 0.84F + 0.16F * (vary - (float) Math.floor(vary))));
+				}
+			}
+		}
 
 		// Hand out the shape's spots: high parts of the body go to high parts of the shape.
 		Arrays.fill(this.spotOf, -1);
@@ -2193,7 +2210,8 @@ public final class CubeCloud {
 			this.lastTarget[p + 1] = this.targetPos[p + 1];
 			this.lastTarget[p + 2] = this.targetPos[p + 2];
 			if (t >= this.switchAt[i]) {
-				this.usesFormColor[i] = formColors && this.spotOf[i] >= 0 || this.liveColored != null && this.liveColored[i];
+				this.usesFormColor[i] = formColors && this.spotOf[i] >= 0 || this.liveColored != null && this.liveColored[i]
+					|| this.suitTint != 0 && this.layerOf[i] == 0;
 			}
 			any |= this.usesFormColor[i];
 
