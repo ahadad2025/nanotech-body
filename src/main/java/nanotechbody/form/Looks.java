@@ -62,7 +62,7 @@ public final class Looks {
 	public static final int SHAPES = 4;
 
 	// ------------------------------------------------------------------ packing: picture 3 bits, showing 3, style 2, mask 2, armor colors 1,
-	// shape 2, night vision off 1
+	// shape 2, night vision off 1, smooth plates 1
 
 	public static int picture(final int packed) {
 		return valid(packed & 0x7, PICTURES);
@@ -94,49 +94,63 @@ public final class Looks {
 		return (packed >> 13 & 0x1) == 0;
 	}
 
+	/**
+	 * (1.19.0) Once it's formed, the suit closes up into smooth plates (1.17.0's look), or stays a grid of nanite cubes
+	 * (false, the usual again: the cubes were liked better).
+	 */
+	public static boolean plates(final int packed) {
+		return (packed >> 14 & 0x1) != 0;
+	}
+
 	public static int pack(final int picture, final int showing, final int style, final int mask, final boolean suitColoredArmor) {
 		return pack(picture, showing, style, mask, suitColoredArmor, CUBES, true);
 	}
 
 	public static int pack(final int picture, final int showing, final int style, final int mask, final boolean suitColoredArmor, final int shape,
 		final boolean nightVision) {
+		return pack(picture, showing, style, mask, suitColoredArmor, shape, nightVision, false);
+	}
+
+	public static int pack(final int picture, final int showing, final int style, final int mask, final boolean suitColoredArmor, final int shape,
+		final boolean nightVision, final boolean plates) {
 		return valid(picture, PICTURES) | valid(showing, SHOWINGS) << 3 | valid(style, STYLES) << 6 | valid(mask, MASKS) << 8
-			| (suitColoredArmor ? 1 << 10 : 0) | valid(shape, SHAPES) << 11 | (nightVision ? 0 : 1 << 13);
+			| (suitColoredArmor ? 1 << 10 : 0) | valid(shape, SHAPES) << 11 | (nightVision ? 0 : 1 << 13) | (plates ? 1 << 14 : 0);
 	}
 
 	/** A packed set with every out-of-range part put right. */
 	public static int clean(final int packed) {
-		return pack(picture(packed), showing(packed), style(packed), mask(packed), suitColoredArmor(packed), shape(packed), nightVision(packed));
+		return pack(picture(packed), showing(packed), style(packed), mask(packed), suitColoredArmor(packed), shape(packed), nightVision(packed),
+			plates(packed));
 	}
 
 	// (changing one part)
 
 	public static int withPicture(final int packed, final int picture) {
-		return pack(picture, showing(packed), style(packed), mask(packed), suitColoredArmor(packed), shape(packed), nightVision(packed));
+		return pack(picture, showing(packed), style(packed), mask(packed), suitColoredArmor(packed), shape(packed), nightVision(packed), plates(packed));
 	}
 
 	public static int withShowing(final int packed, final int showing) {
-		return pack(picture(packed), showing, style(packed), mask(packed), suitColoredArmor(packed), shape(packed), nightVision(packed));
+		return pack(picture(packed), showing, style(packed), mask(packed), suitColoredArmor(packed), shape(packed), nightVision(packed), plates(packed));
 	}
 
 	public static int withStyle(final int packed, final int style) {
-		return pack(picture(packed), showing(packed), style, mask(packed), suitColoredArmor(packed), shape(packed), nightVision(packed));
+		return pack(picture(packed), showing(packed), style, mask(packed), suitColoredArmor(packed), shape(packed), nightVision(packed), plates(packed));
 	}
 
 	public static int withMask(final int packed, final int mask) {
-		return pack(picture(packed), showing(packed), style(packed), mask, suitColoredArmor(packed), shape(packed), nightVision(packed));
+		return pack(picture(packed), showing(packed), style(packed), mask, suitColoredArmor(packed), shape(packed), nightVision(packed), plates(packed));
 	}
 
 	public static int withSuitColoredArmor(final int packed, final boolean suitColored) {
-		return pack(picture(packed), showing(packed), style(packed), mask(packed), suitColored, shape(packed), nightVision(packed));
+		return pack(picture(packed), showing(packed), style(packed), mask(packed), suitColored, shape(packed), nightVision(packed), plates(packed));
 	}
 
 	public static int withShape(final int packed, final int shape) {
-		return pack(picture(packed), showing(packed), style(packed), mask(packed), suitColoredArmor(packed), shape, nightVision(packed));
+		return pack(picture(packed), showing(packed), style(packed), mask(packed), suitColoredArmor(packed), shape, nightVision(packed), plates(packed));
 	}
 
 	public static int withNightVision(final int packed, final boolean on) {
-		return pack(picture(packed), showing(packed), style(packed), mask(packed), suitColoredArmor(packed), shape(packed), on);
+		return pack(picture(packed), showing(packed), style(packed), mask(packed), suitColoredArmor(packed), shape(packed), on, plates(packed));
 	}
 
 	private static int valid(final int value, final int count) {
@@ -147,5 +161,9 @@ public final class Looks {
 	public static int of(final Player player) {
 		final Integer packed = player.getAttached(NanoAttachments.LOOKS);
 		return packed != null ? clean(packed) : 0;
+	}
+
+	public static int withPlates(final int packed, final boolean on) {
+		return pack(picture(packed), showing(packed), style(packed), mask(packed), suitColoredArmor(packed), shape(packed), nightVision(packed), on);
 	}
 }

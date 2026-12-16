@@ -47,6 +47,9 @@ public final class LookScreen extends Screen {
 	private int previewRight;
 	private int previewBottom;
 	private int noteTop;
+	/** The choices' column (1.19.0: as wide as fits, beside the preview, the two of them in the middle of the screen). */
+	private int columnX;
+	private int wide = BUTTON_WIDE;
 
 	public LookScreen(final @Nullable Screen lastScreen) {
 		super(Txt.t("look_screen.title", "Your look"));
@@ -73,14 +76,21 @@ public final class LookScreen extends Screen {
 
 	@Override
 	protected void init() {
-		final int columnX = Math.max(this.width / 2 + 10, this.width - BUTTON_WIDE - 20);
-		final int rows = 8;
-		int y = Math.max(28, (this.height - rows * ROW - 40) / 2);
-		this.previewLeft = 20;
+		// (1.19.0: the column used to sit 200 wide at the right edge whatever the screen: on a small one it ran off it)
+		this.wide = Math.min(BUTTON_WIDE, this.width / 2 - 14);
+		final int previewWide = Math.min(240, this.width - this.wide - 36);
+		final int left = (this.width - previewWide - 16 - this.wide) / 2;
+		final int columnX = left + previewWide + 16;
+		this.columnX = columnX;
+		final int rows = 9;
+		// (rows a little closer on a short screen, so Done stays clear of the last choice)
+		final int row = 28 + 8 * ROW + 30 <= this.height ? ROW : 22;
+		int y = Math.max(row == ROW ? 28 : 24, (this.height - rows * row - 40) / 2);
+		this.previewLeft = left;
 		this.previewTop = y - 4;
-		this.previewRight = columnX - 20;
+		this.previewRight = left + previewWide;
 		// (the bottom row holds the preview's switch, under it, and Done, under the choices)
-		this.previewBottom = Math.min(this.height - 34, y + rows * ROW);
+		this.previewBottom = Math.min(this.height - 34, y + rows * row);
 		final int looks = Looks.clean(NanoSettings.looks);
 
 		this.addRenderableWidget(choice(Txt.t("look_screen.showing", "Things inside"), Looks.showing(looks), Looks.SHOWINGS, v -> switch (v) {
@@ -99,8 +109,8 @@ public final class LookScreen extends Screen {
 				default -> Txt.t("look_screen.showing.sheathed.about", "Weapons crossed on your back behind the shield, tools on your forearms,"
 					+ " the shulker box at your waist.");
 			}, v -> pick(Looks.withShowing(NanoSettings.looks, v))))
-			.setRectangle(BUTTON_WIDE, 20, columnX, y);
-		y += ROW;
+			.setRectangle(this.wide, 20, columnX, y);
+		y += row;
 		this.addRenderableWidget(choice(Txt.t("look_screen.style", "Suit style"), Looks.style(looks), Looks.STYLES, v -> switch (v) {
 				case Looks.HEAVY -> Txt.t("look_screen.style.heavy", "Heavy");
 				case Looks.SCALES -> Txt.t("look_screen.style.scales", "Scales");
@@ -112,8 +122,19 @@ public final class LookScreen extends Screen {
 				case Looks.SYMBIOTE -> Txt.t("look_screen.style.symbiote.about", "Glossy black all over, smooth and rounded, with big white eyes.");
 				default -> Txt.t("look_screen.style.sleek.about", "Smooth plates that fit close, with fine light lines: the usual.");
 			}, v -> pick(Looks.withStyle(NanoSettings.looks, v))))
-			.setRectangle(BUTTON_WIDE, 20, columnX, y);
-		y += ROW;
+			.setRectangle(this.wide, 20, columnX, y);
+		y += row;
+		// (1.19.0) once it's formed: its cubes (the usual), or 1.17.0's smooth plates
+		this.addRenderableWidget(CycleButton.<Boolean>builder(v -> v ? Txt.t("look_screen.rest.plates", "Smooth plates")
+					: Txt.t("look_screen.rest.cubes", "Cubes"), Looks.plates(looks))
+				.withValues(List.of(false, true))
+				.withTooltip(v -> Tooltip.create(v ? Txt.t("look_screen.rest.plates.about", "Once it's formed, the suit's cubes close up into smooth"
+						+ " plates, with the lines of light on top (Sleek and Symbiote become one smooth surface).")
+					: Txt.t("look_screen.rest.cubes.about", "Once it's formed, the suit stays a grid of nanite cubes, catching the light as you move:"
+						+ " the usual.")))
+				.create(Txt.t("look_screen.rest", "Suit at rest"), (button, v) -> pick(Looks.withPlates(NanoSettings.looks, v))))
+			.setRectangle(this.wide, 20, columnX, y);
+		y += row;
 		this.addRenderableWidget(choice(Txt.t("look_screen.mask", "Mask"), Looks.mask(looks), Looks.MASKS, v -> switch (v) {
 				case Looks.MASK_HIDDEN -> Txt.t("look_screen.mask.hidden", "Hidden");
 				case Looks.MASK_EYES -> Txt.t("look_screen.mask.eyes", "Eye slits only");
@@ -124,22 +145,22 @@ public final class LookScreen extends Screen {
 				case Looks.MASK_EYES -> Txt.t("look_screen.mask.eyes.about", "Your own face, with the mask's glowing eye slits over it.");
 				default -> Txt.t("look_screen.mask.shown.about", "A faceplate over your face, with glowing eye slits.");
 			}, v -> pick(Looks.withMask(NanoSettings.looks, v))))
-			.setRectangle(BUTTON_WIDE, 20, columnX, y);
-		y += ROW;
+			.setRectangle(this.wide, 20, columnX, y);
+		y += row;
 		this.addRenderableWidget(CycleButton.onOffBuilder(Looks.nightVision(looks))
 				.withTooltip(v -> Tooltip.create(Txt.t("look_screen.night_vision.about", "The suit lets you see in the dark. Off: it doesn't"
 					+ " (a potion's night vision still works).")))
 				.create(Txt.t("look_screen.night_vision", "Night vision"), (button, v) -> pick(Looks.withNightVision(NanoSettings.looks, v))))
-			.setRectangle(BUTTON_WIDE, 20, columnX, y);
-		y += ROW;
+			.setRectangle(this.wide, 20, columnX, y);
+		y += row;
 		this.addRenderableWidget(CycleButton.<Boolean>builder(v -> v ? Txt.t("look_screen.armor_colors.suit", "The suit's")
 					: Txt.t("look_screen.armor_colors.own", "Its own"), Looks.suitColoredArmor(looks))
 				.withValues(List.of(false, true))
 				.withTooltip(v -> Tooltip.create(Txt.t("look_screen.armor_colors.about", "Armor you wear while your nanites are in you: in its own"
 					+ " colors, or in your suit's plate color.")))
 				.create(Txt.t("look_screen.armor_colors", "Armor colors"), (button, v) -> pick(Looks.withSuitColoredArmor(NanoSettings.looks, v))))
-			.setRectangle(BUTTON_WIDE, 20, columnX, y);
-		y += ROW;
+			.setRectangle(this.wide, 20, columnX, y);
+		y += row;
 		this.addRenderableWidget(choice(Txt.t("look_screen.shape", "Nanite shape"), Looks.shape(looks), Looks.SHAPES, v -> switch (v) {
 				case Looks.ROUNDED -> Txt.t("look_screen.shape.rounded", "Rounded cubes");
 				case Looks.TILES -> Txt.t("look_screen.shape.tiles", "Tiles");
@@ -151,8 +172,8 @@ public final class LookScreen extends Screen {
 				case Looks.BEADS -> Txt.t("look_screen.shape.beads.about", "Little round beads.");
 				default -> Txt.t("look_screen.shape.cubes.about", "Machined cubes: the usual.");
 			}, v -> pick(Looks.withShape(NanoSettings.looks, v))))
-			.setRectangle(BUTTON_WIDE, 20, columnX, y);
-		y += ROW;
+			.setRectangle(this.wide, 20, columnX, y);
+		y += row;
 		this.addRenderableWidget(choice(Txt.t("look_screen.firework", "Firework picture"), Looks.picture(looks), Looks.PICTURES, v -> switch (v) {
 				case Looks.RING -> Txt.t("look_screen.firework.ring", "Ring");
 				case Looks.HEART -> Txt.t("look_screen.firework.heart", "Heart");
@@ -161,8 +182,8 @@ public final class LookScreen extends Screen {
 				default -> Txt.t("look_screen.firework.star", "Star");
 			}, v -> Txt.t("look_screen.firework.about", "With an elytra inside you: the picture your boost's digital firework bursts into."),
 			v -> pick(Looks.withPicture(NanoSettings.looks, v))))
-			.setRectangle(BUTTON_WIDE, 20, columnX, y);
-		y += ROW;
+			.setRectangle(this.wide, 20, columnX, y);
+		y += row;
 		this.noteTop = y + 4;
 
 		// under the preview: suited up or as you are
@@ -174,7 +195,7 @@ public final class LookScreen extends Screen {
 			.setRectangle(Math.min(150, this.previewRight - this.previewLeft), 20,
 				previewMiddle - Math.min(150, this.previewRight - this.previewLeft) / 2, this.height - 26);
 		this.addRenderableWidget(Button.builder(Txt.t("look_screen.done", "Done"), button -> this.onClose())
-			.bounds(columnX, this.height - 26, BUTTON_WIDE, 20).build());
+			.bounds(columnX, this.height - 26, this.wide, 20).build());
 	}
 
 	@Override
@@ -188,16 +209,17 @@ public final class LookScreen extends Screen {
 		super.extractRenderState(graphics);
 		graphics.centeredText(this.font, this.title, this.width / 2, 12, 0xFFFFFFFF);
 		// the notes under the choices
-		final int columnX = Math.max(this.width / 2 + 10, this.width - BUTTON_WIDE - 20);
+		final int columnX = this.columnX;
 		int y = this.noteTop;
 		for (MutableComponent note : new MutableComponent[] {
 			Txt.t("look_screen.note.everyone", "Everyone sees your look."),
 			Txt.t("look_screen.note.accessibility", "The nanites' light follows your Accessibility settings: Glint Speed, Glint Strength and"
 				+ " Hide Lightning Flashes.")}) {
-			for (FormattedCharSequence line : this.font.split(note.withStyle(ChatFormatting.GRAY), BUTTON_WIDE)) {
-				if (y + this.font.lineHeight > this.height - 30) {
-					break;
-				}
+			final List<FormattedCharSequence> lines = this.font.split(note.withStyle(ChatFormatting.GRAY), this.wide);
+			if (y + lines.size() * (this.font.lineHeight + 1) > this.height - 30) {
+				break; // (a note that doesn't all fit is left out, not cut off in the middle of a sentence)
+			}
+			for (FormattedCharSequence line : lines) {
 				graphics.text(this.font, line, columnX, y, 0xFFA0A8B0);
 				y += this.font.lineHeight + 1;
 			}

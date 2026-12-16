@@ -20,7 +20,8 @@ import org.jspecify.annotations.Nullable;
  * The scan points home (1.12.0): with every scan your game is told where home is from here, and shows it on your screen
  * for as long as the scan's lights last. Home is your Nanite Cocoon until you open it (1.13.0: the nearest in this world),
  * else the hub of a Recall Vial you carry when it's in this world, else your bed
- * (or respawn anchor) when it's in this world, else the world's spawn when that's in this world; in the Nether (or
+ * (or respawn anchor) when it's in this world, else (1.19.0), with no bed at all, your base when there's one in this world
+ * (the middle of the biggest: where a Recall Tonic would take you), else the world's spawn when that's in this world; in the Nether (or
  * another world you came into) it's where you came in, the portal back; in the End, the way out in the middle.
  */
 public final class HomeServer {
@@ -34,6 +35,8 @@ public final class HomeServer {
 	public static final int HUB = 4;
 	/** Your Nanite Cocoon (1.13.0): until you open it, home is where your things are. */
 	public static final int COCOON = 5;
+	/** Your base (1.19.0), when you have no bed: where a Recall Tonic would take you. */
+	public static final int BASE = 6;
 
 	/** The world each player was in when last looked at (to notice them arriving somewhere new). */
 	private static final Map<UUID, ResourceKey<Level>> LAST = new HashMap<>();
@@ -83,6 +86,12 @@ public final class HomeServer {
 		final ServerPlayer.RespawnConfig respawn = player.getRespawnConfig();
 		if (respawn != null && respawn.respawnData().dimension() == here) {
 			return new NanoPayloads.Home(BED, respawn.respawnData().pos());
+		}
+		if (respawn == null) {
+			final java.util.List<nanotechbody.gadget.Recall.YourBase> bases = nanotechbody.gadget.Recall.yourBases(player);
+			if (!bases.isEmpty() && bases.getFirst().level() == player.level()) {
+				return new NanoPayloads.Home(BASE, bases.getFirst().middle());
+			}
 		}
 		final LevelData.RespawnData spawn = player.level().getServer().getRespawnData();
 		if (spawn.dimension() == here) {

@@ -219,7 +219,7 @@ public final class PowerGuide {
 					+ " switch which one is on.",
 					NanoInput.SUIT_KEY.isUnbound() ? Txt.s("power.suit.same_again", "The same again") : Txt.s("power.suit.key_again", "%s again", suitKey),
 					NanoInput.SUIT_KEY.isUnbound() ? Txt.s("power.suit.same_key", "the same key") : suitKey)
-					+ Txt.s("power.suit.colors", " Pick its colors on the powers screen, under Suit colors."),
+					+ Txt.s("power.suit.colors", " Pick its colors on the powers screen's Look tab."),
 				"", Txt.s("power.suit.cost", "the armor is only as strong as gold, and your air lasts twice as long instead of forever.")),
 			power(NanoFeatures.SAY, "say", "Say it big", NanoInput.EMOTE_KEY.isUnbound() ? "/nano say GG" : Txt.s("power.say.how_key", "/nano say GG, or press %s", emoteKey),
 				Txt.s("power.say.more", "Your body takes off like a drone show and spells it out in giant letters above you for a few seconds (<3 makes a"
@@ -332,7 +332,7 @@ public final class PowerGuide {
 				"You keep one stack of each kind of junk, and whatever you pick up past that your nanites eat instead: it flies into"
 					+ " you with a crunch and is gone, so your inventory doesn't fill up with it. Junk is cobblestone, cobbled deepslate,"
 					+ " dirt, gravel, andesite, diorite, granite, tuff and netherrack to begin with: change it with \"What counts as junk\""
-					+ " on the powers screen or the Inside you page, which also shows what's been eaten today. Never anything named or"
+					+ " on the powers screen's Nanites tab or the power wheel's Nanites page, which also shows what's been eaten today. Never anything named or"
 					+ " enchanted, or anything a player threw.", null),
 			power(NanoFeatures.PULL, "pull", "Drops come to you", Txt.s("power.pull.how", "happens by itself"),
 				"Anything lying within 3 blocks that you could pick up comes to you along a thread of cubes, as long as you can see"

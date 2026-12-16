@@ -18,14 +18,18 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 
 /**
- * The Nanotech Handbook (1.11.0, design 7): chapters down the left, the chosen one's entries on the right (scroll for
- * more). What you haven't found yet is "???" with a hint where to look: gadgets as you first carry one, the powers once
- * your nanites are in. Written from what the items and the powers screen already say, in your language.
+ * The Nanotech Handbook (1.11.0, design 7): a tab for each chapter (1.19.0: they were buttons down a narrow left column,
+ * too narrow for their names), the chosen one's entries under them (scroll for more). What you haven't found yet is
+ * "???" with a hint where to look: gadgets as you first carry one, the powers once your nanites are in. Written from
+ * what the items and the powers screen already say, in your language. As big as the screen allows, up to a book's size.
  */
 public final class HandbookScreen extends Screen {
-	private static final int WIDE = 320;
-	private static final int TALL = 210;
-	private static final int LEFT = 96;
+	private static final int MOST_WIDE = 420;
+	private static final int MOST_TALL = 260;
+	/** The page's size, for this screen (set in init). */
+	private int wide = 320;
+	private int tall = 210;
+	private final List<MenuTab> tabs = new ArrayList<>();
 
 	/** The gadgets in the book, in the order they're usually found. */
 	private static List<Item> gadgets() {
@@ -60,7 +64,18 @@ public final class HandbookScreen extends Screen {
 		}
 	}
 
+	/** A chapter's name on its tab (short: four have to fit across the smallest screen). */
 	private static Component chapterName(final int index) {
+		return switch (index) {
+			case 0 -> Txt.t("handbook.tab.gadgets", "Gadgets");
+			case 1 -> Txt.t("handbook.tab.nanites", "Nanites");
+			case 2 -> Txt.t("handbook.tab.powers", "Powers");
+			default -> Txt.t("handbook.tab.inside", "Inside you");
+		};
+	}
+
+	/** The chapter's whole name, over its entries. */
+	private static Component chapterTitle(final int index) {
 		return switch (index) {
 			case 0 -> Txt.t("handbook.chapter.gadgets", "Seed Nanites and gadgets");
 			case 1 -> Txt.t("handbook.chapter.nanites", "Nanites");
@@ -69,29 +84,55 @@ public final class HandbookScreen extends Screen {
 		};
 	}
 
+	private void show(final int chapter) {
+		if (chapter != this.chapter) {
+			this.chapter = chapter;
+			this.scroll = 0;
+			this.rebuildWidgets();
+		}
+	}
+
 	@Override
 	protected void init() {
-		final int x = (this.width - WIDE) / 2;
-		final int y = (this.height - TALL) / 2;
+		this.wide = Math.min(MOST_WIDE, Math.max(300, this.width - 16));
+		this.tall = Math.min(MOST_TALL, Math.max(200, this.height - 16));
+		final int x = (this.width - this.wide) / 2;
+		final int y = (this.height - this.tall) / 2;
+		final int each = (this.wide - 12) / 4;
+		this.tabs.clear();
 		for (int i = 0; i < 4; i++) {
 			final int index = i;
-			final Button button = Button.builder(chapterName(i), b -> {
-				this.chapter = index;
-				this.scroll = 0;
-				this.rebuildWidgets();
-			}).bounds(x + 6, y + 24 + i * 24, LEFT - 10, 20).build();
-			button.active = i != this.chapter;
-			this.addRenderableWidget(button);
+			final MenuTab tab = new MenuTab(chapterName(i), each, () -> this.chapter == index, () -> this.show(index), MenuTab.Inside.NONE);
+			tab.setPosition(x + 6 + i * each, y + 20);
+			this.tabs.add(this.addRenderableWidget(tab));
 		}
 		this.addRenderableWidget(Button.builder(net.minecraft.network.chat.CommonComponents.GUI_DONE, b -> this.onClose())
-			.bounds(x + 6, y + TALL - 26, LEFT - 10, 20).build());
-		this.lines = layout(this.chapter, WIDE - LEFT - 14);
+			.bounds(this.width / 2 - 50, y + this.tall - 26, 100, 20).build());
+		this.lines = layout(this.chapter, this.wide - 24);
+	}
+
+	/** Ctrl + Tab (Shift for back) and Ctrl + 1 to 4 go through the chapters, as the powers screen's tabs do. */
+	@Override
+	public boolean keyPressed(final net.minecraft.client.input.KeyEvent event) {
+		if (event.hasControlDownWithQuirk()) {
+			if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_TAB) {
+				this.show(Math.floorMod(this.chapter + (event.hasShiftDown() ? -1 : 1), 4));
+				return true;
+			}
+			if (event.key() >= com.mojang.blaze3d.platform.InputConstants.KEY_1 && event.key() < com.mojang.blaze3d.platform.InputConstants.KEY_1 + 4) {
+				this.show(event.key() - com.mojang.blaze3d.platform.InputConstants.KEY_1);
+				return true;
+			}
+		}
+		return super.keyPressed(event);
 	}
 
 	/** The chapter's text, wrapped to the page. */
 	private List<FormattedCharSequence> layout(final int index, final int width) {
 		final List<FormattedCharSequence> out = new ArrayList<>();
 		final Minecraft minecraft = Minecraft.getInstance();
+		out.addAll(this.font.split(chapterTitle(index).copy().withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD), width));
+		out.add(FormattedCharSequence.EMPTY);
 		final boolean haveNanites = NanoAdvancements.done("part_of_you") || minecraft.player != null
 			&& nanotechbody.form.NanoAttachments.get(minecraft.player).absorbed();
 		switch (index) {
@@ -130,9 +171,9 @@ public final class HandbookScreen extends Screen {
 				// 1.14.0: upgrades
 				out.add(FormattedCharSequence.EMPTY);
 				entry(out, Txt.t("handbook.nanites.upgrades", "Upgrades"), width);
-				text(out, Txt.t("handbook.upgrades.how", "Feed your nanites to make them stronger: hold the food and crouch + the suit key, or pick a track"
-					+ " on the Inside you page. Three levels a track; they stay with your nanites, even when you die. They count where powers"
-					+ " cost energy."), width);
+				text(out, Txt.t("handbook.upgrades.how", "Feed your nanites to make them stronger: hold the food and crouch + the suit key, or pick one"
+					+ " on the power wheel's Upgrades page or the powers screen's Nanites tab. Three levels each; they stay with your nanites,"
+					+ " even when you die. They count where powers cost energy."), width);
 				for (nanotechbody.form.Upgrades.Track track : nanotechbody.form.Upgrades.Track.values()) {
 					text(out, Txt.t("handbook.upgrades.track", "%s: %s, %s, %s, then %s at a time; at its best, %s", nanotechbody.server.UpgradeServer.name(track),
 						new ItemStack(track.food).getHoverName(), track.cost(0), track.cost(1), track.cost(2),
@@ -173,8 +214,9 @@ public final class HandbookScreen extends Screen {
 		out.addAll(this.font.split(text.copy().withStyle(text.getStyle().getColor() == null ? text.getStyle().withColor(0xD8DDE4) : text.getStyle()), width));
 	}
 
+	/** The text's rows: from under the tabs to over Done. */
 	private int rows() {
-		return (TALL - 30) / (this.font.lineHeight + 1);
+		return (this.tall - 52 - 32) / (this.font.lineHeight + 1);
 	}
 
 	@Override
@@ -185,21 +227,28 @@ public final class HandbookScreen extends Screen {
 
 	@Override
 	public void extractRenderState(final GuiGraphicsExtractor graphics) {
-		final int x = (this.width - WIDE) / 2;
-		final int y = (this.height - TALL) / 2;
-		graphics.fill(x, y, x + WIDE, y + TALL, 0xE0101820);
-		graphics.fill(x + LEFT, y + 22, x + LEFT + 1, y + TALL - 6, 0xFF2A4050);
+		final int x = (this.width - this.wide) / 2;
+		final int y = (this.height - this.tall) / 2;
+		graphics.fill(x, y, x + this.wide, y + this.tall, 0xE0101820);
+		MenuTab picked = null;
+		for (MenuTab tab : this.tabs) {
+			if (tab.picked()) {
+				picked = tab;
+			}
+		}
+		// (the line the tabs stand on, open under the picked one)
+		MenuTab.headerLine(graphics, x + 2, y + 20 + MenuTab.HIGH - 2, this.wide - 4, picked);
 		super.extractRenderState(graphics);
-		graphics.centeredText(this.font, this.title.copy().withStyle(ChatFormatting.BOLD), this.width / 2, y + 8, 0xFF7FE8FF);
-		int row = y + 24;
+		graphics.centeredText(this.font, this.title.copy().withStyle(ChatFormatting.BOLD), this.width / 2, y + 7, 0xFF7FE8FF);
+		int row = y + 20 + MenuTab.HIGH + 6;
 		final int end = Math.min(this.lines.size(), this.scroll + rows());
 		for (int i = this.scroll; i < end; i++) {
-			graphics.text(this.font, this.lines.get(i), x + LEFT + 8, row, 0xFFFFFFFF, false);
+			graphics.text(this.font, this.lines.get(i), x + 12, row, 0xFFFFFFFF, false);
 			row += this.font.lineHeight + 1;
 		}
 		if (this.lines.size() > rows()) {
-			graphics.text(this.font, Component.literal(this.scroll + end < this.lines.size() + this.scroll ? "▼" : ""), x + WIDE - 12, y + TALL - 14,
-				0xFF7FE8FF, false);
+			// (more under: an arrow; at the end, how far down you are)
+			graphics.text(this.font, Component.literal(end < this.lines.size() ? "▼" : "▲"), x + this.wide - 14, y + this.tall - 20, 0xFF7FE8FF, false);
 		}
 	}
 

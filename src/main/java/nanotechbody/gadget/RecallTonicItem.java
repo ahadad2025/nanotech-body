@@ -24,7 +24,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A Recall Tonic: drink it and stand still while the nanites take you apart, and they put you back together at your
- * bed (or wherever you'd wake up after dying). One use. Moving stops it (and keeps the tonic).
+ * bed (or wherever you'd wake up after dying); with no bed, at your base (1.19.0: see Recall.baseSpot), and with neither,
+ * at the world's spawn. One use. Moving stops it (and keeps the tonic).
  */
 public class RecallTonicItem extends Item {
 	/** Where each player started drinking (moving away from it stops them). */
@@ -76,8 +77,17 @@ public class RecallTonicItem extends Item {
 		}
 		STARTED.remove(player.getUUID());
 		final TeleportTransition home = player.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING);
-		Recall.move(player, home.newLevel(), home.position(), home.yRot(), home.xRot());
-		player.sendOverlayMessage(Txt.t("recall_tonic_item.the_nanites_put_you_back", "The nanites put you back together at home"));
+		// (1.19.0) no bed (never set, or it's gone or blocked): your base, if you have one; else the world's spawn, as before
+		final boolean noBed = player.getRespawnConfig() == null || home.missingRespawnBlock();
+		final Recall.BaseSpot base = noBed ? Recall.baseSpot(player) : null;
+		if (base != null) {
+			Recall.move(player, base.level(), base.at(), player.getYRot(), player.getXRot());
+			player.sendOverlayMessage(Txt.t("recall_tonic_item.at_your_base", "No bed: the nanites put you back together at your base"));
+		} else {
+			Recall.move(player, home.newLevel(), home.position(), home.yRot(), home.xRot());
+			player.sendOverlayMessage(noBed ? Txt.t("recall_tonic_item.at_the_spawn", "No bed or base: the nanites put you back together at the world's spawn")
+				: Txt.t("recall_tonic_item.the_nanites_put_you_back", "The nanites put you back together at home"));
+		}
 		if (player.getAbilities().instabuild) {
 			return stack;
 		}
@@ -94,6 +104,7 @@ public class RecallTonicItem extends Item {
 	public void appendHoverText(final ItemStack stack, final Item.TooltipContext context, final TooltipDisplay display, final Consumer<Component> builder,
 		final TooltipFlag flag) {
 		builder.accept(Txt.t("recall_tonic_item.drink_it_and_stand_still", "Drink it and stand still: the nanites take").withStyle(ChatFormatting.GRAY));
-		builder.accept(Txt.t("recall_tonic_item.you_home_to_your_bed", "you home to your bed (one use).").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("recall_tonic_item.bed_or_base", "you home: your bed, or your base if you").withStyle(ChatFormatting.GRAY));
+		builder.accept(Txt.t("recall_tonic_item.bed_or_base_2", "have no bed (one use).").withStyle(ChatFormatting.GRAY));
 	}
 }

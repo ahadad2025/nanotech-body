@@ -84,6 +84,8 @@ final class V112Parts {
 	}
 
 	static void v112(final ClientGameTestContext context, final TestServerContext server) {
+		context.runOnClient(client -> client.gui.setScreen(null)); // (a screen left open by an earlier part takes the keys)
+		context.waitTicks(2);
 		ActionScreenshots.setFormEverywhere(server, NanoForm.HUMAN);
 		server.runCommand(String.format(Locale.ROOT, "tp @a %.1f %d %.1f 0 0", X + 0.5, GROUND, 0.5));
 		context.waitTicks(40);
@@ -375,8 +377,12 @@ final class V112Parts {
 		server.runCommand(String.format(Locale.ROOT, "tp @a %.2f %d %.2f 0 0", X + 0.5, y, 0.5));
 		context.waitTicks(5);
 		ActionScreenshots.snap(context, "v112-7-marker-ahead");
-		// the powers screen lists it
-		context.runOnClient(client -> client.gui.setScreen(new nanotechbody.client.NanoScreen(null)));
+		// the powers screen lists it (1.19.0: on its Nanites tab)
+		context.runOnClient(client -> {
+			final nanotechbody.client.NanoScreen screen = new nanotechbody.client.NanoScreen(null);
+			client.gui.setScreen(screen);
+			screen.show(nanotechbody.client.NanoScreen.Page.NANITES);
+		});
 		context.waitTicks(10);
 		ActionScreenshots.snap(context, "v112-8-powers-screen");
 		context.runOnClient(client -> client.gui.setScreen(new nanotechbody.client.JunkScreen(null)));

@@ -41,12 +41,12 @@ final class WheelLookParts {
 	}
 
 	/** Window size and GUI scale, and the name for the pictures. */
-	private record Size(int width, int height, int scale, String name) {
+	record Size(int width, int height, int scale, String name) {
 	}
 
 	static final List<Size> SIZES = List.of(new Size(1234, 771, 3, "mac"), new Size(960, 720, 3, "small"), new Size(1920, 1080, 2, "roomy"));
 
-	private static void size(final ClientGameTestContext context, final Size size) {
+	static void size(final ClientGameTestContext context, final Size size) {
 		context.getInput().resizeWindow(size.width(), size.height());
 		context.waitTicks(4);
 		context.runOnClient(client -> {
@@ -59,7 +59,7 @@ final class WheelLookParts {
 		log(size.name() + ": the GUI is " + gui[0] + " by " + gui[1] + " at scale " + gui[2]);
 	}
 
-	private static void setup(final ClientGameTestContext context, final TestServerContext server) {
+	static void setup(final ClientGameTestContext context, final TestServerContext server) {
 		ActionScreenshots.setFormEverywhere(server, NanoForm.HUMAN);
 		server.runCommand("tp @a " + (X + 0.5) + " " + GROUND + " 0.5 0 0");
 		context.waitTicks(30);

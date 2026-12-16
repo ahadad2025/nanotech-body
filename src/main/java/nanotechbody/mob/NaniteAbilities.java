@@ -160,6 +160,17 @@ public final class NaniteAbilities {
 	/** Hurt nanite sheep about to hide (when), and what scared each one. */
 	private static final Map<Sheep, Long> HIDE_AT = new WeakHashMap<>();
 	private static final Map<Sheep, Entity> SCARED_BY = new WeakHashMap<>();
+	/**
+	 * (1.19.0) The trouble each nanite sheep has seen coming (it reacts once to each), how often it looks, and how near
+	 * trouble is before it's noticed (blocks): a mob after it; a player with a weapon out coming at it, running, walking up
+	 * or creeping up crouched.
+	 */
+	private static final Map<Sheep, Entity> SENSED = new WeakHashMap<>();
+	private static final int SENSE_EVERY = 10;
+	private static final double SENSE_MOB = 12.0;
+	private static final double SENSE_RUNNING = 8.0;
+	private static final double SENSE_WALKING = 4.5;
+	private static final double SENSE_CREEPING = 2.0;
 	private static final Identifier HIDING_ID = Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "nanite_hiding");
 
 	/** A cat's lives on top of its first, and the damage that's too much to come back from anyway (/kill, the void). */
@@ -218,6 +229,7 @@ public final class NaniteAbilities {
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			HIDE_AT.clear();
 			SCARED_BY.clear();
+			SENSED.clear();
 			READY.clear();
 			GUIDED.clear();
 			EXPIRES.clear();
@@ -308,6 +320,7 @@ public final class NaniteAbilities {
 
 	private static void sheep(final ServerLevel level, final Sheep sheep, final long now) {
 		hide(level, sheep, now);
+		sense(level, sheep, now);
 		if (every(sheep, now, 100) && sheep.isSheared() && !sheep.isBaby() && chance(sheep, SHEEP_REGROW)) {
 			sheep.setSheared(false);
 			puff(level, sheep, 14);
@@ -357,6 +370,72 @@ public final class NaniteAbilities {
 		}
 		HIDE_AT.put(sheep, sheep.level().getGameTime() + HIDE_AFTER);
 		SCARED_BY.put(sheep, attacker);
+	}
+
+	/**
+	 * (1.19.0) Trouble coming, before the hit: a nanite sheep that sees it reacts once, and not always the same way (the
+	 * nanites keep it unpredictable): about half the time it freezes and blends in, the other half it bolts. With nothing
+	 * after it, it never hides.
+	 */
+	private static void sense(final ServerLevel level, final Sheep sheep, final long now) {
+		if (!every(sheep, now, SENSE_EVERY) || sheep.getAttached(HIDING) != null || HIDE_AT.containsKey(sheep)) {
+			return;
+		}
+		final LivingEntity threat = danger(level, sheep);
+		if (threat == null) {
+			SENSED.remove(sheep);
+			return;
+		}
+		if (threat == SENSED.get(sheep)) {
+			return;
+		}
+		SENSED.put(sheep, threat);
+		if (sheep.getRandom().nextFloat() < HIDE_CHANCE) {
+			HIDE_AT.put(sheep, now); // (it freezes where it stands: no dash first, nothing's hit it yet)
+			SCARED_BY.put(sheep, threat);
+		} else {
+			sheep.setLastHurtByMob(threat); // (it bolts, the game's own way, as if it had been hit)
+		}
+	}
+
+	/**
+	 * (1.19.0) What's about to attack this sheep, if anything: the nearest mob after it, or a player coming at it with a
+	 * weapon out or a bow or crossbow in hand, looking at it (noticed farther off running, nearer walking up, only close
+	 * up creeping up crouched). Null: nothing (players in creative count; spectators don't).
+	 */
+	public static @Nullable LivingEntity danger(final ServerLevel level, final Sheep sheep) {
+		LivingEntity nearest = null;
+		double best = Double.MAX_VALUE;
+		for (Mob mob : level.getEntitiesOfClass(Mob.class, sheep.getBoundingBox().inflate(SENSE_MOB), one -> one != sheep && one.isAlive()
+			&& one.getTarget() == sheep)) {
+			final double away = mob.distanceToSqr(sheep);
+			if (away < best) {
+				best = away;
+				nearest = mob;
+			}
+		}
+		for (Player player : level.players()) {
+			if (player.isSpectator() || !player.isAlive()) {
+				continue;
+			}
+			final net.minecraft.world.item.ItemStack held = player.getMainHandItem();
+			if (!held.has(DataComponents.WEAPON) && !(held.getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem)) {
+				continue;
+			}
+			final double reach = player.isCrouching() ? SENSE_CREEPING : player.isSprinting() ? SENSE_RUNNING : SENSE_WALKING;
+			final double away = player.distanceToSqr(sheep);
+			if (away > reach * reach || away >= best) {
+				continue;
+			}
+			// (looking its way: within about 30 degrees of it)
+			final net.minecraft.world.phys.Vec3 to = sheep.getBoundingBox().getCenter().subtract(player.getEyePosition()).normalize();
+			if (player.getViewVector(1.0F).dot(to) < 0.86) {
+				continue;
+			}
+			best = away;
+			nearest = player;
+		}
+		return nearest;
 	}
 
 	/** A sheep's dash before it hides, and its hiding: holding still, head down, mobs losing track of it. */

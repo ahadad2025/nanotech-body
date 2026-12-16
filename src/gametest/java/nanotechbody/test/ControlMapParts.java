@@ -128,8 +128,10 @@ final class ControlMapParts {
 			SuitEnchants.set(p, new ItemEnchantments.Mutable(ItemEnchantments.EMPTY) {{
 				set(s.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.RIPTIDE), 3);
 			}}.toImmutable());
-			p.getInventory().setSelectedSlot(0);
+			NanoAttachments.setCharge(p, 0); // (no charge left from an earlier part: its line would join the hints)
 		});
+		// (the hotbar's first slot, picked on the player's side, so the world hears of it too)
+		context.runOnClient(client -> client.player.getInventory().setSelectedSlot(0));
 		context.waitTicks(80); // (the rain takes a moment to start)
 
 		// 1. in the rain with Riptide, on the ground: how to swim through it, and how to gather it

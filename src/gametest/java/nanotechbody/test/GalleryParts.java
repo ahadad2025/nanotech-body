@@ -289,4 +289,45 @@ final class GalleryParts {
 		server.runCommand("gamerule advance_time true");
 		log("done");
 	}
+
+	/** (1.19.0) The forms, suited and not: the shield wall, the ball and the swarm, from the same spot. */
+	static void formSuit(final ClientGameTestContext context, final TestServerContext server) {
+		setup(context, server);
+		pick(context, 0);
+		for (int round = 0; round < 2; round++) {
+			final boolean on = round == 1;
+			suit(context, on);
+			final String tag = on ? "suited" : "plain";
+			// the shield wall, seen from the side in front of you
+			still(context);
+			context.runOnClient(client -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+				new NanoPayloads.Action(NanoPayloads.Action.WALL)));
+			context.waitTicks(40);
+			camera(context, 3.2, 1.6, 3.4, 1.0);
+			ActionScreenshots.snap(context, "form-" + tag + "-wall");
+			context.runOnClient(client -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+				new NanoPayloads.Action(NanoPayloads.Action.UNWALL)));
+			context.waitTicks(30);
+			// the ball
+			ActionScreenshots.setFormEverywhere(server, NanoForm.BALL);
+			context.waitTicks(40);
+			camera(context, 1.3, 0.9, 1.6, 0.4);
+			ActionScreenshots.snap(context, "form-" + tag + "-ball");
+			ActionScreenshots.setFormEverywhere(server, NanoForm.HUMAN);
+			context.waitTicks(30);
+			// the swarm
+			context.runOnClient(client -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+				new NanoPayloads.Action(NanoPayloads.Action.SWARM)));
+			context.waitTicks(40);
+			camera(context, 2.4, 2.4, 3.0, 1.6);
+			ActionScreenshots.snap(context, "form-" + tag + "-swarm");
+			context.runOnClient(client -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+				new NanoPayloads.Action(NanoPayloads.Action.UNSWARM)));
+			context.waitTicks(40);
+			server.runOnServer(s -> log(tag + ": form back to " + NanoAttachments.get(player(s)).form() + " (expect HUMAN)"));
+		}
+		FixedCamera.active = false;
+		server.runCommand("gamerule advance_time true");
+		log("forms done");
+	}
 }

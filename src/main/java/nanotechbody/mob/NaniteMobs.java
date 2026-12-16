@@ -37,7 +37,8 @@ import org.jspecify.annotations.Nullable;
  * NaniteMobTricks), and it may drop Seed Nanites. They're rare where the sun shines and common deep down: in the deep
  * dark, a quarter of what's there. Whoever runs the world can change how common they are, or switch them off
  * (/nanoworld nanitemobs). Whether a mob is one is saved with it, and copied to what it turns into (a cured zombie
- * villager, a zombie that drowns...).
+ * villager, a zombie that drowns...). When one dies (1.19.0), a third of the time its nanites leave it and fly into
+ * another mob nearby, which is a nanite mob from then on.
  */
 public final class NaniteMobs {
 	private NaniteMobs() {
@@ -72,6 +73,22 @@ public final class NaniteMobs {
 	public static final double DROP_PER_LOOTING = 0.1;
 	/** Nanite animals run faster (a fifth faster: they get away a little better). */
 	public static final double ANIMAL_SPEED = 0.2;
+	/**
+	 * (1.19.0) When one dies, its nanites leave it and fly into another mob nearby this often (a third of the time), from
+	 * this far at most (blocks), at this speed (blocks a tick). Not settable in a world; tests set the chance to be sure.
+	 */
+	public static double JUMP_CHANCE = 1.0 / 3.0;
+	public static final double JUMP_RANGE = 8.0;
+	public static final double JUMP_SPEED = 0.5;
+	/** The cubes' colors on the way: the nanites' cyan glints and their grey. */
+	private static final int CYAN = 0x5CF2E8;
+	private static final int GREY = 0x8E9BA3;
+
+	/** Nanites on their way from a mob that died to another (a nanite mob once they're in it). */
+	private record Jump(ServerLevel level, net.minecraft.world.phys.Vec3 from, Mob host, long start, int ticks) {
+	}
+
+	private static final java.util.List<Jump> JUMPS = new java.util.ArrayList<>();
 	private static final Identifier ANIMAL_SPEED_ID = Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "nanite_speed");
 
 	/** The world's rate, percent (set from the overworld when it starts; 100 by default). */
@@ -79,11 +96,15 @@ public final class NaniteMobs {
 
 	public static void init() {
 		ServerLivingEntityEvents.AFTER_DEATH.register(NaniteMobs::died);
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> jumping());
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(server -> {
 			final Integer saved = server.overworld().getAttached(RATE);
 			rate = saved != null ? saved : 100;
 		});
-		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> rate = 100);
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			rate = 100;
+			JUMPS.clear();
+		});
 		NaniteMobTricks.init();
 		NaniteAbilities.init();
 		NaniteEggs.init();
@@ -210,6 +231,10 @@ public final class NaniteMobs {
 			killer.awardRecipesByKey(java.util.List.of(net.minecraft.resources.ResourceKey.create(Registries.RECIPE,
 				net.minecraft.resources.Identifier.fromNamespaceAndPath(nanotechbody.NanotechBody.MOD_ID, "seed_nanites"))));
 		}
+		// (1.19.0) a third of the time its nanites leave it for another mob nearby (drops or not)
+		if (rate > 0 && entity.getRandom().nextDouble() < JUMP_CHANCE) {
+			jump(level, entity);
+		}
 		if (!level.getGameRules().get(GameRules.MOB_DROPS)) {
 			return;
 		}
@@ -224,6 +249,62 @@ public final class NaniteMobs {
 				16, 0.3, 0.25, 0.3, 0.02);
 			level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME,
 				net.minecraft.sounds.SoundSource.NEUTRAL, 0.9F, 1.7F);
+		}
+	}
+
+	/**
+	 * Its nanites leave it: a puff of cubes where it died, and they're on their way to the nearest mob within reach that
+	 * could take them (the same mobs a swarm can sink into: plain, alive, not a boss, not someone's pet). None near: they
+	 * just scatter.
+	 */
+	private static void jump(final ServerLevel level, final LivingEntity dead) {
+		final net.minecraft.world.phys.Vec3 from = dead.getBoundingBox().getCenter();
+		Mob host = null;
+		double nearest = JUMP_RANGE * JUMP_RANGE;
+		for (Mob mob : level.getEntitiesOfClass(Mob.class, dead.getBoundingBox().inflate(JUMP_RANGE), mob -> mob != dead && NaniteSwarm.hostFor(mob))) {
+			final double distance = mob.getBoundingBox().getCenter().distanceToSqr(from);
+			if (distance <= nearest) {
+				host = mob;
+				nearest = distance;
+			}
+		}
+		if (host == null) {
+			return;
+		}
+		final int ticks = Math.max(8, Math.min(20, (int) Math.round(Math.sqrt(nearest) / JUMP_SPEED)));
+		JUMPS.add(new Jump(level, from, host, level.getGameTime(), ticks));
+		level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(CYAN, 1.0F), from.x, from.y, from.z, 14, 0.25, 0.3, 0.25, 0.02);
+		level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(GREY, 1.0F), from.x, from.y, from.z, 10, 0.25, 0.3, 0.25, 0.02);
+		level.playSound(null, from.x, from.y, from.z, nanotechbody.NanoSounds.SCATTER, net.minecraft.sounds.SoundSource.NEUTRAL, 0.7F, 1.3F);
+	}
+
+	/** Every tick: the nanites on their way fly on, in a low arc, and go into their mob when they get there. */
+	private static void jumping() {
+		if (JUMPS.isEmpty()) {
+			return;
+		}
+		for (java.util.Iterator<Jump> it = JUMPS.iterator(); it.hasNext(); ) {
+			final Jump jump = it.next();
+			final Mob host = jump.host;
+			if (!host.isAlive() || host.isRemoved() || host.level() != jump.level) {
+				it.remove(); // (it died or went somewhere else first: they scatter)
+				continue;
+			}
+			final long age = jump.level.getGameTime() - jump.start;
+			final net.minecraft.world.phys.Vec3 to = host.getBoundingBox().getCenter();
+			final double t = Math.min(1.0, (double) age / jump.ticks);
+			final net.minecraft.world.phys.Vec3 at = jump.from.lerp(to, t).add(0.0, Math.sin(Math.PI * t) * 1.2, 0.0);
+			jump.level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(CYAN, 0.9F), at.x, at.y, at.z, 5, 0.12, 0.12, 0.12, 0.0);
+			jump.level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(GREY, 0.8F), at.x, at.y, at.z, 3, 0.16, 0.16, 0.16, 0.0);
+			if (age < jump.ticks) {
+				continue;
+			}
+			it.remove();
+			if (rate > 0 && NaniteSwarm.hostFor(host)) {
+				set(host, true);
+				nanotechbody.seed.SeedServer.effect(jump.level, BlockPos.containing(to), nanotechbody.seed.SeedPayloads.Effect.NANITEBALL_HIT, 0);
+				jump.level.playSound(null, host.getX(), host.getY(), host.getZ(), nanotechbody.NanoSounds.GATHER, net.minecraft.sounds.SoundSource.NEUTRAL, 0.8F, 1.0F);
+			}
 		}
 	}
 }
