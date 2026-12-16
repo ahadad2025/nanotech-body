@@ -49,7 +49,8 @@ public final class VoxelCube {
 	private static final Map<Identifier, Pixels.Image> IMAGES = new HashMap<>();
 	private static final Pixels.Image NO_IMAGE = new Pixels.Image(0, 0, new int[0]);
 
-	private record Key(@Nullable Identifier texture, int level) {
+	/** press: how much of a puffed-out box's grow is kept, in hundredths (100: all of it; see {@link VoxelRenderer#press}). */
+	private record Key(@Nullable Identifier texture, int level, int press) {
 	}
 
 	public final float[] data;
@@ -84,7 +85,7 @@ public final class VoxelCube {
 
 	/** Every texel's cube (what forms and transitions are built from). */
 	public static VoxelCube of(final ModelPart.Cube cube) {
-		return CACHE.computeIfAbsent(cube, c -> build(c, null, 1));
+		return CACHE.computeIfAbsent(cube, c -> build(c, null, 1, 1.0F));
 	}
 
 	/**
@@ -92,11 +93,13 @@ public final class VoxelCube {
 	 * With no texture (or one whose pixels can't be read), nothing is left out.
 	 */
 	public static VoxelCube of(final ModelPart.Cube cube, final @Nullable Identifier texture, final int level) {
-		if (texture == null && level == 0) {
+		// (1.17.0) armor worn in the suit lies close over you: its grow pressed in (see VoxelRenderer.press)
+		final int press = Math.round(Math.max(0.0F, Math.min(1.0F, VoxelRenderer.press)) * 100.0F);
+		if (texture == null && level == 0 && press >= 100) {
 			return of(cube);
 		}
 		final Map<Key, VoxelCube> forCube = SEEN.computeIfAbsent(cube, c -> Collections.synchronizedMap(new HashMap<>()));
-		return forCube.computeIfAbsent(new Key(texture, level), key -> build(cube, image(key.texture()), 1 << key.level()));
+		return forCube.computeIfAbsent(new Key(texture, level, press), key -> build(cube, image(key.texture()), 1 << key.level(), key.press() / 100.0F));
 	}
 
 	/** Forgets the pictures and the shells built from them (a skin or resource pack can change between worlds). */
@@ -124,7 +127,7 @@ public final class VoxelCube {
 	 * @param image the picture, to leave out see-through sides and pick merged cubes' colors (null: keep everything)
 	 * @param merge texels per cube along each edge (1 = one cube per texel)
 	 */
-	private static VoxelCube build(final ModelPart.Cube cube, final Pixels.@Nullable Image image, final int merge) {
+	private static VoxelCube build(final ModelPart.Cube cube, final Pixels.@Nullable Image image, final int merge, final float press) {
 		final ModelPart.Polygon[] polygons = cube.polygons;
 		if (polygons.length == 0) {
 			return EMPTY;
@@ -139,6 +142,24 @@ public final class VoxelCube {
 				for (int axis = 0; axis < 3; axis++) {
 					min[axis] = Math.min(min[axis], p[axis]);
 					max[axis] = Math.max(max[axis], p[axis]);
+				}
+			}
+		}
+
+		if (press < 0.995F) {
+			// pressed in (1.17.0): the grow (how far an armor layer puffs out past the box) kept only in part, so the armor
+			// lies close over what's under it instead of standing out round the shoulders and head
+			final float[] real0 = {cube.minX, cube.minY, cube.minZ};
+			final float[] real1 = {cube.maxX, cube.maxY, cube.maxZ};
+			for (int axis = 0; axis < 3; axis++) {
+				final float grow = ((max[axis] - min[axis]) - (real1[axis] - real0[axis])) * 0.5F;
+				if (grow > 0.01F) {
+					// (always a little proud, more for an outer piece than an inner one: chest over leggings over you)
+					final float kept = Math.min(grow, 0.08F + grow * press);
+					min[axis] = real0[axis] - kept;
+					// (the lower edge keeps its whole grow, so each piece still laps over the one below it and no skin
+					// shows at the neck, the waist or the wrists)
+					max[axis] = real1[axis] + (axis == 1 ? grow : kept);
 				}
 			}
 		}

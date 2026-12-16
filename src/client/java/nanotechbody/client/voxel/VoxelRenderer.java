@@ -52,6 +52,15 @@ public final class VoxelRenderer {
 	public static long statNanos;
 	/** Tests only: draw every cube of every box, like before see-through cubes were left out. */
 	public static boolean everyCube;
+	/**
+	 * (1.17.0) While a draw sets it: how much of a puffed-out box's grow its cubes keep (1: all, as the game shapes it;
+	 * armor worn in the suit keeps a little, so it lies close over you), and how much of its slot each cube fills once
+	 * the suit has formed (0: the look setting's size, with its gaps; near 1: the cubes close up into plates).
+	 */
+	public static float press = 1.0F;
+	public static float fillAtRest = 0.0F;
+	/** (1.17.0) How far from the usual size to fillAtRest (0..1), so the cubes close up into plates smoothly. */
+	public static float fillBlend = 1.0F;
 
 	/**
 	 * Thrusters: the arms and legs whose palm or sole opens up into a nozzle while this model is drawn (null: none).
@@ -139,6 +148,7 @@ public final class VoxelRenderer {
 			// suited up: cubes that have turned into plates are drawn by the suit's own pass instead
 			final SuitRenderer.Frame suit = morph ? null : SuitRenderer.active;
 			final int suitRole = suit != null ? suit.role(part) : 0;
+			final int arm = suit != null && suitRole == SuitRenderer.ARMOR ? suit.arm(part) : 0;
 			final boolean nozzle = !morph && nozzles != null && detail.level() == 0 && nozzles.contains(part);
 			// the grapple arm (or the grabbing arm): this part's cubes stretched out along the strand
 			final VoxelStretch.Reach stretched = morph ? null : VoxelStretch.reachFor(part);
@@ -149,7 +159,7 @@ public final class VoxelRenderer {
 					drawToolCube(voxels, role == 1, tool, poseStack.last(), buffer, light, overlay, color, time, sizeMultiplier, halfU, halfV, detail.open());
 				} else {
 					drawCube(voxels, poseStack.last(), buffer, light, overlay, color, time, sizeMultiplier, halfU, halfV, detail.open(),
-						stretched != null ? null : suit, suitRole, nozzle, stretched);
+						stretched != null ? null : suit, suitRole, nozzle, stretched, arm);
 				}
 			}
 		}
@@ -383,7 +393,7 @@ public final class VoxelRenderer {
 		final VoxelCube voxels, final PoseStack.Pose pose, final VertexConsumer buffer,
 		final int light, final int overlay, final int color, final float time, final float sizeMultiplier,
 		final float halfU, final float halfV, final float open, final SuitRenderer.@Nullable Frame suit, final int suitRole, final boolean nozzle,
-		final VoxelStretch.@Nullable Reach stretched
+		final VoxelStretch.@Nullable Reach stretched, final int arm
 	) {
 		if (voxels.count == 0 && voxels.core == null) {
 			return;
@@ -410,12 +420,19 @@ public final class VoxelRenderer {
 			normals[face * 3 + 2] = scratch.z();
 		}
 
-		final float baseFill = voxels.fill(NanoSettings.cubeFill, open);
+		final float usualFill = voxels.fill(NanoSettings.cubeFill, open);
+		final float baseFill = fillAtRest > 0.0F ? Mth.lerp(fillBlend, usualFill, Math.max(usualFill, fillAtRest)) : usualFill;
 		final float fill = baseFill * sizeMultiplier;
-		// (a heavy suit's or a symbiote's pieces are one solid slab: their cubes hold still, see SuitRenderer.solid)
+		// (a heavy suit's or a symbiote's pieces are one solid slab: their cubes hold still, see SuitRenderer.solid; 1.17.0:
+		// so do any suit's pieces once they've closed up into plates, so its lines of light stay on top of them)
 		final boolean shimmer = NanoSettings.shimmer && !(suit != null && SuitRenderer.solid(suit, suitRole));
+		final float stirs = suit != null && suitRole == SuitRenderer.ARMOR && fillAtRest > 0.0F ? 1.0F - fillBlend : 1.0F;
 		final float[] data = voxels.data;
 		final float[] corners = new float[24];
+		// (1.17.0) worn armor in the suit takes the style's own silhouette (see SuitFit.shape)
+		final boolean shapedPiece = suit != null && suitRole == SuitRenderer.ARMOR;
+		final float[] shaped = shapedPiece ? new float[6] : null;
+		final int style = shapedPiece ? suit.style() : 0;
 		final int alpha = color >>> 24;
 		final int red = (color >> 16) & 0xFF;
 		final int green = (color >> 8) & 0xFF;
@@ -435,6 +452,15 @@ public final class VoxelRenderer {
 			float stretchX = 1.0F;
 			float stretchY = 1.0F;
 			float stretchZ = 1.0F;
+			if (shaped != null) {
+				SuitFit.shape(style, arm, voxels.box, data, o, shaped);
+				cx = shaped[0];
+				cy = shaped[1];
+				cz = shaped[2];
+				stretchX = shaped[3];
+				stretchY = shaped[4];
+				stretchZ = shaped[5];
+			}
 			if (moved != null) {
 				moved[0] = cx;
 				moved[1] = cy;
@@ -450,11 +476,11 @@ public final class VoxelRenderer {
 			int cubeColor = color;
 			if (shimmer) {
 				final float phase = data[o + VoxelCube.PHASE];
-				final float drift = SHIMMER_DISTANCE * Mth.sin(time * 0.17F + phase);
+				final float drift = SHIMMER_DISTANCE * stirs * Mth.sin(time * 0.17F + phase);
 				cx += data[o + VoxelCube.OUTWARD] * drift;
 				cy += data[o + VoxelCube.OUTWARD + 1] * drift;
 				cz += data[o + VoxelCube.OUTWARD + 2] * drift;
-				final float bright = 0.9F + 0.1F * Mth.sin(time * 0.071F + phase * 2.3F);
+				final float bright = 1.0F - stirs * (0.1F - 0.1F * Mth.sin(time * 0.071F + phase * 2.3F));
 				cubeColor = (alpha << 24)
 					| ((int) (red * bright) << 16)
 					| ((int) (green * bright) << 8)

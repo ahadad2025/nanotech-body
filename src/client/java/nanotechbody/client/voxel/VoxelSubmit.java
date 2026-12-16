@@ -59,7 +59,6 @@ public final class VoxelSubmit {
 	}
 
 	/** @param sweep a skin change running down the body: this pass draws only its side of the line (null: the whole body) */
-	@SuppressWarnings({"unchecked", "rawtypes"})
 	public static void submitModel(
 		final OrderedSubmitNodeCollector collector,
 		final Model model,
@@ -80,6 +79,40 @@ public final class VoxelSubmit {
 		final VoxelLevels.Detail detail,
 		final @Nullable MimicSweep sweep
 	) {
+		submitModel(collector, model, state, poseStack, vanillaType, drawType, light, overlay, color, uvMapping, outlineColor, time, sizeMultiplier, tiles,
+			glow, cores, detail, sweep, 1.0F, 0.0F, 1.0F);
+	}
+
+	/**
+	 * @param press     (1.17.0) how much of a puffed-out box's grow its cubes keep: 1 as the game shapes it; armor worn in the
+	 *                  suit less, so it lies close over you (see VoxelRenderer.press)
+	 * @param fillAtRest how much of its slot each cube fills (0: the look setting's size; near 1: closed up into plates)
+	 * @param fillBlend  how far from the look setting's size to fillAtRest (0 to 1: the cubes close up smoothly)
+	 */
+	@SuppressWarnings({"unchecked", "rawtypes"})
+	public static void submitModel(
+		final OrderedSubmitNodeCollector collector,
+		final Model model,
+		final Object state,
+		final PoseStack poseStack,
+		final RenderType vanillaType,
+		final RenderType drawType,
+		final int light,
+		final int overlay,
+		final int color,
+		final @Nullable UvMapping uvMapping,
+		final int outlineColor,
+		final float time,
+		final float sizeMultiplier,
+		final TileTextures.@Nullable Tiles tiles,
+		final BodyGlow glow,
+		final boolean cores,
+		final VoxelLevels.Detail detail,
+		final @Nullable MimicSweep sweep,
+		final float press,
+		final float fillAtRest,
+		final float fillBlend
+	) {
 		final float halfU = tiles != null ? tiles.halfU() : 0.0F;
 		final float halfV = tiles != null ? tiles.halfV() : 0.0F;
 		final VoxelRenderer.Tool tool = tool(model, state);
@@ -96,7 +129,13 @@ public final class VoxelSubmit {
 				}
 				MimicSweep.active = sweep;
 				SlipView.active = SlipView.of(state, pose);
+				VoxelRenderer.press = press;
+				VoxelRenderer.fillAtRest = fillAtRest;
+				VoxelRenderer.fillBlend = fillBlend;
 				VoxelRenderer.renderModel(model.root(), pose, wrap(buffer, uvMapping), light, overlay, color, time, sizeMultiplier, halfU, halfV, detail, tool);
+				VoxelRenderer.press = 1.0F;
+				VoxelRenderer.fillAtRest = 0.0F;
+				VoxelRenderer.fillBlend = 1.0F;
 				SlipView.active = null;
 				MimicSweep.active = null;
 				VoxelRenderer.nozzles = null;
@@ -118,7 +157,9 @@ public final class VoxelSubmit {
 					collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
 						model.setupAnim(state);
 						VoxelStretch.begin(model, state);
+						VoxelRenderer.press = press;
 						SuitRenderer.renderGlow(model.root(), pose, buffer, suit, detail, time);
+						VoxelRenderer.press = 1.0F;
 						VoxelStretch.end();
 					});
 				}

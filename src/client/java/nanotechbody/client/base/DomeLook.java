@@ -250,9 +250,10 @@ public final class DomeLook {
 					final double za = Mth.lerp((s - half) / length, wz[i], wz[j]);
 					final double xb = Mth.lerp(Math.min(length, s + half) / length, wx[i], wx[j]);
 					final double zb = Mth.lerp(Math.min(length, s + half) / length, wz[i], wz[j]);
-					final int bright = Glow.color((float) (0.55 * fade), 0.3F);
+					// (1.17.0: a softer, lower line of light)
+					final int bright = Glow.color((float) (0.3 * fade), 0.3F);
 					final int clear = Glow.clear(bright);
-					paint.quad(xa, ground, za, xb, ground, zb, xb, ground + 0.8, zb, xa, ground + 0.8, za, bright, bright, clear, clear);
+					paint.quad(xa, ground, za, xb, ground, zb, xb, ground + 0.5, zb, xa, ground + 0.5, za, bright, bright, clear, clear);
 				}
 			}
 		}
@@ -427,7 +428,11 @@ public final class DomeLook {
 		final double facing = Math.abs((dx * normal.x + dy * normal.y + dz * normal.z) / distance);
 		final double grazing = 1.0 - facing;
 		final double near = distance < 48.0 ? 1.0 : Math.max(0.45, 1.0 - (distance - 48.0) / 300.0);
-		return Glow.color((float) ((0.025 + 0.11 * grazing * grazing * grazing) * near * fade), 0.15F);
+		// (1.17.0: evener: brighter facing you, less bright edge-on, so no harsh band low down and no dark patch overhead;
+		// and a slow shimmer drifting across it, so it reads as a living field, not a film)
+		final double wave = 0.5 + 0.5 * Math.sin(paint.time * 0.45 + (x + z) * 0.045 + y * 0.07);
+		final double shimmer = 0.85 + 0.45 * wave * wave * wave * wave;
+		return Glow.color((float) ((0.035 + 0.06 * grazing * grazing * grazing) * near * fade * shimmer), 0.15F);
 	}
 
 	private static int gridColor(final Painter paint, final double x, final double y, final double z, final double fade) {
@@ -441,6 +446,8 @@ public final class DomeLook {
 		final Matrix4f matrix;
 		final VertexConsumer buffer;
 		final Vec3 eye;
+		/** (1.17.0) Seconds, for the slow shimmer that drifts across the shell. */
+		final double time = System.currentTimeMillis() % 3_600_000L / 1000.0;
 		private final Vector3f a = new Vector3f();
 
 		Painter(final Matrix4f matrix, final VertexConsumer buffer, final Vec3 eye) {
