@@ -35,6 +35,8 @@
 		"SlipCameraShapeMixin",
 		"SkinPixelsMixin",
 		"NaniteMobStateMixin",
+		"SheepWoolMixin",
+		"SheepWoolColorMixin",
 		"InsideArmorSlotMixin",
 		"HandUseLookMixin",
 		"HandUseBodyLookMixin",

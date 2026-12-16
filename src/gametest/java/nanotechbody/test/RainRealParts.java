@@ -103,6 +103,7 @@ final class RainRealParts {
 			NanoServer.setForm(p, NanoAttachments.get(p).withAbsorbed(true).withStarterGiven().withFeatures(NanoFeatures.ALL).withChill(0L));
 			Inside.set(p, Inside.EMPTY);
 			SuitEnchants.set(p, ItemEnchantments.EMPTY);
+			NanoAttachments.setCharge(p, 0); // (no kinetic charge left from an earlier part: its line would join the corner's)
 		});
 		context.runOnClient(client -> {
 			client.options.setCameraType(CameraType.FIRST_PERSON);
@@ -253,7 +254,7 @@ final class RainRealParts {
 		context.runOnClient(client -> log("shift + left-click: " + held(client)));
 
 		// 9. the power wheel in the rain: snap it (Gather rain should be on it)
-		context.runOnClient(client -> nanotechbody.client.PowerWheel.open(client, client.player));
+		context.runOnClient(client -> ActionScreenshots.openWheel(client));
 		context.waitTicks(10);
 		ActionScreenshots.snap(context, "rainreal-6-wheel-in-the-rain");
 		context.runOnClient(client -> client.gui.setScreen(null));

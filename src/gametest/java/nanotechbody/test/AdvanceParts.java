@@ -91,7 +91,7 @@ final class AdvanceParts {
 		// 3. the first steps: scan, the wheel, thrusters, a glide, a superhero landing
 		context.getInput().pressKey(NanoInput.SCAN_KEY);
 		context.waitTicks(10);
-		context.runOnClient(client -> nanotechbody.client.PowerWheel.open(client, client.player));
+		context.runOnClient(client -> ActionScreenshots.openWheel(client));
 		context.waitTicks(10);
 		context.runOnClient(client -> client.gui.setScreen(null));
 		ActionScreenshots.setFormEverywhere(server, NanoForm.THRUST);

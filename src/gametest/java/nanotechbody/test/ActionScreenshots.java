@@ -317,8 +317,17 @@ public class ActionScreenshots implements FabricClientGameTest {
 			if (wants.test("findall")) {
 				FindAllParts.findAll(context, server);
 			}
-			if (wants.test("gallery")) {
+			if (wants.test("lookgallery")) {
 				GalleryParts.gallery(context, server);
+			}
+			if (wants.test("suitlook")) {
+				GalleryParts.suitLook(context, server);
+			}
+			if (wants.test("sheepwool")) {
+				SheepWoolParts.sheepWool(context, server);
+			}
+			if (wants.test("wheellook")) {
+				WheelLookParts.wheelLook(context, server);
 			}
 			if (wants.test("shothits")) {
 				ShotHitParts.shots(context, server);
@@ -6950,10 +6959,20 @@ public class ActionScreenshots implements FabricClientGameTest {
 		context.waitTicks(10);
 	}
 
+	/**
+	 * Opens the power wheel the way a click-to-use wheel works (1.18.0: tests used to open it as if its key were held; with
+	 * the key up, its first tick took that as a quick tap and repeated whatever power an earlier part had picked last).
+	 */
+	static void openWheel(final net.minecraft.client.Minecraft client) {
+		nanotechbody.client.NanoSettings.lastPower = "";
+		nanotechbody.client.PowerWheel.open(client, client.player);
+	}
+
 	/** What the wheel shows right now (or that it's closed). */
 	static String wheelNow(final ClientGameTestContext context) {
+		// (1.18.0: the powers are on pages of their own, Move to Water: all of them, and the page it's showing)
 		return context.computeOnClient(client -> client.gui.screen() instanceof nanotechbody.client.PowerWheel wheel
-			? "open: " + String.join(", ", wheel.names()) : "closed");
+			? "open: " + String.join(", ", wheel.powerNames().isEmpty() ? wheel.names() : wheel.powerNames()) + " [on " + wheel.tabName() + "]" : "closed");
 	}
 
 	/** Points the mouse at a slot on the open wheel (false if it isn't there). */

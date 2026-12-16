@@ -162,6 +162,7 @@ public final class VoxelSubmit {
 						VoxelRenderer.press = 1.0F;
 						VoxelStretch.end();
 					});
+					halos(collector, poseStack, model, state, suit, detail, time, press);
 				}
 			} else if (suit != null) {
 				// suited up: the mask and gauntlets (plain tiles, given their colors), then their light
@@ -180,6 +181,7 @@ public final class VoxelSubmit {
 						SuitRenderer.renderGlow(model.root(), pose, buffer, suit, detail, time);
 						VoxelStretch.end();
 					});
+					halos(collector, poseStack, model, state, suit, detail, time, 1.0F);
 				}
 			}
 			if (glow.any()) {
@@ -244,5 +246,23 @@ public final class VoxelSubmit {
 	/** A steady clock in ticks (20 per second) for things that have no entity age, like the first-person arm. */
 	public static float clockTicks() {
 		return (float) ((System.nanoTime() % 3_600_000_000_000L) / 50_000_000.0);
+	}
+
+	/**
+	 * (1.18.0) The soft glow round the suit's steady lights (see Glow.halo): in the see-through beacon beam's kind of buffer,
+	 * which lays its light over what's there without hiding anything behind it.
+	 */
+	private static void halos(final OrderedSubmitNodeCollector collector, final PoseStack poseStack, final Model model, final Object state,
+		final SuitRenderer.Frame suit, final VoxelLevels.Detail detail, final float time, final float press) {
+		collector.submitCustomGeometry(poseStack, RenderTypes.beaconBeam(nanotechbody.client.look.Glow.HALO, true), (pose, buffer) -> {
+			model.setupAnim(state);
+			VoxelStretch.begin(model, state);
+			VoxelRenderer.press = press;
+			SuitRenderer.halos = true;
+			SuitRenderer.renderGlow(model.root(), pose, buffer, suit, detail, time);
+			SuitRenderer.halos = false;
+			VoxelRenderer.press = 1.0F;
+			VoxelStretch.end();
+		});
 	}
 }

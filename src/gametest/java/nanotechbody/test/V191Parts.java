@@ -181,7 +181,7 @@ final class V191Parts {
 		tp(server, CX, GROUND, 0.5, 0.0F, 0.0F);
 		server.runOnServer(s -> NanoAttachments.setEnergy(player(s), 100.0F));
 		context.waitTicks(10);
-		context.runOnClient(client -> nanotechbody.client.PowerWheel.open(client, client.player));
+		context.runOnClient(client -> ActionScreenshots.openWheel(client));
 		context.waitTicks(4);
 		context.runOnClient(client -> log("picked Ball on the wheel: " + (client.gui.screen() instanceof nanotechbody.client.PowerWheel wheel && wheel.click("Ball"))));
 		context.waitTicks(10);

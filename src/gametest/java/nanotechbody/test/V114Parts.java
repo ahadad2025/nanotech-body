@@ -235,11 +235,14 @@ final class V114Parts {
 		crouchSuitKey(context);
 		context.runOnClient(client -> {
 			if (client.gui.screen() instanceof nanotechbody.client.PowerWheel wheel) {
+				// (1.18.0: it opens on what's inside you; the upgrades have a page of their own)
+				log("upgrades: opened on " + wheel.tabName() + " (expect Inside you); the Upgrades page there " + wheel.showTab("Upgrades"));
 				log("upgrades: the page: " + wheel.names());
 				log("upgrades: Capacity I says: " + wheel.describe("Capacity I"));
 				log("upgrades: Refill says: " + wheel.describe("Refill"));
 				log("upgrades: Scan says: " + wheel.describe("Scan"));
-				log("upgrades: greyed: " + wheel.greyed());
+				final List<String> here = wheel.names();
+				log("upgrades: greyed: " + wheel.greyed().stream().filter(one -> here.stream().anyMatch(name -> one.startsWith(name + " ("))).toList());
 			} else {
 				log("upgrades: the page didn't open (wheel " + (client.gui.screen() == null ? "none" : client.gui.screen().getClass().getSimpleName()) + ")");
 			}
@@ -247,13 +250,15 @@ final class V114Parts {
 		ActionScreenshots.pointAt(context, "Capacity I");
 		context.waitTicks(3);
 		ActionScreenshots.snap(context, "v114-2-page");
-		// picking Capacity I feeds it four from the inventory (and the page closes, as after any pick)
+		// picking Capacity I feeds it four from the inventory (1.18.0: and the page stays open, for the next one)
 		context.runOnClient(client -> {
 			if (client.gui.screen() instanceof nanotechbody.client.PowerWheel wheel) {
 				log("upgrades: picked Capacity I: " + wheel.click("Capacity I"));
 			}
 		});
 		context.waitTicks(8);
+		context.runOnClient(client -> log("upgrades: after the pick, the page still open: " + (client.gui.screen() instanceof nanotechbody.client.PowerWheel wheel
+			? wheel.tabName() + " " + wheel.names() : "no") + " (expect Upgrades [Capacity II, Refill, Scan, Thrust, Toughness])"));
 		server.runOnServer(s -> log(String.format(Locale.ROOT, "upgrades: picked on the page: [%s], diamonds %d, ceiling %.0f (expect capacity 2, 3, 150)",
 			levels(player(s)), count(player(s), Items.DIAMOND), EnergyRules.ceiling(player(s)))));
 		// Capacity II now needs 8, there are 3: greyed, and picking it anyway feeds nothing

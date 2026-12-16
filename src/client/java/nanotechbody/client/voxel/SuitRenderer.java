@@ -549,6 +549,19 @@ public final class SuitRenderer {
 		poseStack.popPose();
 	}
 
+	/**
+	 * (1.18.0) This pass draws the soft glow round each steady light instead of the lights themselves (see Glow.halo): from
+	 * lights this bright, this many times the light's size across, this strong at its middle.
+	 */
+	public static boolean halos;
+	private static final float HALO_FROM = 0.3F;
+	private static final float HALO_SIZE = 3.0F;
+	private static final float HALO_STRENGTH = 0.18F;
+	/** A face's lights are many and close together: their glows, all together, would fog the face over. */
+	private static final float HALO_FACE = 0.4F;
+	/** How far toward you a glow floats off its light, as a share of its size. */
+	private static final float HALO_LIFT = 0.7F;
+
 	/** An enchanted piece's shimmer: a band of violet light that sweeps slowly up across it (blocks, per tick, band's share). */
 	private static final float GLINT_SPACING = 1.5F;
 	private static final float GLINT_SPEED = 0.016F;
@@ -563,7 +576,7 @@ public final class SuitRenderer {
 		final float zx = m.m20() / 16.0F, zy = m.m21() / 16.0F, zz = m.m22() / 16.0F;
 		final float tx = m.m30(), ty = m.m31(), tz = m.m32();
 		final float[] axes = new float[9];
-		final float[] shaped = new float[6];
+		final float[] shaped = new float[7];
 		final float[] data = voxels.data;
 		final float[] box = voxels.box;
 		final boolean fine = voxels.merge == 1;
@@ -604,6 +617,8 @@ public final class SuitRenderer {
 			}
 			float strength = 0.0F;
 			float hot = 0.0F;
+			// (the light it has the whole time it's on: its lines, its eyes, its wrist bands; not flashes or sweeps)
+			float steady = 0.0F;
 			// the front of the change: a bright flash as each cube flips or lands
 			if (p < 0.98F) {
 				strength = 0.85F * flashes * Mth.sin(p * Mth.PI);
@@ -612,19 +627,23 @@ public final class SuitRenderer {
 			if (role == ARMOR) {
 				final int light = lights != null ? lights[n] : 0;
 				if (light == 2) {
-					strength = Math.max(strength, p * pulse * level);
+					steady = p * pulse * level;
+					strength = Math.max(strength, steady);
 					hot = 0.9F;
 				} else if (light == 1) {
-					strength = Math.max(strength, 0.55F * p * pulse * level);
+					steady = 0.55F * p * pulse * level;
+					strength = Math.max(strength, steady);
 					hot = Math.max(hot, 0.3F);
 				}
 			} else if (p >= 0.5F) {
 				if ((role == MASK || role == EYES) && fine && eyes(style, cx, cy)) {
-					strength = Math.max(strength, 0.95F * p * level);
+					steady = 0.95F * p * level;
+					strength = Math.max(strength, steady);
 					hot = 0.65F;
 				} else if (role != MASK && role != EYES && Math.abs(cy - WRIST) < 0.5F) {
 					// the wrist band
-					strength = Math.max(strength, 0.4F * p * pulse * level);
+					steady = 0.4F * p * pulse * level;
+					strength = Math.max(strength, steady);
 					hot = Math.max(hot, 0.25F);
 				}
 			}
@@ -650,6 +669,37 @@ public final class SuitRenderer {
 						violet = 1.0F;
 					}
 				}
+			}
+			if (halos) {
+				// the soft glow round a steady light, as wide as a few of its cubes (light lines' glows run together into a band),
+				// only for a light facing you (one on the far side of the body would glow through it), floated a little toward
+				// you off the surface it's on (lying on it, the surface cut it off in a straight line)
+				if (steady >= HALO_FROM) {
+					final float ox = data[o + VoxelCube.OUTWARD];
+					final float oy = data[o + VoxelCube.OUTWARD + 1];
+					final float oz = data[o + VoxelCube.OUTWARD + 2];
+					final float nx = xx * ox + yx * oy + zx * oz;
+					final float ny = xy * ox + yy * oy + zy * oz;
+					final float nz = xz * ox + yz * oy + zz * oz;
+					final float nLength = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+					final float distance = (float) Math.sqrt(wx * wx + wy * wy + wz * wz);
+					if (nLength < 1.0E-6F || distance < 1.0E-3F) {
+						continue;
+					}
+					final float facing = -(nx * wx + ny * wy + nz * wz) / (nLength * distance);
+					if (facing <= 0.05F) {
+						continue;
+					}
+					final float size = (float) (Math.sqrt(xx * xx + xy * xy + xz * xz) * data[o + VoxelCube.HALF] * shaped[3]
+						+ Math.sqrt(yx * yx + yy * yy + yz * yz) * data[o + VoxelCube.HALF + 1] * shaped[4]
+						+ Math.sqrt(zx * zx + zy * zy + zz * zz) * data[o + VoxelCube.HALF + 2] * shaped[5]) * (2.0F / 3.0F);
+					final float radius = size * HALO_SIZE;
+					final float lift = radius * HALO_LIFT / distance;
+					Glow.halo(buffer, wx - wx * lift, wy - wy * lift, wz - wz * lift, radius,
+						Glow.color(steady * HALO_STRENGTH * Math.min(1.0F, facing / 0.35F) * (role == MASK || role == EYES ? HALO_FACE : 1.0F), hot * 0.4F,
+							0.0F, lightRgb));
+				}
+				continue;
 			}
 			if (strength < 0.02F) {
 				continue;

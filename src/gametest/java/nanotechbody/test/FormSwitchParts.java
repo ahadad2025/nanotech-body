@@ -158,7 +158,7 @@ final class FormSwitchParts {
 		context.getInput().pressKey(NanoInput.COPY_KEY);
 		context.waitTicks(10);
 		log("on thrusters, the copy key at the ground: " + form(server) + " (expect THRUST: no copies in the air)");
-		context.runOnClient(client -> nanotechbody.client.PowerWheel.open(client, client.player));
+		context.runOnClient(client -> ActionScreenshots.openWheel(client));
 		context.waitTicks(4);
 		context.runOnClient(client -> log("  the power wheel on thrusters, greyed out: "
 			+ (client.gui.screen() instanceof nanotechbody.client.PowerWheel wheel ? wheel.greyed() : "no wheel")

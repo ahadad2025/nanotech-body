@@ -88,10 +88,25 @@ final class WheelPickParts {
 		final double scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
 		final int[] slot = context.computeOnClient(client -> client.gui.screen() instanceof PowerWheel wheel ? wheel.slotAt(2) : new int[] {0, 0});
 		final int[] middle = context.computeOnClient(client -> new int[] {client.getWindow().getGuiScaledWidth() / 2, client.getWindow().getGuiScaledHeight() / 2});
+		// (straight out from the ring's middle through that power, so the way out crosses no other power on any layout)
+		final double[] out = context.computeOnClient(client -> {
+			if (!(client.gui.screen() instanceof PowerWheel wheel) || wheel.names().size() < 2) {
+				return new double[] {0.0, -1.0};
+			}
+			double x = 0.0;
+			double y = 0.0;
+			final int count = wheel.names().size();
+			for (int i = 0; i < count; i++) {
+				x += wheel.slotAt(i)[0] / (double) count;
+				y += wheel.slotAt(i)[1] / (double) count;
+			}
+			final double length = Math.max(1.0E-6, Math.hypot(slot[0] - x, slot[1] - y));
+			return new double[] {(slot[0] - x) / length, (slot[1] - y) / length};
+		});
 		context.getInput().setCursorPos(slot[0] * scale, slot[1] * scale);
 		context.waitTicks(4);
 		for (int i = 0; i < 8; i++) {
-			context.getInput().moveCursor(0.0, -12.0 * scale);
+			context.getInput().moveCursor(out[0] * 12.0 * scale, out[1] * 12.0 * scale);
 			context.waitTicks(1);
 		}
 		context.waitTicks(3);

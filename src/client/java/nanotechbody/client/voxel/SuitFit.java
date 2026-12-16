@@ -9,7 +9,8 @@ import nanotechbody.form.Looks;
  * stands out in thick plates), and how close its cubes come together once the suit has formed (they close up into
  * plates; Scales keep small gaps between their scales, and a Symbiote is one smooth skin). And each has its own
  * silhouette (see shape): Heavy's sleeves flare into broad pauldrons at the shoulder, Scales lie in overlapping rows,
- * and Sleek and Symbiote stay smooth and close (they close up into one surface, see TileTextures.plate).
+ * a Symbiote's faces swell out a little toward their middles (1.18.0: rounded, like muscle under a skin), and Sleek
+ * stays smooth and close (Sleek and Symbiote close up into one surface, see TileTextures.plate).
  */
 public final class SuitFit {
 	private SuitFit() {
@@ -43,10 +44,14 @@ public final class SuitFit {
 	/** Scales: how tall a row is (pixels), and how far its lower edge stands proud of the next. */
 	private static final float SCALE_ROW = 2.0F;
 	private static final float SCALE_LIFT = 0.35F;
+	/** Symbiote: how far the middle of each face swells out, as a share of the face's half width, and at most (pixels). */
+	private static final float SWELL = 0.2F;
+	private static final float SWELL_MOST = 0.75F;
 
 	/**
 	 * Where a worn piece's cube goes in this style, and how big it is: {@code out} gets its middle (x, y, z, in the
-	 * part's pixels) and how much to stretch its size on each axis.
+	 * part's pixels), how much to stretch its size on each axis, and (as a number) which more of its sides to draw (the
+	 * sides a swelling face's step shows, see the Symbiote).
 	 *
 	 * @param arm which sleeve this is on: -1 the right (its outside is toward -x), 1 the left, 0 not a sleeve
 	 * @param box the piece's box: its middle (x, y, z) and half sizes (pixels)
@@ -58,6 +63,7 @@ public final class SuitFit {
 		float sx = 1.0F;
 		float sy = 1.0F;
 		float sz = 1.0F;
+		int sides = 0;
 		switch (style) {
 			case Looks.HEAVY -> {
 				if (arm != 0) {
@@ -81,6 +87,49 @@ public final class SuitFit {
 				cx += data[o + VoxelCube.OUTWARD] * lift;
 				cz += data[o + VoxelCube.OUTWARD + 2] * lift;
 			}
+			case Looks.SYMBIOTE -> {
+				// (1.18.0) smooth and rounded: each face swells out toward its middle, like muscle under a skin, and its edges
+				// stay where they are, on you (1.17.0 tried rounding the edges off instead, and you showed through at the
+				// corners). A cube that swells out past the one beside it shows that side too, so the steps stay closed.
+				for (int a = 0; a < 3; a++) {
+					final float outward = data[o + VoxelCube.OUTWARD + a];
+					if (Math.abs(outward) < 0.9F || a == 1 && outward < 0.0F) {
+						continue; // (an edge, a corner or an underside: as it was)
+					}
+					float across = 1.0F;
+					float faceHalf = Float.MAX_VALUE;
+					int steps = 0;
+					for (int b = 0; b < 3; b++) {
+						if (b == a) {
+							continue;
+						}
+						final float room = box[3 + b] - data[o + VoxelCube.HALF + b];
+						final float u = room > 1.0E-3F ? Math.min(1.0F, Math.abs(data[o + b] - box[b]) / room) : 1.0F;
+						across *= 1.0F - u * u;
+						faceHalf = Math.min(faceHalf, box[3 + b]);
+						if (u > 0.05F) {
+							steps |= 1 << (b * 2 + (data[o + b] > box[b] ? 1 : 0));
+						}
+					}
+					final float swell = Math.min(SWELL_MOST, SWELL * faceHalf) * across;
+					final float half = data[o + VoxelCube.HALF + a];
+					if (swell > 0.01F && half > 1.0E-3F) {
+						final float stretch = (half + swell * 0.5F) / half;
+						final float shift = Math.signum(outward) * swell * 0.5F;
+						if (a == 0) {
+							cx += shift;
+							sx = stretch;
+						} else if (a == 1) {
+							cy += shift;
+							sy = stretch;
+						} else {
+							cz += shift;
+							sz = stretch;
+						}
+						sides |= steps;
+					}
+				}
+			}
 			default -> {
 			}
 		}
@@ -90,5 +139,6 @@ public final class SuitFit {
 		out[3] = sx;
 		out[4] = sy;
 		out[5] = sz;
+		out[6] = sides;
 	}
 }

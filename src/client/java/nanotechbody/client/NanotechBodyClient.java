@@ -169,6 +169,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 			nanotechbody.client.look.FirstSteps.tick(minecraft);
 			nanotechbody.client.look.BigMoment.tick(minecraft);
 			nanotechbody.client.look.NaniteMobTells.tick(minecraft);
+			nanotechbody.client.look.SheepWool.tick(minecraft);
 			HandbookScreen.tick(minecraft);
 			FormClock.tick(minecraft);
 			NanoInput.tick(minecraft);

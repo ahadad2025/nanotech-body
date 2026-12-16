@@ -111,25 +111,65 @@ public final class NanoScreen extends OptionsSubScreen {
 		return Minecraft.getInstance().player != null && NanoInput.worldHasMod();
 	}
 
-	/**
-	 * A gray note, on as many lines as it needs: a long one (or a long translation) would otherwise run off both sides of
-	 * the screen and under the scroll bar. Too long for one line, it breaks after a colon first, then wherever it must.
-	 */
 	/** A step of the Getting started ladder: ticked once you've done it (see the Nanotech Body advancements). */
 	private static Component step(final boolean done, final Component text) {
 		return Component.literal(done ? "\u2714 " : "\u25A1 ").append(text);
 	}
 
+	/** A gray note, on as many lines as it needs (a long one, or a long translation, would otherwise run off the screen). */
 	private void note(final Component text) {
-		final String plain = text.getString();
-		// (as wide as the buttons, and a little more, but not as far as the scroll bar)
-		final int width = Math.max(150, this.list.getRowWidth() + 14);
-		final int colon = plain.indexOf(": ");
-		final List<String> parts = this.font.width(plain) <= width || colon < 0 ? List.of(plain)
-			: List.of(plain.substring(0, colon + 1), plain.substring(colon + 2));
-		for (String part : parts) {
-			this.font.getSplitter().splitLines(part, width, net.minecraft.network.chat.Style.EMPTY, false,
-				(style, start, end) -> this.list.addHeader(Component.literal(part.substring(start, end).strip()).withStyle(ChatFormatting.GRAY)));
+		// (1.18.0: one row as tall as its lines, under the buttons; each line used to be a header of its own, with a header's
+		// gap above it, so a two-line note read as two with a line missing between them)
+		((NoteList) this.list).note(text);
+	}
+
+	@Override
+	protected void addContents() {
+		// (the game's own, with a list that can hold notes; this screen has no narrator button to look for)
+		this.list = this.layout.addToContents(new NoteList(this.minecraft, this.width, this));
+		this.addOptions();
+	}
+
+	/** The game's list of options, and notes as tall as their lines. */
+	private static final class NoteList extends net.minecraft.client.gui.components.OptionsList {
+		private final OptionsSubScreen screen;
+
+		NoteList(final Minecraft minecraft, final int width, final OptionsSubScreen screen) {
+			super(minecraft, width, screen);
+			this.screen = screen;
+		}
+
+		void note(final Component text) {
+			final Note note = new Note(this.screen.getFont().split(text, this.getRowWidth()));
+			this.addEntry(note, note.lines.size() * (this.screen.getFont().lineHeight + 1) + 6);
+		}
+
+		/** A note's gray lines, wrapped to the buttons' width and centered (nothing to click). */
+		private final class Note extends AbstractEntry {
+			final List<net.minecraft.util.FormattedCharSequence> lines;
+
+			Note(final List<net.minecraft.util.FormattedCharSequence> lines) {
+				this.lines = lines;
+			}
+
+			@Override
+			public List<? extends net.minecraft.client.gui.narration.NarratableEntry> narratables() {
+				return List.of();
+			}
+
+			@Override
+			public List<? extends net.minecraft.client.gui.components.events.GuiEventListener> children() {
+				return List.of();
+			}
+
+			@Override
+			public void extractContent(final net.minecraft.client.gui.GuiGraphicsExtractor graphics, final boolean hovered) {
+				int y = this.getContentY() + 3;
+				for (net.minecraft.util.FormattedCharSequence line : this.lines) {
+					graphics.centeredText(NoteList.this.screen.getFont(), line, NoteList.this.screen.width / 2, y, 0xFFAAAAAA);
+					y += NoteList.this.screen.getFont().lineHeight + 1;
+				}
+			}
 		}
 	}
 
