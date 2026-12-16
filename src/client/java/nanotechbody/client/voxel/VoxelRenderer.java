@@ -431,7 +431,7 @@ public final class VoxelRenderer {
 		final float[] corners = new float[24];
 		// (1.17.0) worn armor in the suit takes the style's own silhouette (see SuitFit.shape)
 		final boolean shapedPiece = suit != null && suitRole == SuitRenderer.ARMOR;
-		final float[] shaped = shapedPiece ? new float[6] : null;
+		final float[] shaped = shapedPiece ? new float[7] : null;
 		final int style = shapedPiece ? suit.style() : 0;
 		final int alpha = color >>> 24;
 		final int red = (color >> 16) & 0xFF;
@@ -519,7 +519,8 @@ public final class VoxelRenderer {
 				corners[corner * 3 + 2] = wz + sx * ez + sy * fz + sz * gz;
 			}
 
-			final int mask = (int) data[o + VoxelCube.FACES];
+			// (1.18.0: and the sides a swelling face's step shows, see SuitFit.shape)
+			final int mask = (int) data[o + VoxelCube.FACES] | (shaped != null ? (int) shaped[6] : 0);
 			for (int face = 0; face < 6; face++) {
 				if ((mask & (1 << face)) == 0) {
 					continue;

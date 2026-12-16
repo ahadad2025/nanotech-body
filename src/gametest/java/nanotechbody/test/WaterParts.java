@@ -119,11 +119,11 @@ final class WaterParts {
 		context.waitTicks(60); // (the rain takes a moment to start)
 
 		// 1. the power wheel: gather rain
-		context.runOnClient(client -> nanotechbody.client.PowerWheel.open(client, client.player));
+		context.runOnClient(client -> ActionScreenshots.openWheel(client));
 		context.waitTicks(4);
 		context.runOnClient(client -> {
 			if (client.gui.screen() instanceof nanotechbody.client.PowerWheel wheel) {
-				log("the power wheel, in the rain, with Riptide: has Gather rain " + wheel.names().contains("Gather rain") + "; it says: "
+				log("the power wheel, in the rain, with Riptide: has Gather rain " + wheel.allNames().contains("Gather rain") + "; it says: "
 					+ wheel.describe("Gather rain"));
 				log("  picking it: " + wheel.click("Gather rain"));
 			}

@@ -223,6 +223,58 @@ public final class Glow {
 		}
 	}
 
+	/**
+	 * (1.18.0) A soft glow round a light: a square facing the camera (at the origin) with a round, soft-edged glow drawn on
+	 * it (see HALO), for the see-through beacon beam's kind of buffer, which lays its light over what's behind it without
+	 * hiding anything (1.17.0 tried see-through boxes in the glow's own buffer, which hides what's behind its shapes, and
+	 * they showed as boxes). {@code color}'s alpha is how strong it is.
+	 */
+	public static void halo(final VertexConsumer buffer, final float cx, final float cy, final float cz, final float radius, final int color) {
+		final float distance = (float) Math.sqrt(cx * cx + cy * cy + cz * cz);
+		final int alpha = color >>> 24;
+		if (distance < 1.0E-3F || alpha == 0) {
+			return;
+		}
+		final float nx = cx / distance;
+		final float ny = cy / distance;
+		final float nz = cz / distance;
+		// two directions across the line of sight
+		float ax = 0.0F;
+		float ay = 1.0F;
+		float az = 0.0F;
+		if (Math.abs(ny) > 0.9F) {
+			ax = 1.0F;
+			ay = 0.0F;
+		}
+		float e1x = ny * az - nz * ay;
+		float e1y = nz * ax - nx * az;
+		float e1z = nx * ay - ny * ax;
+		final float e1 = (float) Math.sqrt(e1x * e1x + e1y * e1y + e1z * e1z);
+		e1x = e1x / e1 * radius;
+		e1y = e1y / e1 * radius;
+		e1z = e1z / e1 * radius;
+		final float e2x = (e1y * nz - e1z * ny);
+		final float e2y = (e1z * nx - e1x * nz);
+		final float e2z = (e1x * ny - e1y * nx);
+		// (both ways round: whichever way the buffer culls)
+		corner(buffer, cx - e1x - e2x, cy - e1y - e2y, cz - e1z - e2z, color, 0.0F, 0.0F);
+		corner(buffer, cx + e1x - e2x, cy + e1y - e2y, cz + e1z - e2z, color, 1.0F, 0.0F);
+		corner(buffer, cx + e1x + e2x, cy + e1y + e2y, cz + e1z + e2z, color, 1.0F, 1.0F);
+		corner(buffer, cx - e1x + e2x, cy - e1y + e2y, cz - e1z + e2z, color, 0.0F, 1.0F);
+		corner(buffer, cx - e1x + e2x, cy - e1y + e2y, cz - e1z + e2z, color, 0.0F, 1.0F);
+		corner(buffer, cx + e1x + e2x, cy + e1y + e2y, cz + e1z + e2z, color, 1.0F, 1.0F);
+		corner(buffer, cx + e1x - e2x, cy + e1y - e2y, cz + e1z - e2z, color, 1.0F, 0.0F);
+		corner(buffer, cx - e1x - e2x, cy - e1y - e2y, cz - e1z - e2z, color, 0.0F, 0.0F);
+	}
+
+	/** The soft round glow drawn on a halo (see halo). */
+	public static final net.minecraft.resources.Identifier HALO = net.minecraft.resources.Identifier.fromNamespaceAndPath(
+		nanotechbody.NanotechBody.MOD_ID, "textures/misc/halo.png");
+
+	private static void corner(final VertexConsumer buffer, final float x, final float y, final float z, final int color, final float u, final float v) {
+		buffer.addVertex(x, y, z, color, u, v, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 0xF000F0, 0.0F, 1.0F, 0.0F);
+	}
+
 	/** A quad seen from both sides (the glow is drawn with back sides hidden). */
 	private static void quad2(
 		final VertexConsumer b,

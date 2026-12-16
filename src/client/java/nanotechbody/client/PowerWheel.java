@@ -63,10 +63,21 @@ public final class PowerWheel extends Screen {
 	 * it; for a suit enchantment, whether it's on ({@code lit}, null for everything else) and what picking it does.
 	 */
 	record Slot(String name, String does, @Nullable String whyNot, ItemStack icon, Runnable use, @Nullable String shortcut,
-		@Nullable Boolean lit, @Nullable String note, boolean lent, @Nullable String tag, @Nullable String id) {
+		@Nullable Boolean lit, @Nullable String note, boolean lent, @Nullable String tag, @Nullable String id, int spot) {
+		Slot(final String name, final String does, final @Nullable String whyNot, final ItemStack icon, final Runnable use,
+			final @Nullable String shortcut, final @Nullable Boolean lit, final @Nullable String note, final boolean lent, final @Nullable String tag,
+			final @Nullable String id) {
+			this(name, does, whyNot, icon, use, shortcut, lit, note, lent, tag, id, 0);
+		}
+
 		Slot(final String name, final String does, final @Nullable String whyNot, final ItemStack icon, final Runnable use,
 			final @Nullable String shortcut, final @Nullable Boolean lit, final @Nullable String note, final boolean lent, final @Nullable String tag) {
 			this(name, does, whyNot, icon, use, shortcut, lit, note, lent, tag, null);
+		}
+
+		/** (1.18.0) The same, on this page and at this place on it: a Page's group plus its order there (see PAGES). */
+		Slot at(final int place) {
+			return new Slot(this.name, this.does, this.whyNot, this.icon, this.use, this.shortcut, this.lit, this.note, this.lent, this.tag, this.id, place);
 		}
 
 		Slot(final String name, final String does, final @Nullable String whyNot, final ItemStack icon, final Runnable use,
@@ -79,7 +90,7 @@ public final class PowerWheel extends Screen {
 		 * now ("Copy the cow" and "Disguise as stone" are both the copy).
 		 */
 		Slot id(final String value) {
-			return new Slot(this.name, this.does, this.whyNot, this.icon, this.use, this.shortcut, this.lit, this.note, this.lent, this.tag, value);
+			return new Slot(this.name, this.does, this.whyNot, this.icon, this.use, this.shortcut, this.lit, this.note, this.lent, this.tag, value, this.spot);
 		}
 
 		Slot(final String name, final String does, final @Nullable String whyNot, final ItemStack icon, final Runnable use,
@@ -97,26 +108,60 @@ public final class PowerWheel extends Screen {
 
 		/** The same, with how to do it without the wheel (shown under what it does, so the wheel teaches the quick way). */
 		Slot quick(final @Nullable String how) {
-			return new Slot(this.name, this.does, this.whyNot, this.icon, this.use, how, this.lit, this.note, this.lent, this.tag, this.id);
+			return new Slot(this.name, this.does, this.whyNot, this.icon, this.use, how, this.lit, this.note, this.lent, this.tag, this.id, this.spot);
 		}
 
 		/** The same, but not usable right now, for this reason. */
 		Slot blocked(final String why) {
-			return new Slot(this.name, this.does, why, this.icon, this.use, this.shortcut, this.lit, this.note, false, this.tag, this.id);
+			return new Slot(this.name, this.does, why, this.icon, this.use, this.shortcut, this.lit, this.note, false, this.tag, this.id, this.spot);
 		}
 
 		/** The same, with a short label under its box (1.9.0: the switches on the Inside you page, which are easy to miss). */
 		Slot tagged(final String label) {
-			return new Slot(this.name, this.does, this.whyNot, this.icon, this.use, this.shortcut, this.lit, this.note, this.lent, label, this.id);
+			return new Slot(this.name, this.does, this.whyNot, this.icon, this.use, this.shortcut, this.lit, this.note, this.lent, label, this.id, this.spot);
 		}
 	}
 
 	/** One page of the wheel: your powers, what's inside you, or the suit enchantments on one part of you. */
-	record Tab(String title, List<Slot> slots, SuitEnchants.@Nullable Part part, boolean inside) {
+	record Tab(String title, List<Slot> slots, SuitEnchants.@Nullable Part part, boolean inside, ItemStack icon) {
 		Tab(final String title, final List<Slot> slots, final SuitEnchants.@Nullable Part part) {
-			this(title, slots, part, false);
+			this(title, slots, part, false, ItemStack.EMPTY);
 		}
 	}
+
+	/**
+	 * (1.18.0) The pages, in the order a scroll goes round them: each a group of things that go together, never more
+	 * than MOST on one (more go on a second page). A slot's place (Slot.at) is its group plus where in the group it sits,
+	 * so each one keeps its spot, and a power's "back" slot (Stand up, Thrusters off) takes the place of the power.
+	 */
+	private record Page(int group, String key, String title, Item icon, boolean inside) {
+	}
+
+	static final int MOVE = 100;
+	static final int BODY = 200;
+	static final int FIGHT = 300;
+	static final int EXPLORE = 400;
+	static final int WATER = 500;
+	static final int TOOLS = 600;
+	static final int WEAPONS = 700;
+	static final int GEAR = 800;
+	static final int INSIDE = 900;
+	static final int NANITES = 1000;
+	static final int UPGRADES = 1100;
+	private static final List<Page> PAGES = List.of(
+		new Page(MOVE, "wheel.page.move", "Move", Items.FEATHER, false),
+		new Page(BODY, "wheel.page.body", "Body", Items.PLAYER_HEAD, false),
+		new Page(FIGHT, "wheel.page.fight", "Fight", Items.IRON_SWORD, false),
+		new Page(EXPLORE, "wheel.page.world", "World", Items.COMPASS, false),
+		new Page(WATER, "wheel.page.water", "Water", Items.WATER_BUCKET, false),
+		new Page(INSIDE, "wheel.tab.inside", "Inside you", Items.BUNDLE, true),
+		new Page(TOOLS, "wheel.page.tools", "Tools", Items.IRON_PICKAXE, true),
+		new Page(WEAPONS, "wheel.page.weapons", "Weapons", Items.TRIDENT, true),
+		new Page(GEAR, "wheel.page.gear", "Gear", Items.ELYTRA, true),
+		new Page(NANITES, "wheel.page.nanites", "Nanites", nanotechbody.item.NanoItems.NANITES, true),
+		new Page(UPGRADES, "wheel.page.upgrades", "Upgrades", Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE, true));
+	/** The most slots on one page (eight: one for each way you can point, easy to hit without looking). */
+	static final int MOST = 8;
 
 	/** How far past a slot's box the pointer still counts as on it (GUI pixels). */
 	private static final int HOVER_MARGIN = 3;
@@ -124,7 +169,21 @@ public final class PowerWheel extends Screen {
 	private static final int TAP = 8;
 	/** A tap this short (a quarter of a second) pointing at nothing repeats the last power picked (1.9.0). */
 	private static final int REPEAT_TAP = 5;
-	private static final int SLOT = 22;
+	private static final int SLOT = 26;
+	/** (1.18.0) The game's own slot and its pick frame (the game mode switcher's), so the wheel looks like the game's. */
+	private static final net.minecraft.resources.Identifier SLOT_SPRITE = net.minecraft.resources.Identifier.withDefaultNamespace("gamemode_switcher/slot");
+	private static final net.minecraft.resources.Identifier PICKED_SPRITE = net.minecraft.resources.Identifier.withDefaultNamespace("gamemode_switcher/selection");
+	/** The pages' icons along the top: each box's size, and where the row starts. */
+	private static final int TAB = 20;
+	private static final int TAB_HIGH = 22;
+	private static final int TABS_TOP = 4;
+	/** The room between the runs of pages along the top (your powers, what's inside you, the suit's enchantments). */
+	private static final int GROUP_GAP = 6;
+	/** The hotbar's picture, for the pages along the top, and its frame for the page showing. */
+	private static final net.minecraft.resources.Identifier HOTBAR = net.minecraft.resources.Identifier.withDefaultNamespace("hud/hotbar");
+	private static final net.minecraft.resources.Identifier PAGE_SPRITE = net.minecraft.resources.Identifier.withDefaultNamespace("hud/hotbar_selection");
+	/** Room kept clear at the bottom for the hotbar, the hearts and the armor (GUI pixels). */
+	private static final int HUD_ROOM = 50;
 	private static final int AQUA = 0xFF7FE8FF;
 	/** The light on something lent by a thing inside you (not the suit's own to switch). */
 	private static final int LENT = 0xFFC8B0FF;
@@ -133,6 +192,8 @@ public final class PowerWheel extends Screen {
 	private int tab;
 	private List<Slot> slots;
 	private int hovered = -1;
+	/** The page whose box along the top the pointer is on (-1: none). */
+	private int hoveredTab = -1;
 	private int ticks;
 	/** Still holding the key that opened it (letting go uses what you point at). */
 	private boolean held = true;
@@ -159,7 +220,7 @@ public final class PowerWheel extends Screen {
 		}
 	}
 
-	/** Opens the wheel on the Inside you page (crouch + the suit key with empty hands). */
+	/** Opens the wheel on what's inside you (crouch + the suit key with empty hands): the first of those pages. */
 	public static void openInside(final Minecraft minecraft, final LocalPlayer player) {
 		final List<Tab> tabs = tabsFor(player);
 		for (int i = 0; i < tabs.size(); i++) {
@@ -214,20 +275,25 @@ public final class PowerWheel extends Screen {
 			this.onClose();
 			return;
 		}
-		// what you can do changes as you go (you land, you're charged up, the decoy comes back, an enchantment goes on)
+		// what you can do changes as you go (you land, you're charged up, the decoy comes back, an enchantment goes on): the
+		// same page stays up (or, if it's gone, the one that's now in its place)
 		final String showing = this.tabs.get(this.tab).title();
+		final int was = this.tab;
 		this.tabs = tabsFor(player);
 		if (this.tabs.isEmpty()) {
 			this.onClose();
 			return;
 		}
-		this.tab = 0;
+		this.tab = Math.min(was, this.tabs.size() - 1);
 		for (int i = 0; i < this.tabs.size(); i++) {
 			if (this.tabs.get(i).title().equals(showing)) {
 				this.tab = i;
 			}
 		}
 		this.slots = this.tabs.get(this.tab).slots();
+		if (this.hovered >= this.slots.size()) {
+			this.hovered = -1;
+		}
 		if (this.held) {
 			final InputConstants.Key bound = KeyMappingHelper.getBoundKeyOf(NanoInput.WHEEL_KEY);
 			if (bound.getType() == InputConstants.Type.KEYBOARD && !InputConstants.isKeyDown(bound.getValue())) {
@@ -365,18 +431,32 @@ public final class PowerWheel extends Screen {
 			return true;
 		}
 		final int index = this.pointedAt(event.x(), event.y());
-		if (index >= 0 && index < this.slots.size() && (this.slots.get(index).lit() != null || this.tabs.get(this.tab).inside())) {
-			// an enchantment (or the Inside you page): do it and stay open, to do another
-			final Slot slot = this.slots.get(index);
-			if (slot.whyNot() != null) {
-				NanoInput.label(slot.whyNot());
-			} else {
-				slot.use().run();
-			}
+		if (index >= 0 && stays(this.slots.get(index))) {
+			// a switch, or something inside you: do it and stay open, to do another
+			this.useHere(this.slots.get(index));
 			return true;
 		}
 		this.choose(index);
 		return true;
+	}
+
+	/** Uses a slot and keeps the wheel open (or says why it can't be used right now). */
+	private void useHere(final Slot slot) {
+		if (slot.whyNot() != null) {
+			NanoInput.label(slot.whyNot());
+		} else {
+			slot.use().run();
+		}
+	}
+
+	/**
+	 * Whether a click on it leaves the wheel open: a switch (to flip another), something inside you (to take out another), a
+	 * choice that goes round (the right- and left-click ones), an upgrade (to feed it again). A power closes it.
+	 */
+	private static boolean stays(final Slot slot) {
+		final int group = slot.spot() / 100 * 100;
+		return slot.lit() != null || group == INSIDE || group == TOOLS || group == WEAPONS || group == UPGRADES
+			|| group == GEAR && slot.spot() % 2 == 0 || slot.spot() == NANITES + 1 || slot.spot() == NANITES + 2;
 	}
 
 	@Override
@@ -404,29 +484,45 @@ public final class PowerWheel extends Screen {
 			this.tab = page;
 			this.slots = this.tabs.get(page).slots();
 			this.hovered = -1;
+			if (!NanoSettings.wheelTurned) {
+				NanoSettings.wheelTurned = true;
+				NanoSettings.save();
+			}
 			if (this.minecraft != null && this.minecraft.player != null) {
 				this.minecraft.player.playSound(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 0.25F, 1.6F);
 			}
 		}
 	}
 
-	/** The pages' names along the top: where each one is (x, y, width), for drawing and clicking. */
+	/** Which run of boxes along the top a page sits in: your powers (0), what's inside you (1), the suit's enchantments (2). */
+	private int group(final int page) {
+		final Tab one = this.tabs.get(page);
+		return one.part() != null ? 2 : one.inside() ? 1 : 0;
+	}
+
+	/**
+	 * The pages along the top, a row of boxes like the hotbar (one run for each group, a little apart): where each page's
+	 * box is (its left edge and top), for drawing and clicking. None when there's only the one page.
+	 */
 	private int[][] tabBoxes() {
-		final int[][] boxes = new int[this.tabs.size()][];
-		if (this.tabs.size() < 2) {
+		final int count = this.tabs.size();
+		final int[][] boxes = new int[count][];
+		if (count < 2) {
 			return boxes;
 		}
-		int total = 0;
-		for (Tab one : this.tabs) {
-			total += this.font.width(one.title()) + 10;
+		int total = count * TAB + 2;
+		for (int i = 1; i < count; i++) {
+			if (this.group(i) != this.group(i - 1)) {
+				total += GROUP_GAP + 2;
+			}
 		}
-		total += 3 * (this.tabs.size() - 1);
-		int x = this.width / 2 - total / 2;
-		final int y = Math.max(2, this.height / 2 - this.radius() - SLOT / 2 - 18);
-		for (int i = 0; i < this.tabs.size(); i++) {
-			final int wide = this.font.width(this.tabs.get(i).title()) + 10;
-			boxes[i] = new int[] {x, y, wide};
-			x += wide + 3;
+		int x = this.width / 2 - total / 2 + 1;
+		for (int i = 0; i < count; i++) {
+			if (i > 0 && this.group(i) != this.group(i - 1)) {
+				x += GROUP_GAP + 2;
+			}
+			boxes[i] = new int[] {x, TABS_TOP};
+			x += TAB;
 		}
 		return boxes;
 	}
@@ -434,7 +530,7 @@ public final class PowerWheel extends Screen {
 	private int tabAt(final double mouseX, final double mouseY) {
 		final int[][] boxes = this.tabBoxes();
 		for (int i = 0; i < boxes.length; i++) {
-			if (boxes[i] != null && mouseX >= boxes[i][0] && mouseX < boxes[i][0] + boxes[i][2] && mouseY >= boxes[i][1] && mouseY < boxes[i][1] + 13) {
+			if (boxes[i] != null && mouseX >= boxes[i][0] && mouseX < boxes[i][0] + TAB && mouseY >= boxes[i][1] && mouseY < boxes[i][1] + TAB_HIGH) {
 				return i;
 			}
 		}
@@ -450,19 +546,36 @@ public final class PowerWheel extends Screen {
 		return super.mouseReleased(event);
 	}
 
-	/** The names on the wheel right now, clockwise from the top (for tests). */
+	/** The names on the wheel's page right now, clockwise from the top (for tests). */
 	public List<String> names() {
 		return this.slots.stream().map(Slot::name).toList();
 	}
 
-	/** The slots on this page that can't be picked right now, each as "name (why)" (for tests). */
+	/** The names on every page (for tests). */
+	public List<String> allNames() {
+		return this.tabs.stream().flatMap(one -> one.slots().stream()).map(Slot::name).toList();
+	}
+
+	/** The powers' names, from every page that has them: Move, Body, Fight, World and Water (for tests). */
+	public List<String> powerNames() {
+		return this.tabs.stream().flatMap(one -> one.slots().stream()).filter(slot -> slot.spot() >= MOVE && slot.spot() < WATER + 100)
+			.map(Slot::name).toList();
+	}
+
+	/** The slots on every page that can't be picked right now, each as "name (why)" (for tests). */
 	public List<String> greyed() {
-		return this.slots.stream().filter(slot -> slot.whyNot() != null).map(slot -> slot.name() + " (" + slot.whyNot() + ")").toList();
+		return this.tabs.stream().flatMap(one -> one.slots().stream()).filter(slot -> slot.whyNot() != null)
+			.map(slot -> slot.name() + " (" + slot.whyNot() + ")").toList();
 	}
 
 	/** The pages' names (for tests). */
 	public List<String> tabNames() {
 		return this.tabs.stream().map(Tab::title).toList();
+	}
+
+	/** The page showing now (for tests). */
+	public String tabName() {
+		return this.tabs.get(this.tab).title();
 	}
 
 	/** The pages the wheel would have for this player right now (for tests). */
@@ -481,41 +594,60 @@ public final class PowerWheel extends Screen {
 		return false;
 	}
 
-	/** Picks the slot with this name the way a click does (for tests). */
-	public boolean click(final String name) {
-		for (int i = 0; i < this.slots.size(); i++) {
-			if (this.slots.get(i).name().equals(name)) {
-				if (this.slots.get(i).lit() != null) {
-					this.slots.get(i).use().run();
-				} else {
-					this.choose(i);
+	/** Shows the page the slot with this name is on (this one if it's here), and says where on it it is (-1: on none). */
+	private int find(final String name) {
+		for (int pass = 0; pass < 2; pass++) {
+			for (int page = 0; page < this.tabs.size(); page++) {
+				if ((pass == 0) != (page == this.tab)) {
+					continue;
 				}
-				return true;
+				final List<Slot> on = this.tabs.get(page).slots();
+				for (int i = 0; i < on.size(); i++) {
+					if (on.get(i).name().equals(name)) {
+						this.showTab(page);
+						return i;
+					}
+				}
 			}
 		}
-		return false;
+		return -1;
 	}
 
-	/** What the slot with this name says it does, and why it can't be picked if it can't (for tests). */
+	/** Picks the slot with this name the way a click does, turning to its page first (for tests). */
+	public boolean click(final String name) {
+		final int index = this.find(name);
+		if (index < 0) {
+			return false;
+		}
+		if (stays(this.slots.get(index))) {
+			this.useHere(this.slots.get(index));
+		} else {
+			this.choose(index);
+		}
+		return true;
+	}
+
+	/** What the slot with this name says it does, and why it can't be picked if it can't, on whatever page it is (for tests). */
 	public @Nullable String describe(final String name) {
-		for (Slot slot : this.slots) {
-			if (slot.name().equals(name)) {
-				return slot.does() + (slot.note() != null ? " " + slot.note() : "") + (slot.whyNot() != null ? " [" + slot.whyNot() + "]" : "");
+		for (int pass = 0; pass < 2; pass++) {
+			for (int page = 0; page < this.tabs.size(); page++) {
+				if ((pass == 0) != (page == this.tab)) {
+					continue;
+				}
+				for (Slot slot : this.tabs.get(page).slots()) {
+					if (slot.name().equals(name)) {
+						return slot.does() + (slot.note() != null ? " " + slot.note() : "") + (slot.whyNot() != null ? " [" + slot.whyNot() + "]" : "");
+					}
+				}
 			}
 		}
 		return null;
 	}
 
-	/** Where the slot with this name sits on screen (GUI pixels), or null if it isn't on the wheel (for tests). */
+	/** Where the slot with this name sits on screen (GUI pixels), turning to its page first; null if it's on none (for tests). */
 	public int @Nullable [] slotCenter(final String name) {
-		for (int i = 0; i < this.slots.size(); i++) {
-			if (this.slots.get(i).name().equals(name)) {
-				final double angle = -Math.PI / 2.0 + Math.PI * 2.0 * i / this.slots.size();
-				return new int[] {this.width / 2 + (int) Math.round(Math.cos(angle) * this.radius()),
-					this.height / 2 + (int) Math.round(Math.sin(angle) * this.radius())};
-			}
-		}
-		return null;
+		final int index = this.find(name);
+		return index < 0 ? null : this.place(index, this.slots.size(), this.radius());
 	}
 
 	/**
@@ -525,21 +657,13 @@ public final class PowerWheel extends Screen {
 	 */
 	private int pointedAt(final double mouseX, final double mouseY) {
 		final int count = this.slots.size();
-		if (count == 0) {
-			return -1;
-		}
-		final int cx = this.width / 2;
-		final int cy = this.height / 2;
-		final int radius = this.radius();
 		final double reach = SLOT / 2.0 + HOVER_MARGIN;
 		int best = -1;
 		double bestDistance = Double.MAX_VALUE;
 		for (int i = 0; i < count; i++) {
-			final double angle = -Math.PI / 2.0 + Math.PI * 2.0 * i / count;
-			final double x = cx + Math.round(Math.cos(angle) * radius);
-			final double y = cy + Math.round(Math.sin(angle) * radius);
-			final double dx = Math.abs(mouseX - x);
-			final double dy = Math.abs(mouseY - y);
+			final int[] at = this.place(i, count, this.radius());
+			final double dx = Math.abs(mouseX - at[0]);
+			final double dy = Math.abs(mouseY - at[1]);
 			if (dx <= reach && dy <= reach && dx * dx + dy * dy < bestDistance) {
 				best = i;
 				bestDistance = dx * dx + dy * dy;
@@ -561,11 +685,10 @@ public final class PowerWheel extends Screen {
 
 	/** (For the checks) where a slot's box is drawn: its middle, in GUI pixels. */
 	public int[] slotAt(final int index) {
-		final double angle = -Math.PI / 2.0 + Math.PI * 2.0 * index / this.slots.size();
-		return new int[] {this.width / 2 + (int) Math.round(Math.cos(angle) * this.radius()), this.height / 2 + (int) Math.round(Math.sin(angle) * this.radius())};
+		return this.place(index, this.slots.size(), this.radius());
 	}
 
-	/** (For the checks) the labels under the switches' boxes on this page. */
+	/** (For the checks) the short labels the switches on this page had under them (now only said when you point at one). */
 	public List<String> tags() {
 		final List<String> tags = new ArrayList<>();
 		for (Slot slot : this.slots) {
@@ -576,8 +699,29 @@ public final class PowerWheel extends Screen {
 		return tags;
 	}
 
+	/** The ring's room: under the pages along the top and their name, and above the hotbar, hearts and armor. */
+	private int top() {
+		return TABS_TOP + TAB_HIGH + 16;
+	}
+
+	private int bottom() {
+		return this.height - (this.height >= 200 ? HUD_ROOM : 30);
+	}
+
+	private int centerY() {
+		return (this.top() + this.bottom()) / 2;
+	}
+
+	/** The ring's radius: as big as its room allows, up to a comfortable size (the slots' middles, GUI pixels). */
 	private int radius() {
-		return Math.max(48, Math.min(80, this.height / 2 - 52));
+		final int room = Math.min((this.bottom() - this.top()) / 2, this.width / 2 - 8) - SLOT / 2 - 2;
+		return Math.max(40, Math.min(72, room));
+	}
+
+	/** Where slot i of count sits on a ring of this radius: its middle, clockwise from the top. */
+	private int[] place(final int index, final int count, final double radius) {
+		final double angle = -Math.PI / 2.0 + Math.PI * 2.0 * index / Math.max(1, count);
+		return new int[] {this.width / 2 + (int) Math.round(Math.cos(angle) * radius), this.centerY() + (int) Math.round(Math.sin(angle) * radius)};
 	}
 
 	@Override
@@ -588,183 +732,206 @@ public final class PowerWheel extends Screen {
 
 	@Override
 	public void extractRenderState(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
-		final int under = this.pointedAt(mouseX, mouseY);
+		this.hoveredTab = this.tabAt(mouseX, mouseY);
+		final int under = this.hoveredTab >= 0 ? -1 : this.pointedAt(mouseX, mouseY);
 		if (under >= 0 || !NanoSettings.wheelKeepsPick) {
 			this.hovered = under;
-		} else if (Math.hypot(mouseX - this.width / 2.0, mouseY - this.height / 2.0) < this.radius() - SLOT) {
+		} else if (Math.hypot(mouseX - this.width / 2.0, mouseY - this.centerY()) < this.radius() - SLOT) {
 			// ("Wheel keeps your pick": off a power it stays picked, unless you go back to the middle)
 			this.hovered = -1;
 		}
-		final int cx = this.width / 2;
-		final int cy = this.height / 2;
-		final int radius = this.radius();
+		this.extractPages(graphics);
+		// the ring: the game's own slots (the ones its game mode switcher uses), opening out from the middle in a tenth of a
+		// second
 		final int count = this.slots.size();
+		final float open = Math.min(1.0F, (this.ticks + a) / 2.0F);
+		final double radius = this.radius() * (0.72 + 0.28 * (1.0 - (1.0 - open) * (1.0 - open)));
 		final int[][] at = new int[count][];
 		for (int i = 0; i < count; i++) {
-			final double angle = -Math.PI / 2.0 + Math.PI * 2.0 * i / count;
-			at[i] = new int[] {cx + (int) Math.round(Math.cos(angle) * radius), cy + (int) Math.round(Math.sin(angle) * radius)};
-		}
-		// the pages along the top (when there's more than one)
-		final int[][] boxes = this.tabBoxes();
-		for (int i = 0; i < boxes.length; i++) {
-			if (boxes[i] == null) {
-				continue;
-			}
-			final boolean showing = i == this.tab;
-			graphics.fill(boxes[i][0], boxes[i][1], boxes[i][0] + boxes[i][2], boxes[i][1] + 13, showing ? 0xF0205870 : 0xC0182024);
-			graphics.outline(boxes[i][0], boxes[i][1], boxes[i][2], 13, showing ? AQUA : 0xFF3A4A52);
-			graphics.centeredText(this.font, this.tabs.get(i).title(), boxes[i][0] + boxes[i][2] / 2, boxes[i][1] + 3, showing ? AQUA : 0xFFA0A8B0);
-		}
-		// the boxes, then the pictures in them, then a veil over the ones that won't work right now (or are switched off)
-		for (int i = 0; i < count; i++) {
-			final Slot slot = this.slots.get(i);
-			final boolean on = i == this.hovered;
-			final boolean lit = Boolean.TRUE.equals(slot.lit());
-			final int x = at[i][0] - SLOT / 2;
-			final int y = at[i][1] - SLOT / 2;
-			// (1.16.1: a power switched on kept a blue box, which read as still picked after the pointer left it; now only the one
-			// you point at is blue and outlined, and one that's on keeps the light in its corner)
-			graphics.fill(x, y, x + SLOT, y + SLOT, on ? (slot.whyNot() == null ? 0xF0205870 : 0xF0503030) : lit ? 0xE81A262C : 0xE8182024);
-			graphics.outline(x, y, SLOT, SLOT, on ? (slot.whyNot() == null ? AQUA : 0xFFD08080) : 0xFF3A4A52);
+			at[i] = this.place(i, count, radius);
+			sprite(graphics, SLOT_SPRITE, at[i][0] - SLOT / 2, at[i][1] - SLOT / 2, SLOT, SLOT);
 		}
 		for (int i = 0; i < count; i++) {
 			graphics.item(this.slots.get(i).icon(), at[i][0] - 8, at[i][1] - 8);
 			graphics.itemDecorations(this.font, this.slots.get(i).icon(), at[i][0] - 8, at[i][1] - 8);
 		}
-		// the switches' labels, under their boxes (1.9.0: a plain icon among the things inside was easy to miss)
-		final int labelLimit = cx + radius + SLOT / 2 + 8;
-		for (int i = 0; i < count; i++) {
-			final String tag = this.slots.get(i).tag();
-			if (tag != null) {
-				final int w = this.font.width(tag);
-				final int left = Math.min(at[i][0] - w / 2, labelLimit - w);
-				graphics.text(this.font, tag, left, at[i][1] + SLOT / 2 + 2, i == this.hovered ? AQUA : 0xFFB8C4CC, true);
-			}
-		}
 		graphics.nextStratum();
 		for (int i = 0; i < count; i++) {
 			final Slot slot = this.slots.get(i);
+			final int x = at[i][0] - SLOT / 2;
+			final int y = at[i][1] - SLOT / 2;
+			// dimmed: it won't work right now (darker), or it's a switch that's off
 			if (slot.whyNot() != null || Boolean.FALSE.equals(slot.lit())) {
-				final int x = at[i][0] - SLOT / 2 + 1;
-				final int y = at[i][1] - SLOT / 2 + 1;
-				graphics.fill(x, y, x + SLOT - 2, y + SLOT - 2, slot.whyNot() != null ? 0xA0182024 : 0x90182024);
+				graphics.fill(x + 3, y + 3, x + SLOT - 3, y + SLOT - 3, slot.whyNot() != null ? 0xB0141414 : 0x88141414);
 			}
+			// on: a little light in the corner (lilac: lent by something inside)
 			if (Boolean.TRUE.equals(slot.lit())) {
-				// on: a little light in the corner (lilac: lent by something inside)
-				final int x = at[i][0] + SLOT / 2 - 5;
-				final int y = at[i][1] - SLOT / 2 + 2;
-				graphics.fill(x, y, x + 3, y + 3, slot.lent() ? LENT : AQUA);
+				graphics.fill(x + SLOT - 7, y + 4, x + SLOT - 4, y + 7, slot.lent() ? LENT : AQUA);
+			}
+			if (i == this.hovered) {
+				sprite(graphics, PICKED_SPRITE, x, y, SLOT, SLOT);
 			}
 		}
-		// the name of the one you point at, by its box, and what it does (or why not) in the middle
-		final String key = NanoInput.WHEEL_KEY.getTranslatedKeyMessage().getString();
-		final List<FormattedCharSequence> lines = new ArrayList<>();
-		final int wide = Math.min(radius * 2 - SLOT * 2 - 8, 140);
-		final String title;
-		final int titleColor;
+		this.extractMiddle(graphics, at);
+	}
+
+	/** The pages along the top, like a second hotbar: each page's picture, the one showing framed, and its name under them. */
+	private void extractPages(final GuiGraphicsExtractor graphics) {
+		final int[][] boxes = this.tabBoxes();
+		final int nameY = TABS_TOP + TAB_HIGH + 4;
+		if (this.tabs.size() > 1) {
+			int first = 0;
+			while (first < boxes.length) {
+				int last = first;
+				while (last + 1 < boxes.length && this.group(last + 1) == this.group(first)) {
+					last++;
+				}
+				spritePart(graphics, HOTBAR, 0, boxes[first][0] - 1, 1);
+				for (int i = first; i <= last; i++) {
+					spritePart(graphics, HOTBAR, 1, boxes[i][0], TAB);
+				}
+				spritePart(graphics, HOTBAR, 181, boxes[last][0] + TAB, 1);
+				first = last + 1;
+			}
+			for (int i = 0; i < boxes.length; i++) {
+				graphics.item(this.tabs.get(i).icon(), boxes[i][0] + 2, boxes[i][1] + 3);
+			}
+			graphics.nextStratum();
+			if (this.hoveredTab >= 0 && this.hoveredTab != this.tab) {
+				graphics.fill(boxes[this.hoveredTab][0] + 2, boxes[this.hoveredTab][1] + 3, boxes[this.hoveredTab][0] + 18, boxes[this.hoveredTab][1] + 19, 0x50FFFFFF);
+			}
+			sprite(graphics, PAGE_SPRITE, boxes[this.tab][0] - 2, boxes[this.tab][1] - 1, 24, 23);
+		}
+		// the page's name (or, pointing at another page's box, that one's)
+		final boolean other = this.hoveredTab >= 0 && this.hoveredTab != this.tab;
+		final String name = this.tabs.get(other ? this.hoveredTab : this.tab).title();
+		graphics.centeredText(this.font, name, this.width / 2, this.tabs.size() > 1 ? nameY : TABS_TOP + 4, other ? 0xFFB8C4CC : 0xFFFFFFFF);
+	}
+
+	/**
+	 * The middle of the ring: what you point at (its name, and whether it's on, or why it can't be used right now), else how
+	 * the page works. What a slot does shows beside it, in the game's own tooltip, on the outside of the ring.
+	 */
+	private void extractMiddle(final GuiGraphicsExtractor graphics, final int[][] at) {
+		final int cx = this.width / 2;
+		final int cy = this.centerY();
+		final int wide = Math.max(60, Math.min(128, 2 * (this.radius() - SLOT / 2) - 12));
+		final List<String> lines = new ArrayList<>();
+		final List<Integer> colors = new ArrayList<>();
 		final Tab page = this.tabs.get(this.tab);
-		// an enchantment page: the name (and on or off) in the middle, what it does in a panel beside the ring when there's
-		// room for one (there's more to say than fits in the middle)
-		final int panelLeft = cx + radius + SLOT / 2 + 10;
-		final int panelWide = Math.min(170, this.width - panelLeft - 8);
-		final boolean panel = (page.part() != null || page.inside()) && panelWide >= 90;
-		final List<FormattedCharSequence> side = new ArrayList<>();
-		if (this.hovered >= 0 && this.hovered < count) {
+		if (this.hovered >= 0 && this.hovered < this.slots.size()) {
 			final Slot slot = this.slots.get(this.hovered);
-			title = slot.name();
-			titleColor = slot.whyNot() == null && !Boolean.FALSE.equals(slot.lit()) ? AQUA : 0xFFD0D0D0;
-			if (panel && page.inside() && slot.lit() == null) {
-				if (slot.note() != null) {
-					lines.addAll(this.font.split(Component.literal(slot.note()).withColor(0x7FE8FF), wide));
-				}
-				side.addAll(this.font.split(Component.literal(slot.does()), panelWide));
-			} else if (panel) {
-				lines.addAll(this.font.split((slot.lent() ? Txt.t("wheel.lent", "Lent") : Boolean.TRUE.equals(slot.lit()) ? Txt.t("wheel.on", "On")
-					: Txt.t("wheel.off", "Off")).withColor(slot.lent() ? LENT : Boolean.TRUE.equals(slot.lit()) ? 0x7FE8FF : 0xA0A0A0), wide));
-				side.addAll(this.font.split(Component.literal(slot.does()), panelWide));
-				if (slot.note() != null) {
-					side.add(FormattedCharSequence.EMPTY);
-					side.addAll(this.font.split(Component.literal(slot.note()).withColor(Boolean.TRUE.equals(slot.lit()) ? 0x7FE8FF : 0xC8B0FF), panelWide));
-				}
-			} else {
-				lines.addAll(this.font.split(Component.literal(slot.does()), wide));
-				if (slot.note() != null) {
-					lines.addAll(this.font.split(Component.literal(slot.note()).withColor(Boolean.TRUE.equals(slot.lit()) ? 0x7FE8FF : 0xC8B0FF), wide));
-				}
-			}
+			this.say(lines, colors, slot.name(), slot.whyNot() == null && !Boolean.FALSE.equals(slot.lit()) ? AQUA : 0xFFD0D0D0, wide, 2);
 			if (slot.whyNot() != null) {
-				lines.addAll(this.font.split(Component.literal(slot.whyNot()).withColor(0xFFB0B0), wide));
+				this.say(lines, colors, slot.whyNot(), 0xFFFFB0B0, wide, 3);
+			} else if (slot.lit() != null) {
+				this.say(lines, colors, slot.lent() ? Txt.s("wheel.lent", "Lent") : Boolean.TRUE.equals(slot.lit()) ? Txt.s("wheel.on", "On") : Txt.s("wheel.off", "Off"),
+					slot.lent() ? LENT : Boolean.TRUE.equals(slot.lit()) ? AQUA : 0xFFA0A0A0, wide, 1);
 			}
-			if (slot.shortcut() != null) {
-				lines.addAll(this.font.split(Txt.t("wheel.quick_way", "Quick way: %s", slot.shortcut()).withColor(0x9AA8B0), wide));
-			}
-		} else if (page.inside()) {
-			title = page.title();
-			titleColor = AQUA;
-			lines.addAll(this.font.split(Component.literal(insideSummary(this.minecraft.player)), wide));
-			final List<FormattedCharSequence> how = panel ? side : lines;
-			final int howWide = panel ? panelWide : wide;
-			how.addAll(this.font.split(Component.literal(this.held ? Txt.s("wheel.inside.how_held", "Point at one and let go of %s to take it out", key)
-				: Txt.s("wheel.inside.how_click", "Click one to take it out")).withColor(0x9AA8B0), howWide));
-			if (panel) {
-				how.add(FormattedCharSequence.EMPTY);
-			}
-			how.addAll(this.font.split(Component.literal(howToTakeIn()).withColor(0x9AA8B0), howWide));
-		} else if (page.part() != null) {
-			title = page.title();
-			titleColor = 0xFFC8A0FF;
-			final String how = this.held ? Txt.s("wheel.how_switch_held", "Point at one and let go of %s to switch it on or off", key)
-				: Txt.s("wheel.how_switch_click", "Click one to switch it on or off");
-			if (panel) {
-				lines.addAll(this.font.split(Txt.t("wheel.suit_enchantments", "Suit enchantments"), wide));
-				side.addAll(this.font.split(Component.literal(partWhere(page.part())), panelWide));
-				side.add(FormattedCharSequence.EMPTY);
-				side.addAll(this.font.split(Component.literal(how).withColor(0x9AA8B0), panelWide));
-				side.addAll(this.font.split(Component.literal(nextPage()).withColor(0x9AA8B0), panelWide));
-			} else {
-				lines.addAll(this.font.split(Component.literal(partWhere(page.part())), wide));
-				lines.addAll(this.font.split(Component.literal(how).withColor(0x9AA8B0), wide));
-				lines.addAll(this.font.split(Component.literal(nextPage()).withColor(0x9AA8B0), wide));
-			}
+			this.tooltip(graphics, slot, at[this.hovered]);
 		} else {
-			title = Txt.s("wheel.title", "Power wheel");
-			titleColor = AQUA;
-			lines.addAll(this.font.split((this.held ? Txt.t("wheel.how_use_held", "Point at one and let go of %s to use it", key)
-				: Txt.t("wheel.how_use_click", "Click one, or press %s again to close", key)), wide));
-			if (this.tabs.size() > 1) {
-				lines.addAll(this.font.split(Txt.t("wheel.scroll_for_enchantments", "Scroll for your suit's enchantments").withColor(0xC8A0FF), wide));
+			final String key = NanoInput.WHEEL_KEY.getTranslatedKeyMessage().getString();
+			final int group = page.slots().isEmpty() ? 0 : page.slots().get(0).spot() / 100 * 100;
+			final String how;
+			if (page.part() != null) {
+				how = this.held ? Txt.s("wheel.how_switch_held", "Point at one and let go of %s to switch it on or off", key)
+					: Txt.s("wheel.how_switch_click", "Click one to switch it on or off");
+			} else if (group == INSIDE || group == TOOLS || group == WEAPONS || group == GEAR) {
+				how = this.held ? Txt.s("wheel.inside.how_held", "Point at one and let go of %s to take it out", key)
+					: Txt.s("wheel.inside.how_click", "Click one to take it out");
+			} else if (group == UPGRADES) {
+				how = this.held ? Txt.s("wheel.upgrade.how_held", "Point at one and let go of %s to feed it", key)
+					: Txt.s("wheel.upgrade.how_click", "Click one to feed it");
+			} else {
+				how = this.held ? Txt.s("wheel.how_use_held", "Point at one and let go of %s to use it", key)
+					: Txt.s("wheel.how_use_click", "Click one, or press %s again to close", key);
+			}
+			this.say(lines, colors, how, 0xFFFFFFFF, wide, 4);
+			final String about = page.part() != null ? partWhere(page.part())
+				: group == INSIDE || group == TOOLS || group == WEAPONS || group == GEAR ? insideSummary(this.minecraft.player) : null;
+			if (about != null && !about.isEmpty()) {
+				this.say(lines, colors, about, 0xFFB8C4CC, wide, 3);
+			}
+			if (this.tabs.size() > 1 && !NanoSettings.wheelTurned) {
+				// (until you've turned a page once)
+				this.say(lines, colors, Txt.s("wheel.more_pages", "Scroll for more pages"), 0xFF8A98A0, wide, 2);
 			}
 		}
 		final int lineHeight = this.font.lineHeight + 1;
-		int y = cy - (lineHeight * (lines.size() + 1)) / 2;
-		int textWide = this.font.width(title);
-		for (FormattedCharSequence line : lines) {
+		int textWide = 0;
+		for (String line : lines) {
 			textWide = Math.max(textWide, this.font.width(line));
 		}
-		graphics.fill(cx - textWide / 2 - 4, y - 3, cx + textWide / 2 + 4, y + lineHeight * (lines.size() + 1) + 1, 0x90000000);
-		graphics.centeredText(this.font, title, cx, y, titleColor);
-		y += lineHeight;
-		for (FormattedCharSequence line : lines) {
-			graphics.centeredText(this.font, line, cx, y, 0xFFFFFFFF);
+		int y = cy - lineHeight * lines.size() / 2;
+		graphics.fill(cx - textWide / 2 - 4, y - 3, cx + textWide / 2 + 4, y + lineHeight * lines.size() + 1, 0x88000000);
+		for (int i = 0; i < lines.size(); i++) {
+			graphics.centeredText(this.font, lines.get(i), cx, y, colors.get(i));
 			y += lineHeight;
-		}
-		if (!side.isEmpty()) {
-			int sideWide = 0;
-			for (FormattedCharSequence line : side) {
-				sideWide = Math.max(sideWide, this.font.width(line));
-			}
-			int sy = cy - lineHeight * side.size() / 2;
-			graphics.fill(panelLeft - 5, sy - 5, panelLeft + sideWide + 5, sy + lineHeight * side.size() + 3, 0xE8101418);
-			graphics.outline(panelLeft - 5, sy - 5, sideWide + 10, lineHeight * side.size() + 8, 0xFF3A4A52);
-			for (FormattedCharSequence line : side) {
-				graphics.text(this.font, line, panelLeft, sy, 0xFFFFFFFF);
-				sy += lineHeight;
-			}
 		}
 	}
 
-	private static String nextPage() {
-		return Txt.s("wheel.next_page", "Scroll (or press Tab) for the next page.");
+	/** Adds text to the middle, wrapped to fit, cut short (with "...") past a few lines. */
+	private void say(final List<String> lines, final List<Integer> colors, final String text, final int color, final int wide, final int most) {
+		final List<String> wrapped = new ArrayList<>();
+		for (FormattedCharSequence line : this.font.split(Component.literal(text), wide)) {
+			final StringBuilder plain = new StringBuilder();
+			line.accept((index, style, codePoint) -> {
+				plain.appendCodePoint(codePoint);
+				return true;
+			});
+			wrapped.add(plain.toString().strip());
+		}
+		if (wrapped.size() > most) {
+			String last = wrapped.get(most - 1);
+			while (!last.isEmpty() && this.font.width(last + "...") > wide) {
+				last = last.substring(0, last.length() - 1);
+			}
+			wrapped.subList(most - 1, wrapped.size()).clear();
+			wrapped.add(last.strip() + "...");
+		}
+		for (String line : wrapped) {
+			lines.add(line);
+			colors.add(color);
+		}
+	}
+
+	/**
+	 * What the slot you point at does, in the game's own tooltip beside it: on the outside of the ring (to its right, or its
+	 * left for the slots on the left), so it never covers the others.
+	 */
+	private void tooltip(final GuiGraphicsExtractor graphics, final Slot slot, final int[] where) {
+		final int beside = this.width / 2 - this.radius() - SLOT / 2 - 16;
+		final int wide = Math.max(110, Math.min(190, beside));
+		final List<FormattedCharSequence> lines = new ArrayList<>(this.font.split(Component.literal(slot.does()).withColor(0xE0E0E0), wide));
+		if (slot.note() != null) {
+			lines.addAll(this.font.split(Component.literal(slot.note()).withColor(slot.lent() ? 0xC8B0FF : Boolean.TRUE.equals(slot.lit()) ? 0x7FE8FF
+				: slot.lit() != null ? 0xA8B4BC : 0x7FE8FF), wide));
+		}
+		if (slot.shortcut() != null) {
+			lines.addAll(this.font.split(Txt.t("wheel.quick_way", "Quick way: %s", slot.shortcut()).withColor(0x9AA8B0), wide));
+		}
+		if (lines.isEmpty()) {
+			return;
+		}
+		final boolean right = where[0] >= this.width / 2;
+		final int edge = right ? where[0] + SLOT / 2 + 9 : where[0] - SLOT / 2 - 9;
+		graphics.setTooltipForNextFrame(this.font, lines, (screenWide, screenHigh, x, y, w, h) -> {
+			int left = right ? edge : edge - w;
+			left = Math.max(4, Math.min(screenWide - w - 4, left));
+			final int top = Math.max(4, Math.min(screenHigh - h - 4, where[1] - h / 2));
+			return new org.joml.Vector2i(left, top);
+		}, where[0], where[1], false);
+	}
+
+	/** Draws one of the game's own GUI pictures. */
+	private static void sprite(final GuiGraphicsExtractor graphics, final net.minecraft.resources.Identifier sprite, final int x, final int y,
+		final int w, final int h) {
+		graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, sprite, x, y, w, h);
+	}
+
+	/** Draws a strip of the hotbar's picture (from u, w wide, all 22 high) at x along the top. */
+	private static void spritePart(final GuiGraphicsExtractor graphics, final net.minecraft.resources.Identifier sprite, final int u, final int x, final int w) {
+		graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, sprite, 182, 22, u, 0, x, TABS_TOP, w, TAB_HIGH);
 	}
 
 	/** Where a page's enchantments work, in a line. */
@@ -777,25 +944,52 @@ public final class PowerWheel extends Screen {
 		};
 	}
 
-	/** The wheel's pages: your powers, then the suit's enchantments, a page for each part of you that has some. */
+	/**
+	 * The wheel's pages: your powers, a page for each kind (moving, your body, fighting, the world around you, water you
+	 * hold), then what's inside you, then the suit's enchantments, a page for each part of you that has some. Never more than
+	 * MOST on a page: more make a second page.
+	 */
 	static List<Tab> tabsFor(final LocalPlayer player) {
+		final boolean absorbed = NanoAttachments.get(player).absorbed();
+		final List<Slot> all = new ArrayList<>(slotsFor(player));
+		if (absorbed) {
+			all.addAll(insideSlots(player));
+		}
 		final List<Tab> tabs = new ArrayList<>();
-		final List<Slot> powers = slotsFor(player);
-		if (!powers.isEmpty()) {
-			tabs.add(new Tab(Txt.s("wheel.tab.powers", "Powers"), powers, null));
-		}
-		if (NanoAttachments.get(player).absorbed()) {
-			tabs.add(new Tab(Txt.s("wheel.tab.inside", "Inside you"), insideSlots(player), null, true));
-		}
-		if (NanoAttachments.get(player).absorbed()) {
-			for (SuitEnchants.Part part : SuitEnchants.Part.values()) {
-				final List<Slot> enchantments = enchantSlots(player, part);
-				if (!enchantments.isEmpty()) {
-					tabs.add(new Tab(part.title(), enchantments, part));
+		for (Page page : PAGES) {
+			final List<Slot> mine = new ArrayList<>();
+			for (Slot slot : all) {
+				final int group = slot.spot() < MOVE ? EXPLORE : slot.spot() / 100 * 100;
+				if (group == page.group()) {
+					mine.add(slot);
 				}
+			}
+			mine.sort(java.util.Comparator.comparingInt(slot -> slot.spot() % 100));
+			addPages(tabs, Txt.s(page.key(), page.title()), mine, null, page.inside(), new ItemStack(page.icon()));
+		}
+		if (absorbed) {
+			for (SuitEnchants.Part part : SuitEnchants.Part.values()) {
+				final ItemStack icon = new ItemStack(switch (part) {
+					case ARMOR -> Items.DIAMOND_CHESTPLATE;
+					case HANDS -> Items.DIAMOND_AXE;
+					case LANDING -> Items.DIAMOND_BOOTS;
+					case BLAST -> Items.WIND_CHARGE;
+				});
+				icon.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+				addPages(tabs, part.title(), enchantSlots(player, part), part, false, icon);
 			}
 		}
 		return tabs;
+	}
+
+	/** A group's pages: one, or (past MOST) as many as it takes, shared out evenly ("Hands", "Hands 2"). */
+	private static void addPages(final List<Tab> tabs, final String title, final List<Slot> slots, final SuitEnchants.@Nullable Part part,
+		final boolean inside, final ItemStack icon) {
+		final int pages = (slots.size() + MOST - 1) / MOST;
+		for (int i = 0; i < pages; i++) {
+			final List<Slot> some = List.copyOf(slots.subList(slots.size() * i / pages, slots.size() * (i + 1) / pages));
+			tabs.add(new Tab(i == 0 ? title : title + " " + (i + 1), some, part, inside, icon));
+		}
 	}
 
 	/** The suit's enchantments that work on this part of you, in the game's order (ones that clash sit side by side). */
@@ -855,31 +1049,35 @@ public final class PowerWheel extends Screen {
 	}
 
 	/**
-	 * The Inside you page: each thing inside (pick it to take it out), what you wear (it counts as taken in; it comes out
-	 * when you take it off), and the "Keep items with nanites" switch.
+	 * What's inside you: each thing inside (pick it to take it out; 1.18.0: on a page of its kind when they don't all fit on
+	 * one), the pocket and the lightning rod's switch beside the things they go with, your nanites' switches (what an empty
+	 * hand's clicks do, junk, keeping items), and the upgrades.
 	 */
 	static List<Slot> insideSlots(final LocalPlayer player) {
 		final List<Slot> slots = new ArrayList<>();
 		final Inside inside = Inside.of(player);
+		// (1.18.0) a page of their own when it all fits on one; else a page each for the tools, the weapons and the rest
+		int things = 0;
+		for (InsideKind kind : InsideKind.values()) {
+			things += inside.get(kind).isEmpty() ? 0 : 1;
+		}
+		final boolean split = things + (inside.get(InsideKind.SHULKER_BOX).isEmpty() ? 0 : 1) + (inside.get(InsideKind.LIGHTNING_ROD).isEmpty() ? 0 : 1) > MOST;
 		for (InsideKind kind : InsideKind.values()) {
 			final ItemStack stack = inside.get(kind);
 			if (stack.isEmpty()) {
 				continue;
 			}
-			slots.add(new Slot(stack.getHoverName().getString(), Txt.s("wheel.inside.take_out", "Pick it to take it out (into your hand if it's empty)."),
+			put(slots, insidePlace(kind, split, 0), new Slot(stack.getHoverName().getString(), Txt.s("wheel.inside.take_out", "Pick it to take it out (into your hand if it's empty)."),
 				null, stack.copy(), () -> NanoInput.send(new NanoPayloads.InsideAct(NanoPayloads.InsideAct.TAKE_OUT, kind.ordinal())), null, null,
 				wearLine(stack)));
 		}
-		for (ItemStack worn : Inside.worn(player)) {
-			slots.add(new Slot(worn.getHoverName().getString(), Txt.s("wheel.inside.worn", "Worn: it counts as taken in."),
-				Txt.s("wheel.inside.worn_how", "Take it off in your inventory to take it out"), worn.copy(), () -> { }, null, null, wearLine(worn)));
-		}
+		// (what you wear counts as taken in, but there's nothing to do with it here: the page's summary counts it)
 		if (slots.isEmpty()) {
-			slots.add(new Slot(Txt.s("wheel.inside.nothing", "Nothing inside yet"), howToTakeIn(), null, icon(Items.SHULKER_SHELL), () -> { }));
+			put(slots, INSIDE, new Slot(Txt.s("wheel.inside.nothing", "Nothing inside yet"), howToTakeIn(), null, icon(Items.SHULKER_SHELL), () -> { }));
 		}
 		// a shulker box inside: a pocket you carry
 		if (!inside.get(InsideKind.SHULKER_BOX).isEmpty()) {
-			slots.add(new Slot(Txt.s("wheel.inside.pocket", "Open the pocket"), Txt.s("wheel.inside.pocket.does",
+			put(slots, insidePlace(InsideKind.SHULKER_BOX, split, 1), new Slot(Txt.s("wheel.inside.pocket", "Open the pocket"), Txt.s("wheel.inside.pocket.does",
 				"The shulker box inside you is a pocket: its 27 slots open above your inventory, shift-click both ways. (Your inventory has a button for it too.)"),
 				null, inside.get(InsideKind.SHULKER_BOX).copy(), () -> NanoInput.send(new NanoPayloads.InsideAct(NanoPayloads.InsideAct.POCKET, 0))).tagged(Txt.s("wheel.inside.tag.pocket", "Pocket")));
 		}
@@ -896,14 +1094,14 @@ public final class PowerWheel extends Screen {
 			final int now = nanotechbody.form.NanoUse.choice(player);
 			final int next = choices.get((Math.max(0, choices.indexOf(now)) + 1) % choices.size());
 			final InsideKind kind = nanotechbody.form.NanoUse.kind(now);
-			slots.add(new Slot(rightClickName(now), rightClickDoes(now), null, kind == null ? icon(Items.LEAD) : inside.get(kind).copy(),
+			put(slots, NANITES + 1, new Slot(rightClickName(now), rightClickDoes(now), null, kind == null ? icon(Items.LEAD) : inside.get(kind).copy(),
 				() -> NanoInput.send(new NanoPayloads.InsideAct(NanoPayloads.InsideAct.RIGHT_CLICK, next)), null, null,
 				Txt.s("wheel.inside.right_click.next", "Pick it to switch to %s.", rightClickShort(next))).tagged(Txt.s("wheel.inside.tag.right_click", "Right-click")));
 		}
 		// with a spear inside: what an empty hand's left-click does (a jab with it, or the blade)
 		if (!inside.get(InsideKind.SPEAR).isEmpty()) {
 			final boolean jab = inside.leftClick() != nanotechbody.form.NanoUse.LEFT_BLADE;
-			slots.add(new Slot(jab ? Txt.s("wheel.inside.left_click.spear", "Left-click: spear jab") : Txt.s("wheel.inside.left_click.blade", "Left-click: blade"),
+			put(slots, NANITES + 2, new Slot(jab ? Txt.s("wheel.inside.left_click.spear", "Left-click: spear jab") : Txt.s("wheel.inside.left_click.blade", "Left-click: blade"),
 				jab ? Txt.s("wheel.inside.left_click.spear.does",
 					"Your empty hand's left-click jabs with the spear inside you: it reaches farther (but not right up close), goes through everything in a line, and its Lunge pushes you forward. A click at a block still digs it.")
 					: Txt.s("wheel.inside.left_click.blade.does", "Your empty hand's left-click swings the blade, as with no spear inside."),
@@ -915,18 +1113,18 @@ public final class PowerWheel extends Screen {
 		}
 		// 1.12.0: eating junk, and what counts as junk
 		final boolean eating = NanoAttachments.get(player).switchedOn(NanoFeatures.JUNK);
-		slots.add(new Slot(Txt.s("wheel.inside.junk", "Eat junk"), Txt.s("wheel.inside.junk.does",
+		put(slots, NANITES + 3, new Slot(Txt.s("wheel.inside.junk", "Eat junk"), Txt.s("wheel.inside.junk.does",
 			"You keep one stack of each kind of junk; what you pick up past that, your nanites eat (cobblestone, dirt, gravel and such)."),
 			null, icon(Items.COBBLESTONE), () -> NanoInput.send(new NanoPayloads.Toggle(NanoFeatures.JUNK, !eating)), null, eating,
 			eating ? Txt.s("wheel.enchant_on", "On: pick it to switch it off.") : Txt.s("wheel.enchant_off", "Off: pick it to switch it on."))
 			.tagged(Txt.s("wheel.inside.tag.junk", "Eat junk")));
-		slots.add(new Slot(Txt.s("wheel.inside.junk_kinds", "What counts as junk"), Txt.s("wheel.inside.junk_kinds.does",
+		put(slots, NANITES + 4, new Slot(Txt.s("wheel.inside.junk_kinds", "What counts as junk"), Txt.s("wheel.inside.junk_kinds.does",
 			"The nine kinds your nanites eat, and what they've eaten today."), null, icon(Items.GRAVEL),
 			() -> Minecraft.getInstance().gui.setScreen(new JunkScreen(null))));
 		// 1.14.0: a lightning rod inside: whether it draws a storm's lightning to you
 		if (!inside.get(InsideKind.LIGHTNING_ROD).isEmpty()) {
 			final boolean drawing = NanoAttachments.get(player).switchedOn(NanoFeatures.LIGHTNING);
-			slots.add(new Slot(Txt.s("wheel.inside.lightning", "Draw lightning"), Txt.s("wheel.inside.lightning.does",
+			put(slots, insidePlace(InsideKind.LIGHTNING_ROD, split, 1), new Slot(Txt.s("wheel.inside.lightning", "Draw lightning"), Txt.s("wheel.inside.lightning.does",
 				"In a thunderstorm, out under the sky, lightning near you strikes you instead: the rod grounds it, and it overcharges you."
 					+ " Off: the rod only grounds what happens to hit you."),
 				null, inside.get(InsideKind.LIGHTNING_ROD).copy(), () -> NanoInput.send(new NanoPayloads.Toggle(NanoFeatures.LIGHTNING, !drawing)), null, drawing,
@@ -953,17 +1151,23 @@ public final class PowerWheel extends Screen {
 				: !player.isCreative() && have < cost ? Txt.s("wheel.upgrade.needs", "Needs %s %s (you have %s)", cost, food, have) : null;
 			final String note = free ? Txt.s("wheel.upgrade.free", "Upgrades count where powers cost energy (not here).")
 				: best ? null : Txt.s("wheel.upgrade.feed", "Pick it to feed your nanites %s %s.", cost, food);
-			slots.add(new Slot(level == 0 ? name : name + " " + nanotechbody.server.UpgradeServer.roman(level), does, whyNot, new ItemStack(track.food),
+			put(slots, UPGRADES + track.ordinal(), new Slot(level == 0 ? name : name + " " + nanotechbody.server.UpgradeServer.roman(level), does, whyNot, new ItemStack(track.food),
 				() -> NanoInput.send(new NanoPayloads.InsideAct(NanoPayloads.InsideAct.FEED, track.ordinal())), null, null, note)
 				.tagged(name)); // (its own name under it: five boxes all saying "Upgrade" told you nothing)
 		}
 		final boolean keep = inside.keep();
-		slots.add(new Slot(Txt.s("wheel.inside.keep", "Keep items with nanites"), Txt.s("wheel.inside.keep.does",
+		put(slots, NANITES + 5, new Slot(Txt.s("wheel.inside.keep", "Keep items with nanites"), Txt.s("wheel.inside.keep.does",
 			"Taking your nanites out, what's inside them stays with them (on the Nanites item, for when you take them in again)."
-				+ " Off: it comes out into your inventory."), null, icon(nanotechbody.item.NanoItems.NANITES),
+				+ " Off: it comes out into your inventory."), null, icon(Items.ENDER_CHEST),
 			() -> NanoInput.send(new NanoPayloads.InsideAct(NanoPayloads.InsideAct.KEEP, keep ? 0 : 1)), null, keep,
 			keep ? Txt.s("wheel.enchant_on", "On: pick it to switch it off.") : Txt.s("wheel.enchant_off", "Off: pick it to switch it on.")).tagged(Txt.s("wheel.inside.tag.keep", "Keep items")));
 		return slots;
+	}
+
+	/** Where a thing inside you sits: on the Inside you page, or (split) the tools', the weapons' or the gear's, in the kinds' order. */
+	private static int insidePlace(final InsideKind kind, final boolean split, final int after) {
+		final int group = !split ? INSIDE : kind.ordinal() <= InsideKind.SHEARS.ordinal() ? TOOLS : kind.ordinal() <= InsideKind.SHIELD.ordinal() ? WEAPONS : GEAR;
+		return group + kind.ordinal() * 2 + after;
 	}
 
 	private static String rightClickName(final int choice) {
@@ -1116,25 +1320,25 @@ public final class PowerWheel extends Screen {
 
 		// back to your own body
 		switch (form) {
-			case BALL -> slots.add(new Slot(Txt.s("wheel.stand_up", "Stand up"), Txt.s("wheel.stand_up.does", "Back on your feet."), null, icon(Items.SLIME_BALL), () -> act(NanoPayloads.Action.UNBALL))
+			case BALL -> put(slots, MOVE + 6, new Slot(Txt.s("wheel.stand_up", "Stand up"), Txt.s("wheel.stand_up.does", "Back on your feet."), null, icon(Items.SLIME_BALL), () -> act(NanoPayloads.Action.UNBALL))
 				.quick(Txt.s("wheel.tap", "tap %s", crouch)));
-			case SWARM -> slots.add(new Slot(Txt.s("wheel.pull_together", "Pull together"), Txt.s("wheel.back_into_body", "Back into your body."), null, icon(Items.AMETHYST_SHARD),
+			case SWARM -> put(slots, BODY, new Slot(Txt.s("wheel.pull_together", "Pull together"), Txt.s("wheel.back_into_body", "Back into your body."), null, icon(Items.AMETHYST_SHARD),
 				() -> act(NanoPayloads.Action.UNSWARM)).quick(NanoInput.SWARM_KEY.isUnbound() ? crouch + " + " + jump : press(NanoInput.SWARM_KEY)));
-			case THRUST -> slots.add(new Slot(Txt.s("wheel.thrusters_off", "Thrusters off"), Txt.s("wheel.thrusters_off.does", "Cut the jets (the glider or a soft landing catches you)."), null,
+			case THRUST -> put(slots, MOVE, new Slot(Txt.s("wheel.thrusters_off", "Thrusters off"), Txt.s("wheel.thrusters_off.does", "Cut the jets (the glider or a soft landing catches you)."), null,
 				icon(Items.FIREWORK_ROCKET), () -> act(NanoPayloads.Action.UNTHRUST)).quick(Txt.s("wheel.twice", "%s twice", jump)));
-			case CLIMB -> slots.add(new Slot(Txt.s("wheel.let_go", "Let go"), Txt.s("wheel.let_go_wall", "Let go of the wall."), null, icon(Items.LADDER), () -> act(NanoPayloads.Action.UNCLIMB))
+			case CLIMB -> put(slots, MOVE + 2, new Slot(Txt.s("wheel.let_go", "Let go"), Txt.s("wheel.let_go_wall", "Let go of the wall."), null, icon(Items.LADDER), () -> act(NanoPayloads.Action.UNCLIMB))
 				.quick(crouch));
-			case MOB -> slots.add(new Slot(Txt.s("wheel.change_back", "Change back"), Txt.s("wheel.back_into_own_body", "Back into your own body."), null, icon(Items.PLAYER_HEAD),
+			case MOB -> put(slots, BODY + 1, new Slot(Txt.s("wheel.change_back", "Change back"), Txt.s("wheel.back_into_own_body", "Back into your own body."), null, icon(Items.PLAYER_HEAD),
 				() -> act(NanoPayloads.Action.UNMOB)).quick(NanoInput.COPY_KEY.isUnbound() ? Txt.s("wheel.double_tap_away", "double-tap %s looking away", crouch)
 					: Txt.s("wheel.key_looking_away", "press %s looking away", key(NanoInput.COPY_KEY))));
-			case BLOCK -> slots.add(new Slot(Txt.s("wheel.change_back", "Change back"), Txt.s("wheel.back_into_own_body", "Back into your own body."), null, icon(Items.PLAYER_HEAD),
+			case BLOCK -> put(slots, BODY + 1, new Slot(Txt.s("wheel.change_back", "Change back"), Txt.s("wheel.back_into_own_body", "Back into your own body."), null, icon(Items.PLAYER_HEAD),
 				() -> act(NanoPayloads.Action.UNDISGUISE)).quick(NanoInput.COPY_KEY.isUnbound() ? Txt.s("wheel.double_tap", "double-tap %s", crouch)
 					: press(NanoInput.COPY_KEY)));
-			case WALL -> slots.add(new Slot(Txt.s("wheel.pull_wall_in", "Pull the wall in"), Txt.s("wheel.back_into_body", "Back into your body."), null, icon(Items.SHIELD),
+			case WALL -> put(slots, FIGHT, new Slot(Txt.s("wheel.pull_wall_in", "Pull the wall in"), Txt.s("wheel.back_into_body", "Back into your body."), null, icon(Items.SHIELD),
 				() -> act(NanoPayloads.Action.UNWALL)).quick(Txt.s("wheel.let_go_of", "let go of %s", key(NanoInput.WALL_KEY))));
-			case GRAPPLE -> slots.add(new Slot(Txt.s("wheel.let_go", "Let go"), Txt.s("wheel.let_go_grapple", "Let go of the grapple arm's hold."), null, icon(Items.LEAD),
+			case GRAPPLE -> put(slots, MOVE + 3, new Slot(Txt.s("wheel.let_go", "Let go"), Txt.s("wheel.let_go_grapple", "Let go of the grapple arm's hold."), null, icon(Items.LEAD),
 				() -> act(NanoPayloads.Action.UNGRAPPLE)).quick(Txt.s("wheel.or", "%s or %s", jump, crouch)));
-			case PLATFORM -> slots.add(new Slot(Txt.s("wheel.platform_in", "Take the platform in"), Txt.s("wheel.platform_in.does",
+			case PLATFORM -> put(slots, MOVE + 5, new Slot(Txt.s("wheel.platform_in", "Take the platform in"), Txt.s("wheel.platform_in.does",
 				"Back onto your own legs (in the air, a soft landing catches you)."), null, icon(Items.SCAFFOLDING),
 				() -> act(NanoPayloads.Action.UNPLATFORM)).quick(Txt.s("wheel.twice", "%s twice", jump)));
 			default -> {
@@ -1148,8 +1352,8 @@ public final class PowerWheel extends Screen {
 		if (state.absorbed() && (takes || feeds) && !nanotechbody.server.SuitEnchanting.isBook(held)) {
 			final String suit = NanoInput.SUIT_KEY.isUnbound() ? null
 				: NanoSettings.simpleControls ? press(NanoInput.SUIT_KEY) : crouch + " + " + key(NanoInput.SUIT_KEY);
-			slots.add(new Slot(feeds ? Txt.s("wheel.feed_it", "Feed it to your nanites") : Txt.s("wheel.take_it_in", "Take it in"),
-				feeds ? Txt.s("wheel.feed_it.does", "Your nanites eat the %s in your hand, for an upgrade (the Inside you page has them all).", held.getHoverName().getString())
+			put(slots, NANITES, new Slot(feeds ? Txt.s("wheel.feed_it", "Feed it to your nanites") : Txt.s("wheel.take_it_in", "Take it in"),
+				feeds ? Txt.s("wheel.feed_it.does", "Your nanites eat the %s in your hand, for an upgrade (the wheel's Upgrades page has them all).", held.getHoverName().getString())
 					: Txt.s("wheel.take_it_in.does", "Your nanites take in the %s in your hand, and your empty hand uses it from inside you.", held.getHoverName().getString()),
 				null, held.copyWithCount(1), () -> act(NanoPayloads.Action.TAKE_IN)).quick(suit));
 		}
@@ -1157,18 +1361,18 @@ public final class PowerWheel extends Screen {
 		// forms: straight from the one you're in (1.9.0, see FormSwitch); the ones you can't go to from here are greyed out,
 		// saying why
 		if (form != NanoForm.BALL && state.feature(NanoFeatures.BALL)) {
-			slots.add(new Slot(Txt.s("wheel.ball", "Ball"), Txt.s("wheel.ball.does", "Roll up into a ball: fast, bouncy, and no fall damage."),
+			put(slots, MOVE + 6, new Slot(Txt.s("wheel.ball", "Ball"), Txt.s("wheel.ball.does", "Roll up into a ball: fast, bouncy, and no fall damage."),
 				first(switchWhyNot(form, NanoForm.BALL), busy), icon(Items.SLIME_BALL),
 				() -> act(NanoPayloads.Action.BALL_KEY)).quick(quick(Gestures.BALL, Txt.s("wheel.ball.gesture", "sprint, then %s", crouch), NanoInput.BALL_KEY)));
 		}
 		if (form != NanoForm.SWARM && state.feature(NanoFeatures.SWARM)) {
-			slots.add(priced(player, new Slot(Txt.s("wheel.swarm", "Scout swarm"), Txt.s("wheel.swarm.does", "Come apart into a cloud of cubes and fly through tiny gaps."),
+			put(slots, BODY, priced(player, new Slot(Txt.s("wheel.swarm", "Scout swarm"), Txt.s("wheel.swarm.does", "Come apart into a cloud of cubes and fly through tiny gaps."),
 				first(switchWhyNot(form, NanoForm.SWARM), riding ? busy : null),
 				icon(Items.AMETHYST_SHARD), () -> act(NanoPayloads.Action.SWARM)).quick(quick(Gestures.SWARM, crouch + " + " + jump, NanoInput.SWARM_KEY)),
 				nanotechbody.form.EnergyRules.SWARM_START, nanotechbody.form.EnergyRules.SWARM * 20.0F));
 		}
 		if (form != NanoForm.THRUST && state.feature(NanoFeatures.THRUST)) {
-			slots.add(priced(player, new Slot(Txt.s("wheel.thrusters", "Thrusters"), Txt.s("wheel.thrusters.does", "Fly where you look (from the ground you hop up first)."),
+			put(slots, MOVE, priced(player, new Slot(Txt.s("wheel.thrusters", "Thrusters"), Txt.s("wheel.thrusters.does", "Fly where you look (from the ground you hop up first)."),
 				first(switchWhyNot(form, NanoForm.THRUST), busy, FormRules.hasRealGlider(player) ? Txt.s("wheel.busy.elytra", "Not while wearing an elytra") : null),
 				icon(Items.FIREWORK_ROCKET), () -> NanoInput.thrustKey(player, NanoAttachments.get(player)))
 				.quick(quick(Gestures.THRUST, Txt.s("wheel.thrusters.gesture", "%s twice quickly", jump), NanoInput.THRUST_KEY)),
@@ -1177,13 +1381,13 @@ public final class PowerWheel extends Screen {
 					amount(PowerGuide.boost() * 20.0F)), nanotechbody.form.EnergyRules.THRUST_START));
 		}
 		if (form != NanoForm.GLIDER && state.feature(NanoFeatures.GLIDER)) {
-			slots.add(new Slot(Txt.s("wheel.glider", "Glider"), Txt.s("wheel.glider.does", "Spread out into wings and glide where you look."),
+			put(slots, MOVE + 1, new Slot(Txt.s("wheel.glider", "Glider"), Txt.s("wheel.glider.does", "Spread out into wings and glide where you look."),
 				first(switchWhyNot(form, NanoForm.GLIDER), busy, grounded ? Txt.s("wheel.glider.why_not", "Jump first: it opens in the air") : null),
 				icon(Items.FEATHER), () -> act(NanoPayloads.Action.GLIDE))
 				.quick(quick(Gestures.GLIDE, Txt.s("wheel.glider.gesture", "%s in the air", jump), NanoInput.GLIDE_KEY)));
 		}
 		if (form != NanoForm.CLIMB && state.feature(NanoFeatures.CLIMB)) {
-			slots.add(new Slot(Txt.s("wheel.climb", "Wall climber"), Txt.s("wheel.climb.does", "Grab the wall in front of you and climb it."),
+			put(slots, MOVE + 2, new Slot(Txt.s("wheel.climb", "Wall climber"), Txt.s("wheel.climb.does", "Grab the wall in front of you and climb it."),
 				first(switchWhyNot(form, NanoForm.CLIMB), riding ? busy : null,
 					wallAhead(player) ? null : Txt.s("wheel.climb.why_not", "Face a tall wall, right up close")),
 				icon(Items.LADDER), () -> act(NanoPayloads.Action.CLIMB))
@@ -1191,17 +1395,17 @@ public final class PowerWheel extends Screen {
 		}
 		if (form != NanoForm.BRIDGE && state.feature(NanoFeatures.BRIDGE)) {
 			final float perBlock = nanotechbody.form.EnergyRules.BRIDGE_PER_BLOCK;
-			slots.add(priced(player, new Slot(Txt.s("wheel.bridge", "Bridge"), Txt.s("wheel.bridge.does", "Stretch out a bridge the way you look, up to %s"
+			put(slots, MOVE + 4, priced(player, new Slot(Txt.s("wheel.bridge", "Bridge"), Txt.s("wheel.bridge.does", "Stretch out a bridge the way you look, up to %s"
 				+ " blocks: across a gap or water, or up or down to the spot you look at.", nanotechbody.server.NanoServer.BRIDGE_SPAN),
 				first(switchWhyNot(form, NanoForm.BRIDGE), riding ? busy : null, grounded ? null : Txt.s("wheel.bridge.why_not", "Stand on something first")),
-				icon(Items.SCAFFOLDING), () -> act(NanoPayloads.Action.BRIDGE))
+				icon(Items.OAK_SLAB), () -> act(NanoPayloads.Action.BRIDGE))
 				.quick(quick(Gestures.BRIDGE, Txt.s("wheel.bridge.gesture", "%s at an edge and keep pushing forward", crouch), NanoInput.BRIDGE_KEY)),
 				perBlock >= 1.0F ? Txt.s("wheel.cost_a_block", "Costs %s energy a block.", amount(perBlock))
 					: Txt.s("wheel.cost_every_blocks", "Costs 1 energy for every %s blocks.", amount(1.0F / perBlock)),
 				perBlock));
 		}
 		if (form != NanoForm.PLATFORM && state.feature(NanoFeatures.PLATFORM)) {
-			slots.add(priced(player, new Slot(Txt.s("wheel.platform", "Building platform"), Txt.s("wheel.platform.does",
+			put(slots, MOVE + 5, priced(player, new Slot(Txt.s("wheel.platform", "Building platform"), Txt.s("wheel.platform.does",
 				"Your legs spread into a 3 by 3 pad under your feet that stays put in the air: build from it. Hold jump to raise it, hold"
 				+ " crouch to lower it, tap a direction twice to slide it a block."),
 				first(switchWhyNot(form, NanoForm.PLATFORM), riding ? busy : null),
@@ -1215,11 +1419,11 @@ public final class PowerWheel extends Screen {
 			final String why = form == NanoForm.BLOCK || form == NanoForm.MOB || FormSwitch.copyKey(form) ? null : switchWhyNot(form, NanoForm.MOB);
 			final Slot copyHere = why != null ? quickCopy.blocked(why) : quickCopy;
 			// a mob copy costs energy (a skin copy and a block disguise are free)
-			slots.add(NanoInput.copyTarget(player) instanceof Avatar || NanoInput.copyTarget(player) == null ? copyHere
+			put(slots, BODY + 1, NanoInput.copyTarget(player) instanceof Avatar || NanoInput.copyTarget(player) == null ? copyHere
 				: priced(player, copyHere, nanotechbody.form.EnergyRules.MOB_START, nanotechbody.form.EnergyRules.MOB * 20.0F));
 		}
 		if (form != NanoForm.WALL && state.feature(NanoFeatures.WALL)) {
-			slots.add(priced(player, new Slot(Txt.s("wheel.wall", "Shield wall"), Txt.s("wheel.wall.does", "Spread out into a wall and step into it. Pick it again (or press %s) to pull it in.",
+			put(slots, FIGHT, priced(player, new Slot(Txt.s("wheel.wall", "Shield wall"), Txt.s("wheel.wall.does", "Spread out into a wall and step into it. Pick it again (or press %s) to pull it in.",
 				NanoInput.WALL_KEY.getTranslatedKeyMessage().getString()),
 				first(switchWhyNot(form, NanoForm.WALL), busy, player.isFallFlying() || !grounded ? Txt.s("wheel.wall.why_not", "Stand on the ground") : null),
 				icon(Items.SHIELD), () -> act(NanoPayloads.Action.WALL))
@@ -1227,7 +1431,7 @@ public final class PowerWheel extends Screen {
 		}
 		if (state.feature(NanoFeatures.GRAPPLE)) {
 			final BlockHitResult aim = NanoInput.grappleAim(player);
-			slots.add(priced(player, new Slot(Txt.s("wheel.grapple", "Grapple arm"), Txt.s("wheel.grapple.does", "Shoot an arm at the block you're looking at and reel yourself in."),
+			put(slots, MOVE + 3, priced(player, new Slot(Txt.s("wheel.grapple", "Grapple arm"), Txt.s("wheel.grapple.does", "Shoot an arm at the block you're looking at and reel yourself in."),
 				first(form == NanoForm.GRAPPLE ? null : switchWhyNot(form, NanoForm.GRAPPLE), busy,
 					aim == null ? Txt.s("wheel.grapple.why_not", "Look at a block up to %s blocks away", (int) nanotechbody.form.GrappleRules.range()) : null), icon(Items.LEAD), () -> {
 					final BlockHitResult target = NanoInput.grappleAim(player);
@@ -1245,29 +1449,29 @@ public final class PowerWheel extends Screen {
 				decoyOut ? Txt.s("wheel.decoy_back.does", "Your decoy comes back to you.")
 					: Txt.s("wheel.decoy.does", "Send out a copy of you that runs off and draws mobs away. You go see-through."), null, icon(Items.ARMOR_STAND),
 				() -> act(NanoPayloads.Action.DECOY)).quick(press(NanoInput.DECOY_KEY));
-			slots.add(decoyOut ? decoy : priced(player, decoy, nanotechbody.form.EnergyRules.DECOY, 0.0F));
+			put(slots, FIGHT + 3, decoyOut ? decoy : priced(player, decoy, nanotechbody.form.EnergyRules.DECOY, 0.0F));
 		}
 		final int size = SizeRules.size(player);
 		if (size != SizeRules.NORMAL) {
-			slots.add(new Slot(Txt.s("wheel.own_size", "Your own size"), Txt.s("wheel.own_size.does", "Back to your own size."), null, icon(Items.IRON_INGOT), () -> act(NanoPayloads.Action.SIZE))
+			put(slots, BODY + 3, new Slot(Txt.s("wheel.own_size", "Your own size"), Txt.s("wheel.own_size.does", "Back to your own size."), null, icon(Items.IRON_INGOT), () -> act(NanoPayloads.Action.SIZE))
 				.quick(press(NanoInput.SIZE_KEY)));
 		} else if (state.feature(NanoFeatures.SIZE) && SizeRules.keepsSize(form)) {
 			final String noRoom = form == NanoForm.CLIMB ? Txt.s("wheel.size.why_not", "No room on a wall: grow first, then climb") : null;
-			slots.add(priced(player, new Slot(Txt.s("wheel.giant", "Giant"), Txt.s("wheel.giant.does", "Grow two and a half times as big: longer reach, harder hits."), noRoom, icon(Items.IRON_BLOCK),
+			put(slots, BODY + 3, priced(player, new Slot(Txt.s("wheel.giant", "Giant"), Txt.s("wheel.giant.does", "Grow two and a half times as big: longer reach, harder hits."), noRoom, icon(Items.IRON_BLOCK),
 				() -> act(NanoPayloads.Action.SIZE_GIANT)).quick(press(NanoInput.SIZE_KEY)), nanotechbody.form.EnergyRules.GIANT_START, nanotechbody.form.EnergyRules.GIANT * 20.0F));
-			slots.add(priced(player, new Slot(Txt.s("wheel.tiny", "Tiny"), Txt.s("wheel.tiny.does", "Shrink small enough to walk through a hole a block high."), noRoom, icon(Items.IRON_NUGGET),
+			put(slots, BODY + 4, priced(player, new Slot(Txt.s("wheel.tiny", "Tiny"), Txt.s("wheel.tiny.does", "Shrink small enough to walk through a hole a block high."), noRoom, icon(Items.IRON_NUGGET),
 				() -> act(NanoPayloads.Action.SIZE_TINY)).quick(NanoInput.SIZE_KEY.isUnbound() ? null : crouch + " + " + key(NanoInput.SIZE_KEY)),
 				nanotechbody.form.EnergyRules.TINY_START, 0.0F));
 		}
 		if (state.feature(NanoFeatures.KINETIC) && KineticRules.releasesFrom(form)) {
 			final boolean charged = NanoAttachments.charge(player) >= KineticRules.MIN_RELEASE;
-			slots.add(new Slot(Txt.s("wheel.blast", "Kinetic blast"), Txt.s("wheel.blast.does", "Let out the hits you've soaked up in a blast in front of you."),
+			put(slots, FIGHT + 1, new Slot(Txt.s("wheel.blast", "Kinetic blast"), Txt.s("wheel.blast.does", "Let out the hits you've soaked up in a blast in front of you."),
 				charged ? null : Txt.s("wheel.blast.why_not", "Take some hits first to charge up"), icon(Items.WIND_CHARGE), () -> act(NanoPayloads.Action.KINETIC_KEY))
 				.quick(quick(Gestures.BLAST, Txt.s("wheel.blast.gesture", "%s + punch", crouch), NanoInput.BLAST_KEY)));
 		}
 		if (state.feature(NanoFeatures.SWARM_SHOT) && nanotechbody.form.SwarmShotRules.throwsFrom(form)) {
 			final int most = nanotechbody.form.SwarmShotRules.MAX_OUT;
-			slots.add(priced(player, new Slot(Txt.s("wheel.swarm_shot", "Swarm shot"),
+			put(slots, FIGHT + 2, priced(player, new Slot(Txt.s("wheel.swarm_shot", "Swarm shot"),
 				Txt.s("wheel.swarm_shot.does", "Throw a ball of nanites at what you're looking at: a tiny swarm stings it for a second, then flies"
 					+ " back to you, bringing anything lying there."),
 				nanotechbody.client.look.SwarmShotLook.out(player.getId()) >= most ? Txt.s("swarm_shot.all_out", "All %s swarms are out", most) : null,
@@ -1277,12 +1481,12 @@ public final class PowerWheel extends Screen {
 		}
 		if (state.feature(NanoFeatures.SAY) && NanoInput.EMOTE_KEY.isUnbound() && (form == NanoForm.SAY || FormSwitch.byKey(form, NanoForm.SAY))) {
 			// (1.16.0: the emote's key gave B to the ball, so it's here)
-			slots.add(new Slot(Txt.s("wheel.say_again", "Say it again"), Txt.s("wheel.say_again.does",
+			put(slots, BODY + 6, new Slot(Txt.s("wheel.say_again", "Say it again"), Txt.s("wheel.say_again.does",
 				"Your body spells out the last thing you said with /nano say again (a heart if you haven't said anything yet)."), null, icon(Items.PAPER),
 				() -> NanoInput.sayAgain(NanoAttachments.get(player))).quick("/nano say"));
 		}
 		if (state.feature(NanoFeatures.SCAN)) {
-			slots.add(priced(player, new Slot(Txt.s("wheel.scan", "Scan pulse"), Txt.s("wheel.scan.does", "Light up ores and creatures nearby, through walls."),
+			put(slots, EXPLORE, priced(player, new Slot(Txt.s("wheel.scan", "Scan pulse"), Txt.s("wheel.scan.does", "Light up ores and creatures nearby, through walls."),
 				ScanPulse.ready() ? null : Txt.s("wheel.scan.why_not", "Still recharging"),
 				icon(Items.SPYGLASS), () -> {
 					if (ScanPulse.ready()) {
@@ -1294,7 +1498,7 @@ public final class PowerWheel extends Screen {
 			// 1.12.0: a marker in the block you're looking at (or the one there taken back)
 			final net.minecraft.core.BlockPos aim = nanotechbody.client.look.MarkerLook.aim(player);
 			final boolean back = aim != null && nanotechbody.client.look.MarkerLook.marked(player, aim);
-			slots.add(new Slot(back ? Txt.s("wheel.marker_back", "Take the marker back") : Txt.s("wheel.marker", "Marker"),
+			put(slots, EXPLORE + 1, new Slot(back ? Txt.s("wheel.marker_back", "Take the marker back") : Txt.s("wheel.marker", "Marker"),
 				back ? Txt.s("wheel.marker_back.does", "Its nanites come home, and the energy it held is yours again.")
 					: Txt.s("wheel.marker.does", "Leave a marker in the block you're looking at: it shows where it is, with how far, while a scan's lights"
 						+ " last and while this wheel is open. Each holds %s of your energy.", (int) nanotechbody.form.Markers.HOLDS),
@@ -1303,7 +1507,7 @@ public final class PowerWheel extends Screen {
 		}
 		if (state.feature(NanoFeatures.LISTEN)) {
 			// 1.12.0: an echo from the nearest villages
-			slots.add(priced(player, new Slot(Txt.s("wheel.listen", "Listen for villages"),
+			put(slots, EXPLORE + 2, priced(player, new Slot(Txt.s("wheel.listen", "Listen for villages"),
 				Txt.s("wheel.listen.does", "Stand still a moment: an echo comes back from the nearest villages, and shows where they are."),
 				nanotechbody.client.look.ListenLook.whyNot(player), icon(Items.BELL), () -> nanotechbody.client.look.ListenLook.start(Minecraft.getInstance()))
 				.quick(press(NanoInput.LISTEN_KEY)), nanotechbody.form.EnergyRules.LISTEN, 0.0F));
@@ -1315,24 +1519,24 @@ public final class PowerWheel extends Screen {
 			final String attack = Minecraft.getInstance().options.keyAttack.getTranslatedKeyMessage().getString();
 			if (water != null) {
 				final nanotechbody.water.WaterShape next = water.shape().next();
-				slots.add(new Slot(Txt.s("wheel.water.shape", "Shape: %s", water.shape().title()),
+				put(slots, WATER, new Slot(Txt.s("wheel.water.shape", "Shape: %s", water.shape().title()),
 					Txt.s("wheel.water.shape.does", "The shape the water is held in, and set in. Crouch and turn the mouse wheel to stretch it or squash it."),
 					null, icon(Items.WATER_BUCKET), () -> act(NanoPayloads.Action.WATER_SHAPE_FIRST + next.ordinal()), press(NanoInput.WATER_KEY), null,
 					Txt.s("wheel.inside.right_click.next", "Pick it to switch to %s.", next.title())));
-				slots.add(priced(player, new Slot(Txt.s("wheel.water.set", "Set the water"),
+				put(slots, WATER + 1, priced(player, new Slot(Txt.s("wheel.water.set", "Set the water"),
 					Txt.s("wheel.water.set.does", "Set it where it floats: solid water you can stand on, for as long as the rain lasts (sea water: about a minute). Out of the rain it has to rest on something."),
 					null, icon(Items.ICE), () -> act(NanoPayloads.Action.WATER_SET)).quick(use),
 					Txt.s("wheel.cost", "Costs %s energy.", amount(nanotechbody.water.WaterRules.SET_COST_EACH * water.blocks().size())),
 					nanotechbody.water.WaterRules.SET_COST_EACH * water.blocks().size()));
-				slots.add(priced(player, new Slot(Txt.s("wheel.water.throw", "Throw the water"),
+				put(slots, WATER + 2, priced(player, new Slot(Txt.s("wheel.water.throw", "Throw the water"),
 					Txt.s("wheel.water.throw.does", "It bursts where it hits: it knocks back what's near, puts out fire, and hurts what water hurts (blazes, endermen)."),
 					null, icon(Items.SNOWBALL), () -> act(NanoPayloads.Action.WATER_THROW)).quick(attack), nanotechbody.water.WaterRules.THROW_COST, 0.0F));
-				slots.add(new Slot(Txt.s("wheel.water.let_go", "Let the water go"), Txt.s("wheel.water.let_go.does", "It splashes down and is gone."),
+				put(slots, WATER + 3, new Slot(Txt.s("wheel.water.let_go", "Let the water go"), Txt.s("wheel.water.let_go.does", "It splashes down and is gone."),
 					null, icon(Items.BUCKET), () -> act(NanoPayloads.Action.WATER_LET_GO)).quick(crouch + " + " + attack));
 			} else {
 				final boolean rain = nanotechbody.water.WaterRules.rainHere(player);
 				final boolean sea = !rain && nanotechbody.water.WaterRules.seaHere(player);
-				slots.add(priced(player, new Slot(rain ? Txt.s("wheel.water.gather_rain", "Gather rain") : sea ? Txt.s("wheel.water.gather_sea", "Gather the sea")
+				put(slots, EXPLORE + 3, priced(player, new Slot(rain ? Txt.s("wheel.water.gather_rain", "Gather rain") : sea ? Txt.s("wheel.water.gather_sea", "Gather the sea")
 						: Txt.s("wheel.water.gather", "Gather water"),
 					Txt.s("wheel.water.gather.does", "Riptide: your nanites gather the rain falling on you (or the sea you're in, or look at) into water you hold. Shape it, set it to stand on, or throw it."),
 					rain || sea ? null : Txt.s("wheel.water.gather.why_not", "Go out in the rain, or look at water close by"), icon(Items.WATER_BUCKET),
@@ -1340,23 +1544,23 @@ public final class PowerWheel extends Screen {
 			}
 		}
 		if (state.suited() || state.feature(NanoFeatures.SUIT)) {
-			slots.add(new Slot(state.suited() ? Txt.s("wheel.suit_off", "Suit off") : Txt.s("wheel.suit_up", "Suit up"),
+			put(slots, BODY + 5, new Slot(state.suited() ? Txt.s("wheel.suit_off", "Suit off") : Txt.s("wheel.suit_up", "Suit up"),
 				state.suited() ? Txt.s("wheel.suit_off.does", "Take the nanite armor off.")
 				: Txt.s("wheel.suit_up.does", "Nanite armor, a helmet display, night vision and more."), null, icon(Items.IRON_CHESTPLATE), () -> act(NanoPayloads.Action.SUIT))
 				.quick(press(NanoInput.SUIT_KEY)));
 		}
 		if (state.mimic().isPresent()) {
-			slots.add(new Slot(Txt.s("wheel.own_skin", "Your own skin"), Txt.s("wheel.own_skin.does", "Stop copying their skin."), null, icon(Items.NAME_TAG), () -> act(NanoPayloads.Action.UNMIMIC)));
+			put(slots, BODY + 2, new Slot(Txt.s("wheel.own_skin", "Your own skin"), Txt.s("wheel.own_skin.does", "Stop copying their skin."), null, icon(Items.NAME_TAG), () -> act(NanoPayloads.Action.UNMIMIC)));
 		}
 		if (nanotechbody.client.base.ClientDomes.ownsOne()) {
 			// 1.10.0: your Nanite Base Protection's settings (the dome you're in, or your nearest)
-			slots.add(new Slot(Txt.s("wheel.base", "Base"), Txt.s("wheel.base.does",
+			put(slots, EXPLORE + 5, new Slot(Txt.s("wheel.base", "Base"), Txt.s("wheel.base.does",
 				"Your dome's settings: switch it on or off, how it looks inside, and who you let in."),
 				null, icon(nanotechbody.base.BaseItems.ITEM), nanotechbody.client.base.BaseScreen::ask));
 		}
 		if (form == NanoForm.HUMAN && state.absorbed()) {
 			// last: your nanites out of you, back to the item (NanitesItem.takenOut)
-			slots.add(new Slot(Txt.s("wheel.take_out", "Take nanites out"), Txt.s("wheel.take_out.does",
+			put(slots, NANITES + 9, new Slot(Txt.s("wheel.take_out", "Take nanites out"), Txt.s("wheel.take_out.does",
 				"Out of your body and into your inventory as the Nanites item, with your suit's enchantments. Right-click it to take them in again."),
 				null, icon(nanotechbody.item.NanoItems.NANITES), () -> TakeOutWarning.takeOut(Minecraft.getInstance())));
 		}
@@ -1373,6 +1577,11 @@ public final class PowerWheel extends Screen {
 		{"wheel.suit_up", "Suit up", "suit"}, {"wheel.suit_off", "Suit off", "suit"}, {"wheel.water.gather", "Gather water", "water"},
 		{"wheel.water.gather_rain", "Gather rain", "water"}, {"wheel.water.gather_sea", "Gather the sea", "water"},
 		{"wheel.platform", "Building platform", "platform"}, {"wheel.listen", "Listen for villages", "listen"}, {"wheel.marker", "Marker", "marker"}};
+
+	/** Adds a slot at its place: its page and where it sits on it (1.18.0, see Slot.at). */
+	private static void put(final List<Slot> slots, final int place, final Slot slot) {
+		slots.add(slot.at(place));
+	}
 
 	private static List<Slot> ided(final List<Slot> slots) {
 		final java.util.Map<String, String> ids = new java.util.HashMap<>();

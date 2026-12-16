@@ -213,7 +213,7 @@ final class ControlMapParts {
 		server.runCommand("kill @e[type=minecraft:zombie]");
 
 		// 8. the power wheel's pages on a trackpad: half a notch's worth turns nothing, a whole one a page
-		context.runOnClient(client -> nanotechbody.client.PowerWheel.open(client, client.player));
+		context.runOnClient(client -> ActionScreenshots.openWheel(client));
 		context.waitTicks(4);
 		context.runOnClient(client -> {
 			if (client.gui.screen() instanceof nanotechbody.client.PowerWheel wheel) {
@@ -236,7 +236,7 @@ final class ControlMapParts {
 
 		// 9. the power wheel: only a box under the pointer counts (not just its direction); the Inside you page's switches
 		// are labeled; and "Keep items with nanites" is on the powers screen too
-		context.runOnClient(client -> nanotechbody.client.PowerWheel.open(client, client.player));
+		context.runOnClient(client -> ActionScreenshots.openWheel(client));
 		context.waitTicks(4);
 		context.runOnClient(client -> {
 			if (client.gui.screen() instanceof nanotechbody.client.PowerWheel wheel) {
@@ -252,8 +252,10 @@ final class ControlMapParts {
 		context.waitTicks(2);
 		context.runOnClient(client -> nanotechbody.client.PowerWheel.openInside(client, client.player));
 		context.waitTicks(4);
-		context.runOnClient(client -> log("the Inside you page's labels: " + (client.gui.screen() instanceof nanotechbody.client.PowerWheel wheel ? wheel.tags() : "no wheel")
-			+ " (expect Keep items, at least)"));
+		// (1.18.0: the switches are on the Nanites page now, named when you point at them: no labels under them)
+		context.runOnClient(client -> log("what's inside you on the wheel: opens on " + (client.gui.screen() instanceof nanotechbody.client.PowerWheel wheel
+			? wheel.tabName() + ", Keep items with nanites on it " + wheel.allNames().contains("Keep items with nanites") : "no wheel")
+			+ " (expect Inside you, true)"));
 		ActionScreenshots.snap(context, "controlmap-inside-page");
 		context.runOnClient(client -> client.gui.setScreen(new nanotechbody.client.NanoScreen(null)));
 		context.waitTicks(4);

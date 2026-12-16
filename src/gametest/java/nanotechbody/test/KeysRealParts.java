@@ -104,6 +104,13 @@ final class KeysRealParts {
 		context.runOnClient(client -> {
 			NanoSettings.gestures = Gestures.DEFAULTS;
 			NanoInput.sendGestures();
+			// (every one of the mod's keys back as it comes first: other parts bind the thrusters to M, say)
+			for (KeyMapping key : client.options.keyMappings) {
+				if (key.getName().startsWith("key.nanotechbody.")) {
+					key.setKey(key.getDefaultKey());
+				}
+			}
+			KeyMapping.resetMapping();
 			bind(NanoInput.BALL_KEY, InputConstants.KEY_B);
 			bind(NanoInput.SWARM_KEY, InputConstants.KEY_Y);
 			bind(NanoInput.COPY_KEY, InputConstants.KEY_M);
@@ -208,7 +215,7 @@ final class KeysRealParts {
 		context.waitTicks(5);
 		context.runOnClient(client -> {
 			client.options.setCameraType(CameraType.FIRST_PERSON);
-			nanotechbody.client.PowerWheel.open(client, client.player);
+			ActionScreenshots.openWheel(client);
 		});
 		context.waitTicks(10);
 		ActionScreenshots.snap(context, "keysreal-wheel-take-in");

@@ -41,6 +41,8 @@ public final class NanoSettings {
 		String quality = "normal";
 		/** Has the power wheel been opened yet (until then, your own body shows a reminder of its key)? */
 		boolean wheelUsed = false;
+		/** (1.18.0) Has a page of the power wheel been turned yet (until then, its middle says you can scroll for more)? */
+		boolean wheelTurned = false;
 		/** Has anything been taken into the nanites yet (until then, holding something they can take shows how)? */
 		boolean tookIn = false;
 		/** The suit's colors (SuitColors numbers: 0 the suit's own, 1 to 16 the dyes white to black). */
@@ -134,6 +136,7 @@ public final class NanoSettings {
 			labels = saved.labels;
 			hints = saved.hints;
 			wheelUsed = saved.wheelUsed;
+			wheelTurned = saved.wheelTurned;
 			tookIn = saved.tookIn;
 			shownOnce = saved.shownOnce;
 			takeInHinted = saved.takeInHinted;
@@ -185,6 +188,7 @@ public final class NanoSettings {
 		saved.labels = labels;
 		saved.hints = hints;
 		saved.wheelUsed = wheelUsed;
+		saved.wheelTurned = wheelTurned;
 		saved.tookIn = tookIn;
 		saved.shownOnce = shownOnce;
 		saved.takeInHinted = takeInHinted;
@@ -270,6 +274,8 @@ public final class NanoSettings {
 	public static volatile boolean hints = true;
 	/** The power wheel has been opened at least once (until then the hints remind you of its key, even in your own body). */
 	public static volatile boolean wheelUsed = false;
+	/** 1.18.0: a page of the power wheel has been turned at least once (until then its middle says you can scroll for more). */
+	public static volatile boolean wheelTurned = false;
 	/** Something has been taken into the nanites at least once (until then the hints say how, holding something they can take). */
 	public static volatile boolean tookIn = false;
 	/** 1.9.0 (see Saved). */

@@ -27,7 +27,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.phys.AABB;
 
 /**
- * A gallery of how things look (NANOTECH_ONLY=gallery, 1.17.0), the same shots on any version, for before and after:
+ * A gallery of how things look (NANOTECH_ONLY=lookgallery, 1.17.0), the same shots on any version, for before and after:
  * the suit's four styles from the front, three-quarters behind and close on the shoulder, the same with a full set of
  * diamond armor taken in, things inside sheathed on the back, held water (a ball and a floor), and the corner tips just
  * shown and after a while.
@@ -128,6 +128,61 @@ final class GalleryParts {
 			ActionScreenshots.setHud(client, false);
 			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 		});
+	}
+
+	/**
+	 * (1.18.0, NANOTECH_ONLY=suitlook) The suit's light and shape: each style at night (the soft glow round its lights), and
+	 * close up in the day (the Symbiote's rounded faces), on its own and with a set of diamond armor taken in.
+	 */
+	static void suitLook(final ClientGameTestContext context, final TestServerContext server) {
+		setup(context, server);
+		pick(context, 0);
+		suit(context, true);
+		final String[] styles = {"sleek", "heavy", "scales", "symbiote"};
+		server.runCommand("time set 18000");
+		context.waitTicks(10);
+		for (int style = 0; style < Looks.STYLES; style++) {
+			pick(context, Looks.withStyle(0, style));
+			context.waitTicks(60); // (the change's sweep of light over, and the suit settled)
+			camera(context, 0.55, 1.05, 2.4, 1.0);
+			ActionScreenshots.snap(context, "suitlook-night-" + styles[style] + "-front");
+			camera(context, -1.75, 1.35, -1.9, 1.15);
+			ActionScreenshots.snap(context, "suitlook-night-" + styles[style] + "-back");
+		}
+		server.runCommand("time set noon");
+		context.waitTicks(10);
+		pick(context, Looks.withStyle(0, Looks.SYMBIOTE));
+		context.waitTicks(60);
+		camera(context, 0.55, 1.05, 2.4, 1.0);
+		ActionScreenshots.snap(context, "suitlook-symbiote-front");
+		camera(context, 2.3, 1.2, 0.3, 1.1);
+		ActionScreenshots.snap(context, "suitlook-symbiote-side");
+		camera(context, 0.9, 1.75, 1.0, 1.5);
+		ActionScreenshots.snap(context, "suitlook-symbiote-shoulder");
+		server.runCommand("item replace entity @a armor.head with minecraft:diamond_helmet");
+		server.runCommand("item replace entity @a armor.chest with minecraft:diamond_chestplate");
+		server.runCommand("item replace entity @a armor.legs with minecraft:diamond_leggings");
+		server.runCommand("item replace entity @a armor.feet with minecraft:diamond_boots");
+		context.waitTicks(70);
+		camera(context, 0.55, 1.05, 2.4, 1.0);
+		ActionScreenshots.snap(context, "suitlook-symbiote-armor-front");
+		camera(context, 2.3, 1.2, 0.3, 1.1);
+		ActionScreenshots.snap(context, "suitlook-symbiote-armor-side");
+		server.runCommand("time set 18000");
+		context.waitTicks(10);
+		camera(context, 0.55, 1.05, 2.4, 1.0);
+		ActionScreenshots.snap(context, "suitlook-night-symbiote-armor-front");
+		server.runCommand("clear @a");
+		server.runCommand("time set noon");
+		server.runCommand("gamerule advance_time true");
+		pick(context, 0);
+		suit(context, false);
+		FixedCamera.active = false;
+		context.runOnClient(client -> {
+			ActionScreenshots.setHud(client, true);
+			client.options.setCameraType(CameraType.FIRST_PERSON);
+		});
+		log("suit look done");
 	}
 
 	static void gallery(final ClientGameTestContext context, final TestServerContext server) {

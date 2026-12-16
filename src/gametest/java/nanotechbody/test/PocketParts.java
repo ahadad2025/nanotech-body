@@ -86,8 +86,10 @@ final class PocketParts {
 			Inside.set(p, Inside.EMPTY.with(InsideKind.SHULKER_BOX, box));
 			p.getInventory().setItem(0, new ItemStack(Items.STONE, 32));
 			p.getInventory().setItem(1, new ItemStack(Items.SHULKER_BOX));
-			p.getInventory().setSelectedSlot(2);
 		});
+		// (the hotbar's third slot, picked on the player's side, the way a player does: the server hears of it; set only on
+		// the server's side, the two disagree about what's in hand for every part after this one)
+		context.runOnClient(client -> client.player.getInventory().setSelectedSlot(2));
 		context.waitTicks(10);
 
 		// 1. the Inside you page has it; the inventory has its button
@@ -165,6 +167,7 @@ final class PocketParts {
 		context.runOnClient(client -> {
 			client.gui.setScreen(null);
 			ActionScreenshots.setHud(client, false);
+			client.player.getInventory().setSelectedSlot(0);
 		});
 		server.runCommand("clear @a");
 		server.runOnServer(s -> Inside.set(player(s), Inside.EMPTY));

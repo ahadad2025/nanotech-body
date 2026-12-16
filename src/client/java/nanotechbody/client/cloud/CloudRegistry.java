@@ -24,6 +24,8 @@ public final class CloudRegistry {
 	public static final RenderStateDataKey<Boolean> CUBES = RenderStateDataKey.create(() -> "nanotechbody cubes");
 	/** A nanite mob (its entity id; see NaniteMobLayer). */
 	public static final RenderStateDataKey<Integer> NANITE_MOB = RenderStateDataKey.create(() -> "nanotechbody nanite mob");
+	/** (1.18.0) A nanite sheep's wool, the color of the ground under it (see SheepWool); none for the game's own. */
+	public static final RenderStateDataKey<Integer> WOOL = RenderStateDataKey.create(() -> "nanotechbody nanite wool");
 	/** What a nanite slime has swallowed, ready to draw (see SwallowedLook). */
 	public static final RenderStateDataKey<java.util.List<net.minecraft.client.renderer.item.ItemStackRenderState>> SWALLOWED =
 		RenderStateDataKey.create(() -> "nanotechbody swallowed");

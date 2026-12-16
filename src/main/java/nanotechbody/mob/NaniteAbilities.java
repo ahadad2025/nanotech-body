@@ -141,7 +141,26 @@ public final class NaniteAbilities {
 		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "nanite_rose"), builder -> builder.persistent(com.mojang.serialization.Codec.BOOL));
 	/** A nanite sheep someone dyed: it keeps that color instead of matching the ground. */
 	public static final AttachmentType<Boolean> OWN_COLOR = AttachmentRegistry.create(
-		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "nanite_own_color"), builder -> builder.persistent(com.mojang.serialization.Codec.BOOL));
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "nanite_own_color"), builder -> builder.persistent(com.mojang.serialization.Codec.BOOL)
+			// (1.18.0: everyone's game knows, to leave a dyed sheep's wool alone, see SheepWool)
+			.syncWith(net.minecraft.network.codec.ByteBufCodecs.BOOL, net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate.all()));
+	/**
+	 * (1.18.0) A nanite sheep hiding, until when (game time): it holds still with its head down as if grazing, and its wool
+	 * takes on the ground all round it (see SheepWool, in everyone's game). Mobs more than HIDE_SEEN blocks away lose track
+	 * of it (see hidden). Not saved: a sheep that's loaded again has stopped hiding.
+	 */
+	public static final AttachmentType<Long> HIDING = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "nanite_hiding"),
+		builder -> builder.syncWith(net.minecraft.network.codec.ByteBufCodecs.VAR_LONG, net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate.all()));
+	/** The chance a hurt nanite sheep hides, after a dash this long (ticks); how long it hides; how close something must be to still see it (blocks). */
+	public static final float HIDE_CHANCE = 0.5F;
+	public static final int HIDE_AFTER = 30;
+	public static final int HIDE_FOR = 120;
+	public static final double HIDE_SEEN = 4.0;
+	/** Hurt nanite sheep about to hide (when), and what scared each one. */
+	private static final Map<Sheep, Long> HIDE_AT = new WeakHashMap<>();
+	private static final Map<Sheep, Entity> SCARED_BY = new WeakHashMap<>();
+	private static final Identifier HIDING_ID = Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "nanite_hiding");
 
 	/** A cat's lives on top of its first, and the damage that's too much to come back from anyway (/kill, the void). */
 	public static final int CAT_LIVES = 8;
@@ -197,6 +216,8 @@ public final class NaniteAbilities {
 
 	public static void init() {
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+			HIDE_AT.clear();
+			SCARED_BY.clear();
 			READY.clear();
 			GUIDED.clear();
 			EXPIRES.clear();
@@ -283,27 +304,126 @@ public final class NaniteAbilities {
 			at.getBbWidth() * 0.4, at.getBbHeight() * 0.35, at.getBbWidth() * 0.4, 0.02);
 	}
 
-	// ---- sheep: chameleon wool, and it grows back on its own
+	// ---- sheep: wool the color of the ground under its hooves, hiding when hurt, and wool that grows back on its own
 
 	private static void sheep(final ServerLevel level, final Sheep sheep, final long now) {
-		if (!every(sheep, now, 100)) {
-			return;
-		}
-		if (sheep.isSheared() && !sheep.isBaby() && chance(sheep, SHEEP_REGROW)) {
+		hide(level, sheep, now);
+		if (every(sheep, now, 100) && sheep.isSheared() && !sheep.isBaby() && chance(sheep, SHEEP_REGROW)) {
 			sheep.setSheared(false);
 			puff(level, sheep, 14);
 			level.playSound(null, sheep, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 0.7F, 1.4F);
 		}
-		if (!Boolean.TRUE.equals(sheep.getAttached(OWN_COLOR))) {
-			final BlockPos below = sheep.getBlockPosBelowThatAffectsMyMovement();
-			final MapColor map = level.getBlockState(below).getMapColor(level, below);
-			if (map != MapColor.NONE) {
-				final DyeColor dye = nearestDye(map.col);
-				if (dye != sheep.getColor()) {
-					sheep.setColor(dye);
-					puff(level, sheep, 8);
+		// (1.18.0) its wool's dye (what shearing it gives): the ground under its four hooves, mixed (see WoolMix). Everyone's
+		// game draws the wool from the very pixels under them as it walks (see SheepWool); this is the dye nearest that.
+		if (every(sheep, now, 40) && !Boolean.TRUE.equals(sheep.getAttached(OWN_COLOR))) {
+			final WoolMix mix = new WoolMix();
+			final double yaw = Math.toRadians(sheep.yBodyRot);
+			final double forwardX = -Math.sin(yaw);
+			final double forwardZ = Math.cos(yaw);
+			final float size = sheep.getAgeScale();
+			for (double[] hoof : HOOVES) {
+				final double x = sheep.getX() + (forwardX * hoof[1] - forwardZ * hoof[0]) * size;
+				final double z = sheep.getZ() + (forwardZ * hoof[1] + forwardX * hoof[0]) * size;
+				final BlockPos below = BlockPos.containing(x, sheep.getY() - 0.01, z);
+				final MapColor map = level.getBlockState(below).getMapColor(level, below);
+				if (map != MapColor.NONE) {
+					mix.add(map.col);
 				}
 			}
+			final int rgb = mix.rgb();
+			if (rgb >= 0) {
+				final DyeColor dye = nearestDye(rgb);
+				if (dye != sheep.getColor()) {
+					sheep.setColor(dye);
+				}
+			}
+		}
+	}
+
+	/** Where a sheep's hooves are (blocks from its middle: to its left, and forward), standing still. */
+	private static final double[][] HOOVES = {{0.1875, 0.3125}, {-0.1875, 0.3125}, {0.1875, -0.4375}, {-0.1875, -0.4375}};
+
+	/** A hurt nanite sheep: hiding, it's found and bolts; else, now and then, it dashes off and then hides. */
+	private static void sheepHurt(final Sheep sheep, final @Nullable Entity attacker) {
+		if (sheep.getAttached(HIDING) != null) {
+			// found: it bolts (the hit just now set it panicking, the game's own way)
+			sheep.removeAttached(HIDING);
+			still(sheep, false);
+			SCARED_BY.remove(sheep);
+			return;
+		}
+		if (attacker == null || HIDE_AT.containsKey(sheep) || sheep.getRandom().nextFloat() >= HIDE_CHANCE) {
+			return;
+		}
+		HIDE_AT.put(sheep, sheep.level().getGameTime() + HIDE_AFTER);
+		SCARED_BY.put(sheep, attacker);
+	}
+
+	/** A sheep's dash before it hides, and its hiding: holding still, head down, mobs losing track of it. */
+	private static void hide(final ServerLevel level, final Sheep sheep, final long now) {
+		final Long at = HIDE_AT.get(sheep);
+		if (at != null && now >= at) {
+			HIDE_AT.remove(sheep);
+			if (sheep.isAlive() && sheep.onGround() && !sheep.isOnFire() && !sheep.isInWater() && !sheep.isPassenger() && !sheep.isLeashed()) {
+				sheep.setAttached(HIDING, now + HIDE_FOR);
+				still(sheep, true);
+				sheep.setLastHurtByMob(null); // (it stops running: holding still is its way out now)
+				sheep.getNavigation().stop();
+				puff(level, sheep, 10);
+				level.playSound(null, sheep, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.NEUTRAL, 0.35F, 1.6F);
+			} else {
+				SCARED_BY.remove(sheep);
+			}
+		}
+		final Long until = sheep.getAttached(HIDING);
+		if (until == null) {
+			return;
+		}
+		if (now >= until || !sheep.isAlive() || sheep.isOnFire() || sheep.isInWater() || sheep.isPassenger() || sheep.isLeashed()) {
+			sheep.removeAttached(HIDING);
+			still(sheep, false);
+			// whatever scared it still close by: it bolts now; gone: it goes back to grazing
+			final Entity scared = SCARED_BY.remove(sheep);
+			if (scared instanceof LivingEntity threat && threat.isAlive() && threat.level() == level && threat.distanceToSqr(sheep) < 10.0 * 10.0) {
+				sheep.setLastHurtByMob(threat);
+			}
+			return;
+		}
+		sheep.getNavigation().stop();
+	}
+
+	/** Holds a sheep still (its speed taken away while it hides), or lets it go again. */
+	private static void still(final Sheep sheep, final boolean still) {
+		final net.minecraft.world.entity.ai.attributes.AttributeInstance speed = sheep.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+		if (speed == null) {
+			return;
+		}
+		if (still) {
+			if (!speed.hasModifier(HIDING_ID)) {
+				speed.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(HIDING_ID, -1.0,
+					net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+			}
+		} else {
+			speed.removeModifier(HIDING_ID);
+		}
+	}
+
+	/** (1.18.0) Has this mob lost track of a hiding nanite sheep (more than HIDE_SEEN blocks away)? Players see it, if they look. */
+	public static boolean hidden(final LivingEntity looker, final LivingEntity target) {
+		return target instanceof Sheep && !(looker instanceof Player) && !looker.level().isClientSide() && target.getAttached(HIDING) != null
+			&& looker.distanceToSqr(target) > HIDE_SEEN * HIDE_SEEN;
+	}
+
+	/** Is this sheep hiding (for the tests)? */
+	public static boolean hiding(final Sheep sheep) {
+		return sheep.getAttached(HIDING) != null;
+	}
+
+	/** Makes a nanite sheep hide right away, as if it had been scared (for the tests). */
+	public static void hideNow(final Sheep sheep, final @Nullable Entity scaredBy) {
+		HIDE_AT.put(sheep, sheep.level().getGameTime());
+		if (scaredBy != null) {
+			SCARED_BY.put(sheep, scaredBy);
 		}
 	}
 
@@ -311,22 +431,27 @@ public final class NaniteAbilities {
 	private static final int[] DYE_RGB = {0xF9FFFE, 0xF9801D, 0xC74EBD, 0x3AB3DA, 0xFED83D, 0x80C71F, 0xF38BAA, 0x474F52, 0x9D9D97, 0x169C9C,
 		0x8932B8, 0x3C44AA, 0x835432, 0x5E7C16, 0xB02E26, 0x1D1D21};
 
-	/** The dye closest to a color (red, green and blue each counted the same). */
+	/** The dye closest to a color (1.18.0: the one that looks closest, see WoolMix; before, red, green and blue each counted the same). */
 	public static DyeColor nearestDye(final int rgb) {
+		final float[] lab = WoolMix.lab(rgb);
 		DyeColor best = DyeColor.WHITE;
-		int bestDistance = Integer.MAX_VALUE;
+		float bestDistance = Float.MAX_VALUE;
 		for (DyeColor dye : DyeColor.values()) {
-			final int c = DYE_RGB[dye.getId()];
-			final int dr = (c >> 16 & 255) - (rgb >> 16 & 255);
-			final int dg = (c >> 8 & 255) - (rgb >> 8 & 255);
-			final int db = (c & 255) - (rgb & 255);
-			final int distance = dr * dr + dg * dg + db * db;
+			final float distance = WoolMix.distance(lab, DYE_LAB[dye.getId()]);
 			if (distance < bestDistance) {
 				bestDistance = distance;
 				best = dye;
 			}
 		}
 		return best;
+	}
+
+	private static final float[][] DYE_LAB = new float[DYE_RGB.length][];
+
+	static {
+		for (int i = 0; i < DYE_RGB.length; i++) {
+			DYE_LAB[i] = WoolMix.lab(DYE_RGB[i]);
+		}
 	}
 
 	// ---- pig: a truffle snout (for more than truffles)
@@ -782,6 +907,9 @@ public final class NaniteAbilities {
 		}
 		final Entity attacker = source.getEntity();
 		final Entity direct = source.getDirectEntity();
+		if (!blocked && taken > 0.0F && entity instanceof Sheep sheep && NaniteMobs.is(sheep) && sheep.isAlive()) {
+			sheepHurt(sheep, attacker);
+		}
 		if (!blocked && taken > 0.0F) {
 			// llama spit: a coat of nanites that slows you
 			if (direct instanceof LlamaSpit spit && spit.getOwner() instanceof Llama llama && NaniteMobs.is(llama)) {
