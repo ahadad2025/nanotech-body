@@ -295,7 +295,9 @@ final class BaseParts {
 			final UUID set = Bases.get(level).setAt(new BlockPos(X - HALF, GROUND, Z - HALF));
 			final ItemStack single = BaseItems.single(set);
 			final Component far = Rods.whyNot(level, p, single, new BlockPos(X + 110, GROUND, Z));
-			log("a rod 110 blocks off: " + (far == null ? "allowed" : far.getString()));
+			log("a rod 110 blocks off: " + (far == null ? "allowed" : far.getString()) + " (expect allowed: 256 across since 1.16.1)");
+			final Component farther = Rods.whyNot(level, p, single, new BlockPos(X + 300, GROUND, Z));
+			log("a rod 300 blocks off: " + (farther == null ? "allowed" : farther.getString()) + " (expect: 256 blocks across at most)");
 			final ItemStack fresh = new ItemStack(BaseItems.ITEM);
 			BlockPos[] spots = {new BlockPos(X + 300, GROUND, Z), new BlockPos(X + 312, GROUND, Z), new BlockPos(X + 312, GROUND, Z + 12)};
 			ItemStack next = fresh;
@@ -307,6 +309,24 @@ final class BaseParts {
 			final Component near = Rods.whyNot(level, p, next, new BlockPos(X + 300, GROUND, Z + 12));
 			log("a second base 300 blocks away, 4th rod: " + (near == null ? "allowed" : near.getString()) + " (expect: only ... blocks away)");
 		});
+		// 13. (1.16.1) a rod the world turns down stays in your hand: right-click the ground 600 blocks off with one of the set
+		server.runOnServer(s -> player(s).setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+			BaseItems.single(Bases.get(s.overworld()).setAt(new BlockPos(X - HALF, GROUND, Z - HALF)))));
+		tp(server, X + 600.5, GROUND, Z + 1.6, 180.0F, 50.0F);
+		context.waitTicks(40);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(10);
+		context.runOnClient(client -> log("a rod 600 blocks off, right-clicked: in your hand (your game) "
+			+ (client.player.getMainHandItem().isEmpty() ? "nothing" : client.player.getMainHandItem().getHoverName().getString())
+			+ " (expect Nanite Rod), the block there " + client.level.getBlockState(new BlockPos(X + 600, GROUND, Z)).getBlock().getName().getString()
+			+ " (expect Air)"));
+		server.runOnServer(s -> log("  the world: in hand " + (player(s).getMainHandItem().isEmpty() ? "nothing" : player(s).getMainHandItem().getHoverName().getString())
+			+ ", the block there " + s.overworld().getBlockState(new BlockPos(X + 600, GROUND, Z)).getBlock().getName().getString()));
+		context.runOnClient(client -> {
+			final net.minecraft.network.chat.Component said = ((nanotechbody.client.mixin.HudAccessor) client.gui.hud).nanotech$getOverlayMessage();
+			log("  on screen: " + (said == null ? "-" : said.getString()));
+		});
+		server.runOnServer(s -> player(s).setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY));
 		server.runCommand("kill @e[type=item]");
 	}
 }

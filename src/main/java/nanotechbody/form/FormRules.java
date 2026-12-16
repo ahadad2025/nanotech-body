@@ -42,6 +42,9 @@ public final class FormRules {
 	 */
 	public static BooleanSupplier clientThrustPress = () -> false;
 
+	/** On your own game: is this jump press Control + Space in the rain, for the rain's hold (1.16.1)? Not the glider then. */
+	public static BooleanSupplier clientRainPress = () -> false;
+
 	/** Jump mid-fall without an elytra: the nanites make a glider. */
 	public static boolean canNanoGlide(final Player player) {
 		if (player.level().isClientSide() && !clientHasPowers.getAsBoolean()) {
@@ -72,7 +75,9 @@ public final class FormRules {
 			// (1.16.0) the first press of jump in the air opens it at once, no fall needed first: wherever there's room under
 			// you to glide (a hop down a hill isn't), and with an elytra inside anywhere in the air, the way a worn one opens.
 			// Not on the press that lights the thrusters instead (two quick jumps). Its own key opens it anywhere in the air.
-			&& !(player.level().isClientSide() && clientThrustPress.getAsBoolean())
+			&& !(player.level().isClientSide() && (clientThrustPress.getAsBoolean() || clientRainPress.getAsBoolean()))
+			// (held by the rain, Space rises: it doesn't open the glider)
+			&& !RiptideRules.airSwimming(player)
 			&& (!elytraInside(player).isEmpty() || airBelow(player));
 	}
 
@@ -147,6 +152,22 @@ public final class FormRules {
 	}
 
 	/** Wearing a real glider (elytra or similar)? Then the game's own gliding wins. */
+	/**
+	 * Flying an elytra your nanites can push along (sprint, or the empty hand's right-click; see ElytraServer.boost): one
+	 * inside you on the nanite glider, or (1.16.1) one you wear, with your nanites in you.
+	 */
+	public static boolean elytraBoostable(final Player player) {
+		if (!player.isFallFlying() || player.onGround()) {
+			return false;
+		}
+		final NanoState state = NanoAttachments.get(player);
+		if (!state.absorbed() || state.chilled()) {
+			return false;
+		}
+		return state.form() == NanoForm.GLIDER && !elytraInside(player).isEmpty()
+			|| (state.form() == NanoForm.HUMAN || state.form() == NanoForm.GLIDER) && hasRealGlider(player);
+	}
+
 	public static boolean hasRealGlider(final LivingEntity entity) {
 		for (EquipmentSlot slot : EquipmentSlot.VALUES) {
 			if (LivingEntity.canGlideUsing(entity.getItemBySlot(slot), slot)) {

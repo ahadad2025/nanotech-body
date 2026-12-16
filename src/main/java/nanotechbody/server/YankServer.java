@@ -79,7 +79,7 @@ public final class YankServer {
 			return;
 		}
 		final double distance = player.getEyePosition().distanceTo(target.getBoundingBox().getCenter());
-		if (distance < 2.0 || distance > YankRules.RANGE + 2.0 || !player.hasLineOfSight(target)) {
+		if (distance < 2.0 || distance > YankRules.range() + 2.0 || !player.hasLineOfSight(target)) {
 			return;
 		}
 		if (!NanoServer.spend(player, EnergyRules.GRAPPLE)) {
@@ -103,7 +103,7 @@ public final class YankServer {
 		run.ticks++;
 		final Entity target = player.level().getEntity(run.target);
 		if (target == null || !target.isAlive() || !free(player, NanoAttachments.get(player)) || !YankRules.grabbable(target, player)
-			|| run.ticks > YankRules.TIMEOUT || player.distanceTo(target) > YankRules.RANGE + 8.0) {
+			|| run.ticks > YankRules.timeout() || player.distanceTo(target) > YankRules.range() + 8.0) {
 			end(player, run, target, false);
 			return;
 		}

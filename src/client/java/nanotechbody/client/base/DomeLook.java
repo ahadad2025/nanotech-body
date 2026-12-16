@@ -1,6 +1,13 @@
 package nanotechbody.client.base;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -11,7 +18,10 @@ import nanotechbody.client.look.Glow;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -43,6 +53,29 @@ public final class DomeLook {
 	private static final double RIPPLE = 0.9;
 	/** The grid shows within this many blocks of you. */
 	private static final double NEAR = 22.0;
+
+	private static @Nullable RenderType glass;
+
+	/**
+	 * What the dome is drawn with: light added on top, like lightning, but never written into the depth the game keeps, so
+	 * it never hides what's behind it (1.16.1: water, glass and ice past the wall vanished; they're drawn after it).
+	 */
+	private static RenderType glass() {
+		if (glass == null) {
+			final RenderPipeline plain = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+				.withLocation(Identifier.fromNamespaceAndPath(nanotechbody.NanotechBody.MOD_ID, "pipeline/dome_glass"))
+				.withVertexShader(Identifier.withDefaultNamespace("core/rendertype_lightning"))
+				.withFragmentShader(Identifier.withDefaultNamespace("core/rendertype_lightning"))
+				.withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+				.withPrimitiveTopology(PrimitiveTopology.QUADS)
+				// (the game's depth runs backwards: nearer is greater; tested against, never written)
+				.withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+				.withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
+				.build();
+			glass = RenderType.create("nanotechbody_dome_glass", RenderSetup.builder(plain).sortOnUpload().createRenderSetup());
+		}
+		return glass;
+	}
 
 	static double now() {
 		return System.nanoTime() / 1.0E9;
@@ -101,7 +134,7 @@ public final class DomeLook {
 		}
 		final Vec3 eye = minecraft.gameRenderer.mainCamera().position();
 		final double reach = minecraft.options.getEffectiveRenderDistance() * 16.0 + 48.0;
-		context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.lightning(), (pose, buffer) -> {
+		context.submitNodeCollector().submitCustomGeometry(context.poseStack(), glass(), (pose, buffer) -> {
 			final Painter paint = new Painter(pose.pose(), buffer, eye);
 			for (Dome dome : domes) {
 				if (Dome.gap(dome.box, new net.minecraft.world.phys.AABB(eye, eye)) > reach) {
@@ -111,7 +144,14 @@ public final class DomeLook {
 					outline(paint, dome, 1.0);
 					continue;
 				}
-				final Anim anim = anims.get(dome.set);
+				// (a dome merged from several sets rises again when any of them forms)
+				Anim anim = null;
+				for (UUID member : dome.members) {
+					final Anim one = anims.get(member);
+					if (one != null && (anim == null || one.start > anim.start)) {
+						anim = one;
+					}
+				}
 				if (anim != null && anim.up) {
 					final double age = t - anim.start;
 					crawl(paint, dome, Math.min(1.0, age / CRAWL));

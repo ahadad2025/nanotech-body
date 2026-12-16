@@ -130,6 +130,8 @@ public final class NanoPayloads {
 		public static final int LISTEN = 58;
 		/** The power wheel is open (1.12.0): teammates' shared markers, please (see server MarkerServer). */
 		public static final int TEAM_MARKERS = 59;
+		/** Riptide (1.16.1): Control + Space in the rain, and the rain holds you up (see RiptideRules.hold). */
+		public static final int RAIN_SWIM = 60;
 
 		public static final Type<Action> TYPE = new Type<>(id("action"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Action> CODEC =
@@ -260,10 +262,11 @@ public final class NanoPayloads {
 	 */
 	/** World to players: the powers switched off for everyone in this world (feature bits; see WorldPowers). */
 	/** What this world's owner has set for everyone: the powers switched off, and the world's flags (see WorldPowers). */
-	public record WorldOff(long off, int flags) implements CustomPacketPayload {
+	public record WorldOff(long off, int flags, int grapple) implements CustomPacketPayload {
 		public static final Type<WorldOff> TYPE = new Type<>(id("world_off"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, WorldOff> CODEC =
-			StreamCodec.composite(ByteBufCodecs.VAR_LONG, WorldOff::off, ByteBufCodecs.VAR_INT, WorldOff::flags, WorldOff::new);
+			StreamCodec.composite(ByteBufCodecs.VAR_LONG, WorldOff::off, ByteBufCodecs.VAR_INT, WorldOff::flags, ByteBufCodecs.VAR_INT,
+				WorldOff::grapple, WorldOff::new);
 
 		@Override
 		public Type<WorldOff> type() {

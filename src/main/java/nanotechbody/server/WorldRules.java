@@ -44,10 +44,13 @@ public final class WorldRules {
 			WorldPowers.off = (high != null ? (long) high << 32 : 0L) | (saved != null ? saved & 0xFFFFFFFFL : 0L);
 			final Integer flags = server.overworld().getAttached(NanoAttachments.WORLD_FLAGS);
 			WorldPowers.setFlags(flags != null ? flags : 0);
+			final Integer grapple = server.overworld().getAttached(NanoAttachments.GRAPPLE_RANGE);
+			WorldPowers.grappleRange = grapple != null && grapple > 0 ? grapple : WorldPowers.GRAPPLE_DEFAULT;
 		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			WorldPowers.off = 0;
 			WorldPowers.setFlags(0);
+			WorldPowers.grappleRange = WorldPowers.GRAPPLE_DEFAULT;
 		});
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> tell(handler.player));
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
@@ -72,6 +75,10 @@ public final class WorldRules {
 					.then(Commands.literal("on").executes(context -> naniteRate(context, 100)))
 					.then(Commands.argument("percent", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 400))
 						.executes(context -> naniteRate(context, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(context, "percent")))))
+				.then(Commands.literal("grapple")
+					.executes(WorldRules::grappleSaid)
+					.then(Commands.argument("blocks", com.mojang.brigadier.arguments.IntegerArgumentType.integer(WorldPowers.GRAPPLE_MIN, WorldPowers.GRAPPLE_MAX))
+						.executes(context -> grapple(context, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(context, "blocks")))))
 				.then(Commands.literal("nanite")
 					.then(Commands.argument("mobs", net.minecraft.commands.arguments.EntityArgument.entities())
 						.then(Commands.literal("on").executes(context -> makeNanite(context, true)))
@@ -118,10 +125,36 @@ public final class WorldRules {
 			? Txt.t("world.no_nanite_mobs", "No nanite mobs appear here. (/nanoworld nanitemobs on to bring them back)")
 			: Txt.t("world.nanite_mobs", "Nanite mobs appear %s%% as often as usual here. (/nanoworld nanitemobs off|on|<percent>)", naniteRate))
 			.withStyle(ChatFormatting.AQUA), false);
+		context.getSource().sendSuccess(() -> grappleLine().copy().withStyle(ChatFormatting.AQUA), false);
 		return 1;
 	}
 
 	/** How common nanite mobs are in this world, percent of the usual (0: none). */
+	/** How far the grapple arm reaches here (1.16.1). */
+	private static Component grappleLine() {
+		return Txt.t("world.grapple", "The grapple arm reaches %s blocks here. (/nanoworld grapple <blocks> to change it, from %s to %s; 64 is usual)",
+			WorldPowers.grappleRange, WorldPowers.GRAPPLE_MIN, WorldPowers.GRAPPLE_MAX);
+	}
+
+	private static int grappleSaid(final CommandContext<CommandSourceStack> context) {
+		context.getSource().sendSuccess(() -> grappleLine().copy().withStyle(ChatFormatting.AQUA), false);
+		return 1;
+	}
+
+	/** Sets how far the grapple arm reaches in this world, and tells everyone's game. */
+	private static int grapple(final CommandContext<CommandSourceStack> context, final int blocks) {
+		final MinecraftServer server = context.getSource().getServer();
+		WorldPowers.grappleRange = blocks;
+		server.overworld().setAttached(NanoAttachments.GRAPPLE_RANGE, blocks);
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			tell(player);
+		}
+		final Component said = Txt.t("world.now_grapple", "The grapple arm now reaches %s blocks in this world.", blocks);
+		NanotechBody.LOG.info("[nanotech] {}: {}", context.getSource().getTextName(), said.getString());
+		context.getSource().sendSuccess(() -> said.copy().withStyle(ChatFormatting.AQUA), true);
+		return 1;
+	}
+
 	private static int naniteRate(final CommandContext<CommandSourceStack> context, final int percent) {
 		nanotechbody.mob.NaniteMobs.setRate(context.getSource().getServer().overworld(), percent);
 		final Component said = percent == 0 ? Txt.t("world.now_no_nanite_mobs", "No more nanite mobs will appear in this world.")
@@ -198,7 +231,7 @@ public final class WorldRules {
 	/** Tells this player's game what this world has set (powers switched off, and its flags). */
 	private static void tell(final ServerPlayer player) {
 		if (ServerPlayNetworking.canSend(player, NanoPayloads.WorldOff.TYPE)) {
-			ServerPlayNetworking.send(player, new NanoPayloads.WorldOff(WorldPowers.off, WorldPowers.flags()));
+			ServerPlayNetworking.send(player, new NanoPayloads.WorldOff(WorldPowers.off, WorldPowers.flags(), WorldPowers.grappleRange));
 		}
 	}
 }

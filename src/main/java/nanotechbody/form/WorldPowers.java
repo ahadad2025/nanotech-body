@@ -12,6 +12,11 @@ public final class WorldPowers {
 
 	/** The power bits switched off here (on the server: this world's; in a player's game: the world they're playing in). */
 	public static volatile long off = 0L;
+	/** How far the grapple arm reaches (blocks; /nanoworld grapple, 1.16.1): 64 unless set, from 8 to 512. */
+	public static final int GRAPPLE_DEFAULT = 64;
+	public static final int GRAPPLE_MIN = 8;
+	public static final int GRAPPLE_MAX = 512;
+	public static volatile int grappleRange = GRAPPLE_DEFAULT;
 	/** Costs switched off for everyone here: every power free, as in creative (/nanoworld costs off). */
 	public static volatile boolean freePlay = false;
 	/** No free nanites on a first join here: they have to be crafted (/nanoworld starter off). */

@@ -26,16 +26,23 @@ public final class GrappleRules {
 	private GrappleRules() {
 	}
 
-	/** How far the arm reaches (blocks). */
-	public static final double RANGE = 32.0;
+	/**
+	 * How far the arm reaches (blocks): 64 (1.16.1; it was 32), or whatever the world's op set with /nanoworld grapple (see
+	 * WorldPowers.grappleRange; each player's game is told it).
+	 */
+	public static double range() {
+		return WorldPowers.grappleRange;
+	}
 	/** How long the arm takes to reach out and grab (ticks) before it starts to pull. */
 	public static final int SHOOT = 3;
 	/** Top pulling speed (blocks per tick): 20 blocks a second. */
 	public static final double REEL = 1.0;
 	/** How quickly the speed follows the pull: the share of the difference made up each tick. */
 	private static final double FOLLOW = 0.3;
-	/** It lets go on its own after this long (ticks), in case something got in the way. */
-	public static final int TIMEOUT = 80;
+	/** It lets go on its own after this long (ticks), in case something got in the way: the reel from its full reach and more. */
+	public static int timeout() {
+		return 48 + (int) Math.ceil(range() / REEL);
+	}
 	/** Close enough to where it was pulling you (blocks): you've arrived. */
 	public static final double ARRIVE = 0.7;
 

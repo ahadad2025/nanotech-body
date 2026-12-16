@@ -548,6 +548,11 @@ public final class PowerWheel extends Screen {
 		return best;
 	}
 
+	/** (For the checks) the slot it takes you to be pointing at right now (-1 for none). */
+	public int pointedNow() {
+		return this.hovered;
+	}
+
 	/** (For the checks) the name of the slot a point is on, or null if it's on none. */
 	public @Nullable String pointing(final double x, final double y) {
 		final int index = this.pointedAt(x, y);
@@ -583,7 +588,13 @@ public final class PowerWheel extends Screen {
 
 	@Override
 	public void extractRenderState(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
-		this.hovered = this.pointedAt(mouseX, mouseY);
+		final int under = this.pointedAt(mouseX, mouseY);
+		if (under >= 0 || !NanoSettings.wheelKeepsPick) {
+			this.hovered = under;
+		} else if (Math.hypot(mouseX - this.width / 2.0, mouseY - this.height / 2.0) < this.radius() - SLOT) {
+			// ("Wheel keeps your pick": off a power it stays picked, unless you go back to the middle)
+			this.hovered = -1;
+		}
 		final int cx = this.width / 2;
 		final int cy = this.height / 2;
 		final int radius = this.radius();
@@ -611,8 +622,10 @@ public final class PowerWheel extends Screen {
 			final boolean lit = Boolean.TRUE.equals(slot.lit());
 			final int x = at[i][0] - SLOT / 2;
 			final int y = at[i][1] - SLOT / 2;
-			graphics.fill(x, y, x + SLOT, y + SLOT, on ? (slot.whyNot() == null ? 0xF0205870 : 0xF0503030) : lit ? 0xE8163848 : 0xE8182024);
-			graphics.outline(x, y, SLOT, SLOT, on ? (slot.whyNot() == null ? AQUA : 0xFFD08080) : lit ? 0xFF3FA8BF : 0xFF3A4A52);
+			// (1.16.1: a power switched on kept a blue box, which read as still picked after the pointer left it; now only the one
+			// you point at is blue and outlined, and one that's on keeps the light in its corner)
+			graphics.fill(x, y, x + SLOT, y + SLOT, on ? (slot.whyNot() == null ? 0xF0205870 : 0xF0503030) : lit ? 0xE81A262C : 0xE8182024);
+			graphics.outline(x, y, SLOT, SLOT, on ? (slot.whyNot() == null ? AQUA : 0xFFD08080) : 0xFF3A4A52);
 		}
 		for (int i = 0; i < count; i++) {
 			graphics.item(this.slots.get(i).icon(), at[i][0] - 8, at[i][1] - 8);
@@ -1216,7 +1229,7 @@ public final class PowerWheel extends Screen {
 			final BlockHitResult aim = NanoInput.grappleAim(player);
 			slots.add(priced(player, new Slot(Txt.s("wheel.grapple", "Grapple arm"), Txt.s("wheel.grapple.does", "Shoot an arm at the block you're looking at and reel yourself in."),
 				first(form == NanoForm.GRAPPLE ? null : switchWhyNot(form, NanoForm.GRAPPLE), busy,
-					aim == null ? Txt.s("wheel.grapple.why_not", "Look at a block up to 32 blocks away") : null), icon(Items.LEAD), () -> {
+					aim == null ? Txt.s("wheel.grapple.why_not", "Look at a block up to %s blocks away", (int) nanotechbody.form.GrappleRules.range()) : null), icon(Items.LEAD), () -> {
 					final BlockHitResult target = NanoInput.grappleAim(player);
 					if (target != null) {
 						NanoInput.send(new NanoPayloads.Grapple(target.getLocation()));

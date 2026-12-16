@@ -52,6 +52,12 @@ public class NaniteRodsItem extends BlockItem {
 		}
 		final ItemStack stack = context.getItemInHand();
 		final int left = BaseItems.rods(stack);
+		if (context.getLevel().isClientSide()) {
+			// (1.16.1) your own game doesn't guess: only the world knows whether this rod may go down. Guessing, a rod the world
+			// turned down (too far, too near someone's base) vanished from your hand until the inventory was looked at again.
+			// The world puts the rod down and hands you what's left; your game just shows it.
+			return InteractionResult.SUCCESS;
+		}
 		if (context.getLevel() instanceof ServerLevel server) {
 			final Component why = Rods.whyNot(server, player, stack, context.getClickedPos());
 			if (why != null) {

@@ -228,6 +228,7 @@ public final class SuitEnchanting {
 			took.append(Txt.t("suit.works_while_on", " (it works while the suit is on)").withStyle(ChatFormatting.GRAY));
 		}
 		player.sendOverlayMessage(took);
+		riptideNote(player, merge);
 		// everyone nearby sees the book's light pour into you
 		final NanoPayloads.Soak soak = new NanoPayloads.Soak(player.getId(), hand == InteractionHand.MAIN_HAND);
 		final Set<ServerPlayer> watchers = new HashSet<>(PlayerLookup.tracking(player));
@@ -341,6 +342,24 @@ public final class SuitEnchanting {
 			}
 			player.sendSystemMessage(text.append(Txt.t("suit.key_puts_it_on", " (%s puts the suit on)", Component.keybind("key.nanotechbody.suit"))
 				.withStyle(ChatFormatting.GRAY)));
+			riptideNote(player, soaked.merge());
+		}
+	}
+
+	/**
+	 * Riptide just went into the suit (1.16.1): what it does and its keys, in chat, where it stays (its powers were hard to
+	 * find: nothing said how to use them until rain fell on you).
+	 */
+	private static void riptideNote(final ServerPlayer player, final SuitEnchants.Merge merge) {
+		for (net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> one : merge.took()) {
+			if (one.is(net.minecraft.world.item.enchantment.Enchantments.RIPTIDE)) {
+				player.sendSystemMessage(Txt.t("suit.riptide_note", "Riptide is in your suit. Out in the rain, press %s + %s and the rain holds"
+					+ " you like water: %s swims, %s rises, %s dives; land or leave the rain to let go. %s gathers the rain, or the sea,"
+					+ " into water you can shape, set and throw. Underwater you swim fast and leap out like a dolphin.",
+					Component.keybind("key.sprint"), Component.keybind("key.jump"), Component.keybind("key.forward"), Component.keybind("key.jump"),
+					Component.keybind("key.sneak"), Component.keybind("key.nanotechbody.water")).withStyle(ChatFormatting.AQUA));
+				return;
+			}
 		}
 	}
 

@@ -57,6 +57,9 @@ public abstract class LivingEntityMixin {
 	@Shadow
 	protected abstract double getEffectiveGravity();
 
+	@Shadow
+	protected boolean jumping;
+
 	/**
 	 * The ball rolls with its own feel: it builds speed slowly, keeps it, turns wide, and in the air it keeps
 	 * flying the way it was going. Bounces happen as it hits things (see EntityMixin).
@@ -97,7 +100,7 @@ public abstract class LivingEntityMixin {
 		if (!((Object) this instanceof Player player) || !nanotechbody.form.RiptideRules.airSwimming(player)) {
 			return;
 		}
-		player.setDeltaMovement(nanotechbody.form.RiptideRules.airSwim(player, input, player.getDeltaMovement()));
+		player.setDeltaMovement(nanotechbody.form.RiptideRules.airSwim(player, input, player.getDeltaMovement(), this.jumping, player.isShiftKeyDown()));
 		player.move(MoverType.SELF, player.getDeltaMovement());
 		player.resetFallDistance();
 		ci.cancel();

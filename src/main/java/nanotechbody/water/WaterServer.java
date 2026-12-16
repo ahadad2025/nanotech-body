@@ -105,6 +105,7 @@ public final class WaterServer {
 	public static void tick(final ServerPlayer player) {
 		if (RiptideRules.airSwimming(player)) {
 			NanoServer.drain(player, WaterRules.RAIN_SWIM_COST);
+			player.resetFallDistance(); // (sinking slowly in the rain's hold isn't a fall)
 		}
 	}
 

@@ -64,7 +64,13 @@ public final class Domes {
 		if (player.level() instanceof ServerLevel server) {
 			return Bases.isFriend(server.getServer(), dome.owner, player.getUUID());
 		}
-		return clientTrusted.contains(dome.set);
+		// (any of a merged dome's sets: they're all the same owner's, who lets people in to all of them)
+		for (java.util.UUID member : dome.members) {
+			if (clientTrusted.contains(member)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** May this player change things at this spot (break, place, use)? Anywhere outside a dome, yes. */

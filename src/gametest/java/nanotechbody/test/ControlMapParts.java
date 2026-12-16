@@ -133,7 +133,7 @@ final class ControlMapParts {
 		context.waitTicks(80); // (the rain takes a moment to start)
 
 		// 1. in the rain with Riptide, on the ground: how to swim through it, and how to gather it
-		context.runOnClient(client -> log("in the rain with Riptide: " + hints(client) + " (expect sprint + jump: swim through the rain; G: gather rain)"));
+		context.runOnClient(client -> log("in the rain with Riptide: " + hints(client) + " (expect sprint + jump: swim through the rain; U: gather rain)"));
 
 		// 2. swimming through it
 		tp(server, GROUND, 0.5, 0.0F, -12.0F);
@@ -144,7 +144,7 @@ final class ControlMapParts {
 		context.getInput().holdKeyFor(options -> options.keyJump, 3);
 		context.waitTicks(10);
 		context.runOnClient(client -> log("swimming through the rain (" + RiptideRules.airSwimming(client.player) + "): " + hints(client)
-			+ " (expect look: steer, let go of sprint: drop)"));
+			+ " (expect W: swim where you look; jump / crouch: up / down; land, or leave the rain: let go)"));
 		context.getInput().releaseKey(options -> options.keyUp);
 		context.getInput().releaseKey(options -> options.keySprint);
 		context.waitTicks(40);
