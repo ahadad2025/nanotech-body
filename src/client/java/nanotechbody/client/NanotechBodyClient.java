@@ -66,6 +66,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 		nanotechbody.client.water.WaterClient.init();
 		FormRules.clientHasPowers = NanoInput::worldHasMod;
 		FormRules.clientThrustPress = NanoInput::thrustPressNow;
+		FormRules.clientRainPress = NanoInput::rainPressNow;
 		ClimbRules.clientInput = player -> player instanceof LocalPlayer local ? local.input.keyPresses : Input.EMPTY;
 		NanoSettings.load();
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Splat.TYPE, (payload, context) ->
@@ -99,6 +100,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.WorldOff.TYPE, (payload, context) -> {
 			nanotechbody.form.WorldPowers.off = payload.off();
 			nanotechbody.form.WorldPowers.setFlags(payload.flags());
+			nanotechbody.form.WorldPowers.grappleRange = payload.grapple();
 		});
 
 		nanotechbody.client.base.ClientDomes.init();

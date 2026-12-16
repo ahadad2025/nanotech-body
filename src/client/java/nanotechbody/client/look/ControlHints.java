@@ -323,6 +323,14 @@ public final class ControlHints {
 			}
 			default -> {
 				// your own body: only what's worth knowing right now
+				if (nanotechbody.form.FormRules.elytraBoostable(player)) {
+					// (1.16.1) flying an elytra you wear: your nanites boost it, as they do one inside you
+					title.append(Txt.s("hint.title.elytra", "Elytra"));
+					lines.add(new Line(key(keys.keySprint), nanotechbody.form.EnergyRules.affords(player, nanotechbody.form.EnergyRules.ELYTRA_BOOST)
+						? Txt.s("hint.does.boost_energy", "boost (%s energy)", Math.round(nanotechbody.form.EnergyRules.ELYTRA_BOOST))
+						: Txt.s("hint.does.boost_no_energy", "boost (not enough energy)")));
+					lines.add(new Line(Txt.s("hint.keys.look_down_up", "Look down / up"), Txt.s("hint.does.dive_float", "dive / float")));
+				}
 			}
 		}
 		// Riptide's water powers (1.9.0), in your own body: swimming through the rain, the rain, the water
@@ -331,9 +339,11 @@ public final class ControlHints {
 			// (gathering: the water key, if it's set; else on the power wheel's line)
 			final String gather = NanoInput.WATER_KEY.isUnbound() ? null : key(NanoInput.WATER_KEY);
 			if (nanotechbody.form.RiptideRules.airSwimming(player)) {
+				// (1.16.1: the rain holds you the way water does)
 				title.append(Txt.s("hint.title.rain_swimming", "Swimming through the rain"));
-				lines.add(new Line(Txt.s("hint.keys.look", "Look"), Txt.s("hint.does.steer", "steer")));
-				lines.add(new Line(Txt.s("hint.keys.let_go_of", "Let go of %s", sprint), Txt.s("hint.does.drop", "drop")));
+				lines.add(new Line(key(keys.keyUp), Txt.s("hint.does.swim_where_you_look", "swim where you look")));
+				lines.add(new Line(jump + " / " + crouch, Txt.s("hint.does.up_down", "up / down")));
+				lines.add(new Line(Txt.s("hint.keys.land_or_leave_the_rain", "Land, or leave the rain"), Txt.s("hint.does.let_go", "let go")));
 			} else if (player.isInWater()) {
 				title.append(Txt.s("hint.title.riptide_water", "Riptide: in the water"));
 				lines.add(new Line(Txt.s("hint.keys.swim_up_fast", "Swim up fast, looking up"), Txt.s("hint.does.dolphin_leap", "leap out like a dolphin")));
@@ -344,8 +354,8 @@ public final class ControlHints {
 				}
 			} else if (nanotechbody.form.RiptideRules.inRain(player)) {
 				title.append(Txt.s("hint.title.riptide_rain", "Riptide: in the rain"));
-				lines.add(new Line(Txt.s("hint.keys.crouch_plus", "%s + %s", sprint, jump), Txt.s("hint.does.swim_through_the_rain",
-					"swim through the rain (keep sprinting)")));
+				lines.add(new Line(Txt.s("hint.keys.crouch_plus", "%s + %s", sprint, jump), Txt.s("hint.does.swim_in_the_rain",
+					"swim through the rain")));
 				if (gather != null) {
 					lines.add(new Line(gather, Txt.s("hint.does.gather_rain", "gather rain")));
 				} else {

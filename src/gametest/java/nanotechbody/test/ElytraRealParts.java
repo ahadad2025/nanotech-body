@@ -260,6 +260,49 @@ final class ElytraRealParts {
 		log("an elytra inside, M at a cow: " + state(context, server));
 		jumpTwice(context, server, "an elytra inside, as a cow", 4);
 
+		// 11. (1.16.1) an elytra you wear: the nanites boost it too (sprint, or the empty hand's right-click), and the corner
+		// says so
+		reset(context, server);
+		server.runCommand("item replace entity @a armor.chest with minecraft:elytra");
+		server.runCommand(String.format(Locale.ROOT, "tp @a %.1f %d 0.5 0 10", CX, GROUND + 90));
+		context.waitTicks(8);
+		context.getInput().holdKeyFor(options -> options.keyJump, 3);
+		context.waitTicks(10);
+		log("an elytra worn, a jump while falling: " + state(context, server));
+		context.runOnClient(client -> log("  the corner says " + hints(client)));
+		boostWith(context, server, "an elytra worn", "sprint");
+		boostWith(context, server, "an elytra worn", "right-click");
+		server.runCommand("item replace entity @a armor.chest with minecraft:air");
+
+		// 12. (1.16.1) creative: the game's own flying switched off up in the air, with an elytra worn or inside, opens it
+		for (int round = 0; round < 3; round++) {
+			reset(context, server);
+			server.runCommand("gamemode creative @a");
+			if (round == 0) {
+				server.runCommand("item replace entity @a armor.chest with minecraft:elytra");
+			} else if (round == 1) {
+				elytraInside(server);
+			}
+			server.runCommand(String.format(Locale.ROOT, "tp @a %.1f %d 0.5 0 10", CX, GROUND + 40));
+			context.waitTicks(10);
+			server.runOnServer(s -> {
+				player(s).getAbilities().flying = true;
+				player(s).onUpdateAbilities();
+			});
+			context.waitTicks(20);
+			context.runOnClient(client -> log("  creative, flying before the two jumps: " + client.player.getAbilities().flying + " (expect true)"));
+			context.getInput().holdKeyFor(options -> options.keyJump, 2);
+			context.waitTicks(2);
+			context.getInput().holdKeyFor(options -> options.keyJump, 2);
+			context.waitTicks(10);
+			final String what = round == 0 ? "an elytra worn" : round == 1 ? "an elytra inside" : "no elytra";
+			final boolean expect = round < 2;
+			context.runOnClient(client -> log("creative, " + what + ", flying switched off up high: flying " + client.player.getAbilities().flying
+				+ ", gliding " + client.player.isFallFlying() + " (expect " + expect + ")"));
+			server.runCommand("item replace entity @a armor.chest with minecraft:air");
+			server.runCommand("gamemode survival @a");
+		}
+
 		reset(context, server);
 		server.runCommand("nanoworld costs off");
 		log("done");

@@ -6,14 +6,14 @@ import net.minecraft.server.MinecraftServer;
 
 /**
  * How big bases can be and how far apart, for a world (ops change them with /nanoworld base ...):
- * - across: one dome at most this far between its rods (100);
- * - size: a base (one owner's touching domes) at most this many blocks each way (250);
+ * - across: one dome at most this far between its rods (256; 100 before 1.16.1);
+ * - size: a base (one owner's touching domes) at most this many blocks each way (512; 250 before 1.16.1);
  * - spacing: one owner's bases at least this far apart, edge to edge, in each dimension (1,000);
  * - clearance: no dome this near someone else's base unless they've let you in (50);
  * - on: whether domes work at all here.
  */
 public record BaseLimits(int across, int size, int spacing, int clearance, boolean on) {
-	public static final BaseLimits DEFAULT = new BaseLimits(100, 250, 1000, 50, true);
+	public static final BaseLimits DEFAULT = new BaseLimits(256, 512, 1000, 50, true);
 	public static final Codec<BaseLimits> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 		Codec.INT.optionalFieldOf("across", DEFAULT.across).forGetter(BaseLimits::across),
 		Codec.INT.optionalFieldOf("size", DEFAULT.size).forGetter(BaseLimits::size),

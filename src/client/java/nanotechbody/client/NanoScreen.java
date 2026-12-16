@@ -201,7 +201,9 @@ public final class NanoScreen extends OptionsSubScreen {
 		this.list.addSmall(
 			lookSwitch("taprepeat", "Tap the wheel key", "A quick tap of the power wheel's key (not held) uses the last power you picked on the wheel again."
 				+ " Off: a tap opens the wheel and leaves it open.", NanoSettings.tapRepeats, value -> NanoSettings.tapRepeats = value),
-			null);
+			lookSwitch("keeppick", "Wheel keeps your pick", "On the power wheel, the last power you pointed at stays picked when the pointer"
+				+ " moves off it (back to the middle lets go of it), and letting go of the key uses it. Off: only the power under the pointer"
+				+ " is picked.", NanoSettings.wheelKeepsPick, value -> NanoSettings.wheelKeepsPick = value));
 		this.list.addBig(net.minecraft.client.gui.components.Button.builder(Txt.t("screen.keys_for_every_power", "Keys for every power..."),
 				button -> this.minecraft.gui.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(this, this.options)))
 			.tooltip(Tooltip.create(Txt.t("screen.keys_tip", "Every power has a key in Controls, under Nanotech Body. The ones for gestures are"

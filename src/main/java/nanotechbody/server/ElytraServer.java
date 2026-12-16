@@ -51,7 +51,8 @@ public final class ElytraServer {
 
 	/** The empty hand's right-click while gliding with an elytra inside. */
 	public static void boost(final ServerPlayer player) {
-		if (NanoAttachments.get(player).form() != NanoForm.GLIDER || !player.isFallFlying() || FormRules.elytraInside(player).isEmpty()) {
+		// (an elytra inside you on the nanite glider, or since 1.16.1 one you wear)
+		if (!FormRules.elytraBoostable(player)) {
 			return;
 		}
 		if (!NanoServer.spend(player, EnergyRules.ELYTRA_BOOST)) {

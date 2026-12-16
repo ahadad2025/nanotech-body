@@ -391,6 +391,9 @@ public final class NanoInput {
 				// jump lets go of the grapple arm, with a little hop (and counts as the first of two jumps: jump again
 				// quickly to light the thrusters)
 				lastJumpTap = tick;
+			} else if (rainStart(player)) {
+				// Control + Space in the rain (1.16.1): the rain holds you (not the first of two jumps for the thrusters)
+				lastJumpTap = -100;
 			} else if (minecraft.options.keyShift.isDown() && state.form() != NanoForm.THRUST) {
 				if (state.form() == NanoForm.SWARM) {
 					send(new NanoPayloads.Action(NanoPayloads.Action.UNSWARM));
@@ -407,6 +410,7 @@ public final class NanoInput {
 			}
 		}
 		jumpWasDown = jumpDown;
+		creativeWings(player);
 		if (thrustPending >= 0) {
 			if (!jumpDown || player.onGround() || !FormSwitch.thrustGesture(state.form())) {
 				thrustPending = -1; // let go (or landed) too soon: that was just two hops
@@ -612,8 +616,7 @@ public final class NanoInput {
 		final int choice = nanotechbody.form.NanoUse.choice(player);
 		// gliding on an elytra inside: a boost, whatever the right-click is picked for (a bow you want to shoot as you fly
 		// goes in your hand)
-		if (player.isFallFlying() && NanoAttachments.get(player).form() == NanoForm.GLIDER
-			&& !nanotechbody.form.FormRules.elytraInside(player).isEmpty() && player.getMainHandItem().isEmpty()) {
+		if (nanotechbody.form.FormRules.elytraBoostable(player) && player.getMainHandItem().isEmpty()) {
 			useFresh = false;
 			elytraBoost(player);
 			return true;
@@ -674,7 +677,7 @@ public final class NanoInput {
 		if (far == null && nanotechbody.form.NanoUse.choice(player) == nanotechbody.form.NanoUse.GRAPPLE && tick - grappleToldAt > 40) {
 			// (1.9.0: say why nothing happened, now and then: nothing to grab within reach)
 			grappleToldAt = tick;
-			label(Txt.s("why_not.grapple_far", "Too far to grab: %s blocks at most", (int) GrappleRules.RANGE));
+			label(Txt.s("why_not.grapple_far", "Too far to grab: %s blocks at most", (int) GrappleRules.range()));
 		}
 		// a far mob in the way: the arm grabs it and reels it in to you instead (see YankRules)
 		if (form != NanoForm.GRAPPLE && ClientPlayNetworking.canSend(NanoPayloads.Yank.TYPE)) {
@@ -696,7 +699,7 @@ public final class NanoInput {
 	/** Where the grapple arm would grab, aiming where you look (within its reach), or null if there's nothing there. */
 	static @Nullable BlockHitResult grappleAim(final LocalPlayer player) {
 		final net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
-		final net.minecraft.world.phys.Vec3 end = eye.add(player.getViewVector(1.0F).scale(GrappleRules.RANGE));
+		final net.minecraft.world.phys.Vec3 end = eye.add(player.getViewVector(1.0F).scale(GrappleRules.range()));
 		// (the blocks' own shapes, not the ones you get while you can slip through them: you still grab leaves and bars)
 		final BlockHitResult far = player.level().clip(new net.minecraft.world.level.ClipContext(eye, end,
 			net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE,
@@ -828,6 +831,44 @@ public final class NanoInput {
 	}
 
 	/**
+	 * Creative (1.16.1): switching the game's own flying off in the air, with an elytra on or inside you and room below to
+	 * glide, opens the wings straight away (before, you just dropped until you jumped again).
+	 */
+	private static void creativeWings(final LocalPlayer player) {
+		if (!flewBefore || player.getAbilities().flying || !player.getAbilities().mayfly || player.onGround() || player.isFallFlying()
+			|| player.isInWater() || player.isPassenger() || player.isSpectator()) {
+			return;
+		}
+		if (!FormRules.hasRealGlider(player) && FormRules.elytraInside(player).isEmpty() || !FormRules.airBelow(player)) {
+			return;
+		}
+		if (player.tryToStartFallFlying()) {
+			player.connection.send(new net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket(player,
+				net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
+		}
+	}
+
+	/**
+	 * Is this jump press Control + Space where the rain could hold you up (Riptide in your nanites, out in the rain)? Asked
+	 * by the game's glider first (see FormRules.clientRainPress), so the same press doesn't open the glider too.
+	 */
+	public static boolean rainPressNow() {
+		final LocalPlayer player = Minecraft.getInstance().player;
+		return player != null && Minecraft.getInstance().options.keySprint.isDown() && nanotechbody.form.RiptideRules.mayRainSwim(player)
+			&& !nanotechbody.form.RiptideRules.airSwimming(player);
+	}
+
+	/** Control + Space in the rain (1.16.1): the rain takes hold of you, here and in the world. */
+	private static boolean rainStart(final LocalPlayer player) {
+		if (!rainPressNow()) {
+			return false;
+		}
+		nanotechbody.form.RiptideRules.hold(player);
+		send(new NanoPayloads.Action(NanoPayloads.Action.RAIN_SWIM));
+		return true;
+	}
+
+	/**
 	 * A jump press, for the thrusters: two quick presses in the air light them (creative players' two quick presses
 	 * already switch on the game's own flying, so they light them from a glide instead), one press while gliding
 	 * lights them too, and two quick presses while flying on them cut them.
@@ -924,12 +965,13 @@ public final class NanoInput {
 		final boolean flying = (state.form() == NanoForm.THRUST || state.form() == NanoForm.GLIDER && player.isFallFlying()) && !player.onGround();
 		// (taps are counted only while flying; any from before are thrown away, so they can't add up to a double tap)
 		boolean tapped = false;
+		final boolean elytra = FormRules.elytraBoostable(player);
 		while (minecraft.options.keySprint.consumeClick()) {
-			tapped = state.form() == NanoForm.THRUST || state.form() == NanoForm.GLIDER;
+			tapped = state.form() == NanoForm.THRUST || state.form() == NanoForm.GLIDER || elytra;
 		}
-		if (tapped && flying && state.form() == NanoForm.GLIDER && !FormRules.elytraInside(player).isEmpty()) {
+		if (tapped && elytra) {
 			// (1.16.0) flying on an elytra inside: sprint is the boost, whatever's in your hand (as it boosts on thrusters and
-			// as the swarm); the steady glide is the nanite wings' own
+			// as the swarm); the steady glide is the nanite wings' own. (1.16.1) An elytra you wear too, on nanite energy.
 			if (nanotechbody.form.ThrustRules.cruising(player)) {
 				cruise(player, false);
 			}

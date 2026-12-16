@@ -27,6 +27,11 @@ public final class Dome {
 	public static final double MAX_RISE = 24.0;
 
 	public final UUID set;
+	/**
+	 * The sets of rods it stands on (1.16.1): just its own, or, when one owner's domes touch, all of theirs, merged into one
+	 * dome (see merged); {@code set} is the first of them, whose looks it has.
+	 */
+	public final List<UUID> members;
 	public final UUID owner;
 	public final String ownerName;
 	/** Switched on (protecting) or off (a plain area, shown as a faint outline). */
@@ -55,8 +60,9 @@ public final class Dome {
 	public final int beacons;
 
 	private Dome(final UUID set, final UUID owner, final String ownerName, final boolean on, final int sky, final int bright,
-		final List<BlockPos> rods, final double[] xs, final double[] zs, final int beacons) {
+		final List<BlockPos> rods, final double[] xs, final double[] zs, final int beacons, final List<UUID> members) {
 		this.set = set;
+		this.members = List.copyOf(members);
 		this.owner = owner;
 		this.ownerName = ownerName;
 		this.on = on;
@@ -121,7 +127,61 @@ public final class Dome {
 		if (hull == null || !bigEnough(hull[0], hull[1])) {
 			return null;
 		}
-		return new Dome(set, owner, ownerName, on, sky, bright, rods, hull[0], hull[1], beacons);
+		return new Dome(set, owner, ownerName, on, sky, bright, rods, hull[0], hull[1], beacons, List.of(set));
+	}
+
+	/** Does it stand on this set of rods (its own, or one merged into it)? */
+	public boolean has(final UUID rodSet) {
+		return this.members.contains(rodSet);
+	}
+
+	/**
+	 * One owner's domes that touch, all switched on or all off, become one dome (1.16.1: two domes side by side were two
+	 * shells with a wall between them): the rubber band round all their rods, with the looks of the first set (by id, so
+	 * it doesn't change), as high as the highest of them. The world and every player's game work it out the same way.
+	 */
+	public static List<Dome> merged(final List<Dome> domes) {
+		final List<Dome> out = new ArrayList<>();
+		final boolean[] used = new boolean[domes.size()];
+		for (int i = 0; i < domes.size(); i++) {
+			if (used[i]) {
+				continue;
+			}
+			used[i] = true;
+			final List<Dome> group = new ArrayList<>();
+			group.add(domes.get(i));
+			for (int g = 0; g < group.size(); g++) {
+				final Dome one = group.get(g);
+				for (int j = 0; j < domes.size(); j++) {
+					final Dome other = domes.get(j);
+					if (!used[j] && other.owner.equals(one.owner) && other.on == one.on && other.touches(one)) {
+						used[j] = true;
+						group.add(other);
+					}
+				}
+			}
+			if (group.size() == 1) {
+				out.add(group.getFirst());
+				continue;
+			}
+			group.sort(Comparator.comparing(d -> d.set.toString()));
+			final Dome first = group.getFirst();
+			final List<BlockPos> rods = new ArrayList<>();
+			final List<UUID> members = new ArrayList<>();
+			int beacons = 0;
+			for (Dome one : group) {
+				rods.addAll(one.rods);
+				members.add(one.set);
+				beacons = Math.max(beacons, one.beacons);
+			}
+			final double[][] hull = hull(rods);
+			if (hull == null) {
+				out.addAll(group);
+				continue;
+			}
+			out.add(new Dome(first.set, first.owner, first.ownerName, first.on, first.sky, first.bright, rods, hull[0], hull[1], beacons, members));
+		}
+		return List.copyOf(out);
 	}
 
 	/** The rods' middles that make the rubber band (counter-clockwise), or null if they're all in a line (or fewer than 3). */
@@ -205,7 +265,7 @@ public final class Dome {
 		return least;
 	}
 
-	/** The widest it is: the greatest distance between two rods (one dome is 100 across at most). */
+	/** The widest it is: the greatest distance between two rods (one dome is 256 across at most, unless the world says otherwise). */
 	public static double across(final List<BlockPos> rods) {
 		double most = 0.0;
 		for (int i = 0; i < rods.size(); i++) {

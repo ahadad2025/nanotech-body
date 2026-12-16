@@ -29,7 +29,9 @@ public final class DomeSky {
 		final Dome dome = ClientDomes.guardAt(minecraft.gameRenderer.mainCamera().position());
 		double want = 0.0;
 		if (dome != null && dome.sky != 0) {
-			final long now = Math.floorMod(minecraft.level.getDefaultClockTime() - (long) shown, 24000L);
+			// (the world's own time: the clock the game keeps never has the shift in it; 1.16.0 took the shift off it
+			// again, so the sky chased itself and never settled: the moon bobbing, the sky flashing)
+			final long now = Math.floorMod(minecraft.level.getDefaultClockTime(), 24000L);
 			final long target = dome.sky == 1 ? 6000L : 12600L;
 			double delta = target - now;
 			if (delta > 12000.0) {

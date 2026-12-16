@@ -132,6 +132,12 @@ public final class NanoAttachments {
 		builder -> builder.initializer(() -> 0).persistent(com.mojang.serialization.Codec.INT)
 	);
 
+	/** On the overworld: how far the grapple arm reaches in this world (1.16.1, /nanoworld grapple; 0: as usual), kept with the world. */
+	public static final AttachmentType<Integer> GRAPPLE_RANGE = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "grapple_range"),
+		builder -> builder.initializer(() -> 0).persistent(com.mojang.serialization.Codec.INT)
+	);
+
 	/** On the overworld: the powers switched off for everyone in this world (see WorldPowers), kept with the world. */
 	public static final AttachmentType<Integer> WORLD_OFF = AttachmentRegistry.create(
 		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "world_off"),

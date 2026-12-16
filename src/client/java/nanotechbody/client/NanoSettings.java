@@ -56,6 +56,7 @@ public final class NanoSettings {
 		boolean simpleControls = false;
 		/** 1.9.0: a quick tap of the power wheel's key uses the last power picked on it. */
 		boolean tapRepeats = true;
+		boolean wheelKeepsPick = false;
 		/** 1.9.0: flying on thrusters or as the swarm, the energy bar's number is the flight time left. */
 		boolean flightTime = true;
 		/** A fast ball's trail of cubes (1.15.0). */
@@ -138,6 +139,7 @@ public final class NanoSettings {
 			takeInHinted = saved.takeInHinted;
 			simpleControls = saved.simpleControls;
 			tapRepeats = saved.tapRepeats;
+			wheelKeepsPick = saved.wheelKeepsPick;
 			flightTime = saved.flightTime;
 			trail = saved.trail;
 			aimMark = saved.aimMark;
@@ -188,6 +190,7 @@ public final class NanoSettings {
 		saved.takeInHinted = takeInHinted;
 		saved.simpleControls = simpleControls;
 		saved.tapRepeats = tapRepeats;
+		saved.wheelKeepsPick = wheelKeepsPick;
 		saved.flightTime = flightTime;
 		saved.trail = trail;
 		saved.aimMark = aimMark;
@@ -274,6 +277,11 @@ public final class NanoSettings {
 	public static volatile int takeInHinted = 0;
 	public static volatile boolean simpleControls = false;
 	public static volatile boolean tapRepeats = true;
+	/**
+	 * The power wheel keeps the last power you pointed at picked when the pointer moves off it (the middle lets go of it),
+	 * and letting go of the key uses it (1.16.1; off: only the one under the pointer is picked).
+	 */
+	public static volatile boolean wheelKeepsPick = false;
 	public static volatile boolean flightTime = true;
 	/** A fast ball leaves a short trail of its cubes, yours and other players' (1.15.0). */
 	public static volatile boolean trail = true;

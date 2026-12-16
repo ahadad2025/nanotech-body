@@ -393,6 +393,12 @@ public final class NanoServer {
 				}
 			}
 			case NanoPayloads.Action.UNCRUISE -> nanotechbody.form.ThrustRules.CRUISING.remove(player.getUUID());
+			case NanoPayloads.Action.RAIN_SWIM -> {
+				// (the world checks it can: Riptide on, out in the rain, in your own shape, the energy for it)
+				if (nanotechbody.form.RiptideRules.mayRainSwim(player)) {
+					nanotechbody.form.RiptideRules.hold(player);
+				}
+			}
 			case NanoPayloads.Action.RIPTIDE_LEAP -> {
 				if (nanotechbody.form.RiptideRules.on(player)) {
 					nanotechbody.form.RiptideRules.leapt(player);
@@ -819,7 +825,7 @@ public final class NanoServer {
 		final Vec3 eye = player.getEyePosition();
 		final Vec3 toward = point.subtract(eye);
 		final double length = toward.length();
-		if (length < 1.0 || length > GrappleRules.RANGE + 2.0) {
+		if (length < 1.0 || length > GrappleRules.range() + 2.0) {
 			return;
 		}
 		// (the blocks' own shapes, not the ones a player who can slip through leaves and bars gets: those still hold the arm)
@@ -1453,7 +1459,7 @@ public final class NanoServer {
 			player.resetFallDistance();
 			final GrappleHold hold = state.grapple().orElse(null);
 			if (hold == null || !state.feature(NanoFeatures.GRAPPLE) || player.isPassenger() || player.getAbilities().flying
-				|| counters.grappleTicks > GrappleRules.TIMEOUT || !player.level().isLoaded(hold.block())
+				|| counters.grappleTicks > GrappleRules.timeout() || !player.level().isLoaded(hold.block())
 				|| player.level().getBlockState(hold.block()).getCollisionShape(player.level(), hold.block()).isEmpty()) {
 				return state.withForm(NanoForm.HUMAN);
 			}

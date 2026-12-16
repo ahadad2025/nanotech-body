@@ -299,6 +299,24 @@ public class ActionScreenshots implements FabricClientGameTest {
 			if (wants.test("v116")) {
 				V116Parts.v116(context, server);
 			}
+			if (wants.test("rainreal")) {
+				RainRealParts.rainReal(context, server);
+			}
+			if (wants.test("domesky")) {
+				DomeSkyParts.domeSky(context, server);
+			}
+			if (wants.test("grapplefar")) {
+				GrappleFarParts.grappleFar(context, server);
+			}
+			if (wants.test("domemerge")) {
+				DomeMergeParts.domeMerge(context, server);
+			}
+			if (wants.test("wheelpick")) {
+				WheelPickParts.wheelPick(context, server);
+			}
+			if (wants.test("findall")) {
+				FindAllParts.findAll(context, server);
+			}
 			if (wants.test("shothits")) {
 				ShotHitParts.shots(context, server);
 			}

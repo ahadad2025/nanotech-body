@@ -22,7 +22,7 @@ import net.minecraft.world.phys.AABB;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Putting rods down and taking them up: the rules (one dome is at most 100 across, a base at most 250 by 250, your
+ * Putting rods down and taking them up: the rules (one dome is at most 256 across, a base at most 512 by 512, your
  * bases 1,000 blocks apart, and no dome near someone else's base unless they've let you in), forming the dome when the
  * 4th rod goes down, and bringing it down when too few rods are left (2, or 3 in a line).
  */
@@ -101,17 +101,31 @@ public final class Rods {
 		joined.add(would);
 		for (int i = 0; i < joined.size(); i++) {
 			for (Dome other : bases.domes()) {
-				if (!joined.contains(other) && other.owner.equals(owner) && !other.set.equals(would.set) && other.touches(joined.get(i))) {
+				if (!joined.contains(other) && other.owner.equals(owner) && !other.has(would.set) && other.touches(joined.get(i))) {
 					joined.add(other);
 				}
 			}
 		}
 		final AABB base = Bases.box(joined);
+		// (1.16.1) touching domes merge into one dome, which can reach into the corners between them: that keeps clear of
+		// other players' bases too
+		if (joined.size() > 1) {
+			for (List<Dome> others : bases.bases()) {
+				final Dome first = others.get(0);
+				if (first.owner.equals(owner) || Bases.isFriend(level.getServer(), first.owner, owner) || player.canUseGameMasterBlocks()) {
+					continue;
+				}
+				if (Dome.gap(base, Bases.box(others)) < limits.clearance()) {
+					return Txt.t("base.no.near_other", "Too close to %s's base: domes stay %s blocks from other players' bases unless they let you in",
+						first.ownerName, limits.clearance());
+				}
+			}
+		}
 		if (Math.max(base.maxX - base.minX, base.maxZ - base.minZ) > limits.size() + 1.0) {
 			return Txt.t("base.no.too_big", "That would make your base bigger than %s by %s blocks", limits.size(), limits.size());
 		}
 		for (List<Dome> other : bases.bases()) {
-			if (!other.get(0).owner.equals(owner) || other.stream().anyMatch(joined::contains) || other.stream().anyMatch(d -> d.set.equals(would.set))) {
+			if (!other.get(0).owner.equals(owner) || other.stream().anyMatch(joined::contains) || other.stream().anyMatch(d -> d.has(would.set))) {
 				continue;
 			}
 			final double gap = Dome.gap(base, Bases.box(other));

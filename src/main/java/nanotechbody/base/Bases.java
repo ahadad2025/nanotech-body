@@ -99,7 +99,7 @@ public final class Bases {
 
 	public @Nullable Dome dome(final UUID set) {
 		for (Dome dome : domes) {
-			if (dome.set.equals(set)) {
+			if (dome.has(set)) {
 				return dome;
 			}
 		}
@@ -159,7 +159,6 @@ public final class Bases {
 
 	private void rebuild() {
 		final List<Dome> all = new ArrayList<>();
-		final List<Dome> on = new ArrayList<>();
 		for (BaseData.RodSet set : sets.values()) {
 			if (!set.formed() || set.rods().size() < 3) {
 				continue;
@@ -168,13 +167,17 @@ public final class Bases {
 				set.rods(), beaconsNear(set.rods()));
 			if (dome != null) {
 				all.add(dome);
-				if (dome.on) {
-					on.add(dome);
-				}
 			}
 		}
-		domes = List.copyOf(all);
-		guarding = List.copyOf(on);
+		// (1.16.1) one owner's touching domes are one dome
+		domes = Dome.merged(all);
+		final List<Dome> guards = new ArrayList<>();
+		for (Dome dome : domes) {
+			if (dome.on) {
+				guards.add(dome);
+			}
+		}
+		guarding = List.copyOf(guards);
 	}
 
 	/** How many Nanite Beacons stand within reach of any of these rods. */

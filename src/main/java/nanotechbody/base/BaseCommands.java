@@ -14,8 +14,8 @@ import net.minecraft.network.chat.Component;
  * /nanoworld base (ops): whether Nanite Base Protection works in this world, and its limits:
  * - /nanoworld base: what's set;
  * - /nanoworld base off|on;
- * - /nanoworld base across <blocks>: one dome at most this far between its rods (100);
- * - /nanoworld base size <blocks>: a base (touching domes) at most this big each way (250);
+ * - /nanoworld base across <blocks>: one dome at most this far between its rods (256);
+ * - /nanoworld base size <blocks>: a base (touching domes) at most this big each way (512);
  * - /nanoworld base spacing <blocks>: one player's bases at least this far apart (1,000);
  * - /nanoworld base clearance <blocks>: domes at least this far from other players' bases (50).
  */

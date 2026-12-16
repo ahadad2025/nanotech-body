@@ -177,18 +177,40 @@ public final class BaseScreenServer {
 		if (set == null || !mayChange(player, set)) {
 			return;
 		}
+		// (1.16.1) a dome merged from several sets: switching it and its looks go for all of them, so it stays one dome
+		final Dome before = bases.dome(set.id());
+		final List<UUID> together = before != null ? before.members : List.of(set.id());
 		switch (act.action()) {
 			case SWITCH -> {
-				set = set.switched(act.value() != 0);
-				bases.put(set);
+				for (UUID id : together) {
+					final BaseData.RodSet one = bases.set(id);
+					if (one != null && mayChange(player, one)) {
+						bases.put(one.switched(act.value() != 0));
+					}
+				}
+				set = bases.set(set.id());
 				final Dome dome = bases.dome(set.id());
 				if (set.on() && dome != null) {
 					DomeGuard.clearOut(level, dome);
 				}
 				NanotechBody.LOG.info("[nanotech] {} switched their dome {}", player.getName().getString(), set.on() ? "on" : "off");
 			}
-			case SKY -> bases.put(set.look(Math.floorMod(act.value(), 3), set.bright()));
-			case BRIGHT -> bases.put(set.look(set.sky(), Math.max(0, Math.min(4, act.value()))));
+			case SKY -> {
+				for (UUID id : together) {
+					final BaseData.RodSet one = bases.set(id);
+					if (one != null && mayChange(player, one)) {
+						bases.put(one.look(Math.floorMod(act.value(), 3), one.bright()));
+					}
+				}
+			}
+			case BRIGHT -> {
+				for (UUID id : together) {
+					final BaseData.RodSet one = bases.set(id);
+					if (one != null && mayChange(player, one)) {
+						bases.put(one.look(one.sky(), Math.max(0, Math.min(4, act.value()))));
+					}
+				}
+			}
 			case LET_IN -> Bases.setFriend(level.getServer(), set.owner(), act.who(), act.name(), true);
 			case TAKE_OUT -> Bases.setFriend(level.getServer(), set.owner(), act.who(), act.name(), false);
 			case AUDIENCE -> {

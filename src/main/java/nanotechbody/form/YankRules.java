@@ -25,13 +25,17 @@ public final class YankRules {
 	}
 
 	/** How far the arm reaches (as far as for a block). */
-	public static final double RANGE = GrappleRules.RANGE;
+	public static double range() {
+		return GrappleRules.range();
+	}
 	/** How long the arm takes to reach out and grab (ticks), as for a block. */
 	public static final int SHOOT = GrappleRules.SHOOT;
 	/** Top reeling speed (blocks per tick): 18 blocks a second. */
 	public static final double REEL = 0.9;
-	/** It lets go on its own after this long (ticks), in case something got in the way. */
-	public static final int TIMEOUT = 50;
+	/** It lets go on its own after this long (ticks), in case something got in the way (longer for a longer reach). */
+	public static int timeout() {
+		return 50 + (int) Math.ceil(Math.max(0.0, range() - 32.0) / REEL);
+	}
 	/** Where the mob is brought: this far in front of you (blocks). */
 	public static final double IN_FRONT = 1.7;
 	/** Close enough to that spot: it's arrived (blocks). */
@@ -103,7 +107,7 @@ public final class YankRules {
 	 * {@code blocked}, the first block in the way, if there is one), or null.
 	 */
 	public static @Nullable Entity aim(final Player player, final Vec3 eye, final Vec3 look, final @Nullable Vec3 blocked) {
-		final Vec3 end = blocked != null ? blocked : eye.add(look.scale(RANGE));
+		final Vec3 end = blocked != null ? blocked : eye.add(look.scale(range()));
 		final AABB area = new AABB(eye, end).inflate(1.0 + AIM_SLACK);
 		Entity best = null;
 		double bestDistance = Double.MAX_VALUE;

@@ -42,15 +42,19 @@ public final class ClientDomes {
 	}
 
 	private static void receive(final BasePayloads.Sync sync) {
-		final List<Dome> all = new ArrayList<>();
-		final List<Dome> on = new ArrayList<>();
+		final List<Dome> each = new ArrayList<>();
 		for (BasePayloads.SetView set : sync.sets()) {
 			final Dome dome = set.dome();
 			if (dome != null) {
-				all.add(dome);
-				if (dome.on) {
-					on.add(dome);
-				}
+				each.add(dome);
+			}
+		}
+		// (1.16.1) one owner's touching domes are one dome, worked out here the way the world does
+		final List<Dome> all = Dome.merged(each);
+		final List<Dome> on = new ArrayList<>();
+		for (Dome dome : all) {
+			if (dome.on) {
+				on.add(dome);
 			}
 		}
 		sets = List.copyOf(sync.sets());
@@ -87,7 +91,7 @@ public final class ClientDomes {
 
 	public static @Nullable Dome byId(final UUID id) {
 		for (Dome dome : Domes.clientDomes) {
-			if (dome.set.equals(id)) {
+			if (dome.has(id)) {
 				return dome;
 			}
 		}

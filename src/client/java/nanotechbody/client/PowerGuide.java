@@ -122,9 +122,11 @@ public final class PowerGuide {
 		final String bridgeKey = key(NanoInput.BRIDGE_KEY);
 		return List.of(
 			power(NanoFeatures.GLIDER, "glider", "Glider", Txt.s("power.glider.how", "jump in the air"),
-				"A wing of cubes catches the air and you sail where you look. It opens on your first press of jump in the air, with a few"
-					+ " blocks of air under you. Look down to dive faster, up to float slower. Landing ends it."
-					+ " (A real elytra wins.) With an elytra inside you it flies like one: jumping twice opens it, and sprint boosts.", null),
+				Txt.s("power.glider.more2", "A wing of cubes catches the air and you sail where you look. It opens on your first press of jump in"
+					+ " the air, with a few blocks of air under you. Look down to dive faster, up to float slower. Landing ends it. With an"
+					+ " elytra inside you it flies like one: jumping twice opens it. An elytra you wear wins over the wing, and either way"
+					+ " sprint (or right-click with an empty hand) boosts it on nanite energy. In creative, switching off flying up in the"
+					+ " air with an elytra opens it."), null, null),
 			power(NanoFeatures.CUSHION, "cushion", "Soft landing", Txt.s("power.cushion.how", "happens by itself"),
 				Txt.s("power.cushion.more", "Land a fall of more than 3 blocks and your cubes soak it up: you dip, a ripple runs out across the ground, and you keep"
 					+ " going without getting hurt.") + Txt.s("power.cushion.chilled", " Chilled, they only soak up half of it."), "",
@@ -177,9 +179,10 @@ public final class PowerGuide {
 					energy(nanotechbody.form.EnergyRules.THRUST_START, nanotechbody.form.EnergyRules.THRUST * second),
 					amount(boost() * second), amount(nanotechbody.form.EnergyRules.THRUST_CRUISE * second))),
 			power(NanoFeatures.GRAPPLE, "grapple", "Grapple arm", Txt.s("power.grapple.how", "right-click a far block or mob with an empty hand"),
-				"Your arm shoots out as a strand of cubes, grabs on and reels you in (up to 32 blocks). At a ledge you're pulled up over"
-					+ " the edge. Jump or crouch lets go. Aim at a mob and it grabs the mob and reels it in to you instead (big, heavy ones"
-					+ " like iron golems don't budge).",
+				// (how far it reaches: 64 blocks unless the world's op set another reach with /nanoworld grapple)
+				Txt.s("power.grapple.more", "Your arm shoots out as a strand of cubes, grabs on and reels you in (up to %s blocks). At a ledge"
+					+ " you're pulled up over the edge. Jump or crouch lets go. Aim at a mob and it grabs the mob and reels it in to you"
+					+ " instead (big, heavy ones like iron golems don't budge).", (int) nanotechbody.form.GrappleRules.range()), null,
 				Txt.s("power.grapple.cost", "%s energy a shot.", amount(nanotechbody.form.EnergyRules.GRAPPLE))),
 			power(NanoFeatures.WALL, "wall", "Shield wall", NanoInput.WALL_KEY.isUnbound() ? wheel() : Txt.s("power.wall.how", "hold %s", wallKey),
 				"Your body spreads into a 3 by 2 wall right in front of you, and you're in it, seeing out through it. It stops arrows,"
@@ -272,12 +275,24 @@ public final class PowerGuide {
 					+ " or a mob. Tridents still hit, and so do Tracker Arrows and Nanite Arrows (nanites catch hold of nanites). A Stray's"
 					+ " arrows are cold: they hit, and chill you.",
 				Txt.s("power.arrows.cost", "%s energy an arrow; without enough, arrows hit you.", amount(nanotechbody.form.ArrowRules.COST))),
-			power(NanoFeatures.WATER, "water", "Water powers", Txt.s("power.water.how", "Riptide in your nanites: sprint in mid-air in the rain, or gather water on the wheel"),
-				"With Riptide in your nanites (from a book, or a trident inside that has it): sprint in mid-air with rain falling on you to"
-					+ " swim through the rain; underwater you swim much faster and leap out like a dolphin. Gather the rain or the sea"
-					+ " into water you hold: shape it (ball, floor, wall, pillar), set it as solid water you can stand on, or throw it to"
-					+ " put out fires and hurt blazes and endermen. In the rain, your bridge's wave is rain water and goes faster, and your"
-					+ " shield wall is a curtain of rain that puts out fire and stops fireballs. Never real water: no floods.",
+			// (1.16.1: named for Riptide and the rain, and every key said, so it can be found)
+			power(NanoFeatures.WATER, "water", "Riptide: rain and water", Txt.s("power.water.how2",
+					"soak a Riptide book into your suit (%s); in the rain press %s + %s; %s gathers rain or water", suitKey,
+					key(net.minecraft.client.Minecraft.getInstance().options.keySprint), key(net.minecraft.client.Minecraft.getInstance().options.keyJump),
+					NanoInput.WATER_KEY.isUnbound() ? wheel() : key(NanoInput.WATER_KEY)),
+				Txt.s("power.water.more2", "With Riptide in your nanites (soak a book with %s, or take in a trident that has it), out in the rain"
+					+ " press %s + %s and the rain holds you the way water does: %s swims where you look, %s rises, %s dives, and with nothing"
+					+ " held you sink slowly. Land, or leave the rain, to let go. Underwater you swim much faster and leap out like a dolphin."
+					+ " %s gathers the rain or the sea into water you hold (%s again: the next shape: ball, floor, wall, pillar); scroll to"
+					+ " move it nearer or farther, %s and scroll to stretch it, right-click to set it as solid water you can stand on,"
+					+ " left-click to throw it (it puts out fires and hurts blazes and endermen), %s and left-click to let it go. In the"
+					+ " rain your bridge's wave is rain water and goes faster, and your shield wall is a curtain of rain that puts out fire"
+					+ " and stops fireballs. Never real water: no floods.", suitKey,
+					key(net.minecraft.client.Minecraft.getInstance().options.keySprint), key(net.minecraft.client.Minecraft.getInstance().options.keyJump),
+					key(net.minecraft.client.Minecraft.getInstance().options.keyUp), key(net.minecraft.client.Minecraft.getInstance().options.keyJump),
+					key(net.minecraft.client.Minecraft.getInstance().options.keyShift),
+					NanoInput.WATER_KEY.isUnbound() ? wheel() : key(NanoInput.WATER_KEY), NanoInput.WATER_KEY.isUnbound() ? wheel() : key(NanoInput.WATER_KEY),
+					key(net.minecraft.client.Minecraft.getInstance().options.keyShift), key(net.minecraft.client.Minecraft.getInstance().options.keyShift)), null,
 				Txt.s("power.water.cost", "%s energy to gather water, %s to set it, %s to throw it; swimming through the rain, %s a second.",
 					amount(nanotechbody.water.WaterRules.GATHER_COST), perBlock(nanotechbody.water.WaterRules.SET_COST_EACH),
 					amount(nanotechbody.water.WaterRules.THROW_COST), amount(nanotechbody.water.WaterRules.RAIN_SWIM_COST * second))),
