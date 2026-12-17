@@ -227,6 +227,7 @@ public abstract class AvatarRendererMixin {
 		// (1.21.0) the nanite cape, if they picked one: it takes the place of a cape of the game's own
 		final nanotechbody.client.look.NaniteCape.Drawn cape = nanotechbody.client.look.NaniteCape.of(player);
 		((FabricRenderState) state).setData(CloudRegistry.CAPE, cape);
+		((FabricRenderState) state).setData(CloudRegistry.COMPANION, nanotechbody.client.look.NaniteCompanion.of(player));
 		if (cape != null) {
 			state.showCape = false;
 		}

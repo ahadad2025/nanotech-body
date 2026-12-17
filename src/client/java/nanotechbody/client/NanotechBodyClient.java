@@ -94,6 +94,9 @@ public class NanotechBodyClient implements ClientModInitializer {
 			context.client().execute(() -> nanotechbody.client.look.MarkerLook.team(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Listened.TYPE, (payload, context) ->
 			context.client().execute(() -> nanotechbody.client.look.ListenLook.receive(payload)));
+		// (1.22.0) the creatures after you, for the visor's threat arrows
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Threats.TYPE, (payload, context) ->
+			context.client().execute(() -> nanotechbody.client.look.ThreatArrows.receive(payload.ids())));
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Blast.TYPE, (payload, context) ->
 			nanotechbody.client.look.KineticLook.blast(payload.entityId(), payload.power(), payload.reach(), payload.spread(), payload.flame()));
 		// the powers this world has switched off for everyone (forgotten on leaving it)
@@ -126,6 +129,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 			nanotechbody.client.look.VeinLook.clear();
 			nanotechbody.client.look.LavaShellLook.clear();
 			nanotechbody.client.look.HorizonMarks.clear();
+			nanotechbody.client.look.ThreatArrows.clear();
 			nanotechbody.client.pickup.PickupScreen.clear();
 			nanotechbody.client.world.FlowEvents.clear();
 			nanotechbody.client.gadget.CoolLight.clear();
@@ -313,6 +317,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 				helper.register(new nanotechbody.client.look.GrabStrand(jetParent(avatar)));
 				helper.register(new nanotechbody.client.look.InsideOnBody(jetParent(avatar)));
 				helper.register(new nanotechbody.client.look.NaniteCape(jetParent(avatar)));
+				helper.register(new nanotechbody.client.look.NaniteCompanion(jetParent(avatar)));
 			} else if (renderer instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?, ?> living) {
 				// nanite mobs' loose cubes, on every other kind of creature
 				helper.register(naniteLayer(living));
@@ -355,6 +360,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 				.then(onOff("labels", value -> NanoSettings.labels = value))
 				.then(onOff("hints", value -> NanoSettings.hints = value))
 				.then(onOff("skyview", value -> NanoSettings.skyView = value))
+				.then(onOff("threats", value -> NanoSettings.threats = value))
 				.then(ClientCommands.literal("help").executes(helped -> help(helped, false))
 					.then(ClientCommands.literal("all").executes(helped -> help(helped, true))))
 				.then(ClientCommands.literal("keys").executes(ctx -> {

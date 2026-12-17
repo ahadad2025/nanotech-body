@@ -161,6 +161,7 @@ public final class SuitHud {
 		// (1.20.0) the sky view: what's below, out in the open
 		SkyView.draw(graphics, delta.getGameTimeDeltaPartialTick(false), cx, top, headingPositive, CYAN, shown);
 		VisorZoom.draw(graphics, CYAN, shown);
+		ThreatArrows.draw(graphics, delta.getGameTimeDeltaPartialTick(false), shown);
 
 		// warnings, below the crosshair
 		final boolean flash = (now / 250_000_000L) % 2 == 0;

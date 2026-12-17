@@ -265,14 +265,23 @@ final class Gallery120Parts {
 		log("looks done");
 	}
 
-	/** (NANOTECH_ONLY=lookfit120) Both pages of Your look: every choice clear of Done, at this window's size. */
+	/** (NANOTECH_ONLY=lookfit120) Each page of Your look (1.22.0: three): every choice clear of Done, and each page's name fitting its button. */
 	static void lookFit(final ClientGameTestContext context, final TestServerContext server) {
 		context.runOnClient(client -> client.gui.setScreen(new nanotechbody.client.LookScreen(null)));
 		context.waitTicks(10);
-		for (int page = 0; page < 2; page++) {
+		final String[] pages = {"Suit", "Lights & wings", "Extras"};
+		for (int page = 0; page < pages.length; page++) {
 			final int number = page + 1;
 			context.runOnClient(client -> {
 				final net.minecraft.client.gui.screens.Screen screen = client.gui.screen();
+				if (number == 1) {
+					for (var child : screen.children()) {
+						if (child instanceof net.minecraft.client.gui.components.Button button && java.util.Arrays.asList(pages).contains(button.getMessage().getString())) {
+							log(String.format(java.util.Locale.ROOT, "Your look, the page button %s: its name %d wide, the button %d (expect the first <= the second - 4)",
+								button.getMessage().getString(), client.font.width(button.getMessage()), button.getWidth()));
+						}
+					}
+				}
 				int lowest = 0;
 				int done = Integer.MAX_VALUE;
 				int choices = 0;
@@ -292,9 +301,10 @@ final class Gallery120Parts {
 					number, screen.width, screen.height, choices, lowest, done));
 			});
 			ActionScreenshots.snap(context, "lookfit-page" + number);
-			if (page == 0) {
+			if (page + 1 < pages.length) {
+				final String next = pages[page + 1];
 				context.runOnClient(client -> client.gui.screen().children().stream()
-					.filter(w -> w instanceof net.minecraft.client.gui.components.Button button && button.getMessage().getString().equals("Lights & wings"))
+					.filter(w -> w instanceof net.minecraft.client.gui.components.Button button && button.getMessage().getString().equals(next))
 					.findFirst().ifPresent(w -> ((net.minecraft.client.gui.components.Button) w).onPress(null)));
 				context.waitTicks(5);
 			}

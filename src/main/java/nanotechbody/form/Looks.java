@@ -101,6 +101,20 @@ public final class Looks {
 	public static final int CAPE_SPLIT = 3;
 	public static final int CAPES = 4;
 
+	/** (1.22.0) Lines of the suit's light across its plates: none (the usual), circuits, stripes or chevrons. */
+	public static final int PATTERN_NONE = 0;
+	public static final int PATTERN_CIRCUITS = 1;
+	public static final int PATTERN_STRIPES = 2;
+	public static final int PATTERN_CHEVRONS = 3;
+	public static final int PATTERNS = 4;
+
+	/** (1.22.0) A little companion of the suit's cubes floating by your shoulder: none (the usual), an orb, a ring, or a cube. */
+	public static final int COMPANION_NONE = 0;
+	public static final int COMPANION_ORB = 1;
+	public static final int COMPANION_RING = 2;
+	public static final int COMPANION_CUBE = 3;
+	public static final int COMPANIONS = 4;
+
 	public static int chest(final int packed) {
 		return valid((packed >> 15) & 0x7, CHESTS);
 	}
@@ -121,9 +135,26 @@ public final class Looks {
 		return valid((packed >> 25) & 0x3, CAPES);
 	}
 
-	/** The 1.20.0 parts of a packed set (each put right), and 1.21.0's cape, kept when the older parts change. */
+	public static int pattern(final int packed) {
+		return valid((packed >> 27) & 0x3, PATTERNS);
+	}
+
+	public static int companion(final int packed) {
+		return valid((packed >> 29) & 0x3, COMPANIONS);
+	}
+
+	/** The 1.20.0 parts of a packed set (each put right), 1.21.0's cape and 1.22.0's pattern and companion, kept when the older parts change. */
 	private static int extras(final int packed) {
-		return chest(packed) << 15 | eyes(packed) << 18 | wings(packed) << 21 | trail(packed) << 23 | cape(packed) << 25;
+		return chest(packed) << 15 | eyes(packed) << 18 | wings(packed) << 21 | trail(packed) << 23 | cape(packed) << 25 | pattern(packed) << 27
+			| companion(packed) << 29;
+	}
+
+	public static int withPattern(final int packed, final int pattern) {
+		return clean(packed) & ~(0x3 << 27) | valid(pattern, PATTERNS) << 27;
+	}
+
+	public static int withCompanion(final int packed, final int companion) {
+		return clean(packed) & ~(0x3 << 29) | valid(companion, COMPANIONS) << 29;
 	}
 
 	public static int withCape(final int packed, final int cape) {
@@ -147,7 +178,7 @@ public final class Looks {
 	}
 
 	// ------------------------------------------------------------------ packing: picture 3 bits, showing 3, style 2, mask 2, armor colors 1,
-	// shape 2, night vision off 1, smooth plates 1; (1.20.0) chest light 3, eyes 3, wings 2, trail 2; (1.21.0) cape 2
+	// shape 2, night vision off 1, smooth plates 1; (1.20.0) chest light 3, eyes 3, wings 2, trail 2; (1.21.0) cape 2; (1.22.0) pattern 2, companion 2
 
 	public static int picture(final int packed) {
 		return valid(packed & 0x7, PICTURES);
