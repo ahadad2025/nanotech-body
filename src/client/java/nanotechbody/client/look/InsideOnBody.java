@@ -44,7 +44,15 @@ public final class InsideOnBody extends RenderLayer<AvatarRenderState, PlayerMod
 	}
 
 	/** What to draw for one player: how it's shown, the things, and whether each forearm is busy being a tool. */
-	public record Drawn(int showing, List<Shown> items, boolean rightArmBusy, boolean leftArmBusy) {
+	public record Drawn(int showing, List<Shown> items, boolean rightArmBusy, boolean leftArmBusy, float back) {
+	}
+
+	/**
+	 * (1.23.0) How far behind the body's middle its back is (pixels), for the etching to lie on it: the suit's plates (thicker on a
+	 * heavy suit), a chestplate, or the cubes themselves. (It used to lie at the skin, under all of them, and never showed.)
+	 */
+	static float back(final boolean suited, final int style, final boolean chestplate) {
+		return suited ? (style == Looks.HEAVY ? 3.55F : 3.0F) : chestplate ? 3.2F : 2.45F;
 	}
 
 	/** Weapons, worn on the back (or shoulder) in this order (1.14.0: and a lightning rod, like an aerial), and tools, worn on the forearms. */
@@ -90,7 +98,51 @@ public final class InsideOnBody extends RenderLayer<AvatarRenderState, PlayerMod
 			return null;
 		}
 		final boolean busy = tool.toolness() > 0.05F;
-		return new Drawn(showing, items, busy && !tool.left(), busy && tool.left());
+		final boolean chestplate = !player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty();
+		return new Drawn(showing, items, busy && !tool.left(), busy && tool.left(), back(nano.suited(), Looks.style(Looks.of(player)), chestplate));
+	}
+
+	/**
+	 * (1.23.0) For Your look's preview: the things inside you, shown the way picked, whatever you are right now; with nothing
+	 * inside, a sword, a pickaxe, a bow and a shield to show it with (so each choice shows something).
+	 */
+	public static @Nullable Drawn preview(final Player player, final int looks, final boolean suited) {
+		final int showing = Looks.showing(looks);
+		if (showing == Looks.HIDDEN) {
+			return null;
+		}
+		final InsideLook look = InsideLook.of(player);
+		final Minecraft minecraft = Minecraft.getInstance();
+		final List<Shown> items = new ArrayList<>();
+		for (int pass = 0; pass < 2 && items.isEmpty(); pass++) {
+			for (InsideKind kind : InsideKind.values()) {
+				ItemStack stack = pass == 0 ? look.get(kind) : example(kind);
+				if (kind == InsideKind.ELYTRA || stack.isEmpty()) {
+					continue;
+				}
+				final ItemStackRenderState item = new ItemStackRenderState();
+				minecraft.getItemModelResolver().updateForTopItem(item, stack, ItemDisplayContext.FIXED, player.level(), player, player.getId() * 31 + kind.ordinal());
+				if (!item.isEmpty()) {
+					items.add(new Shown(kind, item, Float.NaN));
+				}
+			}
+		}
+		if (items.isEmpty()) {
+			return null;
+		}
+		final boolean chestplate = !player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty();
+		return new Drawn(showing, items, false, false, back(suited, Looks.style(looks), chestplate));
+	}
+
+	/** Something to show for each of a few kinds, for the preview when nothing is inside you. */
+	private static ItemStack example(final InsideKind kind) {
+		return switch (kind) {
+			case SWORD -> new ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD);
+			case PICKAXE -> new ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE);
+			case BOW -> new ItemStack(net.minecraft.world.item.Items.BOW);
+			case SHIELD -> new ItemStack(net.minecraft.world.item.Items.SHIELD);
+			default -> ItemStack.EMPTY;
+		};
 	}
 
 	@Override
@@ -248,7 +300,7 @@ public final class InsideOnBody extends RenderLayer<AvatarRenderState, PlayerMod
 			poseStack.pushPose();
 			model.root().translateAndRotate(poseStack);
 			model.body.translateAndRotate(poseStack);
-			poseStack.translate((n == 1 ? 0.0F : column == 0 ? -1.9F : 1.9F) / 16.0F, (2.2F + row * 2.7F) / 16.0F, 2.03F / 16.0F);
+			poseStack.translate((n == 1 ? 0.0F : column == 0 ? -1.9F : 1.9F) / 16.0F, (2.2F + row * 2.7F) / 16.0F, (drawn.back() + 0.04F) / 16.0F);
 			poseStack.scale(1.0F, 1.0F, 0.04F);
 			draw(poseStack, collector, FULL_BRIGHT, state, drawn.items().get(i), 0.2F, 0.0F, 0.0F);
 			poseStack.popPose();

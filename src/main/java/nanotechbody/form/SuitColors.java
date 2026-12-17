@@ -29,6 +29,34 @@ public final class SuitColors {
 	public static final int LIGHTS_COUNT = COUNT + 5;
 	/** Which challenge earns each special light (index - SILVER). */
 	public static final String[] EARNED_BY = {"three_point_landing", "frequent_flyer", "all_of_it", "struck"};
+	/**
+	 * (1.23.0) Any color: 216 more, for the plates and the lights alike (PALETTE to PALETTE + 215): 18 hues (every 20 degrees,
+	 * red first) by 3 strengths (soft, rich, full) by 4 brightnesses (dark to bright), picked on the Any color screen.
+	 */
+	public static final int PALETTE = 32;
+	public static final int HUES = 18;
+	public static final int SHADES = 12;
+	public static final int PALETTE_COUNT = HUES * SHADES;
+
+	public static boolean palette(final int index) {
+		return index >= PALETTE && index < PALETTE + PALETTE_COUNT;
+	}
+
+	/** A palette color's number, from its hue (0 to 17) and shade (0 to 11: strength by brightness, soft and dark first). */
+	public static int paletteIndex(final int hue, final int shade) {
+		return PALETTE + Math.floorMod(hue, HUES) * SHADES + Math.floorMod(shade, SHADES);
+	}
+
+	/** A palette color (RGB). */
+	public static int paletteRgb(final int index) {
+		final int k = index - PALETTE;
+		final int hue = k / SHADES;
+		final int shade = k % SHADES;
+		final float saturation = new float[] {0.4F, 0.72F, 1.0F}[shade / 4];
+		final float value = new float[] {0.38F, 0.58F, 0.8F, 1.0F}[shade % 4];
+		return net.minecraft.util.Mth.hsvToRgb(hue / (float) HUES, saturation, value) & 0xFFFFFF;
+	}
+
 	/** The suit's own plates (the brightest shade of the graphite plating) and its own light. */
 	public static final int OWN_PLATES = 0x626C7A;
 	public static final int OWN_LIGHTS = 0x3FE6FF;
@@ -46,7 +74,7 @@ public final class SuitColors {
 	}
 
 	public static int validLights(final int index) {
-		return index >= 0 && index < LIGHTS_COUNT ? index : 0;
+		return index >= 0 && index < LIGHTS_COUNT || palette(index) ? index : 0;
 	}
 
 	/** The challenge a light has to be earned with (null: anyone can pick it). */
@@ -56,7 +84,7 @@ public final class SuitColors {
 
 	/** Anything out of range (an older or a tampered message) is the suit's own color. */
 	public static int valid(final int index) {
-		return index >= 0 && index < COUNT ? index : 0;
+		return index >= 0 && index < COUNT || palette(index) ? index : 0;
 	}
 
 	/** A packed pair with every out-of-range part put right. */
@@ -67,7 +95,7 @@ public final class SuitColors {
 	/** The dye for a color number (1 to 16), or null for the suit's own. */
 	public static DyeColor dye(final int index) {
 		final int i = valid(index);
-		return i == 0 ? null : DyeColor.byId(i - 1);
+		return i == 0 || palette(i) ? null : DyeColor.byId(i - 1);
 	}
 
 	/**
@@ -75,6 +103,10 @@ public final class SuitColors {
 	 * so a dye's own color is brightened a little to land on the main plating about where the dye is.
 	 */
 	public static int plateTint(final int index) {
+		if (palette(index)) {
+			// (like a dye: brightened a little, so the main plating lands about on the color picked)
+			return scale(paletteRgb(index), 1.45F);
+		}
 		final DyeColor dye = dye(index);
 		if (dye == null) {
 			return OWN_PLATES;
@@ -89,6 +121,9 @@ public final class SuitColors {
 	 */
 	public static int lightColor(final int index) {
 		final int light = validLights(index);
+		if (palette(light)) {
+			return paletteRgb(light);
+		}
 		if (light == COPPER) {
 			return 0xF0905C;
 		}

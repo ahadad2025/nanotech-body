@@ -50,6 +50,11 @@ public final class NanoSettings {
 		int suitLights = 0;
 		/** How you look to everyone (Looks, packed: the firework's picture, where what's inside shows, the suit's style...). */
 		int looks = 0;
+		/** 1.23.0: more of how you look (LooksMore, packed: the footsteps). */
+		int looksMore = 0;
+		/** 1.23.0: a soft ping when a threat arrow comes up, and the visor's clock and the biome you come into. */
+		boolean threatPing = true;
+		boolean visorClock = true;
 		/** 1.9.0: the one-time messages already shown (Once bits), so each shows once and never again. */
 		int shownOnce = 0;
 		/** 1.9.0: the kinds of thing the "your nanites can take this in" hint has already had its turn for (InsideKind bits). */
@@ -178,6 +183,9 @@ public final class NanoSettings {
 			suitPlates = nanotechbody.form.SuitColors.valid(saved.suitPlates);
 			suitLights = nanotechbody.form.SuitColors.validLights(saved.suitLights);
 			looks = nanotechbody.form.Looks.clean(saved.looks);
+			looksMore = nanotechbody.form.LooksMore.clean(saved.looksMore);
+			threatPing = saved.threatPing;
+			visorClock = saved.visorClock;
 			final int level = nanotechbody.client.voxel.VoxelLevels.byName(saved.quality == null ? "" : saved.quality);
 			quality = level >= 0 ? level : nanotechbody.client.voxel.VoxelLevels.NORMAL;
 		} catch (IOException | RuntimeException e) {
@@ -225,6 +233,9 @@ public final class NanoSettings {
 		saved.suitPlates = suitPlates;
 		saved.suitLights = suitLights;
 		saved.looks = looks;
+		saved.looksMore = looksMore;
+		saved.threatPing = threatPing;
+		saved.visorClock = visorClock;
 		saved.quality = nanotechbody.client.voxel.VoxelLevels.NAMES[quality];
 		try {
 			Files.createDirectories(FILE.getParent());
@@ -236,6 +247,12 @@ public final class NanoSettings {
 
 	/** How you look to everyone (see Looks: packed), picked on the Look page and sent to the world (see NanoInput.sendLooks). */
 	public static volatile int looks = 0;
+	/** More of how you look to everyone (1.23.0, see LooksMore: the footsteps), sent with it. */
+	public static volatile int looksMore = 0;
+	/** A soft ping when a threat arrow comes up (1.23.0, see ThreatArrows). */
+	public static volatile boolean threatPing = true;
+	/** The visor's clock, and the name of a biome you come into (1.23.0, see SuitHud). */
+	public static volatile boolean visorClock = true;
 
 	/** The first-steps checklist (1.11.0, see FirstSteps). */
 	public static volatile int firstSteps = 0;

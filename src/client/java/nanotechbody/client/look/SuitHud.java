@@ -57,6 +57,7 @@ public final class SuitHud {
 		final NanoState state = NanoAttachments.get(player);
 		final SuitLook.Pose pose = SuitLook.update(player);
 		if (!state.suited() || !pose.on()) {
+			biomeKey = null; // (so the suit coming on shows where you are)
 			return;
 		}
 		// boots up once the helmet has sealed
@@ -139,15 +140,27 @@ public final class SuitHud {
 		}
 		graphics.text(font, String.format("SPD %.1f", speed), left, mid + 11 + more, text, edge);
 		graphics.text(font, "ARM " + player.getArmorValue(), left, mid + 22 + more, dim, edge);
+		int next = mid + 33 + more;
+		// (1.23.0) the time of day, where there is one (a 24-hour clock, the day starting at 6:00 like the game's)
+		final String clock = clock(minecraft);
+		if (clock != null) {
+			graphics.text(font, "TIME " + clock, left, next, dim, edge);
+			next += 11;
+		}
 		if (state.form() == NanoForm.THRUST) {
 			// the thrust gauge: how hard the jets are pushing (the boosters fill the last third)
 			final float power = nanotechbody.form.ThrustRules.power(speed / 20.0) / 2.0F;
 			final int bar = 44;
-			graphics.text(font, "THR", left, mid + 33 + more, text, edge);
+			graphics.text(font, "THR", left, next, text, edge);
 			final int bx = left + font.width("THR ") + 1;
-			graphics.fill(bx, mid + 34 + more, bx + bar, mid + 40 + more, alpha(CYAN, 0.18F * shown));
-			graphics.fill(bx, mid + 34 + more, bx + Math.max(2, Math.round(bar * NanoMath.clamp(0.08F + power * 0.92F, 0.0F, 1.0F))), mid + 40 + more,
+			graphics.fill(bx, next + 1, bx + bar, next + 7, alpha(CYAN, 0.18F * shown));
+			graphics.fill(bx, next + 1, bx + Math.max(2, Math.round(bar * NanoMath.clamp(0.08F + power * 0.92F, 0.0F, 1.0F))), next + 7,
 				alpha(power > 0.55F ? AMBER : CYAN, 0.85F * shown));
+		}
+		// (1.23.0) the name of a biome you've just come into, under the compass for a few seconds
+		final float biome = biomeShown(minecraft, player);
+		if (biome > 0.02F && biomeName != null) {
+			graphics.text(font, biomeName, cx - font.width(biomeName) / 2, top + 27, alpha(CYAN, 0.95F * shown * biome), edge);
 		}
 
 		// what you're looking at, on the right
@@ -183,6 +196,60 @@ public final class SuitHud {
 			final float a = smooth(boot / 0.2F) * (1.0F - smooth((boot - 1.1F) / 0.5F));
 			graphics.text(font, online, cx - font.width(online) / 2, h / 2 - 30, alpha(CYAN, a), false);
 		}
+	}
+
+	/** (1.23.0) The biome you're in (its name), when you came into it (System.nanoTime), and the one before (to notice a change). */
+	private static net.minecraft.resources.@org.jspecify.annotations.Nullable ResourceKey<net.minecraft.world.level.biome.Biome> biomeKey;
+	private static @org.jspecify.annotations.Nullable String biomeName;
+	private static long biomeSince;
+	/** How long a biome's name shows, and how long it takes to come and go (seconds). */
+	private static final float BIOME_TIME = 4.0F;
+	private static final float BIOME_FADE = 0.5F;
+
+	/** "14:20", or null where there's no day (the Nether, the End) or with the clock switched off. */
+	public static @org.jspecify.annotations.Nullable String clock(final Minecraft minecraft) {
+		if (!NanoSettings.visorClock || minecraft.level == null || !minecraft.level.dimensionType().hasSkyLight()) {
+			return null;
+		}
+		final long ofDay = Math.floorMod(minecraft.level.getOverworldClockTime(), 24000L);
+		final int hour = (int) ((ofDay / 1000L + 6L) % 24L);
+		final int minute = (int) (ofDay % 1000L * 60L / 1000L);
+		return String.format(java.util.Locale.ROOT, "%02d:%02d", hour, minute);
+	}
+
+	/** How far the biome's name shows now (0 to 1): coming in when you come into a new biome (and when the suit comes on). */
+	static float biomeShown(final Minecraft minecraft, final LocalPlayer player) {
+		if (!NanoSettings.visorClock || minecraft.level == null) {
+			biomeKey = null;
+			return 0.0F;
+		}
+		final var holder = minecraft.level.getBiome(player.blockPosition());
+		final var key = holder.unwrapKey().orElse(null);
+		if (key == null) {
+			return 0.0F;
+		}
+		final long now = System.nanoTime();
+		if (!key.equals(biomeKey)) {
+			biomeKey = key;
+			biomeName = net.minecraft.network.chat.Component.translatable(net.minecraft.util.Util.makeDescriptionId("biome", key.identifier())).getString()
+				.toUpperCase(java.util.Locale.ROOT);
+			biomeSince = now;
+		}
+		final float t = (now - biomeSince) / 1.0E9F;
+		if (t >= BIOME_TIME) {
+			return 0.0F;
+		}
+		return smooth(t / BIOME_FADE) * (1.0F - smooth((t - (BIOME_TIME - BIOME_FADE)) / BIOME_FADE));
+	}
+
+	/** The biome's name as the visor shows it right now, or null (for tests). */
+	public static @org.jspecify.annotations.Nullable String biomeName() {
+		return biomeName;
+	}
+
+	/** Forgets the biome, so the next one shows its name (the suit coming on, or another world). */
+	public static void forgetBiome() {
+		biomeKey = null;
 	}
 
 	/** A line or two about what you're looking at: a creature's name, health and distance, or a block's name and distance. */

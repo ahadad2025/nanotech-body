@@ -566,7 +566,8 @@ public final class CubeCloud {
 			}
 		} else if (!this.dying && (wanted != this.form || (wanted == NanoForm.BLOCK && wantedBlock != this.block)
 			|| (wanted == NanoForm.MOB && !java.util.Objects.equals(frame.nano.mob().orElse(null), this.copy))
-			|| (wanted == NanoForm.SAY && this.live instanceof SayShape say && !say.text.equals(frame.nano.text())))) {
+			|| (wanted == NanoForm.SAY && this.live instanceof SayShape say && !say.text.equals(frame.nano.text()))
+			|| (wanted == NanoForm.GLIDER && gliderWings(frame) != this.wings))) {
 			this.retarget(frame, wanted, wantedBlock, false);
 		}
 
@@ -1364,6 +1365,13 @@ public final class CubeCloud {
 		return this.anyFormColors;
 	}
 
+	/** (1.23.0) The glider's wings as last built, to notice a new pick while gliding. */
+	private int wings = -1;
+
+	private static int gliderWings(final PlayerFrame frame) {
+		return nanotechbody.form.Looks.wings(frame.looks);
+	}
+
 	private void retarget(final PlayerFrame frame, final NanoForm newForm, final @Nullable BlockState newBlock, final boolean firstTime) {
 		final NanoForm oldForm = this.form;
 		final LiveShape oldLive = this.live;
@@ -1379,10 +1387,11 @@ public final class CubeCloud {
 				: FormShapes.squeeze();
 			case BOAT -> FormShapes.boat();
 			case GLIDER -> {
-				// (an elytra inside: its wings, in cubes)
-				final FormShape wings = ElytraShape.forPlayer(frame);
-				// (1.20.0: or the wings picked on the Look page)
-				yield wings != null ? wings : FormShapes.glider(nanotechbody.form.Looks.wings(frame.looks));
+				// (1.20.0: the wings picked on the Look page; with the usual swept wings picked and an elytra inside, the elytra's
+				// own wings, in cubes. 1.23.0: a picked style wins over the elytra's, and a new pick changes them in the air)
+				this.wings = gliderWings(frame);
+				final FormShape elytra = this.wings == nanotechbody.form.Looks.WINGS_SWEPT ? ElytraShape.forPlayer(frame) : null;
+				yield elytra != null ? elytra : FormShapes.glider(this.wings);
 			}
 			case CUSHION -> FormShapes.cushion();
 			case SQUEEZE -> FormShapes.squeeze();

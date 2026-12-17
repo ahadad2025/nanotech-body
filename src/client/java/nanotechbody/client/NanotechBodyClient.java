@@ -130,6 +130,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 			nanotechbody.client.look.LavaShellLook.clear();
 			nanotechbody.client.look.HorizonMarks.clear();
 			nanotechbody.client.look.ThreatArrows.clear();
+			nanotechbody.client.look.FootstepLook.clear();
 			nanotechbody.client.pickup.PickupScreen.clear();
 			nanotechbody.client.world.FlowEvents.clear();
 			nanotechbody.client.gadget.CoolLight.clear();
@@ -190,6 +191,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 			nanotechbody.client.look.ScanPulse.tick(minecraft);
 			nanotechbody.client.look.SkyView.tick(minecraft);
 			nanotechbody.client.look.VisorZoom.tick(minecraft);
+			nanotechbody.client.look.FootstepLook.tick(minecraft);
 			nanotechbody.client.look.VeinLook.tick(minecraft);
 			nanotechbody.client.look.LavaSense.tick(minecraft);
 			nanotechbody.client.look.ListenLook.tick(minecraft);
@@ -337,6 +339,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.FireworkLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.TakeLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.UpgradeLook::draw);
+		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.FootstepLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.StrandLook::draw);
 		nanotechbody.client.look.ReachLook.init();
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.PullLook::draw);
@@ -361,6 +364,8 @@ public class NanotechBodyClient implements ClientModInitializer {
 				.then(onOff("hints", value -> NanoSettings.hints = value))
 				.then(onOff("skyview", value -> NanoSettings.skyView = value))
 				.then(onOff("threats", value -> NanoSettings.threats = value))
+				.then(onOff("threatping", value -> NanoSettings.threatPing = value))
+				.then(onOff("visorclock", value -> NanoSettings.visorClock = value))
 				.then(ClientCommands.literal("help").executes(helped -> help(helped, false))
 					.then(ClientCommands.literal("all").executes(helped -> help(helped, true))))
 				.then(ClientCommands.literal("keys").executes(ctx -> {

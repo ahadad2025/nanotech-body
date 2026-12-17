@@ -707,6 +707,18 @@ public final class NanoPayloads {
 	}
 
 	/** How the player looks to everyone, as they picked it on the Look page (see Looks: packed). */
+	/** (1.23.0) Your game to the world: more of your look (see LooksMore), sent with LookPick. */
+	public record LookMorePick(int packed) implements CustomPacketPayload {
+		public static final Type<LookMorePick> TYPE = new Type<>(id("looks_more"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, LookMorePick> CODEC =
+			StreamCodec.composite(ByteBufCodecs.VAR_INT, LookMorePick::packed, LookMorePick::new);
+
+		@Override
+		public Type<LookMorePick> type() {
+			return TYPE;
+		}
+	}
+
 	public record LookPick(int packed) implements CustomPacketPayload {
 		public static final Type<LookPick> TYPE = new Type<>(id("looks"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, LookPick> CODEC =
@@ -793,6 +805,7 @@ public final class NanoPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(GestureBits.TYPE, GestureBits.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SuitColorPick.TYPE, SuitColorPick.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(LookPick.TYPE, LookPick.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(LookMorePick.TYPE, LookMorePick.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(TakeIn.TYPE, TakeIn.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Pull.TYPE, Pull.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Vein.TYPE, Vein.CODEC);

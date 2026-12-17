@@ -1325,6 +1325,10 @@ public final class NanoInput {
 		if (ClientPlayNetworking.canSend(NanoPayloads.LookPick.TYPE)) {
 			ClientPlayNetworking.send(new NanoPayloads.LookPick(nanotechbody.form.Looks.clean(NanoSettings.looks)));
 		}
+		// (1.23.0) and the rest of it
+		if (ClientPlayNetworking.canSend(NanoPayloads.LookMorePick.TYPE)) {
+			ClientPlayNetworking.send(new NanoPayloads.LookMorePick(nanotechbody.form.LooksMore.clean(NanoSettings.looksMore)));
+		}
 	}
 
 	public static boolean worldHasMod() {
