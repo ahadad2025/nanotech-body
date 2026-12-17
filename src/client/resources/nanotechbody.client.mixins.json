@@ -27,6 +27,7 @@
 		"LivingAnimationAccessor",
 		"SeedInputMixin",
 		"SeedScrollMixin",
+		"ZoomMouseMixin",
 		"SprintDustMixin",
 		"NanoDigMixin",
 		"DeathPoofMixin",

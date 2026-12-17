@@ -127,6 +127,13 @@ public final class CubeCloud {
 	private float scanHigh;
 	private float nextScan = Float.MAX_VALUE;
 	private final Sparks sparks = new Sparks();
+	/** (1.21.0) Rings of the suit's light running out across the ground from a suited landing. */
+	private final LightRings rings = new LightRings();
+	/** (1.21.0) Suited right now (any form), and the suit's light color then (the nanites' own cyan otherwise). */
+	private boolean suitedNow;
+	private int lightRgb = nanotechbody.form.SuitColors.OWN_LIGHTS;
+	/** How far the body is drawn sunk right now (a superhero landing's kneel): the light rings are lifted by it, onto the ground. */
+	private float ringLift;
 	/** The climber or the ball: a shape worked out fresh every frame. */
 	private @Nullable LiveShape live;
 	/** Which cubes take on the live shape's own colors (body text pictures), or null. */
@@ -532,6 +539,10 @@ public final class CubeCloud {
 
 	private void updateTimed(final PlayerFrame frame, final float dt, final float moveX, final float moveY, final float moveZ) {
 		this.time += dt;
+		this.suitedNow = frame.suited;
+		this.lightRgb = frame.suited ? nanotechbody.form.SuitColors.lightColor(nanotechbody.form.SuitColors.lights(frame.suitColors))
+			: nanotechbody.form.SuitColors.OWN_LIGHTS;
+		this.ringLift = this.rings.any() ? nanotechbody.client.look.LandingLook.sink(nanotechbody.client.look.LandingLook.of(frame.entityId, false)) : 0.0F;
 		if (this.dying && !frame.dying) {
 			this.finished = true; // came back to life (respawned with the same id): drop the old cubes
 			return;
@@ -1076,6 +1087,10 @@ public final class CubeCloud {
 		final float ringY = (frame.floorY > NO_FLOOR ? frame.floorY : 0.0F) + 0.05F;
 		// the shockwave: a ring of nanites racing out across the ground as far as it reached
 		this.groundRing(midX, ringY - 0.05F, midZ, slam.radius(), 110 + Math.round(170.0F * power));
+		if (this.suitedNow) {
+			// (1.21.0) suited: and a ring of the suit's light racing out ahead of them
+			this.rings.add(midX, ringY, midZ, slam.radius() * 1.08F, 0.5F + 0.15F * power, 0.95F);
+		}
 		final int count = 24 + Math.round(36.0F * power);
 		for (int k = 0; k < count; k++) {
 			final double angle = this.random.nextDouble() * Math.PI * 2.0;
@@ -1137,6 +1152,10 @@ public final class CubeCloud {
 		}
 		final float ringY = (frame.floorY > NO_FLOOR ? frame.floorY : 0.0F) + 0.04F;
 		this.groundRing(midX, ringY - 0.04F, midZ, Math.max(0.6F, soft.radius()), 26 + Math.round(40.0F * power));
+		if (this.suitedNow) {
+			// (1.21.0) suited: a small ring of the suit's light
+			this.rings.add(midX, ringY, midZ, Math.max(0.9F, soft.radius() * 1.1F), 0.35F, 0.55F);
+		}
 		final int count = 4 + Math.round(8.0F * power);
 		for (int k = 0; k < count; k++) {
 			final double angle = this.random.nextDouble() * Math.PI * 2.0;
@@ -1804,6 +1823,7 @@ public final class CubeCloud {
 		this.coreShow += (coreTarget - this.coreShow) * Math.min(1.0F, dt * (this.thin > 0.0F ? 14.0F : rate));
 		this.coreFlare *= (float) Math.exp(-2.6F * dt);
 		this.sparks.step(dt, moveX, moveY, moveZ);
+		this.rings.step(dt, moveX, moveY, moveZ);
 
 		this.motes.step(dt, moveX, moveY, moveZ);
 		final boolean shaped = this.time > this.latestRelease + LOCK_START + LOCK_LENGTH && !this.dying && dt > 0.0F;
@@ -3008,7 +3028,8 @@ public final class CubeCloud {
 			}
 		}
 
-		this.sparks.draw(m, buffer);
+		this.sparks.draw(m, buffer, this.lightRgb);
+		this.rings.draw(m, buffer, this.lightRgb, this.ringLift);
 	}
 
 	/** Anything shed into the world right now (wisps, foam, spray)? */

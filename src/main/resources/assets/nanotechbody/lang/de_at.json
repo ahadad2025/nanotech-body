@@ -1660,5 +1660,18 @@
   "nanotechbody.look_screen.trail.wisps.about": "Naniten lösen sich von den Flügelspitzen und treiben davon: wie üblich.",
   "nanotechbody.look_screen.trail.ribbons.about": "Zwei Lichtlinien von den Flügelspitzen, in der Lichtfarbe deines Anzugs, wenn du ihn trägst.",
   "nanotechbody.look_screen.trail.sparks.about": "Funken von den Flügelspitzen.",
-  "nanotechbody.look_screen.trail.none.about": "Nichts hinter dir."
+  "nanotechbody.look_screen.trail.none.about": "Nichts hinter dir.",
+  "nanotechbody.hint.does.zoom_level": "2-, 4- oder 8-fach zoomen",
+  "nanotechbody.hint.does.visor_zoom": "Visier-Zoom",
+  "key.nanotechbody.zoom": "Visier-Zoom",
+  "nanotechbody.zoom.out_of_range": "außer Reichweite",
+  "nanotechbody.look_screen.cape": "Umhang",
+  "nanotechbody.look_screen.cape.none": "Keiner",
+  "nanotechbody.look_screen.cape.short": "Kurz",
+  "nanotechbody.look_screen.cape.long": "Lang",
+  "nanotechbody.look_screen.cape.split": "Geteilt",
+  "nanotechbody.look_screen.cape.none.about": "Kein Umhang: wie üblich.",
+  "nanotechbody.look_screen.cape.short.about": "Ein Umhang aus den Würfeln des Anzugs bis zur Hüfte, mit seinen Lichtern gesäumt.",
+  "nanotechbody.look_screen.cape.long.about": "Ein Umhang aus den Würfeln des Anzugs bis zu den Waden, mit seinen Lichtern gesäumt.",
+  "nanotechbody.look_screen.cape.split.about": "Ein langer Umhang, in der Mitte in zwei Enden geteilt."
 }

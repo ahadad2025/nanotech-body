@@ -322,6 +322,15 @@ public class ActionScreenshots implements FabricClientGameTest {
 			if (only.contains("lookfit120")) {
 				Gallery120Parts.lookFit(context, server);
 			}
+			if (only.contains("capes121")) {
+				Gallery121Parts.capes(context, server);
+			}
+			if (only.contains("lights121")) {
+				Gallery121Parts.lights(context, server);
+			}
+			if (only.contains("zoom121")) {
+				Gallery121Parts.zoom(context, server);
+			}
 			if (only.contains("looks120")) {
 				Gallery120Parts.looks(context, server);
 			}
@@ -4683,6 +4692,8 @@ public class ActionScreenshots implements FabricClientGameTest {
 			setHud(client, true);
 			client.options.setCameraType(CameraType.FIRST_PERSON);
 			bind(nanotechbody.client.NanoInput.COPY_KEY, com.mojang.blaze3d.platform.InputConstants.KEY_K);
+			// (1.21.0: the visor's zoom is on K too, by default: off here, so K is only the copy)
+			bind(nanotechbody.client.NanoInput.ZOOM_KEY, com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue());
 			bind(nanotechbody.client.NanoInput.BALL_KEY, com.mojang.blaze3d.platform.InputConstants.KEY_U);
 			bind(nanotechbody.client.NanoInput.SWARM_KEY, com.mojang.blaze3d.platform.InputConstants.KEY_Y);
 			bind(nanotechbody.client.NanoInput.THRUST_KEY, com.mojang.blaze3d.platform.InputConstants.KEY_M);

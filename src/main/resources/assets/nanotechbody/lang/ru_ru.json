@@ -1660,5 +1660,18 @@
   "nanotechbody.look_screen.trail.wisps.about": "Наниты отрываются от кончиков крыльев и уплывают назад: как обычно.",
   "nanotechbody.look_screen.trail.ribbons.about": "Две линии света от кончиков крыльев, цвета огней костюма, когда он на тебе.",
   "nanotechbody.look_screen.trail.sparks.about": "Искры с кончиков крыльев.",
-  "nanotechbody.look_screen.trail.none.about": "Ничего позади тебя."
+  "nanotechbody.look_screen.trail.none.about": "Ничего позади тебя.",
+  "nanotechbody.hint.does.zoom_level": "приблизить в 2, 4 или 8 раз",
+  "nanotechbody.hint.does.visor_zoom": "зум визора",
+  "key.nanotechbody.zoom": "Зум визора",
+  "nanotechbody.zoom.out_of_range": "вне досягаемости",
+  "nanotechbody.look_screen.cape": "Плащ",
+  "nanotechbody.look_screen.cape.none": "Нет",
+  "nanotechbody.look_screen.cape.short": "Короткий",
+  "nanotechbody.look_screen.cape.long": "Длинный",
+  "nanotechbody.look_screen.cape.split": "Раздвоенный",
+  "nanotechbody.look_screen.cape.none.about": "Без плаща: как обычно.",
+  "nanotechbody.look_screen.cape.short.about": "Плащ из кубиков костюма до бёдер, с каймой из его огней.",
+  "nanotechbody.look_screen.cape.long.about": "Плащ из кубиков костюма до икр, с каймой из его огней.",
+  "nanotechbody.look_screen.cape.split.about": "Длинный плащ, разделённый посередине на два хвоста."
 }

@@ -1660,5 +1660,18 @@
   "nanotechbody.look_screen.trail.wisps.about": "纳米机器人从翼尖剥落并飘走：默认样式。",
   "nanotechbody.look_screen.trail.ribbons.about": "从翼尖拖出两道光线，穿着战衣时使用战衣的灯光颜色。",
   "nanotechbody.look_screen.trail.sparks.about": "从翼尖迸出火花。",
-  "nanotechbody.look_screen.trail.none.about": "身后什么也没有。"
+  "nanotechbody.look_screen.trail.none.about": "身后什么也没有。",
+  "nanotechbody.hint.does.zoom_level": "放大 2、4 或 8 倍",
+  "nanotechbody.hint.does.visor_zoom": "面罩变焦",
+  "key.nanotechbody.zoom": "面罩变焦",
+  "nanotechbody.zoom.out_of_range": "超出范围",
+  "nanotechbody.look_screen.cape": "披风",
+  "nanotechbody.look_screen.cape.none": "无",
+  "nanotechbody.look_screen.cape.short": "短",
+  "nanotechbody.look_screen.cape.long": "长",
+  "nanotechbody.look_screen.cape.split": "分叉",
+  "nanotechbody.look_screen.cape.none.about": "没有披风：默认样式。",
+  "nanotechbody.look_screen.cape.short.about": "由战衣方块组成、长及臀部的披风，边缘是战衣的灯光。",
+  "nanotechbody.look_screen.cape.long.about": "由战衣方块组成、长及小腿的披风，边缘是战衣的灯光。",
+  "nanotechbody.look_screen.cape.split.about": "一件从中间分成两条尾摆的长披风。"
 }

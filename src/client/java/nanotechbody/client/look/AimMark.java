@@ -57,8 +57,9 @@ public final class AimMark {
 			mark(near, false, 0.0);
 			return;
 		}
-		final Entity far = farUnder(player, eye, look, blocked != null ? blocked : eye.add(look.scale(FAR)));
+		final Entity far = VisorZoom.held() ? null : farUnder(player, eye, look, blocked != null ? blocked : eye.add(look.scale(FAR)));
 		if (far != null) {
+			// (not while the visor's zoomed in: its rangefinder tells how far)
 			mark(far, true, far.getBoundingBox().getCenter().distanceTo(eye));
 		}
 	}

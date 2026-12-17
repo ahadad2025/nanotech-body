@@ -62,7 +62,8 @@ final class Sparks {
 		}
 	}
 
-	void draw(final Matrix4f m, final VertexConsumer buffer) {
+	/** Every spark, in the light color {@code rgb} (SuitColors: the suit's lights when suited, 1.21.0; the nanites' cyan otherwise). */
+	void draw(final Matrix4f m, final VertexConsumer buffer, final int rgb) {
 		final Vector3f head = new Vector3f();
 		final Vector3f tail = new Vector3f();
 		for (int i = 0; i < this.count; i++) {
@@ -75,7 +76,7 @@ final class Sparks {
 			m.transformPosition(
 				this.pos[p] - this.vel[p] * scale, this.pos[p + 1] - this.vel[p + 1] * scale, this.pos[p + 2] - this.vel[p + 2] * scale, tail
 			);
-			final int color = Glow.color((float) Math.pow(left, 0.6) * 0.95F, 0.35F + 0.6F * left);
+			final int color = Glow.color((float) Math.pow(left, 0.6) * 0.95F, 0.35F + 0.6F * left, 0.0F, rgb);
 			Glow.streak(buffer, head.x, head.y, head.z, tail.x, tail.y, tail.z, 0.022F + 0.02F * left, color, Glow.clear(color));
 		}
 	}

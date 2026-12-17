@@ -1660,5 +1660,18 @@
   "nanotechbody.look_screen.trail.wisps.about": "Nanitos se soltando das pontas das asas e flutuando para longe: o de sempre.",
   "nanotechbody.look_screen.trail.ribbons.about": "Duas linhas de luz saindo das pontas das asas, na cor das luzes do seu traje quando você o veste.",
   "nanotechbody.look_screen.trail.sparks.about": "Faíscas saindo das pontas das asas.",
-  "nanotechbody.look_screen.trail.none.about": "Nada atrás de você."
+  "nanotechbody.look_screen.trail.none.about": "Nada atrás de você.",
+  "nanotechbody.hint.does.zoom_level": "aproximar 2, 4 ou 8 vezes",
+  "nanotechbody.hint.does.visor_zoom": "zoom do visor",
+  "key.nanotechbody.zoom": "Zoom do visor",
+  "nanotechbody.zoom.out_of_range": "fora de alcance",
+  "nanotechbody.look_screen.cape": "Capa",
+  "nanotechbody.look_screen.cape.none": "Nenhuma",
+  "nanotechbody.look_screen.cape.short": "Curta",
+  "nanotechbody.look_screen.cape.long": "Longa",
+  "nanotechbody.look_screen.cape.split": "Dividida",
+  "nanotechbody.look_screen.cape.none.about": "Sem capa: o normal.",
+  "nanotechbody.look_screen.cape.short.about": "Uma capa dos cubos do traje até o quadril, com a borda das suas luzes.",
+  "nanotechbody.look_screen.cape.long.about": "Uma capa dos cubos do traje até as panturrilhas, com a borda das suas luzes.",
+  "nanotechbody.look_screen.cape.split.about": "Uma capa longa dividida ao meio em duas pontas."
 }

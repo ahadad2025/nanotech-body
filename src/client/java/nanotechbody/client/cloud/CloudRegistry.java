@@ -71,6 +71,8 @@ public final class CloudRegistry {
 	/** The decoy: on a player, see-through while their decoy is out; on a decoy, how long it's been out. */
 	/** What's inside a player, shown on their body (see InsideOnBody). */
 	public static final RenderStateDataKey<nanotechbody.client.look.InsideOnBody.Drawn> INSIDE = RenderStateDataKey.create(() -> "nanotechbody inside");
+	/** (1.21.0) The nanite cape, if any (see NaniteCape). */
+	public static final RenderStateDataKey<nanotechbody.client.look.NaniteCape.Drawn> CAPE = RenderStateDataKey.create(() -> "nanotechbody cape");
 	public static final RenderStateDataKey<PlayerFrame.DecoyLook> DECOY = RenderStateDataKey.create(() -> "nanotechbody decoy");
 
 	private static final Map<Integer, PlayerFrame> FRAMES = new HashMap<>();

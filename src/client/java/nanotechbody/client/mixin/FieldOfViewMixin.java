@@ -8,7 +8,10 @@ import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** As a ball, the view widens a little with how fast you're actually rolling (instead of with sprinting). */
+/**
+ * As a ball, the view widens a little with how fast you're actually rolling (instead of with sprinting); on thrusters, with how
+ * fast you fly. Then (1.21.0) the visor's zoom closes it in (declared last, so it scales what the others worked out).
+ */
 @Mixin(AbstractClientPlayer.class)
 public abstract class FieldOfViewMixin {
 	@ModifyReturnValue(method = "getFieldOfViewModifier", at = @At("RETURN"))
@@ -28,5 +31,15 @@ public abstract class FieldOfViewMixin {
 		final double speed = Math.sqrt(motion.x * motion.x + motion.z * motion.z);
 		final float wide = 1.0F + 0.14F * (float) Mth.clamp((speed - 0.12) / 0.3, 0.0, 1.0);
 		return Mth.lerp(effectScale, 1.0F, wide);
+	}
+
+	@ModifyReturnValue(method = "getFieldOfViewModifier", at = @At("RETURN"))
+	private float nanotech$visorZoom(final float original, final boolean firstPerson, final float effectScale) {
+		// (1.21.0) the visor's zoom closes the view in (a spyglass's own view stays as it is)
+		final AbstractClientPlayer player = (AbstractClientPlayer) (Object) this;
+		if (!firstPerson || player.isScoping() || player != net.minecraft.client.Minecraft.getInstance().player) {
+			return original;
+		}
+		return original * nanotechbody.client.look.VisorZoom.factor();
 	}
 }

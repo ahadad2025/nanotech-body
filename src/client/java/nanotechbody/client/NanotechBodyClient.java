@@ -185,6 +185,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 			LoopSounds.tick(minecraft);
 			nanotechbody.client.look.ScanPulse.tick(minecraft);
 			nanotechbody.client.look.SkyView.tick(minecraft);
+			nanotechbody.client.look.VisorZoom.tick(minecraft);
 			nanotechbody.client.look.VeinLook.tick(minecraft);
 			nanotechbody.client.look.LavaSense.tick(minecraft);
 			nanotechbody.client.look.ListenLook.tick(minecraft);
@@ -210,6 +211,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 		net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(NanoInput.SIZE_KEY);
 		net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(NanoInput.MENU_KEY);
 		net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(NanoInput.WHEEL_KEY);
+		net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(NanoInput.ZOOM_KEY);
 		for (net.minecraft.client.KeyMapping key : NanoInput.GESTURE_KEYS) {
 			net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(key);
 		}
@@ -310,6 +312,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 				helper.register(new nanotechbody.client.look.GrappleStrand(jetParent(avatar)));
 				helper.register(new nanotechbody.client.look.GrabStrand(jetParent(avatar)));
 				helper.register(new nanotechbody.client.look.InsideOnBody(jetParent(avatar)));
+				helper.register(new nanotechbody.client.look.NaniteCape(jetParent(avatar)));
 			} else if (renderer instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?, ?> living) {
 				// nanite mobs' loose cubes, on every other kind of creature
 				helper.register(naniteLayer(living));
