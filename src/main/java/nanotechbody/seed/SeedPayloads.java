@@ -120,6 +120,11 @@ public final class SeedPayloads {
 		public static final int NANITE_DIG = 23;
 		/** A plant growing a stage with Seed Nanites (1.15.0): a cyan shimmer up through it (state: the block it was). */
 		public static final int GROWN = 24;
+		/**
+		 * (1.20.0) Someone's shield wall taking a hit (here: where the blow or the blast came from; state: the wall's
+		 * player's entity id): a ring of light runs out across the wall from there.
+		 */
+		public static final int WALL_STRUCK = 25;
 		public static final Type<Effect> TYPE = new Type<>(id("seed_effect"));
 		public static final StreamCodec<ByteBuf, Effect> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, Effect::kind,

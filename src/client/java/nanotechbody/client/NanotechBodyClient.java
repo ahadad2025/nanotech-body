@@ -184,6 +184,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 			nanotechbody.client.seed.SeedLook.tick(minecraft);
 			LoopSounds.tick(minecraft);
 			nanotechbody.client.look.ScanPulse.tick(minecraft);
+			nanotechbody.client.look.SkyView.tick(minecraft);
 			nanotechbody.client.look.VeinLook.tick(minecraft);
 			nanotechbody.client.look.LavaSense.tick(minecraft);
 			nanotechbody.client.look.ListenLook.tick(minecraft);
@@ -350,6 +351,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 				.then(onOff("trail", value -> NanoSettings.trail = value))
 				.then(onOff("labels", value -> NanoSettings.labels = value))
 				.then(onOff("hints", value -> NanoSettings.hints = value))
+				.then(onOff("skyview", value -> NanoSettings.skyView = value))
 				.then(ClientCommands.literal("help").executes(helped -> help(helped, false))
 					.then(ClientCommands.literal("all").executes(helped -> help(helped, true))))
 				.then(ClientCommands.literal("keys").executes(ctx -> {
@@ -372,6 +374,10 @@ public class NanotechBodyClient implements ClientModInitializer {
 				.then(onOff("hands", value -> NanoSettings.cubeHands = value))
 				.then(onOff("armor", value -> NanoSettings.cubeArmor = value))
 				.then(onOff("mannequins", value -> NanoSettings.cubeMannequins = value))
+				// (1.20.0) for operators: the maxed-out Nanites, from the server's /nanoworld max
+				.then(ClientCommands.literal("max").executes(ctx -> maxNanites(""))
+					.then(ClientCommands.argument("players", StringArgumentType.greedyString())
+						.executes(ctx -> maxNanites(StringArgumentType.getString(ctx, "players")))))
 				.then(ClientCommands.literal("expel").executes(NanotechBodyClient::expel)
 					// (the answers to the question in chat when what's inside them won't all fit, see TakeOutWarning.ask)
 					.then(ClientCommands.literal("drop").executes(ctx -> expelAnswer(ctx, NanoPayloads.Action.EXPEL_DROP)))
@@ -659,6 +665,16 @@ public class NanotechBodyClient implements ClientModInitializer {
 		nanotechbody.client.look.HorizonMarks.show("home", java.util.List.of(new nanotechbody.client.look.HorizonMarks.Mark(icon, name,
 			net.minecraft.world.phys.Vec3.atCenterOf(home.pos()), minecraft.level.dimension(), 0xFFFFE6B0)), 9.0F);
 	}
+
+	/** /nano max [players]: asks the server for the maxed-out Nanites (/nanoworld max: operators only). */
+	private static int maxNanites(final String players) {
+		final net.minecraft.client.multiplayer.ClientPacketListener connection = Minecraft.getInstance().getConnection();
+		if (connection != null) {
+			connection.sendCommand(players.isBlank() ? "nanoworld max" : "nanoworld max " + players.strip());
+		}
+		return 1;
+	}
+
 	private static int status(final CommandContext<FabricClientCommandSource> ctx) {
 		NanoSettings.save();
 		ctx.getSource().sendFeedback(Component.literal(

@@ -61,8 +61,78 @@ public final class Looks {
 	public static final int BEADS = 3;
 	public static final int SHAPES = 4;
 
+	// ------------------------------------------------------------------ (1.20.0) the chest light, the eyes, the wings, the trail
+
+	/** The chest light: the usual little core, a ring, a triangle, a star, a bar, or none. */
+	public static final int CHEST_CORE = 0;
+	public static final int CHEST_RING = 1;
+	public static final int CHEST_TRIANGLE = 2;
+	public static final int CHEST_STAR = 3;
+	public static final int CHEST_BAR = 4;
+	public static final int CHEST_NONE = 5;
+	public static final int CHESTS = 6;
+
+	/** The mask's eyes: the usual slits, round eyes, one band across, angry slants, a T. */
+	public static final int EYES_SLITS = 0;
+	public static final int EYES_ROUND = 1;
+	public static final int EYES_BAND = 2;
+	public static final int EYES_ANGRY = 3;
+	public static final int EYES_T = 4;
+	public static final int EYESES = 5;
+
+	/** The glider's wings (with no elytra inside: an elytra's own wings win): the usual swept wing, a bat's, a bird's, a jet's. */
+	public static final int WINGS_SWEPT = 0;
+	public static final int WINGS_BAT = 1;
+	public static final int WINGS_BIRD = 2;
+	public static final int WINGS_JET = 3;
+	public static final int WINGSES = 4;
+
+	/** What the glider and the thrusters leave behind: the usual wisps, ribbons of light, sparks, or nothing. */
+	public static final int TRAIL_WISPS = 0;
+	public static final int TRAIL_RIBBONS = 1;
+	public static final int TRAIL_SPARKS = 2;
+	public static final int TRAIL_NONE = 3;
+	public static final int TRAILS = 4;
+
+	public static int chest(final int packed) {
+		return valid((packed >> 15) & 0x7, CHESTS);
+	}
+
+	public static int eyes(final int packed) {
+		return valid((packed >> 18) & 0x7, EYESES);
+	}
+
+	public static int wings(final int packed) {
+		return valid((packed >> 21) & 0x3, WINGSES);
+	}
+
+	public static int trail(final int packed) {
+		return valid((packed >> 23) & 0x3, TRAILS);
+	}
+
+	/** The 1.20.0 parts of a packed set (each put right), kept when the older parts change. */
+	private static int extras(final int packed) {
+		return chest(packed) << 15 | eyes(packed) << 18 | wings(packed) << 21 | trail(packed) << 23;
+	}
+
+	public static int withChest(final int packed, final int chest) {
+		return clean(packed) & ~(0x7 << 15) | valid(chest, CHESTS) << 15;
+	}
+
+	public static int withEyes(final int packed, final int eyes) {
+		return clean(packed) & ~(0x7 << 18) | valid(eyes, EYESES) << 18;
+	}
+
+	public static int withWings(final int packed, final int wings) {
+		return clean(packed) & ~(0x3 << 21) | valid(wings, WINGSES) << 21;
+	}
+
+	public static int withTrail(final int packed, final int trail) {
+		return clean(packed) & ~(0x3 << 23) | valid(trail, TRAILS) << 23;
+	}
+
 	// ------------------------------------------------------------------ packing: picture 3 bits, showing 3, style 2, mask 2, armor colors 1,
-	// shape 2, night vision off 1, smooth plates 1
+	// shape 2, night vision off 1, smooth plates 1; (1.20.0) chest light 3, eyes 3, wings 2, trail 2
 
 	public static int picture(final int packed) {
 		return valid(packed & 0x7, PICTURES);
@@ -120,37 +190,37 @@ public final class Looks {
 	/** A packed set with every out-of-range part put right. */
 	public static int clean(final int packed) {
 		return pack(picture(packed), showing(packed), style(packed), mask(packed), suitColoredArmor(packed), shape(packed), nightVision(packed),
-			plates(packed));
+			plates(packed)) | extras(packed);
 	}
 
 	// (changing one part)
 
 	public static int withPicture(final int packed, final int picture) {
-		return pack(picture, showing(packed), style(packed), mask(packed), suitColoredArmor(packed), shape(packed), nightVision(packed), plates(packed));
+		return pack(picture, showing(packed), style(packed), mask(packed), suitColoredArmor(packed), shape(packed), nightVision(packed), plates(packed)) | extras(packed);
 	}
 
 	public static int withShowing(final int packed, final int showing) {
-		return pack(picture(packed), showing, style(packed), mask(packed), suitColoredArmor(packed), shape(packed), nightVision(packed), plates(packed));
+		return pack(picture(packed), showing, style(packed), mask(packed), suitColoredArmor(packed), shape(packed), nightVision(packed), plates(packed)) | extras(packed);
 	}
 
 	public static int withStyle(final int packed, final int style) {
-		return pack(picture(packed), showing(packed), style, mask(packed), suitColoredArmor(packed), shape(packed), nightVision(packed), plates(packed));
+		return pack(picture(packed), showing(packed), style, mask(packed), suitColoredArmor(packed), shape(packed), nightVision(packed), plates(packed)) | extras(packed);
 	}
 
 	public static int withMask(final int packed, final int mask) {
-		return pack(picture(packed), showing(packed), style(packed), mask, suitColoredArmor(packed), shape(packed), nightVision(packed), plates(packed));
+		return pack(picture(packed), showing(packed), style(packed), mask, suitColoredArmor(packed), shape(packed), nightVision(packed), plates(packed)) | extras(packed);
 	}
 
 	public static int withSuitColoredArmor(final int packed, final boolean suitColored) {
-		return pack(picture(packed), showing(packed), style(packed), mask(packed), suitColored, shape(packed), nightVision(packed), plates(packed));
+		return pack(picture(packed), showing(packed), style(packed), mask(packed), suitColored, shape(packed), nightVision(packed), plates(packed)) | extras(packed);
 	}
 
 	public static int withShape(final int packed, final int shape) {
-		return pack(picture(packed), showing(packed), style(packed), mask(packed), suitColoredArmor(packed), shape, nightVision(packed), plates(packed));
+		return pack(picture(packed), showing(packed), style(packed), mask(packed), suitColoredArmor(packed), shape, nightVision(packed), plates(packed)) | extras(packed);
 	}
 
 	public static int withNightVision(final int packed, final boolean on) {
-		return pack(picture(packed), showing(packed), style(packed), mask(packed), suitColoredArmor(packed), shape(packed), on, plates(packed));
+		return pack(picture(packed), showing(packed), style(packed), mask(packed), suitColoredArmor(packed), shape(packed), on, plates(packed)) | extras(packed);
 	}
 
 	private static int valid(final int value, final int count) {
@@ -164,6 +234,6 @@ public final class Looks {
 	}
 
 	public static int withPlates(final int packed, final boolean on) {
-		return pack(picture(packed), showing(packed), style(packed), mask(packed), suitColoredArmor(packed), shape(packed), nightVision(packed), on);
+		return pack(picture(packed), showing(packed), style(packed), mask(packed), suitColoredArmor(packed), shape(packed), nightVision(packed), on) | extras(packed);
 	}
 }

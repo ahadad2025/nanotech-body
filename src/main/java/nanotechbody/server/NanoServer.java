@@ -2312,6 +2312,14 @@ public final class NanoServer {
 			middle.getZ() + 0.5, 8, 0.5, 0.5, 0.5, 0.05);
 		chargeUp(player, source, amount); // (hits you take charge your cubes, in any form)
 		wallPays(player, amount);
+		// (1.20.0) a ring of light runs across the wall from where it came from: the shot, the blow, the blast
+		final net.minecraft.world.entity.Entity direct = source.getDirectEntity();
+		final net.minecraft.world.phys.Vec3 from = direct instanceof net.minecraft.world.entity.projectile.Projectile ? direct.position()
+			: source.getSourcePosition() != null ? source.getSourcePosition()
+			: source.getEntity() != null ? source.getEntity().getEyePosition() : null;
+		if (from != null && player.level() instanceof ServerLevel level) {
+			nanotechbody.seed.SeedServer.effect(level, BlockPos.containing(from), nanotechbody.seed.SeedPayloads.Effect.WALL_STRUCK, player.getId());
+		}
 		return true;
 	}
 

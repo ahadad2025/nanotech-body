@@ -346,4 +346,21 @@ final class BallShape implements LiveShape {
 		// starting speed for the spring so the squash peaks near {@code amount}
 		this.squashSpeed = amount * SPRING / (float) Math.exp(-SPRING_DAMPING * Mth.HALF_PI);
 	}
+
+	/**
+	 * (1.20.0) Made of the suit: a band of light round the ball's middle and a ring over its top, front to back, on its outer
+	 * layer. They're painted on the ball, so they turn as it rolls.
+	 */
+	@Override
+	public float lines(final int i, final float time) {
+		if (this.hidden[i] || !this.outside[i]) {
+			return 0.0F;
+		}
+		final float y = Math.abs(this.dir[i * 3 + 1]);
+		final float x = Math.abs(this.dir[i * 3]);
+		if (y < 0.075F) {
+			return 0.3F + 0.06F * Mth.sin(time * 2.4F);
+		}
+		return x < 0.075F ? 0.22F : 0.0F;
+	}
 }

@@ -16,6 +16,14 @@ interface LiveShape {
 		return 0.0F;
 	}
 
+	/**
+	 * (1.20.0) Made of the suit: the faint light in this cube's seams (0 for none): the shield wall's panel lines, the bridge's
+	 * edges, the ball's band. Only drawn while the form is made of the suit, in its lights' color.
+	 */
+	default float lines(final int i, final float time) {
+		return 0.0F;
+	}
+
 	/** Colors for the cubes that take one (6 sides per cube: a picture, a banner), or null if they all keep their own. */
 	default int @org.jspecify.annotations.Nullable [] colors() {
 		return null;
