@@ -50,6 +50,17 @@ public final class ScanPulse {
 	 */
 	private static final float OUT_SPEED = 60.0F;
 	private static final float OUT_DRAG = 2.0F;
+	/**
+	 * (1.20.0) From up high (see SkyView): the ring drops below you and spreads over the land, thrown faster and slowed less
+	 * (it reaches about 100 blocks), lighting creatures out in the open as far as the sky view sees.
+	 */
+	private static final float SKY_SPEED = 150.0F;
+	private static final float SKY_DRAG = 1.45F;
+	/** This scan's: the usual, or from up high. */
+	private static float outSpeed = OUT_SPEED;
+	private static float outDrag = OUT_DRAG;
+	/** Where the ring spreads from up high (the ground under you), or null. */
+	private static net.minecraft.world.phys.@org.jspecify.annotations.Nullable Vec3 skyFrom;
 	/** How many nanites make up the ring at waist height, and the one skimming the ground. */
 	private static final int RING = 300;
 	private static final int GROUND_RING = 110;
@@ -191,14 +202,36 @@ public final class ScanPulse {
 		while (EDGES.size() > MOST_EDGES) {
 			EDGES.removeLast();
 		}
+		// (1.20.0) up high in the sky view: the ring drops to the land under you and spreads over it
+		final boolean sky = SkyView.active();
+		outSpeed = sky ? SKY_SPEED : OUT_SPEED;
+		outDrag = sky ? SKY_DRAG : OUT_DRAG;
+		skyFrom = sky ? new net.minecraft.world.phys.Vec3(player.getX(), player.getY() - SkyView.ground() + 0.3, player.getZ()) : null;
 		for (Entity entity : level.getEntities(player, new AABB(origin, origin).inflate(creatures), e -> e instanceof LivingEntity && e.isAlive())) {
 			final float distance = (float) entity.position().distanceTo(origin);
 			if (distance <= creatures) {
-				CREATURES.put(entity.getId(), distance);
+				// (from up high the ring reaches them along the land, from under you)
+				CREATURES.put(entity.getId(), sky ? (float) Math.hypot(entity.getX() - player.getX(), entity.getZ() - player.getZ()) : distance);
 			}
 		}
+		if (sky) {
+			// and the creatures out in the open as far as the sky view sees (never under a roof)
+			final double far = SkyView.reach();
+			for (Entity entity : level.getEntities(player, new AABB(player.getX() - far, player.getY() - SkyView.ground() - 48.0, player.getZ() - far,
+				player.getX() + far, player.getY() + 24.0, player.getZ() + far), e -> e instanceof LivingEntity && e.isAlive())) {
+				final float along = (float) Math.hypot(entity.getX() - player.getX(), entity.getZ() - player.getZ());
+				if (along <= far && level.canSeeSky(BlockPos.containing(entity.getX(), entity.getEyeY(), entity.getZ()))) {
+					CREATURES.merge(entity.getId(), along, Math::min);
+				}
+			}
+			reach = Math.max(reach, (float) far);
+		}
 		level.playLocalSound(player.getX(), player.getY() + 1.0, player.getZ(), NanoSounds.SCAN, SoundSource.PLAYERS, 0.9F, 1.0F, false);
-		ring(player);
+		if (sky) {
+			skyRing(player);
+		} else {
+			ring(player);
+		}
 		// the first scan ever: what its colours mean (1.9.0)
 		Notices.scanned();
 		// (1.12.0: and your markers, while its lights last; 1.13.0: and your cocoons)
@@ -242,8 +275,8 @@ public final class ScanPulse {
 
 	/** When the ring reaches this far (seconds after it's sent out). */
 	private static float reaches(final float distance) {
-		final float share = distance * OUT_DRAG / OUT_SPEED;
-		return share >= 0.999F ? Float.MAX_VALUE : (float) (-Math.log(1.0F - share) / OUT_DRAG);
+		final float share = distance * outDrag / outSpeed;
+		return share >= 0.999F ? Float.MAX_VALUE : (float) (-Math.log(1.0F - share) / outDrag);
 	}
 
 	/**
@@ -273,6 +306,38 @@ public final class ScanPulse {
 			final float speed = OUT_SPEED * (0.9F + 0.05F * random.nextFloat());
 			Dust.nanite(player.getX() + c * 0.25, player.getY() + 0.06, player.getZ() + s * 0.25, c * speed, 0.0F, s * speed, back + 2.4F,
 				0xFF8FE8FA, 0.03F + 0.012F * random.nextFloat(), 0.0F, OUT_DRAG, Dust.NO_FLOOR, player.getId(), back + 0.25F * random.nextFloat(), true);
+		}
+	}
+
+	/**
+	 * (1.20.0) The ring from up high: a stream of nanites pours down from you to the land, and a ring of them spreads out
+	 * over it from there, fast at first and slowing, then they fly back up to you.
+	 */
+	private static void skyRing(final LocalPlayer player) {
+		final net.minecraft.util.RandomSource random = player.getRandom();
+		final net.minecraft.world.phys.Vec3 from = skyFrom;
+		if (from == null) {
+			return;
+		}
+		final float back = reaches(reach);
+		final float drop = (float) (player.getY() - from.y);
+		for (int k = 0; k < 70; k++) {
+			// the stream down: each a little behind the last
+			final float fall = drop / (0.18F + 0.12F * random.nextFloat());
+			Dust.nanite(player.getX() + (random.nextFloat() - 0.5F) * 0.4, player.getY() + 0.6, player.getZ() + (random.nextFloat() - 0.5F) * 0.4,
+				(random.nextFloat() - 0.5F) * 0.6F, -fall, (random.nextFloat() - 0.5F) * 0.6F, 0.45F, random.nextInt(5) == 0 ? 0xFFE6FFFF : 0xFF9FF0FF,
+				0.03F + 0.015F * random.nextFloat(), 0.0F, 0.0F, from.y, player.getId(), 0.4F, true);
+		}
+		for (int k = 0; k < RING + GROUND_RING; k++) {
+			final double angle = (k + random.nextFloat() * 0.6F) * Math.PI * 2.0 / (RING + GROUND_RING);
+			final float c = (float) Math.cos(angle);
+			final float s = (float) Math.sin(angle);
+			final boolean trailing = k % 3 == 0;
+			final float speed = outSpeed * (trailing ? 0.86F : 0.97F + 0.06F * random.nextFloat());
+			final int color = trailing ? 0xFF6FD8F0 : random.nextInt(6) == 0 ? 0xFFE6FFFF : 0xFF9FF0FF;
+			// (bigger than the waist ring's: seen from up high, far off)
+			Dust.nanite(from.x + c * 0.4, from.y + random.nextFloat() * 0.5, from.z + s * 0.4, c * speed, 0.0F, s * speed, back + 2.4F, color,
+				0.14F + 0.08F * random.nextFloat(), 0.0F, outDrag, Dust.NO_FLOOR, player.getId(), back + 0.2F * random.nextFloat(), true);
 		}
 	}
 
@@ -424,6 +489,15 @@ public final class ScanPulse {
 	}
 
 	/** How many ore blocks the last scan found (for tests). */
+	/** How many creatures the last scan lights up, and the farthest (for tests). */
+	public static int creatureCount() {
+		return CREATURES.size();
+	}
+
+	public static float farthestCreature() {
+		return CREATURES.values().stream().reduce(0.0F, Math::max);
+	}
+
 	public static int oreCount() {
 		return ORES.size();
 	}

@@ -29,7 +29,7 @@ import org.joml.Vector3f;
  * The wall goes where the world put its blocks (it looks for them around your feet), and only fills the
  * spaces that really got one.
  */
-final class WallShape implements LiveShape {
+public final class WallShape implements LiveShape {
 	private static final float GOLDEN = 2.3999632F;
 	/** How long a hit's ring takes to fade (seconds), and how fast it spreads (blocks a second). */
 	private static final float RING_TIME = 0.7F;
@@ -41,6 +41,9 @@ final class WallShape implements LiveShape {
 	private final float[] across;
 	private final float[] up;
 	private final float[] phase;
+	/** One grid step across and up (shares of the wall), for its seams. */
+	private float stepAcross = 0.1F;
+	private float stepUp = 0.1F;
 
 	/** The wall, once found: which way it faces, its corner and size in blocks. */
 	private Direction facing;
@@ -51,6 +54,9 @@ final class WallShape implements LiveShape {
 	private boolean found;
 	private int lookTries;
 	private int checks;
+
+	/** How many rings hits on the wall have started so far (for tests). */
+	public static int struckRings;
 
 	/** Arrow hits: where on the wall (across, up, in blocks from its corner) and when. */
 	private final List<float[]> hits = new ArrayList<>();
@@ -97,6 +103,8 @@ final class WallShape implements LiveShape {
 		// a 3:2 grid with about one spot per cube
 		final int columns = Math.max(1, Math.round((float) Math.sqrt(m * 1.5)));
 		final int rows = Math.max(1, (m + columns - 1) / columns);
+		shape.stepAcross = 1.0F / columns;
+		shape.stepUp = 1.0F / rows;
 		for (int row = 0; row < rows; row++) {
 			final int from = row * columns;
 			final int to = Math.min(m, from + columns);
@@ -233,6 +241,17 @@ final class WallShape implements LiveShape {
 		final Vector3f upward = new Vector3f(0.0F, 1.0F, 0.0F);
 		final Quaternionf turn = new Matrix3f(across, upward, normal).getNormalizedRotation(new Quaternionf());
 		this.watchArrows(time, across, normal);
+		synchronized (frame.wallHits) {
+			struckRings += frame.wallHits.size();
+			for (double[] from : frame.wallHits) {
+				// (1.20.0) a hit on you in the wall (a blow, a shot, a blast): the ring starts on the wall facing where it came from
+				final double a = (from[0] - (this.corner.getX() + 0.5 - across.x * 0.5)) * across.x
+					+ (from[2] - (this.corner.getZ() + 0.5 - across.z * 0.5)) * across.z;
+				final double u = from[1] - this.corner.getY();
+				this.hits.add(new float[] {(float) Math.clamp(a, 0.2, this.wide - 0.2), (float) Math.clamp(u, 0.2, this.tall - 0.2), time});
+			}
+			frame.wallHits.clear();
+		}
 		this.hits.removeIf(hit -> time - hit[2] > RING_TIME);
 
 		// the middle plane of the wall's blocks, relative to the feet
@@ -328,6 +347,28 @@ final class WallShape implements LiveShape {
 			level.playLocalSound(arrow.getX(), arrow.getY(), arrow.getZ(), NanoSounds.WALL_HIT, SoundSource.PLAYERS, 0.7F,
 				0.9F + (float) Math.random() * 0.2F, false);
 		}
+	}
+
+	/**
+	 * (1.20.0) Made of the suit: a thin frame of light round the wall's edge and a seam at every block, so it reads as
+	 * panels of the suit; the light breathes slowly across it.
+	 */
+	@Override
+	public float lines(final int i, final float time) {
+		if (this.hidden[i] || !this.found) {
+			return 0.0F;
+		}
+		final float a = this.across[i];
+		final float u = this.up[i];
+		final boolean frame = a < this.stepAcross || a > 1.0F - this.stepAcross || u < this.stepUp || u > 1.0F - this.stepUp;
+		final float blocksA = a * this.wide;
+		final float blocksU = u * this.tall;
+		final boolean seam = blocksA - (float) Math.floor(blocksA) < this.stepAcross * this.wide
+			|| blocksU - (float) Math.floor(blocksU) < this.stepUp * this.tall;
+		if (!frame && !seam) {
+			return 0.0F;
+		}
+		return (frame ? 0.3F : 0.2F) + 0.07F * Mth.sin(time * 1.2F + (blocksA + blocksU) * 0.8F);
 	}
 
 	/** Cubes near a fresh hit glow with the nanite light; the rest shimmer now and then. */

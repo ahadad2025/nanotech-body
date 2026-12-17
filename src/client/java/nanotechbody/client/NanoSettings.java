@@ -63,6 +63,8 @@ public final class NanoSettings {
 		boolean flightTime = true;
 		/** A fast ball's trail of cubes (1.15.0). */
 		boolean trail = true;
+		/** 1.20.0: the visor's sky view, up in the air. */
+		boolean skyView = true;
 		/** 1.9.0: the swarm shot's aiming mark around a mob you'd hit. */
 		boolean aimMark = true;
 		/** 1.9.0: the last power picked on the power wheel (what a tap of its key repeats). */
@@ -145,6 +147,7 @@ public final class NanoSettings {
 			wheelKeepsPick = saved.wheelKeepsPick;
 			flightTime = saved.flightTime;
 			trail = saved.trail;
+			skyView = saved.skyView;
 			aimMark = saved.aimMark;
 			lastPower = saved.lastPower == null ? "" : saved.lastPower;
 			simpleToggles = saved.simpleToggles;
@@ -197,6 +200,7 @@ public final class NanoSettings {
 		saved.wheelKeepsPick = wheelKeepsPick;
 		saved.flightTime = flightTime;
 		saved.trail = trail;
+		saved.skyView = skyView;
 		saved.aimMark = aimMark;
 		saved.lastPower = lastPower;
 		saved.simpleToggles = simpleToggles;
@@ -291,6 +295,8 @@ public final class NanoSettings {
 	public static volatile boolean flightTime = true;
 	/** A fast ball leaves a short trail of its cubes, yours and other players' (1.15.0). */
 	public static volatile boolean trail = true;
+	/** The visor's sky view up in the air (1.20.0, see SkyView). */
+	public static volatile boolean skyView = true;
 	public static volatile boolean aimMark = true;
 	public static volatile String lastPower = "";
 	public static volatile int simpleToggles = 0;

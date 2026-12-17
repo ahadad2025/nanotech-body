@@ -319,6 +319,21 @@ public class ActionScreenshots implements FabricClientGameTest {
 			if (wants.test("raid")) {
 				RaidParts.raid(context, server);
 			}
+			if (only.contains("lookfit120")) {
+				Gallery120Parts.lookFit(context, server);
+			}
+			if (only.contains("looks120")) {
+				Gallery120Parts.looks(context, server);
+			}
+			if (only.contains("lines120")) {
+				Gallery120Parts.lines(context, server);
+			}
+			if (only.contains("census")) {
+				VisorMockParts.census(context, server);
+			}
+			if (only.contains("visormock")) {
+				VisorMockParts.mock(context, server);
+			}
 			if (wants.test("gallery110")) {
 				Gallery110Parts.gallery(context, server);
 			}

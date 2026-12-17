@@ -248,6 +248,7 @@ public final class SeedLook {
 						cz + (RANDOM.nextDouble() - 0.5) * 0.6, t + RANDOM.nextFloat() * 0.15F, 0.35F + RANDOM.nextFloat() * 0.2F, 0, 0.035F, true, 0.0F));
 				}
 			}
+			case SeedPayloads.Effect.WALL_STRUCK -> nanotechbody.client.cloud.CloudRegistry.wallStruck(stateId, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
 			case SeedPayloads.Effect.GROWN -> {
 				// (1.15.0) a cyan shimmer rising up through the plant from its roots, and a few lit cubes drifting off its top
 				for (int i = 0; i < 30; i++) {

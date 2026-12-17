@@ -78,6 +78,8 @@ public final class PlayerFrame {
 	public @Nullable Hit newHit;
 	/** A wall-crash splat that arrived and hasn't been shown yet (set from the network). */
 	public volatile @Nullable Splat pendingSplat;
+	/** (1.20.0) Hits the shield wall took lately, not yet shown (where they came from, world position). */
+	public final java.util.List<double[]> wallHits = new java.util.ArrayList<>();
 	/** The splat to show this pass. */
 	public @Nullable Splat newSplat;
 	/** A superhero landing that arrived and hasn't been shown yet (set from the network). */

@@ -38,6 +38,8 @@ public final class LookScreen extends Screen {
 	private final @Nullable Screen lastScreen;
 	/** Show the preview suited up, whatever you are right now. */
 	private boolean suitedPreview = true;
+	/** (1.20.0) Which page of choices shows: the suit's (0), or its lights and wings (1). */
+	private int page;
 	private float turn = 200.0F;
 	private boolean dragging;
 	private double dragFrom;
@@ -93,6 +95,109 @@ public final class LookScreen extends Screen {
 		this.previewBottom = Math.min(this.height - 34, y + rows * row);
 		final int looks = Looks.clean(NanoSettings.looks);
 
+		// (1.20.0) two pages of choices: the suit, and its lights and wings
+		final Button suitPage = this.addRenderableWidget(Button.builder(Txt.t("look_screen.page.suit", "Suit"), button -> {
+			this.page = 0;
+			this.rebuildWidgets();
+		}).bounds(columnX, y, this.wide / 2 - 1, 20).build());
+		final Button lightsPage = this.addRenderableWidget(Button.builder(Txt.t("look_screen.page.lights", "Lights & wings"), button -> {
+			this.page = 1;
+			this.rebuildWidgets();
+		}).bounds(columnX + this.wide / 2 + 1, y, this.wide - this.wide / 2 - 1, 20).build());
+		suitPage.active = this.page != 0;
+		lightsPage.active = this.page != 1;
+		y += row;
+		if (this.page == 1) {
+			y = this.lightsPage(looks, columnX, y, row);
+		} else {
+			y = this.suitPage(looks, columnX, y, row);
+		}
+		this.noteTop = y + 4;
+
+		// under the preview: suited up or as you are
+		final int previewMiddle = (this.previewLeft + this.previewRight) / 2;
+		this.addRenderableWidget(CycleButton.<Boolean>builder(v -> v ? Txt.t("look_screen.preview.suited", "Suited up")
+					: Txt.t("look_screen.preview.as_you_are", "As you are"), this.suitedPreview)
+				.withValues(List.of(true, false))
+				.create(Txt.t("look_screen.preview", "Preview"), (button, v) -> this.suitedPreview = v))
+			.setRectangle(Math.min(150, this.previewRight - this.previewLeft), 20,
+				previewMiddle - Math.min(150, this.previewRight - this.previewLeft) / 2, this.height - 26);
+		this.addRenderableWidget(Button.builder(Txt.t("look_screen.done", "Done"), button -> this.onClose())
+			.bounds(columnX, this.height - 26, this.wide, 20).build());
+	}
+
+	/** (1.20.0) The second page: the chest light, the eyes, the glider's wings, what a glide leaves behind, and the firework's picture. */
+	private int lightsPage(final int looks, final int columnX, int y, final int row) {
+		this.addRenderableWidget(choice(Txt.t("look_screen.chest", "Chest light"), Looks.chest(looks), Looks.CHESTS, v -> switch (v) {
+				case Looks.CHEST_RING -> Txt.t("look_screen.chest.ring", "Ring");
+				case Looks.CHEST_TRIANGLE -> Txt.t("look_screen.chest.triangle", "Triangle");
+				case Looks.CHEST_STAR -> Txt.t("look_screen.chest.star", "Star");
+				case Looks.CHEST_BAR -> Txt.t("look_screen.chest.bar", "Bar");
+				case Looks.CHEST_NONE -> Txt.t("look_screen.chest.none", "None");
+				default -> Txt.t("look_screen.chest.core", "Core");
+			}, v -> switch (v) {
+				case Looks.CHEST_RING -> Txt.t("look_screen.chest.ring.about", "A ring of light round a dark middle.");
+				case Looks.CHEST_TRIANGLE -> Txt.t("look_screen.chest.triangle.about", "A triangle of light, point up.");
+				case Looks.CHEST_STAR -> Txt.t("look_screen.chest.star.about", "A four-pointed star.");
+				case Looks.CHEST_BAR -> Txt.t("look_screen.chest.bar.about", "A short bar of light across the chest.");
+				case Looks.CHEST_NONE -> Txt.t("look_screen.chest.none.about", "No light on the chest.");
+				default -> Txt.t("look_screen.chest.core.about", "A small round core of light: the usual.");
+			}, v -> pick(Looks.withChest(NanoSettings.looks, v))))
+			.setRectangle(this.wide, 20, columnX, y);
+		y += row;
+		this.addRenderableWidget(choice(Txt.t("look_screen.eyes", "Eyes"), Looks.eyes(looks), Looks.EYESES, v -> switch (v) {
+				case Looks.EYES_ROUND -> Txt.t("look_screen.eyes.round", "Big");
+				case Looks.EYES_BAND -> Txt.t("look_screen.eyes.band", "Band");
+				case Looks.EYES_ANGRY -> Txt.t("look_screen.eyes.angry", "Angry");
+				case Looks.EYES_T -> Txt.t("look_screen.eyes.t", "T-visor");
+				default -> Txt.t("look_screen.eyes.slits", "Slits");
+			}, v -> switch (v) {
+				case Looks.EYES_ROUND -> Txt.t("look_screen.eyes.round.about", "Two big glowing eyes.");
+				case Looks.EYES_BAND -> Txt.t("look_screen.eyes.band.about", "One band of light across the mask.");
+				case Looks.EYES_ANGRY -> Txt.t("look_screen.eyes.angry.about", "Slanted slits, the inner corners low.");
+				case Looks.EYES_T -> Txt.t("look_screen.eyes.t.about", "A band across with a line down the middle.");
+				default -> Txt.t("look_screen.eyes.slits.about", "Two narrow slits (a Symbiote's big white eyes): the usual.");
+			}, v -> pick(Looks.withEyes(NanoSettings.looks, v))))
+			.setRectangle(this.wide, 20, columnX, y);
+		y += row;
+		this.addRenderableWidget(choice(Txt.t("look_screen.wings", "Glider wings"), Looks.wings(looks), Looks.WINGSES, v -> switch (v) {
+				case Looks.WINGS_BAT -> Txt.t("look_screen.wings.bat", "Bat");
+				case Looks.WINGS_BIRD -> Txt.t("look_screen.wings.bird", "Bird");
+				case Looks.WINGS_JET -> Txt.t("look_screen.wings.jet", "Jet");
+				default -> Txt.t("look_screen.wings.swept", "Swept");
+			}, v -> Txt.t("look_screen.wings.about", "The shape your cubes take as the glider. With an elytra inside you, the glider takes the"
+				+ " elytra's own wings."), v -> pick(Looks.withWings(NanoSettings.looks, v))))
+			.setRectangle(this.wide, 20, columnX, y);
+		y += row;
+		this.addRenderableWidget(choice(Txt.t("look_screen.trail", "Glide trail"), Looks.trail(looks), Looks.TRAILS, v -> switch (v) {
+				case Looks.TRAIL_RIBBONS -> Txt.t("look_screen.trail.ribbons", "Ribbons");
+				case Looks.TRAIL_SPARKS -> Txt.t("look_screen.trail.sparks", "Sparks");
+				case Looks.TRAIL_NONE -> Txt.t("look_screen.trail.none", "None");
+				default -> Txt.t("look_screen.trail.wisps", "Wisps");
+			}, v -> switch (v) {
+				case Looks.TRAIL_RIBBONS -> Txt.t("look_screen.trail.ribbons.about", "Two lines of light from the wing tips, in your suit's light"
+					+ " color when you're suited.");
+				case Looks.TRAIL_SPARKS -> Txt.t("look_screen.trail.sparks.about", "Sparks off the wing tips.");
+				case Looks.TRAIL_NONE -> Txt.t("look_screen.trail.none.about", "Nothing behind you.");
+				default -> Txt.t("look_screen.trail.wisps.about", "Nanites peeling off the wing tips and drifting away: the usual.");
+			}, v -> pick(Looks.withTrail(NanoSettings.looks, v))))
+			.setRectangle(this.wide, 20, columnX, y);
+		y += row;
+		this.addRenderableWidget(choice(Txt.t("look_screen.firework", "Firework picture"), Looks.picture(looks), Looks.PICTURES, v -> switch (v) {
+				case Looks.RING -> Txt.t("look_screen.firework.ring", "Ring");
+				case Looks.HEART -> Txt.t("look_screen.firework.heart", "Heart");
+				case Looks.BANNER -> Txt.t("look_screen.firework.banner", "Your shield's banner");
+				case Looks.FACE -> Txt.t("look_screen.firework.face", "Your face");
+				default -> Txt.t("look_screen.firework.star", "Star");
+			}, v -> Txt.t("look_screen.firework.about", "With an elytra inside you: the picture your boost's digital firework bursts into."),
+			v -> pick(Looks.withPicture(NanoSettings.looks, v))))
+			.setRectangle(this.wide, 20, columnX, y);
+		y += row;
+		return y;
+	}
+
+	/** The first page: the suit itself. */
+	private int suitPage(final int looks, final int columnX, int y, final int row) {
 		this.addRenderableWidget(choice(Txt.t("look_screen.showing", "Things inside"), Looks.showing(looks), Looks.SHOWINGS, v -> switch (v) {
 				case Looks.HIDDEN -> Txt.t("look_screen.showing.hidden", "Hidden");
 				case Looks.SHOULDERS -> Txt.t("look_screen.showing.shoulders", "On the shoulders");
@@ -174,28 +279,7 @@ public final class LookScreen extends Screen {
 			}, v -> pick(Looks.withShape(NanoSettings.looks, v))))
 			.setRectangle(this.wide, 20, columnX, y);
 		y += row;
-		this.addRenderableWidget(choice(Txt.t("look_screen.firework", "Firework picture"), Looks.picture(looks), Looks.PICTURES, v -> switch (v) {
-				case Looks.RING -> Txt.t("look_screen.firework.ring", "Ring");
-				case Looks.HEART -> Txt.t("look_screen.firework.heart", "Heart");
-				case Looks.BANNER -> Txt.t("look_screen.firework.banner", "Your shield's banner");
-				case Looks.FACE -> Txt.t("look_screen.firework.face", "Your face");
-				default -> Txt.t("look_screen.firework.star", "Star");
-			}, v -> Txt.t("look_screen.firework.about", "With an elytra inside you: the picture your boost's digital firework bursts into."),
-			v -> pick(Looks.withPicture(NanoSettings.looks, v))))
-			.setRectangle(this.wide, 20, columnX, y);
-		y += row;
-		this.noteTop = y + 4;
-
-		// under the preview: suited up or as you are
-		final int previewMiddle = (this.previewLeft + this.previewRight) / 2;
-		this.addRenderableWidget(CycleButton.<Boolean>builder(v -> v ? Txt.t("look_screen.preview.suited", "Suited up")
-					: Txt.t("look_screen.preview.as_you_are", "As you are"), this.suitedPreview)
-				.withValues(List.of(true, false))
-				.create(Txt.t("look_screen.preview", "Preview"), (button, v) -> this.suitedPreview = v))
-			.setRectangle(Math.min(150, this.previewRight - this.previewLeft), 20,
-				previewMiddle - Math.min(150, this.previewRight - this.previewLeft) / 2, this.height - 26);
-		this.addRenderableWidget(Button.builder(Txt.t("look_screen.done", "Done"), button -> this.onClose())
-			.bounds(columnX, this.height - 26, this.wide, 20).build());
+		return y;
 	}
 
 	@Override

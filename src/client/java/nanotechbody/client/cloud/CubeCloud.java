@@ -79,6 +79,10 @@ public final class CubeCloud {
 	 * or a swarm is made of the suit, its plates and its lights, not of your skin showing through it (1.19.0).
 	 */
 	private int suitTint;
+	/** The suit's colors (packed, see SuitColors) while it's suited: its forms' light shines in its lights' color (1.20.0). */
+	private int suitColors;
+	/** (1.20.0) What the glider leaves behind (Looks.TRAIL_...), as picked on the Look page. */
+	private int trail;
 	private final int[] spotOf;
 	/** When (cloud time) each cube stops flying free and gets pulled to its spot. */
 	private final float[] releaseAt;
@@ -1358,7 +1362,8 @@ public final class CubeCloud {
 			case GLIDER -> {
 				// (an elytra inside: its wings, in cubes)
 				final FormShape wings = ElytraShape.forPlayer(frame);
-				yield wings != null ? wings : FormShapes.glider();
+				// (1.20.0: or the wings picked on the Look page)
+				yield wings != null ? wings : FormShapes.glider(nanotechbody.form.Looks.wings(frame.looks));
 			}
 			case CUSHION -> FormShapes.cushion();
 			case SQUEEZE -> FormShapes.squeeze();
@@ -1385,6 +1390,8 @@ public final class CubeCloud {
 		// (1.19.0; not a disguise: a block or a mob you copy looks like it, suit or no suit)
 		this.suitTint = frame.suited && newForm != NanoForm.HUMAN && newForm != NanoForm.BLOCK && newForm != NanoForm.MOB
 			? 0xFF000000 | nanotechbody.form.SuitColors.platePaint(frame.suitColors, nanotechbody.form.Looks.style(frame.looks)) : 0;
+		this.suitColors = frame.suitColors;
+		this.trail = nanotechbody.form.Looks.trail(frame.looks);
 		if (this.suitTint != 0) {
 			for (int i = 0; i < this.n; i++) {
 				if (this.layerOf[i] == 0 && (this.liveColored == null || !this.liveColored[i])) {
@@ -1742,6 +1749,22 @@ public final class CubeCloud {
 	}
 
 	/**
+	 * (1.20.0) A bit of a ribbon of light off a wing tip: a lit nanite left hanging where the tip just was, fading, so the
+	 * two tips draw two lines behind you (in the suit's light color while you're suited).
+	 */
+	private void ribbon(final int i) {
+		if (i < 0 || !this.visible(i)) {
+			return;
+		}
+		final int p = i * 3;
+		final int color = this.suitTint != 0
+			? 0xFF000000 | nanotechbody.form.SuitColors.lightColor(nanotechbody.form.SuitColors.lights(this.suitColors))
+			: NANITE_COLORS[2];
+		this.motes.add(this.pos[p], this.pos[p + 1], this.pos[p + 2], 0.0F, 0.0F, 0.0F, 0.6F + 0.1F * this.rnd(), color,
+			this.size[p] * 0.9F, 0.0F, 0.0F, NO_FLOOR);
+	}
+
+	/**
 	 * Foam off the boat's side at this back corner, spreading out sideways on the water as the boat goes on (the two
 	 * corners together leave a V); {@code outX, outZ}: outward from that side.
 	 */
@@ -1796,15 +1819,36 @@ public final class CubeCloud {
 		if (shaped && this.form == NanoForm.GLIDER) {
 			// nanites peel off the wing tips (and now and then off the leading edges) and drift away behind: the faster,
 			// the more
-			this.shed += dt * (14.0F + 4.0F * Math.min(speed, 20.0F));
-			while (this.shed >= 1.0F) {
-				this.shed -= 1.0F;
-				this.wisp(this.tipA);
-				this.wisp(this.tipB);
-				if (this.rnd() < 0.6F) {
-					final int edgeCube = this.random.nextInt(this.n);
-					if (this.edge[edgeCube] > 0.0F) {
-						this.wisp(edgeCube);
+			// (1.20.0: or, as picked on the Look page, ribbons of light from the tips, sparks, or nothing)
+			if (this.trail == nanotechbody.form.Looks.TRAIL_RIBBONS) {
+				this.shed += dt * 140.0F;
+				while (this.shed >= 1.0F) {
+					this.shed -= 1.0F;
+					this.ribbon(this.tipA);
+					this.ribbon(this.tipB);
+				}
+			} else if (this.trail == nanotechbody.form.Looks.TRAIL_SPARKS) {
+				this.shed += dt * (8.0F + 2.0F * Math.min(speed, 20.0F));
+				while (this.shed >= 1.0F) {
+					this.shed -= 1.0F;
+					for (int tip : new int[] {this.tipA, this.tipB}) {
+						if (tip >= 0 && this.visible(tip)) {
+							this.sparks.add(this.pos[tip * 3], this.pos[tip * 3 + 1], this.pos[tip * 3 + 2], this.gauss() * 1.2F,
+								this.gauss() * 1.2F - 0.5F, this.gauss() * 1.2F, 0.25F + 0.3F * this.rnd());
+						}
+					}
+				}
+			} else if (this.trail != nanotechbody.form.Looks.TRAIL_NONE) {
+				this.shed += dt * (14.0F + 4.0F * Math.min(speed, 20.0F));
+				while (this.shed >= 1.0F) {
+					this.shed -= 1.0F;
+					this.wisp(this.tipA);
+					this.wisp(this.tipB);
+					if (this.rnd() < 0.6F) {
+						final int edgeCube = this.random.nextInt(this.n);
+						if (this.edge[edgeCube] > 0.0F) {
+							this.wisp(edgeCube);
+						}
 					}
 				}
 			}
@@ -2873,6 +2917,11 @@ public final class CubeCloud {
 		final Vector3f tail = new Vector3f();
 		final float[] axes = new float[9];
 		final boolean scanning = this.time >= this.scanStart && this.time <= this.scanStart + this.scanTime;
+		// (1.20.0) made of the suit: the light's the suit's lights' color, and its seams glow (see LiveShape.lines)
+		final boolean suitedForm = this.suitTint != 0;
+		final int rgb = suitedForm ? nanotechbody.form.SuitColors.lightColor(nanotechbody.form.SuitColors.lights(this.suitColors))
+			: nanotechbody.form.SuitColors.OWN_LIGHTS;
+		final boolean lines = suitedForm && this.time > this.latestRelease + LOCK_START && rgb != 0;
 
 		for (int i = 0; i < this.n; i++) {
 			if (hideBlended && this.blended[i]) {
@@ -2885,6 +2934,9 @@ public final class CubeCloud {
 			}
 			if (this.live != null && this.time > this.latestRelease) {
 				flare += this.live.glow(i, this.time);
+				if (lines && (this.liveColored == null || !this.liveColored[i])) {
+					flare += this.live.lines(i, this.time);
+				}
 			}
 			if (crackleOn > 0.0F) {
 				final float t = seconds * crackleRate + (((i * 0x9E3779B1) >>> 16) & 1023) / 1024.0F;
@@ -2916,7 +2968,7 @@ public final class CubeCloud {
 				axes[0] = ax.x; axes[1] = ax.y; axes[2] = ax.z;
 				axes[3] = ay.x; axes[4] = ay.y; axes[5] = ay.z;
 				axes[6] = az.x; axes[7] = az.y; axes[8] = az.z;
-				Glow.box(buffer, center.x, center.y, center.z, axes, Glow.color(flare * 0.8F, flare * 0.55F, violet));
+				Glow.box(buffer, center.x, center.y, center.z, axes, Glow.color(flare * 0.8F, flare * 0.55F, violet, rgb));
 			}
 			if (streak) {
 				// a short streak of light behind a cube that's flying fast (a glint, not a beam)
@@ -2927,7 +2979,7 @@ public final class CubeCloud {
 					tail
 				);
 				final float width = Math.max(ax.length(), Math.max(ay.length(), az.length())) * 1.6F;
-				final int head = Glow.color(Math.min(1.0F, this.heat[i]) * 0.26F, 0.3F, violet);
+				final int head = Glow.color(Math.min(1.0F, this.heat[i]) * 0.26F, 0.3F, violet, rgb);
 				Glow.streak(buffer, center.x, center.y, center.z, tail.x, tail.y, tail.z, width, head, Glow.clear(head));
 			}
 		}

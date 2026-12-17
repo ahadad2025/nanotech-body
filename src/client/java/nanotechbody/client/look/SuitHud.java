@@ -92,6 +92,14 @@ public final class SuitHud {
 		final int cx = w / 2;
 		final int top = 6;
 		final int half = 70;
+		// (1.20.0) in the sky view the text gets a dark edge, and the compass a soft dark band, to read against a bright sky
+		final float sky = SkyView.shown();
+		final boolean edge = sky > 0.3F;
+		if (sky > 0.01F) {
+			for (int k = 0; k < 8; k++) {
+				graphics.fill(cx - half - 4 - k * 2, top - 6, cx + half + 5 + k * 2, top + 24 - k, alpha(0x081420, 0.022F * sky * shown));
+			}
+		}
 		graphics.horizontalLine(cx - half, cx + half, top + 9, dim);
 		for (int deg = 0; deg < 360; deg += 15) {
 			float d = deg - headingPositive;
@@ -104,12 +112,12 @@ public final class SuitHud {
 			graphics.verticalLine(x, top + (point ? 5 : 7), top + 9, point ? line : dim);
 			if (point) {
 				final String label = POINTS[deg / 45];
-				graphics.text(font, label, x - font.width(label) / 2, top - 4, deg % 90 == 0 ? text : dim, false);
+				graphics.text(font, label, x - font.width(label) / 2, top - 4, deg % 90 == 0 ? text : dim, edge);
 			}
 		}
 		graphics.verticalLine(cx, top + 9, top + 14, text);
 		final String degrees = Math.round(headingPositive) % 360 + "°";
-		graphics.text(font, degrees, cx - font.width(degrees) / 2, top + 15, text, false);
+		graphics.text(font, degrees, cx - font.width(degrees) / 2, top + 15, text, edge);
 
 		// height and speed on the left
 		final long now = System.nanoTime();
@@ -123,17 +131,22 @@ public final class SuitHud {
 		lastNanos = now;
 		final int left = 14;
 		final int mid = h / 2 - 16;
-		graphics.text(font, "ALT " + Mth.floor(pos.y), left, mid, text, false);
-		graphics.text(font, String.format("SPD %.1f", speed), left, mid + 11, text, false);
-		graphics.text(font, "ARM " + player.getArmorValue(), left, mid + 22, dim, false);
+		graphics.text(font, "ALT " + Mth.floor(pos.y), left, mid, text, edge);
+		// (1.20.0) in the sky view: GND, your height over the ground under you
+		final int more = sky > 0.01F ? 11 : 0;
+		if (more > 0) {
+			graphics.text(font, "GND " + SkyView.ground(), left, mid + 11, alpha(CYAN, 0.95F * shown * sky), edge);
+		}
+		graphics.text(font, String.format("SPD %.1f", speed), left, mid + 11 + more, text, edge);
+		graphics.text(font, "ARM " + player.getArmorValue(), left, mid + 22 + more, dim, edge);
 		if (state.form() == NanoForm.THRUST) {
 			// the thrust gauge: how hard the jets are pushing (the boosters fill the last third)
 			final float power = nanotechbody.form.ThrustRules.power(speed / 20.0) / 2.0F;
 			final int bar = 44;
-			graphics.text(font, "THR", left, mid + 33, text, false);
+			graphics.text(font, "THR", left, mid + 33 + more, text, edge);
 			final int bx = left + font.width("THR ") + 1;
-			graphics.fill(bx, mid + 34, bx + bar, mid + 40, alpha(CYAN, 0.18F * shown));
-			graphics.fill(bx, mid + 34, bx + Math.max(2, Math.round(bar * NanoMath.clamp(0.08F + power * 0.92F, 0.0F, 1.0F))), mid + 40,
+			graphics.fill(bx, mid + 34 + more, bx + bar, mid + 40 + more, alpha(CYAN, 0.18F * shown));
+			graphics.fill(bx, mid + 34 + more, bx + Math.max(2, Math.round(bar * NanoMath.clamp(0.08F + power * 0.92F, 0.0F, 1.0F))), mid + 40 + more,
 				alpha(power > 0.55F ? AMBER : CYAN, 0.85F * shown));
 		}
 
@@ -141,9 +154,12 @@ public final class SuitHud {
 		final String[] target = target(minecraft, player, delta.getGameTimeDeltaPartialTick(false));
 		if (target != null) {
 			for (int i = 0; i < target.length; i++) {
-				graphics.text(font, target[i], w - 14 - font.width(target[i]), mid + i * 11, i == 0 ? text : dim, false);
+				graphics.text(font, target[i], w - 14 - font.width(target[i]), mid + i * 11, i == 0 ? text : dim, edge);
 			}
 		}
+
+		// (1.20.0) the sky view: what's below, out in the open
+		SkyView.draw(graphics, delta.getGameTimeDeltaPartialTick(false), cx, top, headingPositive, CYAN, shown);
 
 		// warnings, below the crosshair
 		final boolean flash = (now / 250_000_000L) % 2 == 0;

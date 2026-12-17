@@ -102,6 +102,16 @@ public final class CloudRegistry {
 	}
 
 	/** A wall-crash splat arrived from the world; it plays the next time that player is drawn. */
+	/** (1.20.0) Someone's shield wall took a hit from over there (world position): a ring runs across it from that side. */
+	public static void wallStruck(final int entityId, final double x, final double y, final double z) {
+		final PlayerFrame frame = FRAMES.computeIfAbsent(entityId, PlayerFrame::new);
+		synchronized (frame.wallHits) {
+			if (frame.wallHits.size() < 8) {
+				frame.wallHits.add(new double[] {x, y, z});
+			}
+		}
+	}
+
 	public static void splat(final int entityId, final float speed, final float dirX, final float dirZ) {
 		FRAMES.computeIfAbsent(entityId, PlayerFrame::new).pendingSplat = new PlayerFrame.Splat(speed, dirX, dirZ, System.nanoTime());
 	}

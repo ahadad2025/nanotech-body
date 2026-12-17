@@ -187,6 +187,16 @@ public final class SuitRenderer {
 		}
 
 		/** The suit's style (Looks.SLEEK, HEAVY, SCALES, SYMBIOTE). */
+		/** (1.20.0) The mask's eyes (Looks.EYES_...). */
+		public int eyes() {
+			return nanotechbody.form.Looks.eyes(this.looks);
+		}
+
+		/** (1.20.0) The chest light (Looks.CHEST_...). */
+		public int chest() {
+			return nanotechbody.form.Looks.chest(this.looks);
+		}
+
 		public int style() {
 			return nanotechbody.form.Looks.style(this.looks);
 		}
@@ -279,7 +289,7 @@ public final class SuitRenderer {
 	private static boolean plated(final Frame frame, final int role, final float x, final float y, final float z, final float[] box,
 		final boolean fine) {
 		return role == WHOLE || role == MASK && z < box[2] - box[5] + 1.0F || role == GAUNTLET && y > ELBOW
-			|| role == EYES && fine && z < box[2] - box[5] + 1.0F && eyes(frame.style(), x, y);
+			|| role == EYES && fine && z < box[2] - box[5] + 1.0F && eyes(frame.style(), frame.eyes(), x, y);
 	}
 
 	/** A heavy suit's or a symbiote's armor pieces: one solid slab, their cubes all but touching and holding still. */
@@ -407,7 +417,7 @@ public final class SuitRenderer {
 			if (role == EYES) {
 				color = visorColor(frame.colors, style);
 			} else if (role == MASK) {
-				color = fine && eyes(style, cx, cy) ? visorColor(frame.colors, style) : plate(frame.colors, FACEPLATE, 0.33F, style);
+				color = fine && eyes(style, frame.eyes(), cx, cy) ? visorColor(frame.colors, style) : plate(frame.colors, FACEPLATE, 0.33F, style);
 			} else if (cy > box[1] + box[4] - 1.0F) {
 				color = plate(frame.colors, GAUNTLET_SEAM, 0.35F, style); // the palm and knuckles
 			} else if (Math.abs(cy - WRIST) < 0.5F) {
@@ -483,12 +493,33 @@ public final class SuitRenderer {
 		return style == nanotechbody.form.Looks.HEAVY ? 0.72F : style == nanotechbody.form.Looks.SYMBIOTE ? 0.5F : 1.0F;
 	}
 
-	/** On the faceplate: the eyes (the slits, or a symbiote's big slanting ones). */
-	private static boolean eyes(final int style, final float x, final float y) {
+	/**
+	 * On the faceplate: the eyes (the slits, or a symbiote's big slanting ones; 1.20.0: or the ones picked on the Look page,
+	 * whatever the style). {@code x} across the face from its middle, {@code y} up from the chin (pixels, negative).
+	 */
+	private static boolean eyes(final int style, final int shape, final float x, final float y) {
+		final float ax = Math.abs(x);
+		switch (shape) {
+			case nanotechbody.form.Looks.EYES_ROUND -> {
+				// big eyes: 2 across, 2 high
+				return ax > 1.0F && ax < 3.0F && y > -4.0F && y < -2.0F;
+			}
+			case nanotechbody.form.Looks.EYES_BAND -> {
+				return Math.abs(y + 3.5F) < 0.5F && ax < 3.6F;
+			}
+			case nanotechbody.form.Looks.EYES_ANGRY -> {
+				// the inner corners low, the outer ones high
+				return ax > 0.8F && ax < 3.3F && Math.abs(y - (-3.4F - 0.55F * (ax - 1.0F))) < 0.55F;
+			}
+			case nanotechbody.form.Looks.EYES_T -> {
+				return Math.abs(y + 3.5F) < 0.5F && ax < 3.6F || ax < 0.6F && y > -3.5F && y < -1.0F;
+			}
+			default -> {
+			}
+		}
 		if (style != nanotechbody.form.Looks.SYMBIOTE) {
 			return visor(x, y);
 		}
-		final float ax = Math.abs(x);
 		if (Math.abs(y + 4.5F) < 0.5F) {
 			return ax > 2.0F; // the outer corners sweep up
 		}
@@ -580,7 +611,7 @@ public final class SuitRenderer {
 		final float[] data = voxels.data;
 		final float[] box = voxels.box;
 		final boolean fine = voxels.merge == 1;
-		final byte[] lights = role == ARMOR ? lights(voxels, frame.texture) : null;
+		final byte[] lights = role == ARMOR ? lights(voxels, frame.texture, frame.chest()) : null;
 		final int style = frame.style();
 		final int lightRgb = lightRgb(frame.colors, style);
 		final float level = lightLevel(style);
@@ -636,7 +667,7 @@ public final class SuitRenderer {
 					hot = Math.max(hot, 0.3F);
 				}
 			} else if (p >= 0.5F) {
-				if ((role == MASK || role == EYES) && fine && eyes(style, cx, cy)) {
+				if ((role == MASK || role == EYES) && fine && eyes(style, frame.eyes(), cx, cy)) {
 					steady = 0.95F * p * level;
 					strength = Math.max(strength, steady);
 					hot = 0.65F;
@@ -734,6 +765,66 @@ public final class SuitRenderer {
 	// ------------------------------------------------------------------ which armor cubes are lights
 
 	private static final Map<VoxelCube, byte[]> LIGHTS = Collections.synchronizedMap(new WeakHashMap<>());
+	/** (1.20.0) The same with the chest light picked on the Look page, one map per choice (but the usual). */
+	@SuppressWarnings("unchecked")
+	private static final Map<VoxelCube, byte[]>[] CHEST_LIGHTS = new Map[nanotechbody.form.Looks.CHESTS];
+
+	static {
+		for (int i = 0; i < CHEST_LIGHTS.length; i++) {
+			CHEST_LIGHTS[i] = Collections.synchronizedMap(new WeakHashMap<>());
+		}
+	}
+
+	/**
+	 * (1.20.0) A nanite armor piece's lights with the chest light picked on the Look page: on the chestplate's front, the 6 by 6
+	 * pixels round the usual little core take the picked shape (a ring, a triangle, a star, a bar) or go dark.
+	 */
+	private static byte @Nullable [] lights(final VoxelCube voxels, final @Nullable Identifier texture, final int chest) {
+		final byte[] usual = lights(voxels, texture);
+		if (usual == null || chest == nanotechbody.form.Looks.CHEST_CORE || texture == null || !texture.getPath().contains("/humanoid/")) {
+			return usual;
+		}
+		return CHEST_LIGHTS[chest].computeIfAbsent(voxels, v -> {
+			final byte[] out = usual.clone();
+			for (int n = 0; n < v.count; n++) {
+				final int o = n * VoxelCube.STRIDE;
+				final int faces = (int) v.data[o + VoxelCube.FACES];
+				for (int face = 0; face < 6; face++) {
+					if ((faces & (1 << face)) == 0) {
+						continue;
+					}
+					// (the chestplate's front, in its 64 by 32 picture: 20..28 across, 20..32 down; the core sits round 24, 24)
+					final float px = (float) Math.floor(v.data[o + VoxelCube.UV + face * 2] * 64.0F) + 0.5F;
+					final float py = (float) Math.floor(v.data[o + VoxelCube.UV + face * 2 + 1] * 32.0F) + 0.5F;
+					if (px < 20.0F || px >= 28.0F || py < 20.0F || py >= 32.0F) {
+						continue;
+					}
+					final float dx = Math.abs(px - 24.0F);
+					final float dy = py - 24.0F;
+					if (dx < 3.0F && Math.abs(dy) < 3.0F) {
+						out[n] = (byte) (chestShape(chest, dx, dy) ? 2 : 0);
+					}
+					break;
+				}
+			}
+			return out;
+		});
+	}
+
+	/** Is this pixel (from the chest light's middle: across, down) lit in the picked chest light? */
+	private static boolean chestShape(final int chest, final float dx, final float dy) {
+		final float ady = Math.abs(dy);
+		return switch (chest) {
+			case nanotechbody.form.Looks.CHEST_RING -> {
+				final float r = (float) Math.sqrt(dx * dx + dy * dy);
+				yield r > 1.6F && r < 2.9F;
+			}
+			case nanotechbody.form.Looks.CHEST_TRIANGLE -> dy <= 1.5F && dx <= 0.5F + (dy + 2.5F) * 0.55F;
+			case nanotechbody.form.Looks.CHEST_STAR -> dx <= 0.5F && ady <= 2.5F || ady <= 0.5F && dx <= 2.5F || dx <= 1.5F && ady <= 1.5F && dx + ady <= 2.0F;
+			case nanotechbody.form.Looks.CHEST_BAR -> ady <= 0.5F && dx <= 2.5F;
+			default -> false;
+		};
+	}
 	private static final Map<Identifier, Pixels.@Nullable Image> PICTURES = new HashMap<>();
 
 	/** For each cube of a nanite armor piece: 2 for its brightest light (the chest's core), 1 for a light line, 0 for none. */
@@ -769,6 +860,9 @@ public final class SuitRenderer {
 	/** Forgets what it read off pictures (a skin or resource pack can change between worlds). */
 	public static void clear() {
 		LIGHTS.clear();
+		for (Map<VoxelCube, byte[]> map : CHEST_LIGHTS) {
+			map.clear();
+		}
 		PICTURES.clear();
 	}
 

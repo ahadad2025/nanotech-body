@@ -51,6 +51,7 @@ public class NanotechBody implements ModInitializer {
 		nanotechbody.server.PullServer.init();
 		nanotechbody.server.ReachPower.init();
 		nanotechbody.server.LocateCommands.init();
+		nanotechbody.server.MaxNanites.init();
 		nanotechbody.server.VeinServer.init();
 		nanotechbody.server.HomeServer.init();
 		nanotechbody.server.ListenServer.init();
