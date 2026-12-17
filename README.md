@@ -16,7 +16,7 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 4. `/nano help` lists the main powers in chat (`/nano help all` for every one).
 5. **On a trackpad?** Pick **Simple** controls at the top of the powers screen's Controls tab (see Simple controls below).
 6. **The first time your nanites go in** (from 1.11.0), a short checklist in the top-left corner walks you through the five things to try first (a scan, thrusters, a glide, a superhero landing and the power wheel), and the **Nanotech Body advancements tab** (press L) maps out the rest: every step from your first copper to every gadget, and challenges to show off with.
-7. Cheat sheets to keep open (updated for 1.16.1): [controls](media/reference/controls.png), [energy costs](media/reference/energy.png), [commands](media/reference/commands.png) and [every recipe](media/reference/all-recipes.png).
+7. Cheat sheets to keep open (updated for 1.20.0): [controls](media/reference/controls.png), [energy costs](media/reference/energy.png), [commands](media/reference/commands.png) and [every recipe](media/reference/all-recipes.png).
 
 **Crafting nanites:** iron block, diamond, iron block / gold nugget, redstone, gold nugget / iron nugget, redstone repeater, iron nugget. **Taking them out again:** "Take nanites out" on the power wheel, the button on the powers screen, or `/nano expel`. You get back the same Nanites item that went in (its name too), carrying your suit's enchantments and any kinetic charge. With them out it's plain Minecraft (none of the mod's keys or gestures do anything), and putting them back in gives nothing for free: your energy is as you left it, and nanites taken out while chilled keep thawing, just far more slowly out of you (fastest in your hand), then carry on at the usual speed once they're back in.
 
@@ -39,7 +39,7 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 | Shield wall | Hold Z | A 3 by 2 wall that stops arrows, mobs and players. You stand inside it: hits on it cost energy instead of health, and walking forward pushes it on |
 | Bridge | Crouch at an edge and keep pushing forward | A bridge out the way you look, up to 28 blocks: across a gap or water, or a ramp up or down. You ride it as the crest of a wave, and it rolls up behind you (jump to hop off) |
 | Scan | Press V | Ores and creatures nearby light up through walls (only you see it), lava glows orange, underground the caves get sketched, and home shows on your screen (see Caves and getting around below) |
-| Suit | Press N | Armor in your empty armor slots, a mask with air and night vision, and a heads-up display. Hold an enchanted book and press N to soak it into your nanites (see Suit enchantments below). Pick its colors on the powers screen, and its style and mask on the Your look page |
+| Suit | Press N | Armor in your empty armor slots, a mask with air and night vision, and a heads-up display (up in the air, its sky view: see below). Hold an enchanted book and press N to soak it into your nanites (see Suit enchantments below). Pick its colors on the powers screen, and its style and mask on the Your look page |
 | Say it big | `/nano say GG` (Say it again is on the power wheel) | Your body spells it out in giant letters, like a drone show, and your view floats out in front so you can read them (`/nano emote heart` for a picture) |
 | Chameleon | Crouch and hold still | You take on the colors behind you and nearly vanish |
 | Superhero landing | Hold crouch as you land a big fall | Land on one knee with a shockwave that throws mobs back |
@@ -75,6 +75,16 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 **Your powers leave the village alone** (from 1.19.5): the swarm shot never goes for villagers, wandering traders, golems, allays or anyone's pets, and aimed at an animal with a monster close to where you aim, it goes for the monster (so in a raid, aiming past a villager gets the pillager). The kinetic blast, the landing and the elytra's fireworks don't hurt or throw them, and the mace smash spares them. One that's after you isn't spared. Your own hands and weapons still hit whatever you hit.
 
 **When a power doesn't go, it says why** (from 1.9.0): "Nothing close enough to blast" (the blast keeps its charge), "Not charged enough yet", "Too far to grab: 64 blocks at most", "No room to climb up here", and so on. With an empty hand, a mob a swarm shot would hit gets a thin cyan frame (grey with the distance from 32 to 64 blocks).
+
+## The visor's sky view
+From 1.20.0: up in the air in the suit, at least 12 blocks above whatever is under you (flying, gliding, on thrusters, falling), the visor shows you what's below. "SKY VIEW" fades in at the top left.
+- **Creatures out in the open** get a mark: red for anything that would hurt you, small green ones for the rest, gold for players, and a cyan ring round a nanite mob's. The nearest few monsters get their name and how far. Creatures bunched together share a mark with a count
+- **How far it sees** grows with your height: twice as far as you are high, from 24 blocks up to 96 (where powers cost energy, 64 at most). A faint ring on the land shows where it stops. It only marks what's under the open sky: never into caves, houses or anything with a roof
+- **Places:** villages (found by their bells), your markers, Nanite Beacons and the Nanite Bloom get a label with how far away they are, or a pin on the compass when they're off to the side
+- **GND** shows your height above the ground under you, under ALT, and the visor's text gets a soft dark edge so it reads against a bright sky
+- **Gliding or falling,** a small marker shows exactly where you're heading, and an amber ring on the land where that path meets the ground, with the seconds and blocks left
+- **Scanning up there,** the ring of nanites pours down from you and spreads out over the land, lighting up creatures out in the open as far as the sky view sees (underground, the scan is as before)
+- Switch it off on the powers screen's Look tab ("Sky view")
 
 ## Simple controls
 From 1.9.0, a **Controls: Classic / Simple** switch at the top of the powers screen's Controls tab. Classic (the default) is your keys and the gesture switches as you set them. Simple is for a trackpad and one hand on the keys:
@@ -362,6 +372,7 @@ Ops (or anyone with cheats on, in single player) can set these for everyone in t
 - `/nanoworld starter off` stops new players in creative getting a free Nanites item on their first join (in survival nobody gets one: they craft it)
 - `/nanoworld chill off` stops cold (snowballs, powder snow...) chilling nanites (`on` brings it back)
 - `/nanoworld nanitemobs off`, `on` or a percent sets how common nanite mobs are (100 is the usual); `/nanoworld nanite <mobs> on` (or `off`) makes those mobs nanite mobs (or plain ones)
+- `/nanoworld max [players]` (from 1.20.0) gives a maxed-out Nanites item: every enchantment the suit can hold at its highest level (where two can't both be on, the second comes in switched off), every upgrade at its top, a full kinetic charge, and one maxed item of each kind inside, with a shulker box of maxed netherite armor and the mod's own items. Right-click it with no nanites in you to take it in. It works in a command block too
 - `/nanoworld grapple <blocks>` sets how far the grapple arm reaches (8 to 512; 64 is usual), and `/nanoworld grapple` shows it
 - `/nanoworld craters off` keeps the ground whole when a mace inside makes the superhero landing a smash (`on` brings craters back)
 - Abandoned nanite camps (and their bunkers) are the structure set `nanotechbody:nanite_camp`, and Bloom Hearts `nanotechbody:bloom_heart`: a data pack can take them out or space them differently. The Nanite Bloom is the biome `nanotechbody:nanite_bloom`
@@ -369,9 +380,9 @@ Ops (or anyone with cheats on, in single player) can set these for everyone in t
 
 ## Look and settings
 Everything is on the powers screen's Look tab (I).
-- **Your look** (everyone sees it), with a preview of you that turns: where things inside show on your body (sheathed, on the shoulders, as spikes, etched into your back, orbiting you, or hidden), the suit's style (Sleek: plates that fit close; Heavy: thick plates and broad pauldrons; Scales: overlapping rows; Symbiote: glossy black all over; armor you take in lies close over you), the suit at rest (from 1.19.0: its cubes, the usual, or the smooth plates 1.17.0 closed them into), the mask (shown, hidden but still working, or just the eye slits), the suit's night vision, armor you wear in its own colors or the suit's, the nanites' shape (cubes, rounded cubes, tiles or beads), and the firework's picture. The nanites' light follows the game's Glint Speed, Glint Strength and Hide Lightning Flashes settings.
-- **Suited up, your forms are made of the suit** (from 1.19.0): a shield wall, a ball, a swarm, the glider and the rest wear the suit's plate color instead of your skin's (a block or a mob you copy still looks like it).
-- **The look settings** only change what you see: the cube body, form names, shimmer, glow, close-up detail, the climbing view, the bridge wave view, the flight time left, the swarm shot's aiming mark, the ball's trail, cube hands, cube armor, cube size, quality (Lowest, Low, Normal or High: fewer cubes on slower computers) and cube mannequins. "Tap the wheel key" switches off the quick tap that repeats your last power. "Wheel keeps your pick" (from 1.16.1, off unless you switch it on) keeps the last power you pointed at picked when the pointer leaves it. Control hints in the top-left corner list what your keys do in the form you're in.
+- **Your look** (everyone sees it), with a preview of you that turns: where things inside show on your body (sheathed, on the shoulders, as spikes, etched into your back, orbiting you, or hidden), the suit's style (Sleek: plates that fit close; Heavy: thick plates and broad pauldrons; Scales: overlapping rows; Symbiote: glossy black all over; armor you take in lies close over you), the suit at rest (from 1.19.0: its cubes, the usual, or the smooth plates 1.17.0 closed them into), the mask (shown, hidden but still working, or just the eye slits), the suit's night vision, armor you wear in its own colors or the suit's, and the nanites' shape (cubes, rounded cubes, tiles or beads). Its second page, **Lights & wings** (from 1.20.0), has the chest light (the usual core, a ring, a triangle, a star, a bar, or none), the mask's eyes (slits, big, a band, angry, or a T-visor), the glider's wings (swept, a bat's, a bird's or a jet's; with an elytra inside you, the glider takes the elytra's own wings), the glide trail (wisps, ribbons of light in your suit's light color, sparks, or nothing) and the firework's picture. The nanites' light follows the game's Glint Speed, Glint Strength and Hide Lightning Flashes settings.
+- **Suited up, your forms are made of the suit** (from 1.19.0): a shield wall, a ball, a swarm, the glider and the rest wear the suit's plate color instead of your skin's (a block or a mob you copy still looks like it). From 1.20.0 they have its lights too, in its light color: the shield wall a frame of light and a seam at every block, the bridge lit edges and a beam every 2 blocks, the ball a band and a ring that roll with it. Every hit on the shield wall sends a ring of light out across it from where the blow, shot or blast came from.
+- **The look settings** only change what you see: the cube body, form names, shimmer, glow, close-up detail, the climbing view, the bridge wave view, the flight time left, the swarm shot's aiming mark, the ball's trail, the sky view, cube hands, cube armor, cube size, quality (Lowest, Low, Normal or High: fewer cubes on slower computers) and cube mannequins. "Tap the wheel key" switches off the quick tap that repeats your last power. "Wheel keeps your pick" (from 1.16.1, off unless you switch it on) keeps the last power you pointed at picked when the pointer leaves it. Control hints in the top-left corner list what your keys do in the form you're in.
 
 ## Coming later
 Nanotech Body for **Bedrock Edition**, and for **older Java versions** (planned for 2.0.0).
@@ -392,10 +403,11 @@ Nanotech Body for **Bedrock Edition**, and for **older Java versions** (planned 
 ## Commands (`/nano`, only on your screen)
 - `/nano`: the look settings; `/nano menu`: the powers screen; `/nano help`: the main powers in chat (`/nano help all`: every one); `/nano keys`: the key settings
 - `/nano on` / `off`: the cube look
-- `/nano shimmer|glow|detail|hands|armor|mannequins|climbview|waveview|trail|labels|hints on|off`, `/nano fill 0.5-1`, `/nano quality lowest|low|normal|high`
+- `/nano shimmer|glow|detail|hands|armor|mannequins|climbview|waveview|trail|labels|hints|skyview on|off`, `/nano fill 0.5-1`, `/nano quality lowest|low|normal|high`
 - `/nano power <name> on|off`: switch one of your powers
 - `/nano say <text>`, `/nano emote <heart|smile|star|face>`
 - `/nano expel`: take your nanites out (so do "Take nanites out" on the power wheel and the button on the powers screen)
+- `/nano max` (operators only, from 1.20.0): a maxed-out Nanites item (see `/nanoworld max`)
 
 ## Finding things (`/locate`)
 From 1.19.5, for everyone:
@@ -422,6 +434,15 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures and sounds were made with the help of Claude, an AI assistant.
 
 ## Version history
+### 1.20.0: the sky view, the suit's light in every form, and more of your own look
+- **The visor's sky view:** up in the air, marks on creatures out in the open (red for danger, the nearest monsters named), a range that grows with your height (24 to 96 blocks, 64 in survival) shown by a ring on the land, villages, markers, Nanite Beacons and the Bloom labeled or pinned on the compass, GND (your height over the ground), and where a glide or a fall will come down
+- **Scanning from up high:** the ring pours down and spreads over the land, as far as the sky view sees
+- **Your forms are made of the suit, lights and all:** the shield wall's frame and seams, the bridge's lit edges and beams, the ball's band and ring, all in your suit's light color
+- **Every hit on the shield wall** sends a ring of light across it from where it came (before, only arrows that stuck)
+- **Lights & wings,** a second page on Your look: the chest light, the eyes, the glider's wings (swept, bat, bird, jet) and the glide trail
+- **`/nano max` and `/nanoworld max`:** a maxed-out Nanites item, for operators
+- New tests for all of it. Every new thing is translated into German, Spanish, French, Portuguese, Russian and Chinese
+
 ### 1.19.5: the Nanite Beacon, what your nanites pick up, and the Nanite Bloom
 - **The Nanite Beacon is a block of its own,** made in a little show (the nanites pour over a beacon, it comes apart into cubes, and the pieces click together into a Nanite Beacon). Broken, it drops as a Nanite Beacon that keeps its powers
 - **Its signal reaches you anywhere:** every 4 seconds it sends its powers to the nanites in the players it's for, anywhere in the world, the Nether and the End too, even when it isn't loaded (a signal icon by the energy bar shows it). Without nanites, only near it
