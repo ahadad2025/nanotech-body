@@ -196,6 +196,29 @@ final class SwarmShape implements LiveShape {
 		return wave > 0.97F ? (wave - 0.97F) / 0.03F * 0.55F : 0.0F;
 	}
 
+	/**
+	 * (1.21.0) Made of the suit, the swarm carries the suit's lights: about one cube in eight is a light, brightening as a slow
+	 * wave runs through the cloud, and flying, the cubes that trail furthest behind glow, so the tail streams light.
+	 */
+	@Override
+	public float lines(final int i, final float time) {
+		if (this.hidden[i]) {
+			return 0.0F;
+		}
+		float light = 0.0F;
+		if (Math.floorMod(i * 0x9E3779B9, 8) == 0) {
+			final float wave = Mth.sin(this.start[i] * 2.0F + time * 3.2F);
+			light = 0.2F + 0.24F * Math.max(0.0F, wave);
+		}
+		final float speed = this.velocity.length();
+		if (speed > 2.0F) {
+			// lag runs 0.02 to 0.18 seconds: the quarter furthest behind glow, the most at the very end
+			final float tail = Math.clamp((this.lag[i] - 0.12F) / 0.06F, 0.0F, 1.0F) * Math.min(1.0F, (speed - 2.0F) / 6.0F);
+			light = Math.max(light, 0.3F * tail);
+		}
+		return light;
+	}
+
 	/** How much free space there is around the middle each way (checked in steps, eased so it doesn't jump). */
 	private void findRoom(final PlayerFrame frame, final float dt) {
 		final ClientLevel level = Minecraft.getInstance().level;

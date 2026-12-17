@@ -94,6 +94,13 @@ public final class Looks {
 	public static final int TRAIL_NONE = 3;
 	public static final int TRAILS = 4;
 
+	/** (1.21.0) A cape of the suit's cubes down your back: none (the usual), short, long, or long and split up the middle. */
+	public static final int CAPE_NONE = 0;
+	public static final int CAPE_SHORT = 1;
+	public static final int CAPE_LONG = 2;
+	public static final int CAPE_SPLIT = 3;
+	public static final int CAPES = 4;
+
 	public static int chest(final int packed) {
 		return valid((packed >> 15) & 0x7, CHESTS);
 	}
@@ -110,9 +117,17 @@ public final class Looks {
 		return valid((packed >> 23) & 0x3, TRAILS);
 	}
 
-	/** The 1.20.0 parts of a packed set (each put right), kept when the older parts change. */
+	public static int cape(final int packed) {
+		return valid((packed >> 25) & 0x3, CAPES);
+	}
+
+	/** The 1.20.0 parts of a packed set (each put right), and 1.21.0's cape, kept when the older parts change. */
 	private static int extras(final int packed) {
-		return chest(packed) << 15 | eyes(packed) << 18 | wings(packed) << 21 | trail(packed) << 23;
+		return chest(packed) << 15 | eyes(packed) << 18 | wings(packed) << 21 | trail(packed) << 23 | cape(packed) << 25;
+	}
+
+	public static int withCape(final int packed, final int cape) {
+		return clean(packed) & ~(0x3 << 25) | valid(cape, CAPES) << 25;
 	}
 
 	public static int withChest(final int packed, final int chest) {
@@ -132,7 +147,7 @@ public final class Looks {
 	}
 
 	// ------------------------------------------------------------------ packing: picture 3 bits, showing 3, style 2, mask 2, armor colors 1,
-	// shape 2, night vision off 1, smooth plates 1; (1.20.0) chest light 3, eyes 3, wings 2, trail 2
+	// shape 2, night vision off 1, smooth plates 1; (1.20.0) chest light 3, eyes 3, wings 2, trail 2; (1.21.0) cape 2
 
 	public static int picture(final int packed) {
 		return valid(packed & 0x7, PICTURES);

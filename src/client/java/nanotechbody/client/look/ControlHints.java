@@ -402,6 +402,14 @@ public final class ControlHints {
 				lines.add(new Line(key(NanoInput.SIZE_KEY), Txt.s("hint.does.giant", "giant")));
 			}
 		}
+		// (1.21.0) the visor's zoom: offered up in the sky view, and while it's held, how the wheel picks how far
+		if (state.suited() && !NanoInput.ZOOM_KEY.isUnbound()) {
+			if (VisorZoom.held()) {
+				lines.add(new Line(Txt.s("hint.seed.mouse_wheel", "Scroll"), Txt.s("hint.does.zoom_level", "zoom in 2, 4 or 8 times")));
+			} else if (SkyView.active()) {
+				lines.add(new Line(Txt.s("hint.keys.hold", "Hold %s", key(NanoInput.ZOOM_KEY)), Txt.s("hint.does.visor_zoom", "visor zoom")));
+			}
+		}
 		// nanite-ed blocks or water: carrying some, or looking at your own (first, and named, in your own body)
 		// (gathered water held: its controls, the same way)
 		final nanotechbody.client.seed.SeedClient.Hint water = nanotechbody.client.water.WaterClient.hint(Minecraft.getInstance());

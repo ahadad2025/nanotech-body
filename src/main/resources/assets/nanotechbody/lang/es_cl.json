@@ -1660,5 +1660,18 @@
   "nanotechbody.look_screen.trail.wisps.about": "Nanitos que se desprenden de las puntas de las alas y se alejan flotando: lo habitual.",
   "nanotechbody.look_screen.trail.ribbons.about": "Dos líneas de luz desde las puntas de las alas, del color de las luces de tu traje cuando lo llevas puesto.",
   "nanotechbody.look_screen.trail.sparks.about": "Chispas desde las puntas de las alas.",
-  "nanotechbody.look_screen.trail.none.about": "Nada detrás de ti."
+  "nanotechbody.look_screen.trail.none.about": "Nada detrás de ti.",
+  "key.nanotechbody.zoom": "Zoom del visor",
+  "nanotechbody.zoom.out_of_range": "fuera de alcance",
+  "nanotechbody.look_screen.cape": "Capa",
+  "nanotechbody.look_screen.cape.none": "Ninguna",
+  "nanotechbody.look_screen.cape.short": "Corta",
+  "nanotechbody.look_screen.cape.long": "Larga",
+  "nanotechbody.look_screen.cape.split": "Partida",
+  "nanotechbody.look_screen.cape.none.about": "Sin capa: lo habitual.",
+  "nanotechbody.look_screen.cape.short.about": "Una capa de los cubos del traje hasta la cadera, con el borde de sus luces.",
+  "nanotechbody.look_screen.cape.long.about": "Una capa de los cubos del traje hasta las pantorrillas, con el borde de sus luces.",
+  "nanotechbody.look_screen.cape.split.about": "Una capa larga partida por el medio en dos colas.",
+  "nanotechbody.hint.does.zoom_level": "acercar 2, 4 u 8 veces",
+  "nanotechbody.hint.does.visor_zoom": "zoom del visor"
 }

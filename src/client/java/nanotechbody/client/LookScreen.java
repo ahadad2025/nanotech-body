@@ -126,7 +126,7 @@ public final class LookScreen extends Screen {
 			.bounds(columnX, this.height - 26, this.wide, 20).build());
 	}
 
-	/** (1.20.0) The second page: the chest light, the eyes, the glider's wings, what a glide leaves behind, and the firework's picture. */
+	/** (1.20.0) The second page: the chest light, the eyes, the glider's wings, what a glide leaves behind, the firework's picture, and (1.21.0) the cape. */
 	private int lightsPage(final int looks, final int columnX, int y, final int row) {
 		this.addRenderableWidget(choice(Txt.t("look_screen.chest", "Chest light"), Looks.chest(looks), Looks.CHESTS, v -> switch (v) {
 				case Looks.CHEST_RING -> Txt.t("look_screen.chest.ring", "Ring");
@@ -191,6 +191,19 @@ public final class LookScreen extends Screen {
 				default -> Txt.t("look_screen.firework.star", "Star");
 			}, v -> Txt.t("look_screen.firework.about", "With an elytra inside you: the picture your boost's digital firework bursts into."),
 			v -> pick(Looks.withPicture(NanoSettings.looks, v))))
+			.setRectangle(this.wide, 20, columnX, y);
+		y += row;
+		this.addRenderableWidget(choice(Txt.t("look_screen.cape", "Cape"), Looks.cape(looks), Looks.CAPES, v -> switch (v) {
+				case Looks.CAPE_SHORT -> Txt.t("look_screen.cape.short", "Short");
+				case Looks.CAPE_LONG -> Txt.t("look_screen.cape.long", "Long");
+				case Looks.CAPE_SPLIT -> Txt.t("look_screen.cape.split", "Split");
+				default -> Txt.t("look_screen.cape.none", "None");
+			}, v -> switch (v) {
+				case Looks.CAPE_SHORT -> Txt.t("look_screen.cape.short.about", "A cape of the suit's cubes to your hips, edged with its lights.");
+				case Looks.CAPE_LONG -> Txt.t("look_screen.cape.long.about", "A cape of the suit's cubes to your calves, edged with its lights.");
+				case Looks.CAPE_SPLIT -> Txt.t("look_screen.cape.split.about", "A long cape split up the middle into two tails.");
+				default -> Txt.t("look_screen.cape.none.about", "No cape: the usual.");
+			}, v -> pick(Looks.withCape(NanoSettings.looks, v))))
 			.setRectangle(this.wide, 20, columnX, y);
 		y += row;
 		return y;

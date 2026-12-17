@@ -47,6 +47,10 @@ public final class SuitRenderer {
 	/** How fast the change runs out from the chest (blocks a second), and how long each cube takes to change. */
 	private static final float RIPPLE_SPEED = 1.7F;
 	private static final float FLIP_TIME = 0.2F;
+	/** (1.21.0) Once formed, a wave of light runs out over the suit from the chest: how fast (blocks a second), how wide, how long. */
+	private static final float WAVE_SPEED = 1.7F;
+	private static final float WAVE_WIDTH = 0.2F;
+	private static final float WAVE_TIME = 0.9F;
 	/** First person (just your arm): the whole arm changes over this long. */
 	private static final float ARM_TIME = 0.35F;
 	/** Plates sit a hair apart, so the machined tiles still read as separate plates. */
@@ -460,6 +464,11 @@ public final class SuitRenderer {
 	 * A plate's color: the suit's own shade, or that shade of the player's plate color ({@code level}: how bright the
 	 * shade is next to the plates' brightest edges, the way the armor pieces' gray picture is painted).
 	 */
+	/** (1.21.0) The suit's plates as the nanite cape takes them (RGB): dark like a gauntlet's, or its plates' color. */
+	public static int capeColor(final int colors, final int style) {
+		return plate(colors, GAUNTLET_BASE, 0.6F, style) & 0xFFFFFF;
+	}
+
 	private static int plate(final int colors, final int own, final float level, final int style) {
 		final int index = nanotechbody.form.SuitColors.plates(colors);
 		if (style == nanotechbody.form.Looks.SYMBIOTE) {
@@ -614,12 +623,16 @@ public final class SuitRenderer {
 		final byte[] lights = role == ARMOR ? lights(voxels, frame.texture, frame.chest()) : null;
 		final int style = frame.style();
 		final int lightRgb = lightRgb(frame.colors, style);
-		final float level = lightLevel(style);
-		final float pulse = 0.88F + 0.12F * Mth.sin(time * 0.12F);
 		// the game's accessibility settings: the shimmer's speed and strength, and soft flashes
 		final float glintSpeed = GLINT_SPEED * nanotechbody.client.NanoLook.glintSpeed();
 		final float glintStrength = GLINT_STRENGTH * nanotechbody.client.NanoLook.glintStrength();
 		final float flashes = nanotechbody.client.NanoLook.flash(1.0F);
+		// (1.21.0) once the suit has formed, its lights all come up together in one bright pulse, then settle
+		final float since = frame.pose.on() ? frame.pose.seconds() - SuitLook.CHANGE_TIME : -1.0F;
+		final float boot = since >= 0.0F && since < 1.0F
+			? 1.0F + 1.5F * flashes * (float) Math.exp(-since / 0.3F) * Math.min(1.0F, since / 0.05F) : 1.0F;
+		final float level = lightLevel(style) * boot;
+		final float pulse = 0.88F + 0.12F * Mth.sin(time * 0.12F);
 		for (int n = 0; n < voxels.count; n++) {
 			final int o = n * VoxelCube.STRIDE;
 			float cx = data[o];
@@ -698,6 +711,24 @@ public final class SuitRenderer {
 						strength = shine;
 						hot = 0.3F;
 						violet = 1.0F;
+					}
+				}
+			}
+			if (boot > 1.0F && steady > 0.0F) {
+				// (1.21.0) the suit's lights coming up together: whiter for the moment
+				hot = Math.max(hot, 0.85F * (boot - 1.0F) / 1.5F);
+			}
+			if (!halos && since >= 0.0F && since < WAVE_TIME && p > 0.95F) {
+				// (1.21.0) and once, a wave of light runs out over the whole suit from the chest
+				final float dx = wx - frame.chestX;
+				final float dy = wy - frame.chestY;
+				final float dz = wz - frame.chestZ;
+				final float off = Math.abs((float) Math.sqrt(dx * dx + dy * dy + dz * dz) * frame.perBlock - since * WAVE_SPEED);
+				if (off < WAVE_WIDTH) {
+					final float wave = 0.9F * flashes * (1.0F - off / WAVE_WIDTH) * (1.0F - 0.6F * since / WAVE_TIME);
+					if (wave > strength) {
+						strength = wave;
+						hot = Math.max(hot, 0.55F);
 					}
 				}
 			}

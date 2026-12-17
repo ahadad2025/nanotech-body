@@ -224,6 +224,12 @@ public abstract class AvatarRendererMixin {
 		((FabricRenderState) state).setData(CloudRegistry.TOOL, tool);
 		// what's inside you, on your body (sheathed on your back, on your forearms...: see InsideOnBody)
 		((FabricRenderState) state).setData(CloudRegistry.INSIDE, nanotechbody.client.look.InsideOnBody.of(player, tool));
+		// (1.21.0) the nanite cape, if they picked one: it takes the place of a cape of the game's own
+		final nanotechbody.client.look.NaniteCape.Drawn cape = nanotechbody.client.look.NaniteCape.of(player);
+		((FabricRenderState) state).setData(CloudRegistry.CAPE, cape);
+		if (cape != null) {
+			state.showCape = false;
+		}
 		// a thing just taken out is still printing in that hand (TakeLook): not there yet
 		for (int hand = 0; hand < 2; hand++) {
 			if (nanotechbody.client.look.TakeLook.hidesHeld(player, hand == 1)) {

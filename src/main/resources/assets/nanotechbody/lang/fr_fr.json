@@ -1660,5 +1660,18 @@
   "nanotechbody.look_screen.trail.wisps.about": "Des nanites qui se détachent du bout des ailes et s'éloignent : l'habituel.",
   "nanotechbody.look_screen.trail.ribbons.about": "Deux lignes de lumière depuis le bout des ailes, de la couleur des lumières de ta combinaison quand tu la portes.",
   "nanotechbody.look_screen.trail.sparks.about": "Des étincelles au bout des ailes.",
-  "nanotechbody.look_screen.trail.none.about": "Rien derrière toi."
+  "nanotechbody.look_screen.trail.none.about": "Rien derrière toi.",
+  "key.nanotechbody.zoom": "Zoom de la visière",
+  "nanotechbody.zoom.out_of_range": "hors de portée",
+  "nanotechbody.look_screen.cape": "Cape",
+  "nanotechbody.look_screen.cape.none": "Aucune",
+  "nanotechbody.look_screen.cape.short": "Courte",
+  "nanotechbody.look_screen.cape.long": "Longue",
+  "nanotechbody.look_screen.cape.split": "Fendue",
+  "nanotechbody.look_screen.cape.none.about": "Pas de cape : l'habituel.",
+  "nanotechbody.look_screen.cape.short.about": "Une cape des cubes de la combinaison jusqu'aux hanches, bordée de ses lumières.",
+  "nanotechbody.look_screen.cape.long.about": "Une cape des cubes de la combinaison jusqu'aux mollets, bordée de ses lumières.",
+  "nanotechbody.look_screen.cape.split.about": "Une longue cape fendue au milieu en deux pans.",
+  "nanotechbody.hint.does.zoom_level": "zoomer 2, 4 ou 8 fois",
+  "nanotechbody.hint.does.visor_zoom": "zoom de la visière"
 }

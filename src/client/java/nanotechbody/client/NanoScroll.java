@@ -32,6 +32,11 @@ public final class NanoScroll {
 	 * theirs, a step for each notch's worth. False if it's not theirs (then it scrolls the hotbar, as usual).
 	 */
 	public static boolean onWorldScroll(final Minecraft minecraft, final double xoffset, final double yoffset) {
+		if (nanotechbody.client.look.VisorZoom.held()) {
+			// (1.21.0) the visor's zoom held: the wheel picks how far it closes in
+			nanotechbody.client.look.VisorZoom.scroll(minecraft, worldSteps(minecraft, xoffset, yoffset));
+			return true;
+		}
 		final boolean water = WaterClient.holding(minecraft) != null;
 		if (!water && !SeedClient.scrollable(minecraft)) {
 			return false;

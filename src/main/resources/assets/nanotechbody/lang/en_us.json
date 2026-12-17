@@ -1660,5 +1660,18 @@
   "nanotechbody.look_screen.trail.wisps.about": "Nanites peeling off the wing tips and drifting away: the usual.",
   "nanotechbody.look_screen.trail.ribbons.about": "Two lines of light from the wing tips, in your suit's light color when you're suited.",
   "nanotechbody.look_screen.trail.sparks.about": "Sparks off the wing tips.",
-  "nanotechbody.look_screen.trail.none.about": "Nothing behind you."
+  "nanotechbody.look_screen.trail.none.about": "Nothing behind you.",
+  "key.nanotechbody.zoom": "Visor zoom",
+  "nanotechbody.zoom.out_of_range": "out of range",
+  "nanotechbody.look_screen.cape": "Cape",
+  "nanotechbody.look_screen.cape.none": "None",
+  "nanotechbody.look_screen.cape.short": "Short",
+  "nanotechbody.look_screen.cape.long": "Long",
+  "nanotechbody.look_screen.cape.split": "Split",
+  "nanotechbody.look_screen.cape.none.about": "No cape: the usual.",
+  "nanotechbody.look_screen.cape.short.about": "A cape of the suit's cubes to your hips, edged with its lights.",
+  "nanotechbody.look_screen.cape.long.about": "A cape of the suit's cubes to your calves, edged with its lights.",
+  "nanotechbody.look_screen.cape.split.about": "A long cape split up the middle into two tails.",
+  "nanotechbody.hint.does.zoom_level": "zoom in 2, 4 or 8 times",
+  "nanotechbody.hint.does.visor_zoom": "visor zoom"
 }

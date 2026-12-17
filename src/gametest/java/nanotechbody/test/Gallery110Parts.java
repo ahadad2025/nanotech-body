@@ -149,6 +149,7 @@ final class Gallery110Parts {
 		server.runCommand("gamemode survival @a");
 		context.runOnClient(client -> {
 			NanoInput.PLATFORM_KEY.setKey(com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD.getOrCreate(com.mojang.blaze3d.platform.InputConstants.KEY_K));
+			NanoInput.ZOOM_KEY.setKey(com.mojang.blaze3d.platform.InputConstants.UNKNOWN); // (1.21.0: the zoom's on K too)
 			net.minecraft.client.KeyMapping.resetMapping();
 		});
 		context.getInput().pressKey(NanoInput.PLATFORM_KEY);

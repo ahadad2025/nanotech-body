@@ -143,13 +143,15 @@ public final class NanoInput {
 	public static final KeyMapping LISTEN_KEY = new KeyMapping("key.nanotechbody.listen", InputConstants.UNKNOWN.getValue(), KEYS);
 	/** Put a marker on the block you're looking at (1.12.0), or take one back. */
 	public static final KeyMapping MARKER_KEY = new KeyMapping("key.nanotechbody.marker", InputConstants.UNKNOWN.getValue(), KEYS);
+	/** (1.21.0) Hold to zoom the visor in (suited, first person); the mouse wheel picks how far while you hold it. See VisorZoom. */
+	public static final KeyMapping ZOOM_KEY = new KeyMapping("key.nanotechbody.zoom", InputConstants.KEY_K, KEYS);
 	/** All the keys above, for registering. */
 	public static final KeyMapping[] GESTURE_KEYS = {COPY_KEY, BALL_KEY, SWARM_KEY, THRUST_KEY, GLIDE_KEY, BLAST_KEY, BRIDGE_KEY, CLIMB_KEY, SWARM_SHOT_KEY,
 		PLATFORM_KEY, LISTEN_KEY, MARKER_KEY};
 	/** Every Nanotech Body key (for spotting keys shared with other mods: see KeyClash). */
 	public static final KeyMapping[] ALL_KEYS = {WALL_KEY, EMOTE_KEY, SCAN_KEY, SUIT_KEY, DECOY_KEY, MENU_KEY, WHEEL_KEY, SIZE_KEY,
 		COPY_KEY, BALL_KEY, SWARM_KEY, THRUST_KEY, GLIDE_KEY, BLAST_KEY, BRIDGE_KEY, CLIMB_KEY, SWARM_SHOT_KEY, WATER_KEY, PLATFORM_KEY, LISTEN_KEY,
-		MARKER_KEY};
+		MARKER_KEY, ZOOM_KEY};
 	/** Thrusters asked for from the ground: sent once the hop has you in the air (a tick number, or -1). */
 	private static int thrustAfterHop = -1;
 	/** Your size last tick (a change shows a label). */
