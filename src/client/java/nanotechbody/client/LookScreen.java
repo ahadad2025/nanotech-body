@@ -70,6 +70,13 @@ public final class LookScreen extends Screen {
 		NanoInput.sendLooks();
 	}
 
+	/** (1.23.0) The same for the rest of your look (see LooksMore). */
+	private static void pickMore(final int packed) {
+		NanoSettings.looksMore = nanotechbody.form.LooksMore.clean(packed);
+		NanoSettings.save();
+		NanoInput.sendLooks();
+	}
+
 	private static <T> CycleButton<Integer> choice(final Component name, final int value, final int count, final IntFunction<Component> label,
 		final IntFunction<Component> about, final java.util.function.IntConsumer setter) {
 		final List<Integer> values = new java.util.ArrayList<>();
@@ -188,8 +195,8 @@ public final class LookScreen extends Screen {
 				case Looks.WINGS_BIRD -> Txt.t("look_screen.wings.bird", "Bird");
 				case Looks.WINGS_JET -> Txt.t("look_screen.wings.jet", "Jet");
 				default -> Txt.t("look_screen.wings.swept", "Swept");
-			}, v -> Txt.t("look_screen.wings.about", "The shape your cubes take as the glider. With an elytra inside you, the glider takes the"
-				+ " elytra's own wings."), v -> pick(Looks.withWings(NanoSettings.looks, v))))
+			}, v -> Txt.t("look_screen.wings.about2", "The shape your cubes take as the glider (in the preview, from above). With an elytra inside"
+				+ " you, Swept gives the elytra's own wings, and the others win over them."), v -> pick(Looks.withWings(NanoSettings.looks, v))))
 			.setRectangle(this.wide, 20, columnX, y);
 		y += row;
 		this.addRenderableWidget(choice(Txt.t("look_screen.trail", "Glide trail"), Looks.trail(looks), Looks.TRAILS, v -> switch (v) {
@@ -232,7 +239,7 @@ public final class LookScreen extends Screen {
 		return y;
 	}
 
-	/** (1.22.0) The third page: the extras, the cape (from 1.21.0) and the companion. */
+	/** (1.22.0) The third page: the extras, the cape (from 1.21.0), the companion and (1.23.0) the footsteps. */
 	private int extrasPage(final int looks, final int columnX, int y, final int row) {
 		this.addRenderableWidget(choice(Txt.t("look_screen.cape", "Cape"), Looks.cape(looks), Looks.CAPES, v -> switch (v) {
 				case Looks.CAPE_SHORT -> Txt.t("look_screen.cape.short", "Short");
@@ -258,6 +265,24 @@ public final class LookScreen extends Screen {
 				case Looks.COMPANION_CUBE -> Txt.t("look_screen.companion.cube.about", "Eight of the suit's cubes spinning on a corner by your shoulder.");
 				default -> Txt.t("look_screen.companion.none.about", "No companion: the usual.");
 			}, v -> pick(Looks.withCompanion(NanoSettings.looks, v))))
+			.setRectangle(this.wide, 20, columnX, y);
+		y += row;
+		final int more = nanotechbody.form.LooksMore.clean(NanoSettings.looksMore);
+		this.addRenderableWidget(choice(Txt.t("look_screen.steps", "Footsteps"), nanotechbody.form.LooksMore.steps(more), nanotechbody.form.LooksMore.STEPSES,
+			v -> switch (v) {
+				case nanotechbody.form.LooksMore.STEPS_PRINTS -> Txt.t("look_screen.steps.prints", "Glowing prints");
+				case nanotechbody.form.LooksMore.STEPS_SPARKS -> Txt.t("look_screen.steps.sparks", "Sparks");
+				case nanotechbody.form.LooksMore.STEPS_RIPPLES -> Txt.t("look_screen.steps.ripples", "Ripples");
+				default -> Txt.t("look_screen.steps.none", "None");
+			}, v -> switch (v) {
+				case nanotechbody.form.LooksMore.STEPS_PRINTS -> Txt.t("look_screen.steps.prints.about",
+					"Suited, walking: prints of the suit's light where you step, fading after a few seconds. Not while you crouch.");
+				case nanotechbody.form.LooksMore.STEPS_SPARKS -> Txt.t("look_screen.steps.sparks.about",
+					"Suited, walking: a few sparks of the suit's light kick up from each step. Not while you crouch.");
+				case nanotechbody.form.LooksMore.STEPS_RIPPLES -> Txt.t("look_screen.steps.ripples.about",
+					"Suited, walking: a ring of the suit's light spreads from each step, like walking on water. Not while you crouch.");
+				default -> Txt.t("look_screen.steps.none.about", "Nothing where you step: the usual.");
+			}, v -> pickMore(nanotechbody.form.LooksMore.withSteps(NanoSettings.looksMore, v))))
 			.setRectangle(this.wide, 20, columnX, y);
 		y += row;
 		return y;
@@ -377,6 +402,77 @@ public final class LookScreen extends Screen {
 			y += 3;
 		}
 		this.preview(graphics);
+		if (this.page == 1) {
+			this.wingsFromAbove(graphics);
+		}
+	}
+
+	/**
+	 * (1.23.0) What the preview can't show (you aren't gliding or boosting in it): the glider's wings picked, seen from above, and
+	 * the firework's picture, small, in the preview's bottom corners.
+	 */
+	private nanotechbody.client.cloud.@Nullable FormShape wingsShape;
+	private int wingsShown = -1;
+	private nanotechbody.client.cloud.BodyFont.@Nullable Picture fireworkShape;
+	private int fireworkShown = -1;
+
+	private void wingsFromAbove(final GuiGraphicsExtractor graphics) {
+		final int picked = Looks.clean(NanoSettings.looks);
+		final int wings = Looks.wings(picked);
+		if (this.wingsShape == null || this.wingsShown != wings) {
+			this.wingsShape = nanotechbody.client.cloud.FormShapes.glider(wings);
+			this.wingsShown = wings;
+		}
+		final nanotechbody.client.cloud.FormShape shape = this.wingsShape;
+		float minX = Float.MAX_VALUE;
+		float maxX = -Float.MAX_VALUE;
+		float minZ = Float.MAX_VALUE;
+		float maxZ = -Float.MAX_VALUE;
+		for (int i = 0; i < shape.count; i++) {
+			minX = Math.min(minX, shape.spots[i * 3]);
+			maxX = Math.max(maxX, shape.spots[i * 3]);
+			minZ = Math.min(minZ, shape.spots[i * 3 + 2]);
+			maxZ = Math.max(maxZ, shape.spots[i * 3 + 2]);
+		}
+		final int boxW = 64;
+		final int boxH = 34;
+		final int x0 = this.previewLeft + 4;
+		final int y0 = this.previewBottom - boxH - 16;
+		graphics.fill(x0 - 3, y0 - 3, x0 + boxW + 3, y0 + boxH + 13, 0x90000000);
+		final float scale = Math.min(boxW / Math.max(1.0E-3F, maxX - minX), boxH / Math.max(1.0E-3F, maxZ - minZ));
+		final int light = 0xFF000000 | nanotechbody.form.SuitColors.lightPaint(nanotechbody.form.SuitColors.of(this.minecraft.player), Looks.style(picked));
+		final float cx = x0 + boxW / 2.0F;
+		final float cy = y0 + boxH / 2.0F;
+		final float midX = (minX + maxX) / 2.0F;
+		final float midZ = (minZ + maxZ) / 2.0F;
+		for (int i = 0; i < shape.count; i++) {
+			// (nose up the screen)
+			final int px = Math.round(cx + (shape.spots[i * 3] - midX) * scale);
+			final int py = Math.round(cy - (shape.spots[i * 3 + 2] - midZ) * scale);
+			graphics.fill(px, py, px + 1, py + 1, light);
+		}
+		graphics.text(this.font, Txt.t("look_screen.wings.preview", "Wings"), x0, y0 + boxH + 3, 0xFFA0A8B0, false);
+		// the firework's picture, in the other corner
+		final int which = Looks.picture(picked);
+		if (this.fireworkShape == null || this.fireworkShown != which) {
+			final var player = this.minecraft.player;
+			this.fireworkShape = nanotechbody.client.cloud.BodyFont.firework(which, player.getSkin().body().texturePath(),
+				nanotechbody.form.Inside.looksOf(player, nanotechbody.form.InsideKind.SHIELD));
+			this.fireworkShown = which;
+		}
+		final nanotechbody.client.cloud.BodyFont.Picture fw = this.fireworkShape;
+		final int fx0 = this.previewRight - 4 - boxH;
+		final int pixel = Math.max(1, Math.min(boxH / Math.max(1, fw.width()), boxH / Math.max(1, fw.height())));
+		final int fx = fx0 + (boxH - fw.width() * pixel) / 2;
+		final int fy = y0 + (boxH - fw.height() * pixel) / 2;
+		graphics.fill(fx0 - 3, y0 - 3, fx0 + boxH + 3, y0 + boxH + 13, 0x90000000);
+		for (int i = 0; i < fw.count(); i++) {
+			final int x = fx + fw.xs()[i] * pixel;
+			final int y = fy + fw.ys()[i] * pixel;
+			graphics.fill(x, y, x + pixel, y + pixel, 0xFF000000 | fw.colors()[i]);
+		}
+		final net.minecraft.network.chat.Component label = Txt.t("look_screen.firework.preview", "Firework");
+		graphics.text(this.font, label, fx0 + boxH - this.font.width(label), y0 + boxH + 3, 0xFFA0A8B0, false);
 	}
 
 	/** You, turning slowly (or as you drag), suited up if the preview says so. */
@@ -414,6 +510,9 @@ public final class LookScreen extends Screen {
 				avatar.showCape = false;
 			}
 		}
+		// (1.23.0) what's inside you, shown the way picked (with nothing inside: a sword, a pickaxe, a bow and a shield to show it with)
+		((FabricRenderState) state).setData(CloudRegistry.INSIDE, nanotechbody.client.look.InsideOnBody.preview(player, Looks.clean(NanoSettings.looks),
+			this.suitedPreview || nanotechbody.form.NanoAttachments.get(player).suited()));
 		// what you just picked, straight away (the world hears it a moment later)
 		((FabricRenderState) state).setData(CloudRegistry.LOOKS, Looks.clean(NanoSettings.looks));
 		final int high = this.previewBottom - this.previewTop;

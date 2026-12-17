@@ -20,7 +20,8 @@ import org.joml.Vector3fc;
  * 24 blocks that's after you (the server says which: see ThreatServer) and out of view, with how far it is. The ring is a map
  * seen from above, turned with you: an arrow at the top is in front of you, at the bottom behind you, at the sides to your
  * sides. Nearer, the arrow is bigger; it flashes white when one is within 5 blocks or a creeper is about to blow. A creature
- * you can see gets no arrow. Arrows fade in and out. Switch: the Look tab's Threat arrows, or /nano threats on|off.
+ * you can see gets no arrow. Arrows fade in and out. Switch: the Look tab's Threat arrows, or /nano threats on|off. (1.23.0) An
+ * arrow coming up pings softly (higher within 8 blocks; at most one ping in 1.2 seconds): the Look tab's Threat ping.
  */
 public final class ThreatArrows {
 	private ThreatArrows() {
@@ -38,6 +39,11 @@ public final class ThreatArrows {
 	private static final Map<Integer, float[]> ARROWS = new HashMap<>();
 	private static long lastNanos;
 	private static int drawn;
+	/** (1.23.0) When the last ping was (System.nanoTime), and how many there have been (for tests). */
+	private static long lastPing;
+	private static int pings;
+	/** At most one ping in this long (seconds), however many come up together. */
+	private static final float PING_GAP = 1.2F;
 
 	/** What the server last said: the creatures after you, nearest first. */
 	public static void receive(final List<Integer> ids) {
@@ -57,6 +63,11 @@ public final class ThreatArrows {
 	/** How many arrows were drawn last frame (for tests). */
 	public static int drawn() {
 		return drawn;
+	}
+
+	/** How many pings there have been (for tests). */
+	public static int pings() {
+		return pings;
 	}
 
 	/** Drawn with the suit's visor (see SuitHud), as far as it has booted up. */
@@ -103,6 +114,12 @@ public final class ThreatArrows {
 					arrow[2] = (float) Math.sqrt(entity.distanceToSqr(minecraft.player));
 					urgent = arrow[2] < 5.0F || entity instanceof Creeper creeper && creeper.getSwelling(partial) > 0.0F;
 				}
+			}
+			if (wanted && arrow[0] <= 0.0F && NanoSettings.threatPing && (now - lastPing) / 1.0E9F > PING_GAP) {
+				// (1.23.0) one coming up: a soft ping, higher when it's close
+				lastPing = now;
+				pings++;
+				minecraft.player.playSound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), 0.28F, arrow[2] < 8.0F ? 1.9F : 1.5F);
 			}
 			arrow[0] = wanted ? Math.min(1.0F, arrow[0] + dt / FADE) : arrow[0] - dt / FADE;
 			if (!wanted && arrow[0] <= 0.0F) {

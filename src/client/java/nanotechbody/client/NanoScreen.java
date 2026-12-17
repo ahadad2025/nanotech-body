@@ -14,6 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsSubScreen;
@@ -535,6 +536,13 @@ public final class NanoScreen extends OptionsSubScreen {
 				Txt.t("screen.suit_plates.about", "The color of your suit's armor plates, mask and gauntlets.")),
 			suitColor(false, NanoSettings.suitLights, Txt.t("screen.suit_lights", "Lights"),
 				Txt.t("screen.suit_lights.about", "The color of your suit's light lines, eye slits and glow, and of its heads-up display.")));
+		// (1.23.0) any color, beyond the dyes
+		final Screen self = this;
+		this.list.addSmall(
+			Button.builder(Txt.t("screen.any_color.plates", "Any plate color..."), button -> this.minecraft.gui.setScreen(new ColorPickerScreen(self, true)))
+				.tooltip(Tooltip.create(Txt.t("screen.any_color.about", "216 colors to pick from, beyond the dyes."))).build(),
+			Button.builder(Txt.t("screen.any_color.lights", "Any light color..."), button -> this.minecraft.gui.setScreen(new ColorPickerScreen(self, false)))
+				.tooltip(Tooltip.create(Txt.t("screen.any_color.about", "216 colors to pick from, beyond the dyes."))).build());
 
 		this.list.addHeader(Txt.t("screen.only_on_your_screen", "Only on your screen").withStyle(ChatFormatting.AQUA));
 		this.list.addSmall(
@@ -574,6 +582,11 @@ public final class NanoScreen extends OptionsSubScreen {
 			lookSwitch("threats", "Threat arrows", "In the suit, a red arrow round your crosshair points to each creature within 24 blocks that's"
 				+ " after you and out of view, with how far it is: at the top, in front of you; at the bottom, behind. It flashes when one is close"
 				+ " or a creeper is about to blow.", NanoSettings.threats, value -> NanoSettings.threats = value));
+		this.list.addSmall(
+			lookSwitch("threatping", "Threat ping", "A soft ping when a threat arrow comes up (higher when it's within 8 blocks).", NanoSettings.threatPing,
+				value -> NanoSettings.threatPing = value),
+			lookSwitch("visorclock", "Visor clock", "In the suit, the time of day under ARM (where there is one), and the name of a biome you come into under"
+				+ " the compass for a few seconds.", NanoSettings.visorClock, value -> NanoSettings.visorClock = value));
 		final CycleButton<Integer> quality = CycleButton.<Integer>builder(level -> switch (level) {
 				case VoxelLevels.HIGH -> Txt.t("screen.quality.high", "High");
 				case VoxelLevels.LOW -> Txt.t("screen.quality.low", "Low");
@@ -685,6 +698,10 @@ public final class NanoScreen extends OptionsSubScreen {
 		for (int i = 0; i < nanotechbody.form.SuitColors.COUNT; i++) {
 			values.add(i);
 		}
+		// (1.23.0) a color picked on the Any color screen: in the list too, so the button can show it
+		if (nanotechbody.form.SuitColors.palette(value)) {
+			values.add(value);
+		}
 		if (!plates) {
 			values.add(nanotechbody.form.SuitColors.COPPER);
 			for (int i = nanotechbody.form.SuitColors.SILVER; i <= nanotechbody.form.SuitColors.ELECTRIC; i++) {
@@ -703,6 +720,7 @@ public final class NanoScreen extends OptionsSubScreen {
 					: !plates && index == nanotechbody.form.SuitColors.GOLD ? Txt.t("screen.suit_color.gold", "Gold")
 					: !plates && index == nanotechbody.form.SuitColors.RAINBOW ? Txt.t("screen.suit_color.rainbow", "Rainbow shimmer")
 					: !plates && index == nanotechbody.form.SuitColors.ELECTRIC ? Txt.t("screen.suit_color.electric", "Electric")
+					: nanotechbody.form.SuitColors.palette(index) ? Txt.t("screen.suit_color.custom", "Custom")
 					: dye != null ? Component.translatable("color.minecraft." + dye.getName())
 					: plates ? Txt.t("screen.suit_color.graphite", "Graphite") : Txt.t("screen.suit_color.nanite_cyan", "Nanite cyan");
 				// a little square of the color, then its name in the button's own white

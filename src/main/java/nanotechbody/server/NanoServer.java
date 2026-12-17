@@ -289,6 +289,12 @@ public final class NanoServer {
 				context.player().setAttached(NanoAttachments.LOOKS, packed);
 			}
 		});
+		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.LookMorePick.TYPE, (payload, context) -> {
+			final int packed = nanotechbody.form.LooksMore.clean(payload.packed());
+			if (nanotechbody.form.LooksMore.of(context.player()) != packed || context.player().getAttached(NanoAttachments.LOOKS_MORE) == null) {
+				context.player().setAttached(NanoAttachments.LOOKS_MORE, packed);
+			}
+		});
 		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.Say.TYPE, (payload, context) -> say(context.player(), payload.text()));
 		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.Mimic.TYPE, (payload, context) -> mimic(context.player(), payload.entityId()));
 		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.Grapple.TYPE, (payload, context) -> grapple(context.player(), payload.point()));

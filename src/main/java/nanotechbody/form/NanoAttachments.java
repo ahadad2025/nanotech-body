@@ -306,6 +306,17 @@ public final class NanoAttachments {
 			.syncWith(net.minecraft.network.codec.ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all())
 	);
 
+	/**
+	 * (1.23.0) More of how you look to everyone (see LooksMore: the footsteps, and room for more), picked on the Look page:
+	 * sent by your game like LOOKS, synced to everyone, not saved.
+	 */
+	public static final AttachmentType<Integer> LOOKS_MORE = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "looks_more"),
+		builder -> builder
+			.copyOnDeath()
+			.syncWith(net.minecraft.network.codec.ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all())
+	);
+
 	/** Giant and tiny: which size you are (SizeRules), kept when you log out, synced so everyone knows. Back to normal on death. */
 	public static final AttachmentType<Integer> SIZE = AttachmentRegistry.create(
 		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "size"),
