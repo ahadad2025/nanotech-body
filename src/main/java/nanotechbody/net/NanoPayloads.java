@@ -613,6 +613,18 @@ public final class NanoPayloads {
 		}
 	}
 
+	/** (1.22.0) The creatures near you that are after you right now, nearest first (see server ThreatServer): for the visor's threat arrows. */
+	public record Threats(java.util.List<Integer> ids) implements CustomPacketPayload {
+		public static final Type<Threats> TYPE = new Type<>(id("threats"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Threats> CODEC =
+			StreamCodec.composite(ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(16)), Threats::ids, Threats::new);
+
+		@Override
+		public Type<Threats> type() {
+			return TYPE;
+		}
+	}
+
 	/** Put a marker in a block, take one back, or rename one (1.12.0, see server MarkerServer: ADD, REMOVE, RENAME). */
 	public record MarkerEdit(int act, net.minecraft.core.BlockPos pos, String name) implements CustomPacketPayload {
 		public static final Type<MarkerEdit> TYPE = new Type<>(id("marker_edit"));
@@ -786,6 +798,7 @@ public final class NanoPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(Vein.TYPE, Vein.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Home.TYPE, Home.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Listened.TYPE, Listened.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Threats.TYPE, Threats.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(MarkerEdit.TYPE, MarkerEdit.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(JunkSet.TYPE, JunkSet.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PickupSet.TYPE, PickupSet.CODEC);

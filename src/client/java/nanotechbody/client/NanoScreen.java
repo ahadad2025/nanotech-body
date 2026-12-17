@@ -567,10 +567,13 @@ public final class NanoScreen extends OptionsSubScreen {
 		this.list.addSmall(
 			lookSwitch("hands", "Cube hands", "Your first-person hands made of cubes too.", NanoSettings.cubeHands, value -> NanoSettings.cubeHands = value),
 			lookSwitch("armor", "Cube armor", "Armor drawn as cubes over the body.", NanoSettings.cubeArmor, value -> NanoSettings.cubeArmor = value));
-		this.list.addSmall(List.of(
+		this.list.addSmall(
 			lookSwitch("skyview", "Sky view", "Up in the air in the suit, the visor marks creatures out in the open below (red: they'd hurt you),"
 				+ " villages, your markers and beacons, shows your height over the ground, and where a glide or a fall will come down.",
-				NanoSettings.skyView, value -> NanoSettings.skyView = value)));
+				NanoSettings.skyView, value -> NanoSettings.skyView = value),
+			lookSwitch("threats", "Threat arrows", "In the suit, a red arrow round your crosshair points to each creature within 24 blocks that's"
+				+ " after you and out of view, with how far it is: at the top, in front of you; at the bottom, behind. It flashes when one is close"
+				+ " or a creeper is about to blow.", NanoSettings.threats, value -> NanoSettings.threats = value));
 		final CycleButton<Integer> quality = CycleButton.<Integer>builder(level -> switch (level) {
 				case VoxelLevels.HIGH -> Txt.t("screen.quality.high", "High");
 				case VoxelLevels.LOW -> Txt.t("screen.quality.low", "Low");

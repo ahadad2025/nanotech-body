@@ -331,6 +331,15 @@ public class ActionScreenshots implements FabricClientGameTest {
 			if (only.contains("zoom121")) {
 				Gallery121Parts.zoom(context, server);
 			}
+			if (only.contains("patterns122")) {
+				Gallery122Parts.patterns(context, server);
+			}
+			if (only.contains("companion122")) {
+				Gallery122Parts.companions(context, server);
+			}
+			if (only.contains("threats122")) {
+				Gallery122Parts.threats(context, server);
+			}
 			if (only.contains("looks120")) {
 				Gallery120Parts.looks(context, server);
 			}
@@ -8776,6 +8785,32 @@ public class ActionScreenshots implements FabricClientGameTest {
 			});
 			context.waitTicks(8);
 			context.takeScreenshot("lang-" + code + "-6-beacon");
+			// (1.22.0) Your look, each of its pages: the words on its buttons against their widths (the page buttons fit at 4 less, the rest at 8)
+			context.runOnClient(client -> client.gui.setScreen(new nanotechbody.client.LookScreen(null)));
+			context.waitTicks(4);
+			System.out.println("[nanotech-test] lang " + code + " look screen: " + context.computeOnClient(client -> {
+				final java.util.List<String> wide = new java.util.ArrayList<>();
+				int seen = 0;
+				for (int page = 0; page < 3; page++) {
+					if (client.gui.screen() instanceof nanotechbody.client.LookScreen look) {
+						look.showPage(page);
+						for (net.minecraft.client.gui.components.events.GuiEventListener next : look.children()) {
+							if (next instanceof net.minecraft.client.gui.components.AbstractWidget widget) {
+								seen++;
+								final boolean pageButton = widget instanceof net.minecraft.client.gui.components.Button && widget.getY() < 60;
+								final int room = widget.getWidth() - (pageButton ? 4 : 8);
+								final int words = client.font.width(widget.getMessage());
+								if (words > room) {
+									wide.add("\"" + widget.getMessage().getString() + "\" " + words + "/" + room);
+								}
+							}
+						}
+					}
+				}
+				return seen + " buttons, too wide: " + (wide.isEmpty() ? "none" : String.join(", ", wide));
+			}));
+			context.waitTicks(4);
+			context.takeScreenshot("lang-" + code + "-7-look");
 			context.runOnClient(client -> client.gui.setScreen(new nanotechbody.client.NanoScreen(null)));
 			context.waitTicks(4);
 			// the suit color buttons, with every color they can show (the widest names decide)

@@ -619,7 +619,7 @@ public final class SuitRenderer {
 		final float[] data = voxels.data;
 		final float[] box = voxels.box;
 		final boolean fine = voxels.merge == 1;
-		final byte[] lights = role == ARMOR ? lights(voxels, frame.texture, frame.chest()) : null;
+		final byte[] lights = role == ARMOR ? lights(voxels, frame.texture, frame.chest(), nanotechbody.form.Looks.pattern(frame.looks)) : null;
 		final int style = frame.style();
 		final int lightRgb = lightRgb(frame.colors, style);
 		// the game's accessibility settings: the shimmer's speed and strength, and soft flashes
@@ -677,6 +677,12 @@ public final class SuitRenderer {
 					steady = 0.55F * p * pulse * level;
 					strength = Math.max(strength, steady);
 					hot = Math.max(hot, 0.3F);
+				} else if (light == 3) {
+					// (1.22.0) the picked pattern: a little fainter than the suit's own lines, breathing slowly; as bright whatever the
+					// style (a heavy suit's or a symbiote's own lights are dimmer), and never dipping under where its soft glow starts
+					steady = (0.40F + 0.04F * Mth.sin(time * 0.07F + cy * 0.35F)) * p * pulse * (level / lightLevel(style));
+					strength = Math.max(strength, steady);
+					hot = Math.max(hot, 0.22F);
 				}
 			} else if (p >= 0.5F) {
 				if ((role == MASK || role == EYES) && fine && eyes(style, frame.eyes(), cx, cy)) {
@@ -797,7 +803,7 @@ public final class SuitRenderer {
 	private static final Map<VoxelCube, byte[]> LIGHTS = Collections.synchronizedMap(new WeakHashMap<>());
 	/** (1.20.0) The same with the chest light picked on the Look page, one map per choice (but the usual). */
 	@SuppressWarnings("unchecked")
-	private static final Map<VoxelCube, byte[]>[] CHEST_LIGHTS = new Map[nanotechbody.form.Looks.CHESTS];
+	private static final Map<VoxelCube, byte[]>[] CHEST_LIGHTS = new Map[nanotechbody.form.Looks.CHESTS * nanotechbody.form.Looks.PATTERNS];
 
 	static {
 		for (int i = 0; i < CHEST_LIGHTS.length; i++) {
@@ -809,13 +815,43 @@ public final class SuitRenderer {
 	 * (1.20.0) A nanite armor piece's lights with the chest light picked on the Look page: on the chestplate's front, the 6 by 6
 	 * pixels round the usual little core take the picked shape (a ring, a triangle, a star, a bar) or go dark.
 	 */
-	private static byte @Nullable [] lights(final VoxelCube voxels, final @Nullable Identifier texture, final int chest) {
+	private static byte @Nullable [] lights(final VoxelCube voxels, final @Nullable Identifier texture, final int chest, final int pattern) {
 		final byte[] usual = lights(voxels, texture);
-		if (usual == null || chest == nanotechbody.form.Looks.CHEST_CORE || texture == null || !texture.getPath().contains("/humanoid/")) {
+		if (usual == null || texture == null) {
 			return usual;
 		}
-		return CHEST_LIGHTS[chest].computeIfAbsent(voxels, v -> {
+		final boolean body = texture.getPath().contains("/humanoid/");
+		final boolean legs = texture.getPath().contains("humanoid_leggings");
+		if ((chest == nanotechbody.form.Looks.CHEST_CORE || !body) && (pattern == nanotechbody.form.Looks.PATTERN_NONE || !body && !legs)) {
+			return usual;
+		}
+		return CHEST_LIGHTS[chest * nanotechbody.form.Looks.PATTERNS + pattern].computeIfAbsent(voxels, v -> {
 			final byte[] out = usual.clone();
+			if (pattern != nanotechbody.form.Looks.PATTERN_NONE && (body || legs)) {
+				// (1.22.0) the pattern: lines of the suit's light across its plates, where the picture has no light of its own
+				for (int n = 0; n < v.count; n++) {
+					if (out[n] != 0) {
+						continue;
+					}
+					final int o = n * VoxelCube.STRIDE;
+					final int faces = (int) v.data[o + VoxelCube.FACES];
+					for (int face = 0; face < 6; face++) {
+						if ((faces & (1 << face)) == 0) {
+							continue;
+						}
+						final int px = (int) Math.floor(v.data[o + VoxelCube.UV + face * 2] * 64.0F);
+						final int py = (int) Math.floor(v.data[o + VoxelCube.UV + face * 2 + 1] * 32.0F);
+						// (not on the helmet: the top half of the picture)
+						if (py >= 16 && onPattern(pattern, px, py)) {
+							out[n] = 3;
+						}
+						break;
+					}
+				}
+			}
+			if (chest == nanotechbody.form.Looks.CHEST_CORE || !body) {
+				return out;
+			}
 			for (int n = 0; n < v.count; n++) {
 				final int o = n * VoxelCube.STRIDE;
 				final int faces = (int) v.data[o + VoxelCube.FACES];
@@ -839,6 +875,52 @@ public final class SuitRenderer {
 			}
 			return out;
 		});
+	}
+
+	/**
+	 * (1.22.0) Is this pixel of an armor piece's picture (64 by 32: legs, body and arms side by side, each face 12 pixels tall) on the
+	 * picked pattern? Worked out on each face: across it (from its left edge) and down it (from the top). Stripes: a band every 4
+	 * rows, all the way round; chevrons: Vs pointing down, every 6 rows; circuits: a trace down each face that steps across at row 5
+	 * (two on a wide face, mirrored, joined at row 8), like a circuit board's.
+	 */
+	static boolean onPattern(final int pattern, final int px, final int py) {
+		if (py < 20 || py >= 32 || px < 0 || px >= 56) {
+			return false;
+		}
+		final int fy = py - 20;
+		// which face: legs 0..16 and arms 40..56 are four faces 4 wide; the body 16..40 is a side 4, the front 8, a side 4, the back 8
+		final int start;
+		final int wide;
+		if (px >= 16 && px < 40) {
+			final int b = px - 16;
+			start = b < 4 ? 16 : b < 12 ? 20 : b < 16 ? 28 : 32;
+			wide = b < 4 || b >= 12 && b < 16 ? 4 : 8;
+		} else {
+			start = px - Math.floorMod(px, 4);
+			wide = 4;
+		}
+		final int fx = px - start;
+		return switch (pattern) {
+			case nanotechbody.form.Looks.PATTERN_STRIPES -> fy % 4 == 1;
+			case nanotechbody.form.Looks.PATTERN_CHEVRONS -> {
+				// (from the face's middle: the point of each V there, its arms rising to the edges)
+				final int d = (int) (Math.abs(fx - (wide - 1) / 2.0F) - 0.5F);
+				yield (fy + d) % 6 == 5;
+			}
+			case nanotechbody.form.Looks.PATTERN_CIRCUITS -> {
+				if (fy < 1 || fy > 10) {
+					yield false;
+				}
+				// a trace down the face that steps across one at row 5 (on a wide face, two, mirrored, joined at row 8)
+				final int left = Math.min(fx, wide - 1 - fx);
+				final boolean mirrored = wide >= 8 && fx >= wide / 2;
+				final int across = wide >= 8 ? left : fx;
+				final boolean trace = fy <= 4 ? across == 1 : fy == 5 ? across == 1 || across == 2 : across == 2;
+				final boolean bus = wide >= 8 && fy == 8 && left >= 2;
+				yield trace && (wide >= 8 || !mirrored) || bus;
+			}
+			default -> false;
+		};
 	}
 
 	/** Is this pixel (from the chest light's middle: across, down) lit in the picked chest light? */

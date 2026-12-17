@@ -55,6 +55,7 @@ public class NanotechBody implements ModInitializer {
 		nanotechbody.server.VeinServer.init();
 		nanotechbody.server.HomeServer.init();
 		nanotechbody.server.ListenServer.init();
+		nanotechbody.server.ThreatServer.init();
 		nanotechbody.server.MarkerServer.init();
 		nanotechbody.server.CocoonServer.init();
 		nanotechbody.server.LavaShellServer.init();

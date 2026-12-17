@@ -73,6 +73,8 @@ public final class CloudRegistry {
 	public static final RenderStateDataKey<nanotechbody.client.look.InsideOnBody.Drawn> INSIDE = RenderStateDataKey.create(() -> "nanotechbody inside");
 	/** (1.21.0) The nanite cape, if any (see NaniteCape). */
 	public static final RenderStateDataKey<nanotechbody.client.look.NaniteCape.Drawn> CAPE = RenderStateDataKey.create(() -> "nanotechbody cape");
+	/** (1.22.0) The nanite companion, if any (see NaniteCompanion). */
+	public static final RenderStateDataKey<nanotechbody.client.look.NaniteCompanion.Drawn> COMPANION = RenderStateDataKey.create(() -> "nanotechbody companion");
 	public static final RenderStateDataKey<PlayerFrame.DecoyLook> DECOY = RenderStateDataKey.create(() -> "nanotechbody decoy");
 
 	private static final Map<Integer, PlayerFrame> FRAMES = new HashMap<>();

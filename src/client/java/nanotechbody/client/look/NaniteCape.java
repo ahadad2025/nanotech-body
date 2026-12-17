@@ -73,6 +73,17 @@ public final class NaniteCape extends RenderLayer<AvatarRenderState, PlayerModel
 		return new Drawn(cape, nanotechbody.client.voxel.SuitRenderer.capeColor(colors, style), SuitColors.lightPaint(colors, style), shown, style);
 	}
 
+	/** (1.22.0) For Your look's suited-up preview: the picked cape, all formed, whatever you are right now (null for none). */
+	public static @Nullable Drawn preview(final Player player, final int looks) {
+		final int cape = Looks.cape(looks);
+		if (cape == Looks.CAPE_NONE || player.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA)) {
+			return null;
+		}
+		final int colors = SuitColors.of(player);
+		final int style = Looks.style(looks);
+		return new Drawn(cape, nanotechbody.client.voxel.SuitRenderer.capeColor(colors, style), SuitColors.lightPaint(colors, style), 1.0F, style);
+	}
+
 	@Override
 	public void submit(final PoseStack poseStack, final SubmitNodeCollector collector, final int light, final AvatarRenderState state, final float yRot,
 		final float xRot) {

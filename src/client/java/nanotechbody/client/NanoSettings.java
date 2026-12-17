@@ -67,6 +67,8 @@ public final class NanoSettings {
 		boolean skyView = true;
 		/** 1.21.0: how far the visor's zoom closes in (2, 4 or 8). */
 		int zoom = 4;
+		/** 1.22.0: the visor's threat arrows. */
+		boolean threats = true;
 		/** 1.9.0: the swarm shot's aiming mark around a mob you'd hit. */
 		boolean aimMark = true;
 		/** 1.9.0: the last power picked on the power wheel (what a tap of its key repeats). */
@@ -151,6 +153,7 @@ public final class NanoSettings {
 			trail = saved.trail;
 			skyView = saved.skyView;
 			zoom = saved.zoom == 2 || saved.zoom == 8 ? saved.zoom : 4;
+			threats = saved.threats;
 			aimMark = saved.aimMark;
 			lastPower = saved.lastPower == null ? "" : saved.lastPower;
 			simpleToggles = saved.simpleToggles;
@@ -205,6 +208,7 @@ public final class NanoSettings {
 		saved.trail = trail;
 		saved.skyView = skyView;
 		saved.zoom = zoom;
+		saved.threats = threats;
 		saved.aimMark = aimMark;
 		saved.lastPower = lastPower;
 		saved.simpleToggles = simpleToggles;
@@ -303,6 +307,8 @@ public final class NanoSettings {
 	public static volatile boolean skyView = true;
 	/** How far the visor's zoom closes in: 2, 4 or 8 times (1.21.0, see VisorZoom). */
 	public static volatile int zoom = 4;
+	/** The visor's arrows to creatures after you, out of view (1.22.0, see ThreatArrows). */
+	public static volatile boolean threats = true;
 	public static volatile boolean aimMark = true;
 	public static volatile String lastPower = "";
 	public static volatile int simpleToggles = 0;

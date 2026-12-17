@@ -38,7 +38,7 @@ public final class LookScreen extends Screen {
 	private final @Nullable Screen lastScreen;
 	/** Show the preview suited up, whatever you are right now. */
 	private boolean suitedPreview = true;
-	/** (1.20.0) Which page of choices shows: the suit's (0), or its lights and wings (1). */
+	/** (1.20.0) Which page of choices shows: the suit's (0), its lights and wings (1), or (1.22.0) its extras (2). */
 	private int page;
 	private float turn = 200.0F;
 	private boolean dragging;
@@ -56,6 +56,12 @@ public final class LookScreen extends Screen {
 	public LookScreen(final @Nullable Screen lastScreen) {
 		super(Txt.t("look_screen.title", "Your look"));
 		this.lastScreen = lastScreen;
+	}
+
+	/** Shows a page of choices: the suit's (0), its lights and wings (1), its extras (2). */
+	public void showPage(final int page) {
+		this.page = Math.clamp(page, 0, 2);
+		this.rebuildWidgets();
 	}
 
 	private static void pick(final int packed) {
@@ -95,23 +101,40 @@ public final class LookScreen extends Screen {
 		this.previewBottom = Math.min(this.height - 34, y + rows * row);
 		final int looks = Looks.clean(NanoSettings.looks);
 
-		// (1.20.0) two pages of choices: the suit, and its lights and wings
-		final Button suitPage = this.addRenderableWidget(Button.builder(Txt.t("look_screen.page.suit", "Suit"), button -> {
-			this.page = 0;
-			this.rebuildWidgets();
-		}).bounds(columnX, y, this.wide / 2 - 1, 20).build());
-		final Button lightsPage = this.addRenderableWidget(Button.builder(Txt.t("look_screen.page.lights", "Lights & wings"), button -> {
-			this.page = 1;
-			this.rebuildWidgets();
-		}).bounds(columnX + this.wide / 2 + 1, y, this.wide - this.wide / 2 - 1, 20).build());
-		suitPage.active = this.page != 0;
-		lightsPage.active = this.page != 1;
-		y += row;
-		if (this.page == 1) {
-			y = this.lightsPage(looks, columnX, y, row);
-		} else {
-			y = this.suitPage(looks, columnX, y, row);
+		// (1.20.0) pages of choices: the suit, its lights and wings, and (1.22.0) its extras; each button as wide as its name needs,
+		// the rest shared out
+		final Component[] names = {Txt.t("look_screen.page.suit", "Suit"), Txt.t("look_screen.page.lights", "Lights & wings"),
+			Txt.t("look_screen.page.extras", "Extras")};
+		final int[] widths = new int[names.length];
+		final int room = this.wide - 2 * (names.length - 1);
+		// (roomy: 12 round each name; tight: 5, still clear of the edges; else each cut down by the same share)
+		int texts = 0;
+		for (int i = 0; i < names.length; i++) {
+			texts += this.font.width(names[i]);
 		}
+		final int pad = texts + 12 * names.length <= room ? 12 : texts + 5 * names.length <= room ? 5 : 0;
+		final int needed = texts + pad * names.length;
+		for (int i = 0; i < names.length; i++) {
+			final int own = this.font.width(names[i]) + pad;
+			widths[i] = pad > 0 ? own + (room - needed) / names.length : Math.max(1, own * room / Math.max(1, needed));
+		}
+		widths[names.length - 1] = room - java.util.Arrays.stream(widths, 0, names.length - 1).sum();
+		int x = columnX;
+		for (int i = 0; i < names.length; i++) {
+			final int number = i;
+			final Button button = this.addRenderableWidget(Button.builder(names[i], b -> {
+				this.page = number;
+				this.rebuildWidgets();
+			}).bounds(x, y, widths[i], 20).build());
+			button.active = this.page != i;
+			x += widths[i] + 2;
+		}
+		y += row;
+		y = switch (this.page) {
+			case 1 -> this.lightsPage(looks, columnX, y, row);
+			case 2 -> this.extrasPage(looks, columnX, y, row);
+			default -> this.suitPage(looks, columnX, y, row);
+		};
 		this.noteTop = y + 4;
 
 		// under the preview: suited up or as you are
@@ -126,7 +149,7 @@ public final class LookScreen extends Screen {
 			.bounds(columnX, this.height - 26, this.wide, 20).build());
 	}
 
-	/** (1.20.0) The second page: the chest light, the eyes, the glider's wings, what a glide leaves behind, the firework's picture, and (1.21.0) the cape. */
+	/** (1.20.0) The second page: the chest light, the eyes, the glider's wings, what a glide leaves behind, the firework's picture, and (1.22.0) the pattern. */
 	private int lightsPage(final int looks, final int columnX, int y, final int row) {
 		this.addRenderableWidget(choice(Txt.t("look_screen.chest", "Chest light"), Looks.chest(looks), Looks.CHESTS, v -> switch (v) {
 				case Looks.CHEST_RING -> Txt.t("look_screen.chest.ring", "Ring");
@@ -193,6 +216,24 @@ public final class LookScreen extends Screen {
 			v -> pick(Looks.withPicture(NanoSettings.looks, v))))
 			.setRectangle(this.wide, 20, columnX, y);
 		y += row;
+		this.addRenderableWidget(choice(Txt.t("look_screen.pattern", "Pattern"), Looks.pattern(looks), Looks.PATTERNS, v -> switch (v) {
+				case Looks.PATTERN_CIRCUITS -> Txt.t("look_screen.pattern.circuits", "Circuits");
+				case Looks.PATTERN_STRIPES -> Txt.t("look_screen.pattern.stripes", "Stripes");
+				case Looks.PATTERN_CHEVRONS -> Txt.t("look_screen.pattern.chevrons", "Chevrons");
+				default -> Txt.t("look_screen.pattern.none", "None");
+			}, v -> switch (v) {
+				case Looks.PATTERN_CIRCUITS -> Txt.t("look_screen.pattern.circuits.about", "Faint lines of the suit's light across its plates, like a circuit board's.");
+				case Looks.PATTERN_STRIPES -> Txt.t("look_screen.pattern.stripes.about", "Faint bands of the suit's light round its plates.");
+				case Looks.PATTERN_CHEVRONS -> Txt.t("look_screen.pattern.chevrons.about", "Faint chevrons of the suit's light down its plates.");
+				default -> Txt.t("look_screen.pattern.none.about", "No pattern: the usual.");
+			}, v -> pick(Looks.withPattern(NanoSettings.looks, v))))
+			.setRectangle(this.wide, 20, columnX, y);
+		y += row;
+		return y;
+	}
+
+	/** (1.22.0) The third page: the extras, the cape (from 1.21.0) and the companion. */
+	private int extrasPage(final int looks, final int columnX, int y, final int row) {
 		this.addRenderableWidget(choice(Txt.t("look_screen.cape", "Cape"), Looks.cape(looks), Looks.CAPES, v -> switch (v) {
 				case Looks.CAPE_SHORT -> Txt.t("look_screen.cape.short", "Short");
 				case Looks.CAPE_LONG -> Txt.t("look_screen.cape.long", "Long");
@@ -204,6 +245,19 @@ public final class LookScreen extends Screen {
 				case Looks.CAPE_SPLIT -> Txt.t("look_screen.cape.split.about", "A long cape split up the middle into two tails.");
 				default -> Txt.t("look_screen.cape.none.about", "No cape: the usual.");
 			}, v -> pick(Looks.withCape(NanoSettings.looks, v))))
+			.setRectangle(this.wide, 20, columnX, y);
+		y += row;
+		this.addRenderableWidget(choice(Txt.t("look_screen.companion", "Companion"), Looks.companion(looks), Looks.COMPANIONS, v -> switch (v) {
+				case Looks.COMPANION_ORB -> Txt.t("look_screen.companion.orb", "Orb");
+				case Looks.COMPANION_RING -> Txt.t("look_screen.companion.ring", "Ring");
+				case Looks.COMPANION_CUBE -> Txt.t("look_screen.companion.cube", "Cube");
+				default -> Txt.t("look_screen.companion.none", "None");
+			}, v -> switch (v) {
+				case Looks.COMPANION_ORB -> Txt.t("look_screen.companion.orb.about", "A little orb of the suit's cubes hovering by your shoulder, a light on each side.");
+				case Looks.COMPANION_RING -> Txt.t("look_screen.companion.ring.about", "A ring of the suit's cubes circling a light by your shoulder.");
+				case Looks.COMPANION_CUBE -> Txt.t("look_screen.companion.cube.about", "Eight of the suit's cubes spinning on a corner by your shoulder.");
+				default -> Txt.t("look_screen.companion.none.about", "No companion: the usual.");
+			}, v -> pick(Looks.withCompanion(NanoSettings.looks, v))))
 			.setRectangle(this.wide, 20, columnX, y);
 		y += row;
 		return y;
@@ -351,6 +405,14 @@ public final class LookScreen extends Screen {
 			// suited up: the suit's change long done, and a nanite piece in every armor slot you've left empty
 			((FabricRenderState) state).setData(CloudRegistry.SUIT, new SuitLook.Pose(true, 100.0F));
 			((FabricRenderState) state).setData(CloudRegistry.NANITE_ARMOR, nanotechbody.form.SuitRules.built(player));
+			// (1.22.0) and the picked cape and companion with it (they used to show only if you really were suited up)
+			final int picked = Looks.clean(NanoSettings.looks);
+			final nanotechbody.client.look.NaniteCape.Drawn cape = nanotechbody.client.look.NaniteCape.preview(player, picked);
+			((FabricRenderState) state).setData(CloudRegistry.CAPE, cape);
+			((FabricRenderState) state).setData(CloudRegistry.COMPANION, nanotechbody.client.look.NaniteCompanion.preview(player, picked));
+			if (cape != null && state instanceof net.minecraft.client.renderer.entity.state.AvatarRenderState avatar) {
+				avatar.showCape = false;
+			}
 		}
 		// what you just picked, straight away (the world hears it a moment later)
 		((FabricRenderState) state).setData(CloudRegistry.LOOKS, Looks.clean(NanoSettings.looks));
