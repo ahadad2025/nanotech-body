@@ -385,7 +385,7 @@ final class V112Parts {
 		});
 		context.waitTicks(10);
 		ActionScreenshots.snap(context, "v112-8-powers-screen");
-		context.runOnClient(client -> client.gui.setScreen(new nanotechbody.client.JunkScreen(null)));
+		context.runOnClient(client -> client.gui.setScreen(new nanotechbody.client.pickup.PickupScreen(null)));
 		context.waitTicks(10);
 		ActionScreenshots.snap(context, "v112-9-junk-screen");
 		context.runOnClient(client -> client.gui.setScreen(null));

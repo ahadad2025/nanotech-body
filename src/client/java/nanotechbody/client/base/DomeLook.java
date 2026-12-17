@@ -134,6 +134,9 @@ public final class DomeLook {
 		}
 		final Vec3 eye = minecraft.gameRenderer.mainCamera().position();
 		final double reach = minecraft.options.getEffectiveRenderDistance() * 16.0 + 48.0;
+		// (1.19.5) Nanite Beacon beams meeting a roof, and how long since their last signal (they all send together)
+		final List<nanotechbody.client.beacon.DomeBeams.Hit> beams = nanotechbody.client.beacon.DomeBeams.now();
+		final double sincePulse = (level.getGameTime() % 80L + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false)) / 20.0;
 		context.submitNodeCollector().submitCustomGeometry(context.poseStack(), glass(), (pose, buffer) -> {
 			final Painter paint = new Painter(pose.pose(), buffer, eye);
 			for (Dome dome : domes) {
@@ -144,6 +147,7 @@ public final class DomeLook {
 					outline(paint, dome, 1.0);
 					continue;
 				}
+				final List<nanotechbody.client.beacon.DomeBeams.Hit> lit = beamsOn(dome, beams);
 				// (a dome merged from several sets rises again when any of them forms)
 				Anim anim = null;
 				for (UUID member : dome.members) {
@@ -161,7 +165,12 @@ public final class DomeLook {
 						shell(paint, dome, level, dome.rodY() + (dome.top - dome.rodY()) * e, 1.0, true);
 					}
 				} else {
-					shell(paint, dome, level, Double.MAX_VALUE, 1.0, false);
+					// (a dome with a Nanite Beacon's beam in it glows a little brighter all over, more just after a signal)
+					final double boost = lit.isEmpty() ? 1.0 : 1.35 + 0.35 * Math.max(0.0, 1.0 - sincePulse / 1.5);
+					shell(paint, dome, level, Double.MAX_VALUE, boost, false);
+					for (nanotechbody.client.beacon.DomeBeams.Hit hit : lit) {
+						beamLight(paint, dome, hit, sincePulse);
+					}
 				}
 			}
 			for (Anim anim : falling) {
@@ -324,6 +333,219 @@ public final class DomeLook {
 	private static Vec3 roofNormal(final Dome dome, final double x, final double z, final double s) {
 		final Vec3 out = dome.outward(new Vec3(x, 0.0, z));
 		return out.scale(1.0 - s).add(0.0, 0.4 + s, 0.0).normalize();
+	}
+
+	/** The beams meeting this dome's roof. */
+	private static List<nanotechbody.client.beacon.DomeBeams.Hit> beamsOn(final Dome dome,
+		final List<nanotechbody.client.beacon.DomeBeams.Hit> beams) {
+		if (beams.isEmpty()) {
+			return List.of();
+		}
+		final List<nanotechbody.client.beacon.DomeBeams.Hit> out = new ArrayList<>();
+		for (nanotechbody.client.beacon.DomeBeams.Hit hit : beams) {
+			if (dome.edge(hit.at().x, hit.at().z) <= Dome.PAD && Math.abs(dome.roofY(hit.at().x, hit.at().z) - hit.at().y) < 1.0) {
+				out.add(hit);
+			}
+		}
+		return out;
+	}
+
+	/**
+	 * (1.19.5) A Nanite Beacon's beam meeting the roof: a wide pool of light where it hits; veins of light running out
+	 * from it over the roof (forking, light flowing along them), some on down the walls to the ground; and with each
+	 * signal, as it reaches the roof, a ring of light racing out across the roof and then down the walls, the veins
+	 * flaring as it passes. Lines are drawn wider the further off they are, so it all reads from the ground.
+	 */
+	private static void beamLight(final Painter paint, final Dome dome, final nanotechbody.client.beacon.DomeBeams.Hit hit,
+		final double sincePulse) {
+		final double hx = hit.at().x;
+		final double hz = hit.at().z;
+		final double hy = dome.roofY(hx, hz);
+		final int rgb = hit.color();
+		final int hot = mix(rgb, 0xFFFFFF, 0.55);
+		// (the signal reaches the roof a moment after it leaves the beacon)
+		double since = sincePulse - hit.delay();
+		if (since < 0.0) {
+			since += 4.0;
+		}
+		// how far the roof reaches from here (to its furthest wall)
+		final double far = Math.max(Math.max(Math.abs(dome.box.maxX - hx), Math.abs(dome.box.minX - hx)),
+			Math.max(Math.abs(dome.box.maxZ - hz), Math.abs(dome.box.minZ - hz)));
+		final double low = Math.max(dome.minY, paint.eye.y - 96.0);
+		final double hitFlash = since < 0.8 ? 1.0 - since / 0.8 : 0.0;
+		// the wave: across the roof (ROOF_TIME), then down the walls (WALL_TIME)
+		final double roofTime = 1.0;
+		final double wallTime = 1.2;
+		final double waveRadius = since < roofTime ? 1.5 + (far + 2.0) * Math.pow(since / roofTime, 0.85) : -100.0;
+		final double waveY = since >= roofTime && since < roofTime + wallTime
+			? dome.wallTop - (dome.wallTop - low) * ((since - roofTime) / wallTime) : -1.0E9;
+		// 1. the pool of light round the hit
+		final double[] radii = {0.0, 2.0, 5.0, 9.0, 15.0};
+		final double[] bright = {0.85, 0.5, 0.2, 0.06, 0.0};
+		final int segments = 32;
+		for (int r = 0; r < radii.length - 1; r++) {
+			for (int k = 0; k < segments; k++) {
+				final double a = k * Math.PI * 2.0 / segments;
+				final double b = (k + 1) * Math.PI * 2.0 / segments;
+				final double[] p0 = roofPoint(dome, hx, hz, a, radii[r]);
+				final double[] p1 = roofPoint(dome, hx, hz, a, radii[r + 1]);
+				final double[] p2 = roofPoint(dome, hx, hz, b, radii[r + 1]);
+				final double[] p3 = roofPoint(dome, hx, hz, b, radii[r]);
+				if (p0 == null || p1 == null || p2 == null || p3 == null) {
+					continue;
+				}
+				final double inner = Math.min(1.0, bright[r] * (1.0 + 0.7 * hitFlash));
+				final double outer = Math.min(1.0, bright[r + 1] * (1.0 + 0.7 * hitFlash));
+				final int c = r == 0 ? hot : rgb;
+				paint.quad(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], p2[0], p2[1], p2[2], p3[0], p3[1], p3[2],
+					argb(inner, c), argb(outer, rgb), argb(outer, rgb), argb(inner, c));
+			}
+		}
+		// 2. the veins
+		final int veins = 14;
+		for (int v = 0; v < veins; v++) {
+			final double angle = v * Math.PI * 2.0 / veins + 0.31 + 0.12 * Math.sin(v * 2.7);
+			final double fork = 6.0 + 7.0 * hash01(v * 13 + 5);
+			vein(paint, dome, hx, hz, angle, 1.2, fork, far, rgb, waveRadius, waveY, low, v, v % 2 == 0, 0.0);
+			// (its fork, bending away)
+			final double side = hash01(v * 7 + 1) < 0.5 ? -1.0 : 1.0;
+			vein(paint, dome, hx, hz, angle, fork, fork, far, rgb, waveRadius, waveY, low, v + 100, v % 4 == 1, side * 0.045);
+		}
+		// 3. the ring spreading over the roof with each signal (a fainter one just behind)...
+		if (waveRadius > 0.0) {
+			for (int k = 0; k < 2; k++) {
+				final double radius = waveRadius - k * 2.2;
+				if (radius <= 0.5) {
+					continue;
+				}
+				final double fade = (k == 0 ? 0.9 : 0.35) * (1.0 - 0.35 * since / roofTime);
+				final int steps = Math.max(40, Math.min(260, (int) (radius * 3.0)));
+				double[] last = null;
+				for (int i = 0; i <= steps; i++) {
+					final double[] p = roofPoint(dome, hx, hz, i * Math.PI * 2.0 / steps, radius);
+					if (p != null && last != null) {
+						paint.line(last[0], last[1], last[2], p[0], p[1], p[2], new Vec3(0, 1, 0), width(paint, p, 0.55), argb(fade, hot), true);
+					}
+					last = p;
+				}
+			}
+		}
+		// ...then down the walls: a band of light falling to the ground
+		if (waveY > low) {
+			final double u = (since - roofTime) / wallTime;
+			final double[][] walls = dome.walls();
+			final double[] wx = walls[0];
+			final double[] wz = walls[1];
+			final int n = wx.length;
+			final double tail = 7.0;
+			for (int i = 0; i < n; i++) {
+				final int j = (i + 1) % n;
+				final double length = Math.hypot(wx[j] - wx[i], wz[j] - wz[i]);
+				final int pieces = Math.max(1, (int) Math.ceil(length / 6.0));
+				final Vec3 normal = new Vec3(dome.wallNormalX(i), 0.0, dome.wallNormalZ(i));
+				for (int k = 0; k < pieces; k++) {
+					final double x0 = Mth.lerp((double) k / pieces, wx[i], wx[j]) + normal.x * 0.06;
+					final double z0 = Mth.lerp((double) k / pieces, wz[i], wz[j]) + normal.z * 0.06;
+					final double x1 = Mth.lerp((double) (k + 1) / pieces, wx[i], wx[j]) + normal.x * 0.06;
+					final double z1 = Mth.lerp((double) (k + 1) / pieces, wz[i], wz[j]) + normal.z * 0.06;
+					final double w = width(paint, new double[] {(x0 + x1) / 2, waveY, (z0 + z1) / 2}, 0.5);
+					final int front = argb(0.85 * (1.0 - 0.5 * u), hot);
+					final int trail = argb(0.0, rgb);
+					// the bright front, and the light it leaves fading above it
+					paint.quad(x0, waveY - w, z0, x1, waveY - w, z1, x1, waveY, z1, x0, waveY, z0, trail, trail, front, front);
+					paint.quad(x0, waveY, z0, x1, waveY, z1, x1, waveY + tail, z1, x0, waveY + tail, z0,
+						front, front, trail, trail);
+				}
+			}
+		}
+	}
+
+	/**
+	 * One vein from `from` blocks out to `to` (or the walls, then down them when `down`), bending by `bend` a block; light
+	 * flows out along it, and it flares as the signal's ring passes.
+	 */
+	private static void vein(final Painter paint, final Dome dome, final double hx, final double hz, final double angle0, final double from,
+		final double fork, final double far, final int rgb, final double waveRadius, final double waveY, final double low, final int seed,
+		final boolean down, final double bend) {
+		final int hot = mix(rgb, 0xFFFFFF, 0.5);
+		double angle = angle0;
+		double[] last = roofPoint(dome, hx, hz, angle, from);
+		if (last == null) {
+			return;
+		}
+		final double reach = far + 2.0;
+		final double stop = bend == 0.0 ? reach : Math.min(reach, from + 6.0 + 10.0 * hash01(seed));
+		for (double d = from + 1.0; d <= stop; d += 1.0) {
+			angle += bend + 0.03 * Math.sin(d * 0.6 + seed);
+			final double[] next = roofPoint(dome, hx, hz, angle, d);
+			if (next == null) {
+				// at the wall: on down it, to the ground
+				if (down) {
+					wallVein(paint, dome, last, d, rgb, hot, waveY, low, seed);
+				}
+				return;
+			}
+			final double flow = Math.max(0.0, Math.sin((d - paint.time * 8.0 + seed) * 0.42));
+			final double wave = waveRadius > 0.0 ? Math.max(0.0, 1.0 - Math.abs(d - waveRadius) / 3.0) : 0.0;
+			final double fade = 1.0 - 0.55 * Math.min(1.0, d / reach);
+			final double a = Math.min(1.0, (0.16 + 0.45 * Math.pow(flow, 6.0)) * fade + 0.6 * wave);
+			paint.line(last[0], last[1], last[2], next[0], next[1], next[2], new Vec3(0, 1, 0), width(paint, next, 0.28),
+				argb(a, wave > 0.3 ? hot : rgb), false);
+			last = next;
+		}
+	}
+
+	/** A vein's run down a wall from the roof's edge, light flowing down it. */
+	private static void wallVein(final Painter paint, final Dome dome, final double[] top, final double d0, final int rgb, final int hot,
+		final double waveY, final double low, final int seed) {
+		final Vec3 out = dome.outward(new Vec3(top[0], 0.0, top[2]));
+		final double x = top[0];
+		final double z = top[2];
+		double y = Math.min(top[1], dome.wallTop + 0.5);
+		while (y > low) {
+			final double y1 = Math.max(low, y - 1.0);
+			final double d = d0 + (dome.wallTop - y1);
+			final double flow = Math.max(0.0, Math.sin((d - paint.time * 8.0 + seed) * 0.42));
+			final double wave = Math.max(0.0, 1.0 - Math.abs(y1 - waveY) / 3.0);
+			final double a = Math.min(1.0, (0.12 + 0.4 * Math.pow(flow, 6.0)) * 0.7 + 0.6 * wave);
+			paint.line(x, y, z, x, y1, z, out, width(paint, new double[] {x, y1, z}, 0.28), argb(a, wave > 0.3 ? hot : rgb), false);
+			y = y1;
+		}
+	}
+
+	/** A line's width here: `base`, growing with how far off it is (so it reads from the ground). */
+	private static double width(final Painter paint, final double[] at, final double base) {
+		final double dist = Math.sqrt(paint.eye.distanceToSqr(at[0], at[1], at[2]));
+		return base * Math.max(1.0, dist / 22.0);
+	}
+
+	private static double hash01(final int n) {
+		long h = n * 0x9E3779B97F4A7C15L;
+		h ^= h >>> 31;
+		h *= 0xBF58476D1CE4E5B9L;
+		h ^= h >>> 27;
+		return (h >>> 11) * 0x1.0p-53;
+	}
+
+	private static int mix(final int a, final int b, final double k) {
+		final int r = (int) Math.round((a >> 16 & 255) + ((b >> 16 & 255) - (a >> 16 & 255)) * k);
+		final int g = (int) Math.round((a >> 8 & 255) + ((b >> 8 & 255) - (a >> 8 & 255)) * k);
+		final int bl = (int) Math.round((a & 255) + ((b & 255) - (a & 255)) * k);
+		return r << 16 | g << 8 | bl;
+	}
+
+	/** The roof's point this far (level) from (hx, hz) this way, just above it (null: past the dome's walls). */
+	private static double @Nullable [] roofPoint(final Dome dome, final double hx, final double hz, final double angle, final double distance) {
+		final double x = hx + Math.cos(angle) * distance;
+		final double z = hz + Math.sin(angle) * distance;
+		if (dome.edge(x, z) > Dome.PAD) {
+			return null;
+		}
+		return new double[] {x, dome.roofY(x, z) + 0.06, z};
+	}
+
+	private static int argb(final double alpha, final int rgb) {
+		return Math.clamp((int) (alpha * 255.0), 0, 255) << 24 | rgb & 0xFFFFFF;
 	}
 
 	/** The rising light's edge: a bright band round the walls (or the roof) at this height. */

@@ -100,6 +100,39 @@ public final class NanoSounds {
 	public static final SoundEvent NANITE_SWARM_DEATH = register("nanite_swarm.death");
 	public static final SoundEvent NANITE_SWARM_STING = register("nanite_swarm.sting");
 
+	/** (1.19.5) A beacon coming apart into cubes and clicking back together as a Nanite Beacon (about 3.3 s). */
+	public static final SoundEvent BEACON_TRANSFORM = register("beacon_transform");
+	/** (1.19.5) The Nanite Beacon's beam bursting up: a low boom and a bright rising shimmer. */
+	public static final SoundEvent BEACON_IGNITE = register("beacon_ignite");
+	/** (1.19.5) A Nanite Beacon set down from its item clicking together. */
+	public static final SoundEvent BEACON_PLACE = register("beacon_place");
+	/** (1.19.5) A working Nanite Beacon's hum (every 4 seconds, like a beacon's). */
+	public static final SoundEvent BEACON_HUM = register("beacon_hum");
+	/** (1.19.5) Its beam coming on, going out. */
+	public static final SoundEvent BEACON_ON = register("beacon_on");
+	public static final SoundEvent BEACON_OFF = register("beacon_off");
+	/** (1.19.5) A power paid for, or a custom effect set. */
+	public static final SoundEvent BEACON_SET = register("beacon_set");
+	/** (1.19.5) Its signal going out, faint (played by the games near it, in time with the ring up its beam). */
+	public static final SoundEvent BEACON_PULSE = register("beacon_pulse");
+	/** (1.19.5) The Nanite Bloom's life: a Sentry's alarm, a Shardling locking on and firing, a Glimmer's chime, a Tumbler's clack. */
+	public static final SoundEvent SENTRY_ALARM = register("sentry_alarm");
+	public static final SoundEvent SENTRY_HUM = register("sentry_hum");
+	public static final SoundEvent SHARDLING_CHARGE = register("shardling_charge");
+	public static final SoundEvent SHARDLING_VOLLEY = register("shardling_volley");
+	public static final SoundEvent GLIMMER_CHIME = register("glimmer_chime");
+	public static final SoundEvent TUMBLER_CLACK = register("tumbler_clack");
+	public static final SoundEvent GLIMMER_HURT = register("glimmer_hurt");
+	public static final SoundEvent GLIMMER_DEATH = register("glimmer_death");
+	public static final SoundEvent TUMBLER_HURT = register("tumbler_hurt");
+	public static final SoundEvent TUMBLER_DEATH = register("tumbler_death");
+	public static final SoundEvent SHARDLING_AMBIENT = register("shardling_ambient");
+	public static final SoundEvent SHARDLING_HURT = register("shardling_hurt");
+	public static final SoundEvent SHARDLING_DEATH = register("shardling_death");
+	public static final SoundEvent SHARD_HIT = register("shard_hit");
+	public static final SoundEvent SENTRY_HURT = register("sentry_hurt");
+	public static final SoundEvent SENTRY_DEATH = register("sentry_death");
+
 	public static void init() {
 		// the fields above register themselves when this class loads
 	}

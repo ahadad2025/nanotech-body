@@ -1,0 +1,27 @@
+{
+  "type": "nanotechbody:bloom_heart",
+  "biomes": "#nanotechbody:has_structure/bloom_heart",
+  "step": "surface_structures",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": [
+        {
+          "type": "nanotechbody:shardling",
+          "count": {
+            "type": "minecraft:uniform",
+            "min_inclusive": 1,
+            "max_inclusive": 2
+          },
+          "weight": 10
+        },
+        {
+          "type": "nanotechbody:sentry",
+          "count": 1,
+          "weight": 3
+        }
+      ]
+    }
+  },
+  "terrain_adaptation": "none"
+}

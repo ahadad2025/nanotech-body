@@ -17,17 +17,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.FallingBlockEntity;
-import net.minecraft.world.entity.animal.allay.Allay;
-import net.minecraft.world.entity.animal.golem.CopperGolem;
-import net.minecraft.world.entity.animal.golem.IronGolem;
-import net.minecraft.world.entity.animal.golem.SnowGolem;
-import net.minecraft.world.entity.animal.happyghast.HappyGhast;
-import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * A mace inside your nanites makes the superhero landing a real smash: the mace's own damage for the fall at the
  * middle (less toward the edge, Density adding to it the mace's way), over an area that grows with the fall; it spares
- * pets, villagers, golems people made and allays (and players, where players can't hurt each other); it wears the mace
+ * pets, villagers, golems and allays (see Friendly; players too, where players can't hurt each other); it wears the mace
  * like a smash would; and the ground gives: a crater of the soft stuff (dirt, grass, sand, gravel, snow, leaves,
  * plants), some of it thrown out to land in a ring, the rest breaking into drops. Stone and anything harder stays, so
  * does anything that holds something (a chest, a pot), crops, and the ground under anything that stays (no floating
@@ -87,15 +80,12 @@ public final class MaceSmash {
 	}
 
 	/**
-	 * Does the smash hit this? Not you, an armor stand, anybody's pets, villagers and traders, golems people made, allays,
+	 * Does the smash hit this? Not you, an armor stand, anybody's pets, villagers and traders, golems (from 1.19.5 a village's own too), allays,
 	 * happy ghasts; players only where players can hurt each other.
 	 */
 	public static boolean hits(final ServerPlayer player, final LivingEntity target) {
 		return target != player && target.isAlive() && !target.isSpectator() && !(target instanceof ArmorStand)
-			&& !(target instanceof OwnableEntity pet && pet.getOwner() instanceof Player) && !(target instanceof AbstractVillager)
-			&& !(target instanceof IronGolem golem && golem.isPlayerCreated()) && !(target instanceof SnowGolem) && !(target instanceof CopperGolem)
-			&& !(target instanceof Allay) && !(target instanceof HappyGhast)
-			&& !(target instanceof Player other && !player.canHarmPlayer(other));
+			&& !nanotechbody.form.Friendly.spared(target, player);
 	}
 
 	/** The smash hit something: the mace wears a point (spared now and then by the nanites' Unbreaking). */

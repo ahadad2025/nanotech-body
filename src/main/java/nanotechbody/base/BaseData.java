@@ -49,23 +49,40 @@ public final class BaseData {
 
 	/**
 	 * A Nanite Beacon: who made it, the powers paid for (bits: 0 speed, 1 haste, 2 resistance, 3 jump boost, 4 strength,
-	 * 5 regeneration) and who gets them near its maker's dome (0 its maker, 1 its maker and friends, 2 everyone).
+	 * 5 regeneration), who gets them (0 its maker, 1 its maker and friends, 2 everyone), (1.19.5) how big its pyramid was
+	 * when last seen (its signal goes out even while it's far off and not loaded) and its custom effect, from a potion.
 	 */
-	public record Beacon(BlockPos pos, UUID owner, String ownerName, int powers, int audience) {
+	public record Beacon(BlockPos pos, UUID owner, String ownerName, int powers, int audience, int levels,
+		List<nanotechbody.beacon.BeaconPowers.Custom> custom) {
 		public static final Codec<Beacon> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			BlockPos.CODEC.fieldOf("pos").forGetter(Beacon::pos),
 			UUIDUtil.CODEC.fieldOf("owner").forGetter(Beacon::owner),
 			Codec.STRING.optionalFieldOf("owner_name", "").forGetter(Beacon::ownerName),
 			Codec.INT.optionalFieldOf("powers", 0).forGetter(Beacon::powers),
-			Codec.INT.optionalFieldOf("audience", 2).forGetter(Beacon::audience)
+			Codec.INT.optionalFieldOf("audience", 2).forGetter(Beacon::audience),
+			Codec.INT.optionalFieldOf("levels", -1).forGetter(Beacon::levels),
+			nanotechbody.beacon.BeaconPowers.Custom.CODEC.listOf().optionalFieldOf("custom", List.of()).forGetter(Beacon::custom)
 		).apply(instance, Beacon::new));
 
 		public Beacon withPowers(final int now) {
-			return new Beacon(pos, owner, ownerName, now, audience);
+			return new Beacon(pos, owner, ownerName, now, audience, levels, custom);
 		}
 
 		public Beacon withAudience(final int now) {
-			return new Beacon(pos, owner, ownerName, powers, now);
+			return new Beacon(pos, owner, ownerName, powers, now, levels, custom);
+		}
+
+		public Beacon withLevels(final int now) {
+			return new Beacon(pos, owner, ownerName, powers, audience, now, custom);
+		}
+
+		public Beacon withCustom(final List<nanotechbody.beacon.BeaconPowers.Custom> now) {
+			return new Beacon(pos, owner, ownerName, powers, audience, levels, List.copyOf(now));
+		}
+
+		/** What it gives (for the item, when it's broken). */
+		public nanotechbody.beacon.BeaconPowers given() {
+			return new nanotechbody.beacon.BeaconPowers(powers, custom);
 		}
 	}
 

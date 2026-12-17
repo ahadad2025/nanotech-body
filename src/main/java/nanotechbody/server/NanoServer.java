@@ -266,6 +266,8 @@ public final class NanoServer {
 		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.Toggle.TYPE, (payload, context) -> toggle(context.player(), payload.feature(), payload.on()));
 		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.MarkerEdit.TYPE, (payload, context) -> MarkerServer.edit(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.JunkSet.TYPE, (payload, context) -> JunkServer.set(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.PickupSet.TYPE,
+			(payload, context) -> context.player().setAttached(nanotechbody.form.NanoAttachments.PICKUP, payload.filter()));
 		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.SuitEnchant.TYPE, (payload, context) ->
 			SuitEnchanting.toggle(context.player(), payload.enchantment(), payload.on()));
 		ServerPlayNetworking.registerGlobalReceiver(NanoPayloads.GestureBits.TYPE,
@@ -1851,7 +1853,7 @@ public final class NanoServer {
 		}
 		for (net.minecraft.world.entity.LivingEntity target : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
 			player.getBoundingBox().inflate(range), e -> e != player && e.isAlive() && !e.isSpectator()
-				&& !(e instanceof net.minecraft.world.entity.decoration.ArmorStand))) {
+				&& !(e instanceof net.minecraft.world.entity.decoration.ArmorStand) && !nanotechbody.form.Friendly.spared(e, player))) {
 			final Vec3 to = target.getBoundingBox().getCenter().subtract(eye);
 			final double distance = to.length();
 			if (distance > range) {
@@ -1974,7 +1976,7 @@ public final class NanoServer {
 		try {
 			for (net.minecraft.world.entity.LivingEntity target : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
 				player.getBoundingBox().inflate(radius, 2.5, radius), e -> smash ? MaceSmash.hits(player, e) : e != player && e.isAlive() && !e.isSpectator()
-					&& !(e instanceof net.minecraft.world.entity.decoration.ArmorStand))) {
+					&& !(e instanceof net.minecraft.world.entity.decoration.ArmorStand) && !nanotechbody.form.Friendly.spared(e, player))) {
 				final double dx = target.getX() - player.getX();
 				final double dz = target.getZ() - player.getZ();
 				final double distance = Math.sqrt(dx * dx + dz * dz);

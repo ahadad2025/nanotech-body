@@ -51,21 +51,21 @@ public final class JunkServer {
 
 	private static final Map<UUID, Eaten> EATEN = new HashMap<>();
 
-	/** This player's junk kinds. */
+	/** This player's junk kinds: what their nanites eat (1.19.5: set in the pickup screen, as many as they like). */
 	public static List<Item> junk(final Player player) {
-		final List<Item> junk = player.getAttached(NanoAttachments.JUNK);
-		return junk != null ? junk : DEFAULTS;
+		return nanotechbody.pickup.PickupFilter.of(player).eatList();
 	}
 
-	/** The player set their junk kinds (from the powers screen). */
+	/** The player set their junk kinds (the 1.12 way: kept working for anything still sending it). */
 	public static void set(final ServerPlayer player, final NanoPayloads.JunkSet message) {
 		final List<Item> kinds = new ArrayList<>();
 		for (Item item : message.kinds()) {
-			if (item != Items.AIR && !kinds.contains(item) && kinds.size() < KINDS) {
+			if (item != Items.AIR && !kinds.contains(item)) {
 				kinds.add(item);
 			}
 		}
-		player.setAttached(NanoAttachments.JUNK, List.copyOf(kinds));
+		final nanotechbody.pickup.PickupFilter was = nanotechbody.pickup.PickupFilter.of(player);
+		player.setAttached(NanoAttachments.PICKUP, new nanotechbody.pickup.PickupFilter(was.leaveList(), kinds, was.walkLeaves()));
 	}
 
 	/**
@@ -77,7 +77,7 @@ public final class JunkServer {
 			return false;
 		}
 		final ItemStack stack = item.getItem();
-		if (stack.isEmpty() || stack.has(DataComponents.CUSTOM_NAME) || stack.isEnchanted() || !junk(player).contains(stack.getItem())
+		if (stack.isEmpty() || stack.has(DataComponents.CUSTOM_NAME) || stack.isEnchanted() || !nanotechbody.pickup.PickupFilter.of(player).eats(stack.getItem())
 			|| item.getOwner() instanceof Player) {
 			return false;
 		}

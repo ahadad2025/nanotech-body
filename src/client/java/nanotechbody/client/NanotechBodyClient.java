@@ -89,7 +89,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.LavaShell.TYPE, (payload, context) -> nanotechbody.client.look.LavaShellLook.receive(payload));
 		// where home is, with each scan (1.12.0): shown on screen while the scan's lights last
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Home.TYPE, (payload, context) -> context.client().execute(() -> showHome(payload)));
-		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.JunkAte.TYPE, (payload, context) -> context.client().execute(() -> JunkScreen.ate(payload)));
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.JunkAte.TYPE, (payload, context) -> context.client().execute(() -> nanotechbody.client.pickup.PickupScreen.ate(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.TeamMarkers.TYPE, (payload, context) ->
 			context.client().execute(() -> nanotechbody.client.look.MarkerLook.team(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Listened.TYPE, (payload, context) ->
@@ -104,8 +104,12 @@ public class NanotechBodyClient implements ClientModInitializer {
 		});
 
 		nanotechbody.client.base.ClientDomes.init();
+		nanotechbody.client.beacon.BeaconClient.init();
+		nanotechbody.client.bloom.BloomClient.init();
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			nanotechbody.client.base.ClientDomes.clear();
+			nanotechbody.client.beacon.DomeBeams.clear();
+			nanotechbody.client.beacon.SignalHud.clear();
 			nanotechbody.client.seed.SeedClient.clear();
 			nanotechbody.client.seed.SeedLook.clear();
 			nanotechbody.client.seed.MassSwarms.clear();
@@ -122,7 +126,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 			nanotechbody.client.look.VeinLook.clear();
 			nanotechbody.client.look.LavaShellLook.clear();
 			nanotechbody.client.look.HorizonMarks.clear();
-			JunkScreen.clear();
+			nanotechbody.client.pickup.PickupScreen.clear();
 			nanotechbody.client.world.FlowEvents.clear();
 			nanotechbody.client.gadget.CoolLight.clear();
 			nanotechbody.form.WorldPowers.off = 0;
@@ -233,6 +237,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 		nanotechbody.client.look.SuitHud.register();
 		nanotechbody.client.look.ControlHints.register();
 		nanotechbody.client.look.EnergyHud.register();
+		nanotechbody.client.beacon.BeaconClient.hud();
 		nanotechbody.client.look.BigMoment.register();
 		nanotechbody.client.look.LavaSense.register();
 		nanotechbody.client.look.LavaShellLook.register();
@@ -324,6 +329,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.TakeLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.UpgradeLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.StrandLook::draw);
+		nanotechbody.client.look.ReachLook.init();
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.PullLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.seed.SeedLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.base.DomeLook::draw);

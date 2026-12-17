@@ -1118,9 +1118,9 @@ public final class PowerWheel extends Screen {
 			null, icon(Items.COBBLESTONE), () -> NanoInput.send(new NanoPayloads.Toggle(NanoFeatures.JUNK, !eating)), null, eating,
 			eating ? Txt.s("wheel.enchant_on", "On: pick it to switch it off.") : Txt.s("wheel.enchant_off", "Off: pick it to switch it on."))
 			.tagged(Txt.s("wheel.inside.tag.junk", "Eat junk")));
-		put(slots, NANITES + 4, new Slot(Txt.s("wheel.inside.junk_kinds", "What counts as junk"), Txt.s("wheel.inside.junk_kinds.does",
-			"The nine kinds your nanites eat, and what they've eaten today."), null, icon(Items.GRAVEL),
-			() -> Minecraft.getInstance().gui.setScreen(new JunkScreen(null))));
+		put(slots, NANITES + 4, new Slot(Txt.s("wheel.inside.pickup", "What they pick up"), Txt.s("wheel.inside.pickup.does",
+			"Every kind of thing in the game: what your nanites draw in to you, what they leave alone, and what they eat."), null, icon(Items.HOPPER),
+			() -> Minecraft.getInstance().gui.setScreen(new nanotechbody.client.pickup.PickupScreen(null))));
 		// 1.14.0: a lightning rod inside: whether it draws a storm's lightning to you
 		if (!inside.get(InsideKind.LIGHTNING_ROD).isEmpty()) {
 			final boolean drawing = NanoAttachments.get(player).switchedOn(NanoFeatures.LIGHTNING);

@@ -126,6 +126,18 @@ public final class NanoAttachments {
 				.apply(net.minecraft.network.codec.ByteBufCodecs.list(9)), AttachmentSyncPredicate.targetOnly())
 	);
 
+	/**
+	 * What your nanites pick up, leave and eat (1.19.5, see pickup PickupFilter): kept, and sent to you alone (the pickup
+	 * screen shows it). Until it's set, the junk kinds above stand in as what's eaten.
+	 */
+	public static final AttachmentType<nanotechbody.pickup.PickupFilter> PICKUP = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "pickup"),
+		builder -> builder
+			.persistent(nanotechbody.pickup.PickupFilter.CODEC)
+			.copyOnDeath()
+			.syncWith(nanotechbody.pickup.PickupFilter.STREAM_CODEC, AttachmentSyncPredicate.targetOnly())
+	);
+
 	/** On the overworld: the world's settings flags (WorldPowers.FREE_PLAY, NO_STARTER), kept with the world. */
 	public static final AttachmentType<Integer> WORLD_FLAGS = AttachmentRegistry.create(
 		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "world_flags"),

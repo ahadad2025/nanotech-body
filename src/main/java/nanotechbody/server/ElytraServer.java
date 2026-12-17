@@ -103,7 +103,7 @@ public final class ElytraServer {
 		final ServerPlayer owner = burst.owner();
 		for (LivingEntity near : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(BURST_REACH))) {
 			if (near == owner || !near.isAlive() || near instanceof OwnableEntity pet && pet.getOwner() == owner
-				|| near instanceof Player other && !owner.canHarmPlayer(other)) {
+				|| near instanceof Player other && !owner.canHarmPlayer(other) || nanotechbody.form.Friendly.spared(near, owner)) {
 				continue;
 			}
 			final double distance = near.getBoundingBox().distanceToSqr(at);

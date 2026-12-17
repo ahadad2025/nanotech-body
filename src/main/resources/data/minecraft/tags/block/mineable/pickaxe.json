@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "nanotechbody:nanite_digger"
+    "nanotechbody:nanite_digger",
+    "nanotechbody:bloom_core"
   ]
 }

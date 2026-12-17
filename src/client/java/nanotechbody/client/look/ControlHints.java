@@ -72,11 +72,17 @@ public final class ControlHints {
 	/** Looking at a beacon: what a right-click does with it (null: not a beacon, or nothing to say). */
 	private static @org.jspecify.annotations.Nullable Line beaconHint(final LocalPlayer player) {
 		final Minecraft minecraft = Minecraft.getInstance();
-		if (!(minecraft.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit) || hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK
-			|| !player.level().getBlockState(hit.getBlockPos()).is(net.minecraft.world.level.block.Blocks.BEACON)) {
+		if (!(minecraft.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit) || hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) {
 			return null;
 		}
+		final net.minecraft.world.level.block.state.BlockState looked = player.level().getBlockState(hit.getBlockPos());
 		final String use = minecraft.options.keyUse.getTranslatedKeyMessage().getString();
+		if (looked.is(nanotechbody.beacon.NanoBeacon.BLOCK)) {
+			return new Line(use, Txt.s("hint.does.nanite_beacon_powers", "its powers (a Nanite Beacon)"));
+		}
+		if (!looked.is(net.minecraft.world.level.block.Blocks.BEACON)) {
+			return null;
+		}
 		if (nanotechbody.base.Domes.clientBeacons.contains(hit.getBlockPos())) {
 			return new Line(use, Txt.s("hint.does.nanite_beacon_powers", "its powers (a Nanite Beacon)"));
 		}

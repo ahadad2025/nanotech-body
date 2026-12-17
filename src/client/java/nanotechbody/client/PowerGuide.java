@@ -331,13 +331,19 @@ public final class PowerGuide {
 			power(NanoFeatures.JUNK, "junk", "Eat junk", Txt.s("power.junk.how", "happens by itself, once switched on (it starts off)"),
 				"You keep one stack of each kind of junk, and whatever you pick up past that your nanites eat instead: it flies into"
 					+ " you with a crunch and is gone, so your inventory doesn't fill up with it. Junk is cobblestone, cobbled deepslate,"
-					+ " dirt, gravel, andesite, diorite, granite, tuff and netherrack to begin with: change it with \"What counts as junk\""
-					+ " on the powers screen's Nanites tab or the power wheel's Nanites page, which also shows what's been eaten today. Never anything named or"
-					+ " enchanted, or anything a player threw.", null),
+					+ " dirt, gravel, andesite, diorite, granite, tuff and netherrack to begin with: change it (paint kinds Eat) in \"What your"
+					+ " nanites pick up\" on the powers screen's Nanites tab or the power wheel's Nanites page, which also shows what's been eaten"
+					+ " today. Never anything named or enchanted, or anything a player threw.", null),
 			power(NanoFeatures.PULL, "pull", "Drops come to you", Txt.s("power.pull.how", "happens by itself"),
 				"Anything lying within 3 blocks that you could pick up comes to you along a thread of cubes, as long as you can see"
 					+ " it (over a block, or up out of a little pit) and have room for it. Not something a player threw in the last few"
-					+ " seconds (yours or a friend's), and not while you're disguised as a block or a mob.", null),
+					+ " seconds (yours or a friend's), and not while you're disguised as a block or a mob. Tell them what to leave alone"
+					+ " in \"What your nanites pick up\" (every kind of thing in the game, as in the creative menu): walking over it still"
+					+ " picks it up, unless you switch that off there too.", null),
+			power(NanoFeatures.REACH, "reach", "Long reach", Txt.s("power.reach.how", "happens by itself"),
+				"Your nanites stretch your arm: you reach blocks 2 farther than usual (6.5 blocks instead of 4.5), to dig, build and"
+					+ " use them. Past your usual reach, the block you're looking at is outlined in cyan, and a thin strand of cubes flicks"
+					+ " out from your hand to it as you dig it or use it. Not for hitting things.", null),
 			power(NanoFeatures.VEIN, "vein", "Take a whole vein", Txt.s("power.vein.how", "crouch and dig an ore, or a tree's log, with your bare nanite hand"),
 				"The blocks of the same ore touching it come out too, one after another (up to 16; the deepslate kind counts as the"
 					+ " same ore), or the rest of the tree's logs (up to 32; only a real tree with its own leaves, never a log wall). Each"

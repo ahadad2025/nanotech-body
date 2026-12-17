@@ -34,8 +34,10 @@ import org.jspecify.annotations.Nullable;
 /**
  * Nanite-touched mobs: now and then a mob comes into the world partly made of nanites. It's the same mob, but some of
  * it is loose cubes (with a few cyan glints), its name says so ("Nanite Cow"), it has a trick or two of its own (see
- * NaniteMobTricks), and it may drop Seed Nanites. They're rare where the sun shines and common deep down: in the deep
- * dark, a quarter of what's there. Whoever runs the world can change how common they are, or switch them off
+ * NaniteMobTricks), and it may drop Seed Nanites. (1.19.5, Adam's numbers) A third of the animals out in the open and a
+ * fifth of everything else (monsters in the open, in caves, in the Nether and the End); a quarter in the deep dark; seven in
+ * ten in the Nanite Bloom (whose own creatures are nanites already, and never become nanite mobs). An animal's nanites
+ * more often leave iron nuggets than Seed Nanites. Whoever runs the world can change how common they are, or switch them off
  * (/nanoworld nanitemobs). Whether a mob is one is saved with it, and copied to what it turns into (a cured zombie
  * villager, a zombie that drowns...). When one dies (1.19.0), a third of the time its nanites leave it and fly into
  * another mob nearby, which is a nanite mob from then on.
@@ -58,19 +60,30 @@ public final class NaniteMobs {
 		builder -> builder.persistent(com.mojang.serialization.Codec.INT)
 	);
 
-	/** The usual chances: under the sky (animals and the like, monsters), under cover (shallow, deep), the deep dark, the Nether, the End. */
-	public static final double SURFACE_CREATURE = 0.03;
-	public static final double SURFACE_MONSTER = 0.05;
-	public static final double SHALLOW = 0.07;
-	public static final double CAVES = 0.12;
+	/**
+	 * The usual chances: under the sky (animals and the like, monsters), under cover (shallow, deep), the deep dark, the
+	 * Nether, the End, and the Nanite Bloom. (Till 1.19.5: 0.03, 0.05, 0.07, 0.12, 0.25, 0.06 and 0.08, no Bloom.)
+	 */
+	public static final double SURFACE_CREATURE = 1.0 / 3.0;
+	public static final double SURFACE_MONSTER = 0.2;
+	public static final double SHALLOW = 0.2;
+	public static final double CAVES = 0.2;
 	public static final double DEEP_DARK = 0.25;
-	public static final double NETHER = 0.06;
-	public static final double END = 0.08;
+	public static final double NETHER = 0.2;
+	public static final double END = 0.2;
+	public static final double BLOOM = 0.7;
 	/** Under cover below this height (overworld), it counts as caves; under cover above it, shallow caves. */
 	public static final int CAVES_BELOW = 0;
-	/** The chance one drops Seed Nanites when it dies, and how much more each level of Looting adds. */
-	public static final double DROP_CHANCE = 0.35;
-	public static final double DROP_PER_LOOTING = 0.1;
+	/**
+	 * The chance one drops Seed Nanites when it dies, and how much more each level of Looting adds (1.19.5: a monster 0.15
+	 * and 0.05, an animal 0.06 and 0.03; till then 0.35 and 0.1 for both, when they were a seventh as common). An animal that
+	 * drops none leaves iron nuggets about half the time.
+	 */
+	public static final double DROP_CHANCE = 0.15;
+	public static final double ANIMAL_DROP_CHANCE = 0.06;
+	public static final double ANIMAL_DROP_PER_LOOTING = 0.03;
+	public static final double ANIMAL_NUGGET_CHANCE = 0.5;
+	public static final double DROP_PER_LOOTING = 0.05;
 	/** Nanite animals run faster (a fifth faster: they get away a little better). */
 	public static final double ANIMAL_SPEED = 0.2;
 	/**
@@ -78,6 +91,8 @@ public final class NaniteMobs {
 	 * this far at most (blocks), at this speed (blocks a tick). Not settable in a world; tests set the chance to be sure.
 	 */
 	public static double JUMP_CHANCE = 1.0 / 3.0;
+	/** (1.19.5) An animal's nanites leave it less often: one time in five. */
+	public static double ANIMAL_JUMP_CHANCE = 0.2;
 	public static final double JUMP_RANGE = 8.0;
 	public static final double JUMP_SPEED = 0.5;
 	/** The cubes' colors on the way: the nanites' cyan glints and their grey. */
@@ -177,9 +192,14 @@ public final class NaniteMobs {
 		}
 	}
 
-	/** Can this kind of mob be one? (Not bosses, nor the warden: they're meant to be what they are; nor a swarm, all nanites already.) */
+	/**
+	 * Can this kind of mob be one? (Not bosses, nor the warden: they're meant to be what they are; nor a swarm, nor the
+	 * Nanite Bloom's own creatures: all nanites already.)
+	 */
 	public static boolean canBe(final Mob mob) {
-		return !(mob instanceof EnderDragon || mob instanceof WitherBoss || mob instanceof Warden || mob instanceof NaniteSwarm);
+		return !(mob instanceof EnderDragon || mob instanceof WitherBoss || mob instanceof Warden || mob instanceof NaniteSwarm
+			|| mob instanceof nanotechbody.bloom.Glimmer || mob instanceof nanotechbody.bloom.Tumbler || mob instanceof nanotechbody.bloom.Shardling
+			|| mob instanceof nanotechbody.bloom.Sentry);
 	}
 
 	/** A mob just came into the world: is it a nanite mob? (Decided once, for mobs that come about on their own.) */
@@ -215,6 +235,9 @@ public final class NaniteMobs {
 		if (level.getBiome(pos).is(Biomes.DEEP_DARK)) {
 			return DEEP_DARK;
 		}
+		if (level.getBiome(pos).is(nanotechbody.bloom.BloomKeys.BIOME)) {
+			return BLOOM;
+		}
 		if (!level.canSeeSky(pos)) {
 			return pos.getY() < CAVES_BELOW ? CAVES : SHALLOW;
 		}
@@ -231,8 +254,9 @@ public final class NaniteMobs {
 			killer.awardRecipesByKey(java.util.List.of(net.minecraft.resources.ResourceKey.create(Registries.RECIPE,
 				net.minecraft.resources.Identifier.fromNamespaceAndPath(nanotechbody.NanotechBody.MOD_ID, "seed_nanites"))));
 		}
-		// (1.19.0) a third of the time its nanites leave it for another mob nearby (drops or not)
-		if (rate > 0 && entity.getRandom().nextDouble() < JUMP_CHANCE) {
+		// (1.19.0) a third of the time its nanites leave it for another mob nearby (drops or not); an animal's, a fifth
+		final boolean animal = !(entity instanceof net.minecraft.world.entity.monster.Enemy);
+		if (rate > 0 && entity.getRandom().nextDouble() < (animal ? ANIMAL_JUMP_CHANCE : JUMP_CHANCE)) {
 			jump(level, entity);
 		}
 		if (!level.getGameRules().get(GameRules.MOB_DROPS)) {
@@ -242,13 +266,16 @@ public final class NaniteMobs {
 		if (source.getEntity() instanceof LivingEntity killer) {
 			looting = EnchantmentHelper.getEnchantmentLevel(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.LOOTING), killer);
 		}
-		if (entity.getRandom().nextDouble() < DROP_CHANCE + DROP_PER_LOOTING * looting) {
+		if (entity.getRandom().nextDouble() < (animal ? ANIMAL_DROP_CHANCE + ANIMAL_DROP_PER_LOOTING * looting : DROP_CHANCE + DROP_PER_LOOTING * looting)) {
 			entity.spawnAtLocation(level, new ItemStack(NanoItems.SEED_NANITES, 1 + entity.getRandom().nextInt(2 + looting)));
 			// (1.9.0) unlike any other drop: a little burst of cyan cubes and a soft chime, so you notice something odd fell
 			level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(0x5CF2E8, 1.1F), entity.getX(), entity.getY() + 0.4, entity.getZ(),
 				16, 0.3, 0.25, 0.3, 0.02);
 			level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME,
 				net.minecraft.sounds.SoundSource.NEUTRAL, 0.9F, 1.7F);
+		} else if (animal && entity.getRandom().nextDouble() < ANIMAL_NUGGET_CHANCE) {
+			// (1.19.5) an animal's nanites mostly leave a little iron: what they'd made of it
+			entity.spawnAtLocation(level, new ItemStack(net.minecraft.world.item.Items.IRON_NUGGET, 1 + entity.getRandom().nextInt(3 + looting)));
 		}
 	}
 

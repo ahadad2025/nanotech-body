@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "nanotechbody:block/nanite_beacon"
+    },
+    "stage=1": {
+      "model": "minecraft:block/beacon"
+    },
+    "stage=2": {
+      "model": "nanotechbody:block/nanite_beacon_apart"
+    }
+  }
+}

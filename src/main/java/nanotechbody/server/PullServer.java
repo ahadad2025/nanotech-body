@@ -137,6 +137,10 @@ public final class PullServer {
 		if (only != null && !only.equals(player.getUUID())) {
 			return false; // (only someone else may pick it up)
 		}
+		// (1.19.5) what you've told your nanites to leave alone
+		if (nanotechbody.pickup.PickupFilter.of(player).leaves(item.getItem().getItem())) {
+			return false;
+		}
 		// just thrown by a player (yours or a friend's): left alone for a few seconds, so nobody's throw is snatched
 		return !(item.getOwner() instanceof Player) || item.getAge() >= THROWN;
 	}

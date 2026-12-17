@@ -357,7 +357,7 @@ public final class SwarmShotServer {
 		}
 	}
 
-	/** Heading back: things lying around where it was come along (not ones only someone else may pick up). */
+	/** Heading back: things lying around where it was come along (not ones only someone else may pick up, or ones you leave alone). */
 	private static void fetch(final ServerLevel level, final ServerPlayer owner, final Swarm swarm) {
 		final double reach = SwarmShotRules.FETCH_RADIUS;
 		int taken = 0;
@@ -368,7 +368,9 @@ public final class SwarmShotServer {
 			if (entity instanceof ItemEntity item) {
 				final ItemEntityAccess access = (ItemEntityAccess) item;
 				final UUID only = access.nanotech$target();
-				if (access.nanotech$pickupDelay() == NEVER || only != null && !only.equals(owner.getUUID()) || item.getItem().isEmpty()) {
+				if (access.nanotech$pickupDelay() == NEVER || only != null && !only.equals(owner.getUUID()) || item.getItem().isEmpty()
+					// (1.19.5: not what you've told your nanites to leave alone)
+					|| nanotechbody.pickup.PickupFilter.of(owner).leaves(item.getItem().getItem())) {
 					continue;
 				}
 				swarm.carried.add(item.getItem().copy());

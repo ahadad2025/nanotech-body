@@ -1,0 +1,43 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "nanotechbody:glimmer_jar",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "nanotechbody:glimmer_jar",
+                "state": {
+                  "glimmer": "cyan"
+                }
+              }
+            },
+            {
+              "type": "minecraft:item",
+              "name": "nanotechbody:glimmer_jar",
+              "modifier": [
+                {
+                  "type": "minecraft:copy_state",
+                  "block": "nanotechbody:glimmer_jar",
+                  "properties": [
+                    "glimmer"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "random_sequence": "nanotechbody:blocks/glimmer_jar"
+}

@@ -84,7 +84,7 @@ final class ScreenLookParts {
 			context.runOnClient(client -> client.gui.setScreen(new nanotechbody.client.LookScreen(screen(client))));
 			context.waitTicks(10);
 			ActionScreenshots.snap(context, "screenlook-" + size.name() + "-your-look");
-			context.runOnClient(client -> client.gui.setScreen(new nanotechbody.client.JunkScreen(null)));
+			context.runOnClient(client -> client.gui.setScreen(new nanotechbody.client.pickup.PickupScreen(null)));
 			context.waitTicks(6);
 			ActionScreenshots.snap(context, "screenlook-" + size.name() + "-junk");
 			context.runOnClient(client -> client.gui.setScreen(new nanotechbody.client.HandbookScreen()));
@@ -98,8 +98,16 @@ final class ScreenLookParts {
 				java.util.List.of(new nanotechbody.base.BaseScreenServer.Who(new java.util.UUID(7L, 8L), "Robin")))));
 			context.waitTicks(6);
 			ActionScreenshots.snap(context, "screenlook-" + size.name() + "-base");
-			context.runOnClient(client -> nanotechbody.client.base.NaniteBeaconScreen.open(new nanotechbody.base.NaniteBeacons.Screen(
-				net.minecraft.core.BlockPos.ZERO, 4, 0b111, 0, true, true, "Player0")));
+			context.runOnClient(client -> {
+				// (a Nanite Beacon's screen as the server fills it in: a full pyramid, three powers paid, a custom effect)
+				final nanotechbody.beacon.NaniteBeaconMenu menu = new nanotechbody.beacon.NaniteBeaconMenu(0, client.player.getInventory());
+				final int[] data = {4, 0b100111, 1, 1, nanotechbody.beacon.NaniteBeaconMenu.encode(net.minecraft.world.effect.MobEffects.NIGHT_VISION), 0, 0, 0, 0, 0};
+				for (int i = 0; i < data.length; i++) {
+					menu.setData(i, data[i]);
+				}
+				client.gui.setScreen(new nanotechbody.client.base.NaniteBeaconScreen(menu, client.player.getInventory(),
+					net.minecraft.network.chat.Component.literal("Nanite Beacon (Player0's)")));
+			});
 			context.waitTicks(6);
 			ActionScreenshots.snap(context, "screenlook-" + size.name() + "-beacon");
 			// the pause menu (its Nanotech Body button) and the inventory (the pocket's button: a shulker box is inside)
