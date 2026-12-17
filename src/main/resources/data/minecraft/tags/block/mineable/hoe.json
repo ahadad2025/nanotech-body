@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
-    "nanotechbody:nanite_foam"
+    "nanotechbody:nanite_foam",
+    "nanotechbody:glimleaf",
+    "nanotechbody:bloom_moss"
   ]
 }

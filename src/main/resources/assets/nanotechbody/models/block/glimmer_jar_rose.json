@@ -1,0 +1,7 @@
+{
+  "parent": "nanotechbody:block/glimmer_jar",
+  "textures": {
+    "particle": "nanotechbody:block/glimmer_jar_rose",
+    "jar": "nanotechbody:block/glimmer_jar_rose"
+  }
+}

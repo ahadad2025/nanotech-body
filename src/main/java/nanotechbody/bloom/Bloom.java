@@ -1,0 +1,150 @@
+package nanotechbody.bloom;
+
+import com.mojang.serialization.MapCodec;
+import java.util.Optional;
+import java.util.function.Function;
+import nanotechbody.NanotechBody;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.minecraft.core.Registry;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.random.Weighted;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FlowerBlock;
+import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.SaplingBlock;
+import net.minecraft.world.level.block.TransparentBlock;
+import net.minecraft.world.level.block.UntintedParticleLeavesBlock;
+import net.minecraft.world.level.block.grower.TreeGrower;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+
+/**
+ * The Nanite Bloom (1.19.5): a rare biome where nanites that got loose long ago rebuild the land in cubes. Its blocks
+ * (Bloom Moss, Lattice, Glimleaf, the Lattice Seedling, the Cube Bloom, the Glimmer Jar, the Bloom Core), the shapes it
+ * grows (lattice trees, floating cube clusters, lattice spires, the moss over its ground), and where it goes in the
+ * world (see the mixin BloomBiomeMixin). Its life is in BloomMobs; its ruin, the Bloom Heart, in BloomHeartStructure.
+ */
+public final class Bloom {
+	private Bloom() {
+	}
+
+	public static final ResourceKey<Biome> BIOME = BloomKeys.BIOME;
+	/** The nanites' colors, for the leaves' falling motes. */
+	public static final int CYAN = 0x5CF2E8;
+
+	private static Identifier id(final String name) {
+		return Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, name);
+	}
+
+	private static Block block(final String name, final Function<BlockBehaviour.Properties, Block> make, final BlockBehaviour.Properties properties) {
+		final ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, id(name));
+		return Registry.register(BuiltInRegistries.BLOCK, key, make.apply(properties.setId(key)));
+	}
+
+	private static Item item(final Block block, final Rarity rarity) {
+		final ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, BuiltInRegistries.BLOCK.getKey(block));
+		return Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties().setId(key).useBlockDescriptionPrefix().rarity(rarity)));
+	}
+
+	// ---------------------------------------------------------------- the shapes it grows
+
+	public static final ResourceKey<Feature> LATTICE_TREE = ResourceKey.create(Registries.FEATURE, id("lattice_tree"));
+
+	static {
+		Registry.register(BuiltInRegistries.FEATURE_TYPE, id("lattice_tree"), LatticeTreeFeature.CODEC);
+		Registry.register(BuiltInRegistries.FEATURE_TYPE, id("floating_cubes"), FloatingCubesFeature.CODEC);
+		Registry.register(BuiltInRegistries.FEATURE_TYPE, id("lattice_spire"), LatticeSpireFeature.CODEC);
+		Registry.register(BuiltInRegistries.FEATURE_TYPE, id("bloom_surface"), BloomSurfaceFeature.CODEC);
+	}
+
+	// ---------------------------------------------------------------- blocks
+
+	/** Its ground: moss of tiny cubes, a few of them lit (dirt under it, as grass). */
+	public static final Block BLOOM_MOSS = block("bloom_moss", Block::new, BlockBehaviour.Properties.of()
+		.mapColor(MapColor.COLOR_CYAN).strength(0.6F).sound(BlockSoundSets.MOSS));
+
+	/** A frame of cubes round a pane of glass, glowing softly: what its trees are made of. */
+	public static final Block LATTICE = block("lattice", TransparentBlock::new, BlockBehaviour.Properties.of()
+		.mapColor(MapColor.DIAMOND).strength(0.8F).sound(BlockSoundSets.GLASS).lightLevel(state -> 6).noOcclusion()
+		.isValidSpawn(Blocks::never).isRedstoneConductor(Blocks::never).isSuffocating(Blocks::never).isViewBlocking((state, level, pos, box) -> false));
+
+	/** Its leaves: clusters of little glowing cubes, a mote now and then drifting down from them. */
+	public static final Block GLIMLEAF = block("glimleaf",
+		p -> new UntintedParticleLeavesBlock(0.03F, new DustParticleOptions(CYAN, 0.7F), Optional.empty(), p),
+		Blocks.leavesProperties(BlockSoundSets.AZALEA_LEAVES).mapColor(MapColor.COLOR_CYAN).lightLevel(state -> 7));
+
+	/** Grows into a lattice tree (see LatticeTreeFeature). */
+	public static final Block LATTICE_SEEDLING = block("lattice_seedling",
+		p -> new SaplingBlock(new TreeGrower(WeightedList.<ResourceKey<Feature>>of(java.util.List.of(new Weighted<>(LATTICE_TREE, 1))),
+			WeightedList.<ResourceKey<Feature>>of(), WeightedList.<ResourceKey<Feature>>of(), LATTICE_TREE), p),
+		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).noCollision().randomTicks().instabreak().sound(BlockSoundSets.GRASS)
+			.lightLevel(state -> 3).pushReaction(PushReaction.POPPED));
+
+	public static final Block POTTED_LATTICE_SEEDLING = block("potted_lattice_seedling", p -> new FlowerPotBlock(LATTICE_SEEDLING, p),
+		Blocks.flowerPotProperties().lightLevel(state -> 3));
+
+	/** Its flower: a little cluster of cubes on a stem (in a stew: night vision). */
+	public static final Block CUBE_BLOOM = block("cube_bloom", p -> new FlowerBlock(MobEffects.NIGHT_VISION, 5.0F, p),
+		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).noCollision().instabreak().sound(BlockSoundSets.GRASS)
+			.lightLevel(state -> 4).offsetType(BlockBehaviour.OffsetType.XZ).pushReaction(PushReaction.POPPED));
+
+	public static final Block POTTED_CUBE_BLOOM = block("potted_cube_bloom", p -> new FlowerPotBlock(CUBE_BLOOM, p),
+		Blocks.flowerPotProperties().lightLevel(state -> 4));
+
+	/** A glimmer in a jar: hangs or stands like a lantern; open it (an empty hand) to let it go. */
+	public static final Block GLIMMER_JAR = block("glimmer_jar", GlimmerJarBlock::new, BlockBehaviour.Properties.of()
+		.mapColor(MapColor.COLOR_CYAN).forceSolidOn().strength(0.6F).sound(BlockSoundSets.GLASS).lightLevel(state -> 12).noOcclusion()
+		.pushReaction(PushReaction.POPPED));
+
+	/** The heart of a bloom: makes the ground round it bloom (see BloomCoreBlock). */
+	public static final Block BLOOM_CORE = block("bloom_core", BloomCoreBlock::new, BlockBehaviour.Properties.of()
+		.mapColor(MapColor.DIAMOND).strength(3.0F, 6.0F).requiresCorrectToolForDrops().sound(BlockSoundSets.AMETHYST_BLOCK).lightLevel(state -> 15)
+		.randomTicks().noOcclusion());
+
+	public static final Item BLOOM_MOSS_ITEM = item(BLOOM_MOSS, Rarity.COMMON);
+	public static final Item LATTICE_ITEM = item(LATTICE, Rarity.COMMON);
+	public static final Item GLIMLEAF_ITEM = item(GLIMLEAF, Rarity.COMMON);
+	public static final Item LATTICE_SEEDLING_ITEM = item(LATTICE_SEEDLING, Rarity.COMMON);
+	public static final Item CUBE_BLOOM_ITEM = item(CUBE_BLOOM, Rarity.COMMON);
+	public static final Item GLIMMER_JAR_ITEM = item(GLIMMER_JAR, Rarity.UNCOMMON);
+	public static final Item BLOOM_CORE_ITEM = item(BLOOM_CORE, Rarity.RARE);
+
+	public static void init() {
+		// (the fields above register themselves when this class loads)
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS).register(output -> {
+			output.accept(BLOOM_MOSS_ITEM);
+			output.accept(LATTICE_ITEM);
+			output.accept(GLIMLEAF_ITEM);
+			output.accept(LATTICE_SEEDLING_ITEM);
+			output.accept(CUBE_BLOOM_ITEM);
+			output.accept(BLOOM_CORE_ITEM);
+		});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(output -> {
+			output.accept(GLIMMER_JAR_ITEM);
+			output.accept(GlimmerJarBlock.jar(GlimmerJarBlock.Color.GOLD));
+			output.accept(GlimmerJarBlock.jar(GlimmerJarBlock.Color.ROSE));
+		});
+		BloomMobs.init();
+		BloomHeart.init();
+	}
+
+	/** (For the features: codecs for features without settings.) */
+	static <F extends Feature> MapCodec<F> unit(final java.util.function.Supplier<F> make) {
+		return MapCodec.unit(make);
+	}
+}

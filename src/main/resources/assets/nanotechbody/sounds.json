@@ -301,5 +301,159 @@
       "nanotechbody:inside_out"
     ],
     "subtitle": "subtitles.nanotechbody.inside_out"
+  },
+  "beacon_transform": {
+    "sounds": [
+      "nanotechbody:beacon_transform"
+    ],
+    "subtitle": "subtitles.nanotechbody.beacon_transform"
+  },
+  "beacon_ignite": {
+    "sounds": [
+      "nanotechbody:beacon_ignite"
+    ],
+    "subtitle": "subtitles.nanotechbody.beacon_ignite"
+  },
+  "beacon_place": {
+    "sounds": [
+      "nanotechbody:beacon_place"
+    ],
+    "subtitle": "subtitles.nanotechbody.beacon_place"
+  },
+  "beacon_hum": {
+    "sounds": [
+      "nanotechbody:beacon_hum"
+    ],
+    "subtitle": "subtitles.nanotechbody.beacon_hum"
+  },
+  "beacon_on": {
+    "sounds": [
+      "nanotechbody:beacon_on"
+    ],
+    "subtitle": "subtitles.nanotechbody.beacon_on"
+  },
+  "beacon_off": {
+    "sounds": [
+      "nanotechbody:beacon_off"
+    ],
+    "subtitle": "subtitles.nanotechbody.beacon_off"
+  },
+  "beacon_set": {
+    "sounds": [
+      "nanotechbody:beacon_set"
+    ],
+    "subtitle": "subtitles.nanotechbody.beacon_set"
+  },
+  "beacon_pulse": {
+    "sounds": [
+      "nanotechbody:beacon_pulse"
+    ],
+    "subtitle": "subtitles.nanotechbody.beacon_pulse"
+  },
+  "sentry_alarm": {
+    "sounds": [
+      "nanotechbody:sentry_alarm"
+    ],
+    "subtitle": "subtitles.nanotechbody.sentry_alarm"
+  },
+  "sentry_hum": {
+    "sounds": [
+      "nanotechbody:sentry_hum"
+    ],
+    "subtitle": "subtitles.nanotechbody.sentry_hum"
+  },
+  "shardling_charge": {
+    "sounds": [
+      "nanotechbody:shardling_charge"
+    ],
+    "subtitle": "subtitles.nanotechbody.shardling_charge"
+  },
+  "shardling_volley": {
+    "sounds": [
+      "nanotechbody:shardling_volley"
+    ],
+    "subtitle": "subtitles.nanotechbody.shardling_volley"
+  },
+  "glimmer_chime": {
+    "sounds": [
+      "nanotechbody:glimmer_chime1",
+      "nanotechbody:glimmer_chime2",
+      "nanotechbody:glimmer_chime3"
+    ],
+    "subtitle": "subtitles.nanotechbody.glimmer_chime"
+  },
+  "tumbler_clack": {
+    "sounds": [
+      "nanotechbody:tumbler_clack1",
+      "nanotechbody:tumbler_clack2",
+      "nanotechbody:tumbler_clack3"
+    ],
+    "subtitle": "subtitles.nanotechbody.tumbler_clack"
+  },
+  "glimmer_hurt": {
+    "sounds": [
+      "nanotechbody:glimmer_hurt1",
+      "nanotechbody:glimmer_hurt2"
+    ],
+    "subtitle": "subtitles.nanotechbody.glimmer_hurt"
+  },
+  "glimmer_death": {
+    "sounds": [
+      "nanotechbody:glimmer_death"
+    ],
+    "subtitle": "subtitles.nanotechbody.glimmer_death"
+  },
+  "tumbler_hurt": {
+    "sounds": [
+      "nanotechbody:tumbler_hurt1",
+      "nanotechbody:tumbler_hurt2"
+    ],
+    "subtitle": "subtitles.nanotechbody.tumbler_hurt"
+  },
+  "tumbler_death": {
+    "sounds": [
+      "nanotechbody:tumbler_death"
+    ],
+    "subtitle": "subtitles.nanotechbody.tumbler_death"
+  },
+  "shardling_ambient": {
+    "sounds": [
+      "nanotechbody:shardling_ambient"
+    ],
+    "subtitle": "subtitles.nanotechbody.shardling_ambient"
+  },
+  "shardling_hurt": {
+    "sounds": [
+      "nanotechbody:shardling_hurt1",
+      "nanotechbody:shardling_hurt2"
+    ],
+    "subtitle": "subtitles.nanotechbody.shardling_hurt"
+  },
+  "shardling_death": {
+    "sounds": [
+      "nanotechbody:shardling_death"
+    ],
+    "subtitle": "subtitles.nanotechbody.shardling_death"
+  },
+  "shard_hit": {
+    "sounds": [
+      "nanotechbody:shard_hit1",
+      "nanotechbody:shard_hit2",
+      "nanotechbody:shard_hit3"
+    ],
+    "subtitle": "subtitles.nanotechbody.shard_hit"
+  },
+  "sentry_hurt": {
+    "sounds": [
+      "nanotechbody:sentry_hurt1",
+      "nanotechbody:sentry_hurt2"
+    ],
+    "subtitle": "subtitles.nanotechbody.sentry_hurt"
+  },
+  "sentry_death": {
+    "sounds": [
+      "nanotechbody:sentry_death"
+    ],
+    "subtitle": "subtitles.nanotechbody.sentry_death"
   }
 }

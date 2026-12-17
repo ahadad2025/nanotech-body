@@ -33,6 +33,8 @@ public class NanotechBody implements ModInitializer {
 		NanoAttachments.init();
 		NanoItems.init();
 		nanotechbody.block.NanoBlocks.init();
+		nanotechbody.beacon.NanoBeacon.init();
+		nanotechbody.bloom.Bloom.init();
 		nanotechbody.water.WaterBlocks.init();
 		nanotechbody.gadget.ThrownNaniteFoam.init();
 		nanotechbody.gadget.Gadgets.init();
@@ -47,6 +49,8 @@ public class NanotechBody implements ModInitializer {
 		nanotechbody.base.BaseProtection.init();
 		nanotechbody.server.Advance.register();
 		nanotechbody.server.PullServer.init();
+		nanotechbody.server.ReachPower.init();
+		nanotechbody.server.LocateCommands.init();
 		nanotechbody.server.VeinServer.init();
 		nanotechbody.server.HomeServer.init();
 		nanotechbody.server.ListenServer.init();

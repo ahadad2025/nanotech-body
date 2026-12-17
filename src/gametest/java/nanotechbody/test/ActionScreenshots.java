@@ -37,6 +37,9 @@ public class ActionScreenshots implements FabricClientGameTest {
 	private static final int TOWER = 24;
 	private static final String[] COLORS = {"red", "yellow", "lime", "light_blue", "magenta", "orange", "white", "cyan"};
 
+	/** The game's connection to the world the parts run in (to wait for chunks to draw after going far). */
+	static net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection connection;
+
 	@Override
 	public void runTest(final ClientGameTestContext context) {
 		// (plain mobs that throw snowballs, picked at random, would make every test's results chance: only the snowball tests turn them on)
@@ -48,13 +51,24 @@ public class ActionScreenshots implements FabricClientGameTest {
 			try (net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext server = context.worldBuilder().createServer();
 				net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection connection = server.connect()) {
 				connection.waitForChunksRender();
+				ActionScreenshots.connection = connection;
 				System.out.println("[nanotech-test] on a dedicated server");
 				parts(context, server);
 			}
 			return;
 		}
-		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
-			singleplayer.getConnection().waitForChunksRender();
+		// NANOTECH_WORLD=normal: a normal world (seed NANOTECH_SEED, 1195 unless set) in place of the flat one, for the parts
+		// that need the world's own land (the Nanite Bloom, structures)
+		final boolean normal = "normal".equals(System.getenv("NANOTECH_WORLD"));
+		try (TestSingleplayerContext singleplayer = normal
+			? context.worldBuilder().setUseConsistentSettings(false).adjustSettings(ui -> {
+				ui.setSeed(System.getenv().getOrDefault("NANOTECH_SEED", "1195"));
+				ui.setGameMode(net.minecraft.client.gui.screens.worldselection.WorldCreationUiState.SelectedGameMode.CREATIVE);
+				ui.setAllowCommands(true);
+			}).create()
+			: context.worldBuilder().create()) {
+			connection = singleplayer.getConnection();
+			connection.waitForChunksRender(normal ? 12000 : net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection.DEFAULT_CHUNK_LOAD_TIMEOUT);
 			parts(context, singleplayer.getServer());
 		}
 	}
@@ -271,6 +285,39 @@ public class ActionScreenshots implements FabricClientGameTest {
 			}
 			if (wants.test("beacon")) {
 				BeaconParts.beacon(context, server);
+			}
+			if (wants.test("pickup")) {
+				PickupParts.pickup(context, server);
+			}
+			if (wants.test("reach")) {
+				V1195Parts.reach(context, server);
+			}
+			if (wants.test("locate")) {
+				V1195Parts.locate(context, server);
+			}
+			if (wants.test("bloom")) {
+				BloomParts.bloom(context, server);
+			}
+			if (wants.test("bloommobs")) {
+				BloomParts.mobs(context, server);
+			}
+			if (wants.test("bloomlook")) {
+				BloomParts.look(context, server);
+			}
+			if (only.contains("bloomportraits")) {
+				BloomParts.portraits(context, server);
+			}
+			if (only.contains("maxnanites")) {
+				V1195Parts.maxNanites(context, server);
+			}
+			if (only.contains("bloomrare")) {
+				BloomRareParts.rare(context, server);
+			}
+			if (only.contains("bloomreal")) {
+				BloomRareParts.real(context, server);
+			}
+			if (wants.test("raid")) {
+				RaidParts.raid(context, server);
 			}
 			if (wants.test("gallery110")) {
 				Gallery110Parts.gallery(context, server);
@@ -8674,6 +8721,37 @@ public class ActionScreenshots implements FabricClientGameTest {
 				return seen + " buttons, too wide: " + (wide.isEmpty() ? "none" : String.join(", ", wide));
 			});
 			System.out.println("[nanotech-test] lang " + code + " screen: " + tooWide);
+			// (1.19.5) what your nanites pick up, and a Nanite Beacon's screen
+			context.runOnClient(client -> client.gui.setScreen(new nanotechbody.client.pickup.PickupScreen(null)));
+			context.waitTicks(8);
+			context.takeScreenshot("lang-" + code + "-5-pickup");
+			System.out.println("[nanotech-test] lang " + code + " pickup screen: " + context.computeOnClient(client -> {
+				final java.util.List<String> wide = new java.util.ArrayList<>();
+				int seen = 0;
+				for (net.minecraft.client.gui.components.events.GuiEventListener next : client.gui.screen().children()) {
+					if (next instanceof net.minecraft.client.gui.components.AbstractWidget widget) {
+						seen++;
+						final int words = client.font.width(widget.getMessage());
+						if (words > widget.getWidth() - 8) {
+							wide.add("\"" + widget.getMessage().getString() + "\" " + words + "/" + (widget.getWidth() - 8));
+						}
+					}
+				}
+				return seen + " buttons, too wide: " + (wide.isEmpty() ? "none" : String.join(", ", wide));
+			}));
+			context.runOnClient(client -> {
+				final nanotechbody.beacon.NaniteBeaconMenu menu = new nanotechbody.beacon.NaniteBeaconMenu(0, client.player.getInventory());
+				final int[] data = {4, 0b100111, 1, 1, nanotechbody.beacon.NaniteBeaconMenu.encode(net.minecraft.world.effect.MobEffects.NIGHT_VISION), 0, 0, 0, 0, 0};
+				for (int i = 0; i < data.length; i++) {
+					menu.setData(i, data[i]);
+				}
+				client.gui.setScreen(new nanotechbody.client.base.NaniteBeaconScreen(menu, client.player.getInventory(),
+					nanotechbody.Txt.t("beacon.screen.title_by", "Nanite Beacon (%s's)", "Player0")));
+			});
+			context.waitTicks(8);
+			context.takeScreenshot("lang-" + code + "-6-beacon");
+			context.runOnClient(client -> client.gui.setScreen(new nanotechbody.client.NanoScreen(null)));
+			context.waitTicks(4);
 			// the suit color buttons, with every color they can show (the widest names decide)
 			System.out.println("[nanotech-test] lang " + code + " suit colors: " + context.computeOnClient(client -> {
 				int widest = 0;

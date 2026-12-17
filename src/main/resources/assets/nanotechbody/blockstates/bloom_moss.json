@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "nanotechbody:block/bloom_moss"
+      },
+      {
+        "model": "nanotechbody:block/bloom_moss",
+        "y": 90
+      },
+      {
+        "model": "nanotechbody:block/bloom_moss",
+        "y": 180
+      },
+      {
+        "model": "nanotechbody:block/bloom_moss",
+        "y": 270
+      }
+    ]
+  }
+}

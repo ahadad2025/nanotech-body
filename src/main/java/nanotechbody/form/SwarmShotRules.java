@@ -2,10 +2,8 @@ package nanotechbody.form;
 
 import java.util.Optional;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -54,6 +52,11 @@ public final class SwarmShotRules {
 	public static final double AIM_SLACK = 0.5;
 	/** Nothing right under the crosshair: it still locks on to something this close to it (degrees off where you look). */
 	public static final double AIM_CONE = 4.0;
+	/**
+	 * (1.19.5) Aimed at an animal (or nothing that fights), a monster this close to the crosshair (degrees) is what it goes
+	 * for instead: in a raid, aiming past a villager's cow at a pillager gets the pillager.
+	 */
+	public static final double HOSTILE_CONE = 10.0;
 	/** The world takes your game's word for what you aimed at if it's no farther off than this (degrees: you may have turned since). */
 	public static final double AIM_TRUST = 25.0;
 
@@ -68,17 +71,18 @@ public final class SwarmShotRules {
 		return form == NanoForm.HUMAN || form == NanoForm.THRUST || form == NanoForm.GLIDER || form == NanoForm.CLIMB;
 	}
 
-	/** Would the swarm go at this, to sting it? (Not you, not your own pets, not an armor stand, not someone you can't hurt.) */
+	/**
+	 * Would the swarm go at this, to sting it? (Not you, not an armor stand, not someone you can't hurt; from 1.19.5 not a
+	 * villager, a trader, a golem, an allay, a happy ghast or anyone's pet either: see Friendly.)
+	 */
 	public static boolean stings(final Entity entity, final Player by) {
 		if (!(entity instanceof LivingEntity living) || entity == by || !living.isAlive() || living.isRemoved() || living.isSpectator()
 			|| entity instanceof ArmorStand || living.isInvisible() && !living.isCurrentlyGlowing()) {
 			return false;
 		}
-		if (entity instanceof OwnableEntity pet) {
-			final EntityReference<LivingEntity> owner = pet.getOwnerReference();
-			if (owner != null && owner.getUUID().equals(by.getUUID())) {
-				return false;
-			}
+		if (Friendly.spared(entity, by) || entity instanceof net.minecraft.world.entity.animal.golem.AbstractGolem
+			&& !(entity instanceof net.minecraft.world.entity.monster.Enemy)) {
+			return false;
 		}
 		if (entity instanceof Player other) {
 			return !other.isCreative() && by.canHarmPlayer(other);
@@ -102,7 +106,8 @@ public final class SwarmShotRules {
 	/**
 	 * What it locks on to, aiming from {@code eye} along {@code look} (within range, and nearer than {@code blocked}, the
 	 * first block in the way, if there is one): whatever's under the crosshair first, else the thing closest to it within
-	 * a few degrees. A mob wins over something lying on the ground. Null if there's nothing.
+	 * a few degrees. A mob wins over something lying on the ground. Null if there's nothing. (1.19.5) Something that
+	 * doesn't fight (an animal) gives way to a monster near the crosshair (HOSTILE_CONE) that it can see.
 	 */
 	public static @Nullable Entity aim(final Player player, final Vec3 eye, final Vec3 look, final @Nullable Vec3 blocked, final boolean mobsOnly) {
 		final Vec3 end = blocked != null ? blocked : eye.add(look.scale(RANGE));
@@ -143,7 +148,28 @@ public final class SwarmShotRules {
 				nearScore = score;
 			}
 		}
-		return under != null ? under : near;
+		final Entity picked = under != null ? under : near;
+		if (picked != null && !(picked instanceof LivingEntity) || picked != null && Friendly.hostile(picked, player)) {
+			return picked;
+		}
+		// an animal, or nothing: a monster near where you aim, if there is one (the nearest the crosshair)
+		final double wide = Math.cos(Math.toRadians(HOSTILE_CONE));
+		Entity hostile = null;
+		double best = Double.MAX_VALUE;
+		for (Entity entity : player.level().getEntities(player, new AABB(eye, eye.add(look.scale(reach))).inflate(reach * 0.2 + 2.5),
+			e -> Friendly.hostile(e, player) && stings(e, player))) {
+			final Vec3 to = entity.getBoundingBox().getCenter().subtract(eye);
+			final double distance = to.length();
+			if (distance < 1.0E-3 || distance > reach + 1.0) {
+				continue;
+			}
+			final double dot = to.scale(1.0 / distance).dot(look);
+			if (dot >= wide && 1.0 - dot < best && player.hasLineOfSight(entity)) {
+				hostile = entity;
+				best = 1.0 - dot;
+			}
+		}
+		return hostile != null ? hostile : picked;
 	}
 
 	/** Is this aim close enough to where you're looking (degrees) to believe it? */

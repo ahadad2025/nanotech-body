@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "glimmer=cyan,hanging=false": {
+      "model": "nanotechbody:block/glimmer_jar"
+    },
+    "glimmer=cyan,hanging=true": {
+      "model": "nanotechbody:block/glimmer_jar_hanging"
+    },
+    "glimmer=gold,hanging=false": {
+      "model": "nanotechbody:block/glimmer_jar_gold"
+    },
+    "glimmer=gold,hanging=true": {
+      "model": "nanotechbody:block/glimmer_jar_gold_hanging"
+    },
+    "glimmer=rose,hanging=false": {
+      "model": "nanotechbody:block/glimmer_jar_rose"
+    },
+    "glimmer=rose,hanging=true": {
+      "model": "nanotechbody:block/glimmer_jar_rose_hanging"
+    }
+  }
+}

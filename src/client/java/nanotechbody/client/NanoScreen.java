@@ -77,6 +77,35 @@ public final class NanoScreen extends OptionsSubScreen {
 		}
 	}
 
+	/** A switch button's width (the list's default). */
+	private static final int SWITCH_WIDE = 150;
+
+	/**
+	 * (1.19.5) A switch's name, cut short with "…" when "name: value" wouldn't fit its button in this language (rather than
+	 * the text scrolling); null when it fits as it is. Its tooltip then starts with the whole name.
+	 */
+	static @Nullable Component cut(final Component name, final Component... values) {
+		final net.minecraft.client.gui.Font font = Minecraft.getInstance().font;
+		int widest = 0;
+		for (Component value : values) {
+			widest = Math.max(widest, font.width(net.minecraft.network.chat.CommonComponents.optionNameValue(Component.empty(), value)));
+		}
+		final int room = SWITCH_WIDE - 8 - widest;
+		if (font.width(name) <= room) {
+			return null;
+		}
+		String text = name.getString();
+		while (!text.isEmpty() && font.width(text.strip() + "…") > room) {
+			text = text.substring(0, text.length() - 1);
+		}
+		return Component.literal(text.strip() + "…").withStyle(name.getStyle());
+	}
+
+	/** The tooltip, with the whole name over it when the button shows it cut short. */
+	static Tooltip tip(final @Nullable Component cut, final Component name, final Component tip) {
+		return Tooltip.create(cut == null ? tip : Component.empty().append(name.copy().withStyle(ChatFormatting.WHITE)).append("\n").append(tip));
+	}
+
 	private CycleButton<Boolean> switchFor(final long bit, final Component name, final Component tip, final boolean live) {
 		final Switch entry = new Switch(bit);
 		// switched off for everyone in this world by whoever runs it: shown, but not yours to switch
@@ -84,12 +113,15 @@ public final class NanoScreen extends OptionsSubScreen {
 		// (1.9.0: with no nanites in you, a switch says it needs them, instead of an Off that looks like something to click)
 		final var me = Minecraft.getInstance().player;
 		final boolean none = live && me != null && !NanoAttachments.get(me).absorbed();
-		final CycleButton<Boolean> button = (none ? CycleButton.booleanBuilder(net.minecraft.network.chat.CommonComponents.OPTION_ON,
-				Txt.t("screen.needs_nanites", "needs nanites").withStyle(ChatFormatting.GRAY), on(bit))
+		final Component needs = Txt.t("screen.needs_nanites", "needs nanites").withStyle(ChatFormatting.GRAY);
+		final Component shown = worldOff ? Txt.t("screen.world_off_name", "%s (world)", name) : name;
+		final Component cut = none ? cut(shown, net.minecraft.network.chat.CommonComponents.OPTION_ON, needs)
+			: cut(shown, net.minecraft.network.chat.CommonComponents.OPTION_ON, net.minecraft.network.chat.CommonComponents.OPTION_OFF);
+		final CycleButton<Boolean> button = (none ? CycleButton.booleanBuilder(net.minecraft.network.chat.CommonComponents.OPTION_ON, needs, on(bit))
 			: CycleButton.onOffBuilder(on(bit)))
-			.withTooltip(value -> Tooltip.create(worldOff
+			.withTooltip(value -> tip(cut, shown, worldOff
 				? Txt.t("screen.world_off", "Switched off for everyone in this world by whoever runs it (/nanoworld).") : tip))
-			.create(worldOff ? Txt.t("screen.world_off_name", "%s (world)", name) : name, (b, value) -> {
+			.create(cut != null ? cut : shown, (b, value) -> {
 				entry.clickedAt = this.ticks;
 				NanoInput.send(new NanoPayloads.Toggle(bit, value));
 			});
@@ -321,7 +353,7 @@ public final class NanoScreen extends OptionsSubScreen {
 		{NanoFeatures.SWARM, NanoFeatures.MOB_COPY, NanoFeatures.BLOCK, NanoFeatures.MIMIC, NanoFeatures.COPY_NAME, NanoFeatures.SIZE, NanoFeatures.SUIT,
 			NanoFeatures.SAY, NanoFeatures.CHAMELEON},
 		{NanoFeatures.WALL, NanoFeatures.KINETIC, NanoFeatures.SWARM_SHOT, NanoFeatures.DECOY, NanoFeatures.LANDING},
-		{NanoFeatures.SCAN, NanoFeatures.MARKER, NanoFeatures.LISTEN, NanoFeatures.TOOLS, NanoFeatures.VEIN, NanoFeatures.PULL, NanoFeatures.SEEDS},
+		{NanoFeatures.SCAN, NanoFeatures.MARKER, NanoFeatures.LISTEN, NanoFeatures.TOOLS, NanoFeatures.VEIN, NanoFeatures.REACH, NanoFeatures.PULL, NanoFeatures.SEEDS},
 		{NanoFeatures.WATER, NanoFeatures.LIGHTNING},
 		{NanoFeatures.CUSHION, NanoFeatures.FLOW, NanoFeatures.SLIP, NanoFeatures.ARROWS, NanoFeatures.JUNK, NanoFeatures.COCOON, NanoFeatures.LAVA_SHELL},
 	};
@@ -397,9 +429,9 @@ public final class NanoScreen extends OptionsSubScreen {
 	private void nanitesPage(final boolean live) {
 		this.list.addBig(this.takeOutButton(live));
 		this.list.addBig(this.keepButton(live));
-		// 1.12.0: what counts as junk (for Eat junk)
-		this.list.addBig(net.minecraft.client.gui.components.Button.builder(Txt.t("screen.junk", "What counts as junk..."),
-			button -> this.minecraft.gui.setScreen(new JunkScreen(this))).build());
+		// 1.19.5: what your nanites pick up, leave and eat (it was "what counts as junk")
+		this.list.addBig(net.minecraft.client.gui.components.Button.builder(Txt.t("screen.pickup", "What your nanites pick up..."),
+			button -> this.minecraft.gui.setScreen(new nanotechbody.client.pickup.PickupScreen(this))).build());
 		this.upgrades(live);
 		this.markers(live);
 	}
@@ -681,9 +713,11 @@ public final class NanoScreen extends OptionsSubScreen {
 
 	private static AbstractWidget lookSwitch(final String id, final String name, final String about, final boolean value,
 		final java.util.function.Consumer<Boolean> setter) {
+		final Component shown = Txt.t("screen.look." + id, name);
+		final Component cut = cut(shown, net.minecraft.network.chat.CommonComponents.OPTION_ON, net.minecraft.network.chat.CommonComponents.OPTION_OFF);
 		return CycleButton.onOffBuilder(value)
-			.withTooltip(v -> Tooltip.create(Txt.t("screen.look." + id + ".about", about)))
-			.create(Txt.t("screen.look." + id, name), (button, v) -> setter.accept(v));
+			.withTooltip(v -> tip(cut, shown, Txt.t("screen.look." + id + ".about", about)))
+			.create(cut != null ? cut : shown, (button, v) -> setter.accept(v));
 	}
 
 	/**

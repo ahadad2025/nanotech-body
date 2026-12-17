@@ -637,6 +637,18 @@ public final class NanoPayloads {
 		}
 	}
 
+	/** What your nanites pick up, leave and eat, as set in the pickup screen (1.19.5, see pickup PickupFilter). */
+	public record PickupSet(nanotechbody.pickup.PickupFilter filter) implements CustomPacketPayload {
+		public static final Type<PickupSet> TYPE = new Type<>(id("pickup_set"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, PickupSet> CODEC = nanotechbody.pickup.PickupFilter.STREAM_CODEC
+			.map(PickupSet::new, PickupSet::filter);
+
+		@Override
+		public Type<PickupSet> type() {
+			return TYPE;
+		}
+	}
+
 	/** Teammates' shared markers (1.12.0, see server MarkerServer): whose each is, and for how long to show them (seconds). */
 	public record TeamMarkers(java.util.List<String> owners, java.util.List<nanotechbody.form.Markers.Marker> markers, int seconds)
 		implements CustomPacketPayload {
@@ -776,6 +788,7 @@ public final class NanoPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(Listened.TYPE, Listened.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(MarkerEdit.TYPE, MarkerEdit.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(JunkSet.TYPE, JunkSet.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(PickupSet.TYPE, PickupSet.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(JunkAte.TYPE, JunkAte.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(TeamMarkers.TYPE, TeamMarkers.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(LavaShell.TYPE, LavaShell.CODEC);

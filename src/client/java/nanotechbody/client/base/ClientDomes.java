@@ -33,7 +33,6 @@ public final class ClientDomes {
 		ClientPlayNetworking.registerGlobalReceiver(BasePayloads.Ripple.TYPE, (payload, context) -> DomeLook.ripple(payload.at(), payload.kind()));
 		ClientPlayNetworking.registerGlobalReceiver(BasePayloads.Formed.TYPE, (payload, context) -> DomeLook.formed(payload.set(), payload.up()));
 		ClientPlayNetworking.registerGlobalReceiver(BasePayloads.Screen.TYPE, (payload, context) -> BaseScreen.open(payload.view()));
-		ClientPlayNetworking.registerGlobalReceiver(nanotechbody.base.NaniteBeacons.Screen.TYPE, (payload, context) -> NaniteBeaconScreen.open(payload));
 		BaseClientHooks.toldHook = (player, dome) -> {
 			// (the server says it too, but nothing reaches it when the game refuses a click itself)
 			Minecraft.getInstance().gui.hud.setOverlayMessage(Txt.t("base.not_yours", "This is %s's base: they can let you in at one of its rods",
