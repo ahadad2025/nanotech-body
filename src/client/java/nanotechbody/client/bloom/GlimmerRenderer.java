@@ -1,32 +1,59 @@
 package nanotechbody.client.bloom;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import nanotechbody.bloom.Glimmer;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 
 /**
- * A Glimmer (1.19.5): seven tiny glowing cubes, one at the middle and six circling it each on its own tilt, in a soft
- * glow that breathes; cyan, gold or rose.
+ * A Glimmer (1.19.5; a blocky model since 1.24.0): the Bloom's firefly, a tiny glowing bug with two buzzing wings and two
+ * motes circling it, lit by its own light; cyan, gold or rose.
  */
-public final class GlimmerRenderer extends EntityRenderer<Glimmer, GlimmerRenderer.State> {
-	private static final int[] COLORS = {0x5CF2E8, 0xFFC857, 0xFF8FC0};
+public final class GlimmerRenderer extends MobRenderer<Glimmer, GlimmerRenderer.State, GlimmerRenderer.Model> {
+	private static final Identifier[] TEXTURES = {BloomModels.texture("glimmer_cyan"), BloomModels.texture("glimmer_gold"),
+		BloomModels.texture("glimmer_rose")};
 
-	public static final class State extends EntityRenderState {
+	public static final class State extends LivingEntityRenderState {
 		int id;
 		float time;
-		int color;
-		float dying;
+		int variant;
+	}
+
+	public static final class Model extends EntityModel<State> {
+		private final ModelPart body;
+		private final ModelPart left;
+		private final ModelPart right;
+		private final ModelPart motes;
+
+		public Model(final ModelPart root) {
+			super(root);
+			this.body = root.getChild("body");
+			this.left = this.body.getChild("wing_left");
+			this.right = this.body.getChild("wing_right");
+			this.motes = root.getChild("motes");
+		}
+
+		@Override
+		public void setupAnim(final State state) {
+			super.setupAnim(state);
+			final float t = state.time;
+			final float bob = (float) Math.sin(t * 2.6F + state.id) * 0.8F;
+			this.body.y += bob;
+			this.motes.y += bob;
+			final float flap = (float) Math.sin(t * 55.0F) * 0.7F;
+			this.left.zRot = 0.3F + flap;
+			this.right.zRot = -0.3F - flap;
+			this.motes.yRot = t * 3.0F + state.id;
+			this.motes.xRot = 0.4F * (float) Math.sin(t * 1.3F + state.id);
+		}
 	}
 
 	public GlimmerRenderer(final EntityRendererProvider.Context context) {
-		super(context);
-		this.shadowRadius = 0.0F;
+		super(context, new Model(context.bakeLayer(BloomModels.GLIMMER)), 0.0F);
 	}
 
 	@Override
@@ -35,8 +62,8 @@ public final class GlimmerRenderer extends EntityRenderer<Glimmer, GlimmerRender
 	}
 
 	@Override
-	protected AABB getBoundingBoxForCulling(final Glimmer entity, final float partial) {
-		return super.getBoundingBoxForCulling(entity, partial).inflate(0.5);
+	public Identifier getTextureLocation(final State state) {
+		return TEXTURES[state.variant];
 	}
 
 	@Override
@@ -44,37 +71,12 @@ public final class GlimmerRenderer extends EntityRenderer<Glimmer, GlimmerRender
 		super.extractRenderState(entity, state, partial);
 		state.id = entity.getId();
 		state.time = (entity.tickCount + partial) / 20.0F;
-		state.color = COLORS[Math.clamp(entity.variant(), 0, COLORS.length - 1)];
-		state.dying = entity.deathTime > 0 ? Math.min(1.0F, (entity.deathTime + partial) / 20.0F) : 0.0F;
+		state.variant = Math.clamp(entity.variant(), 0, TEXTURES.length - 1);
 	}
 
 	@Override
-	public void submit(final State state, final PoseStack poseStack, final SubmitNodeCollector collector, final CameraRenderState camera) {
-		super.submit(state, poseStack, collector, camera);
-		if (state.isInvisible) {
-			return;
-		}
-		final float t = state.time;
-		final float breathe = 0.75F + 0.25F * (float) Math.sin(t * 2.6F + state.id);
-		final float fade = 1.0F - state.dying;
-		final int color = state.color;
-		final int hot = BloomDraw.mix(color, 0xFFFFFF, 0.55F);
-		Outlines.submit(collector, poseStack, RenderTypes.lightning(), state.outlineColor, (pose, buffer) -> {
-			final float y = 0.15F;
-			BloomDraw.glow(pose, buffer, 0.0F, y, 0.0F, 0.034F, 0.034F, 0.034F, BloomDraw.argb(0.95F * breathe * fade, hot));
-			for (int i = 0; i < 6; i++) {
-				final float tilt = BloomDraw.hash(state.id, i) * 3.0F;
-				final float speed = 1.6F + 1.4F * BloomDraw.hash(state.id, i + 10);
-				final float a = t * speed + i * 1.047F;
-				final float r = 0.085F + 0.025F * (float) Math.sin(t * 1.3F + i) + 0.25F * state.dying;
-				final float x = (float) Math.cos(a) * r;
-				final float z = (float) Math.sin(a) * r;
-				final float yy = y + (float) Math.sin(a + tilt) * r * 0.6F;
-				BloomDraw.glow(pose, buffer, x, yy, z, 0.02F, 0.02F, 0.02F, BloomDraw.argb(0.85F * breathe * fade, color));
-			}
-			// its soft glow
-			BloomDraw.glow(pose, buffer, 0.0F, y, 0.0F, 0.11F, 0.11F, 0.11F, BloomDraw.argb(0.16F * breathe * fade, color));
-			BloomDraw.glow(pose, buffer, 0.0F, y, 0.0F, 0.2F, 0.2F, 0.2F, BloomDraw.argb(0.06F * breathe * fade, color));
-		});
+	protected int getBlockLightLevel(final Glimmer entity, final BlockPos pos) {
+		// lit by its own light
+		return 15;
 	}
 }

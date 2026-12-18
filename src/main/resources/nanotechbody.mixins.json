@@ -6,6 +6,7 @@
 		"AbstractArrowAccessor",
 		"AbstractArrowNaniteMixin",
 		"AnvilNanitesMixin",
+		"BloomDarkMixin",
 		"AvatarMixin",
 		"BlockBreakMixin",
 		"BloomBiomeMixin",

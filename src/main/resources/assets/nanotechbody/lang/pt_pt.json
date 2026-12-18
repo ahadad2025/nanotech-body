@@ -1717,5 +1717,9 @@
   "nanotechbody.screen.any_color.about": "216 cores para escolher, além dos corantes.",
   "nanotechbody.look_screen.wings.about2": "A forma que seus cubos tomam como planador (na prévia, vista de cima). Com élitros dentro de você, Enflechadas dá as asas dos élitros, e as outras têm prioridade.",
   "nanotechbody.look_screen.wings.preview": "Asas",
-  "nanotechbody.look_screen.firework.preview": "Fogos"
+  "nanotechbody.look_screen.firework.preview": "Fogos",
+  "entity.nanotechbody.bloomback": "Dorsoflor",
+  "item.nanotechbody.bloomback_spawn_egg": "Ovo Gerador de Dorsoflor",
+  "entity.nanotechbody.lurker": "Espreitador",
+  "item.nanotechbody.lurker_spawn_egg": "Ovo Gerador de Espreitador"
 }

@@ -52,6 +52,20 @@ public final class BloomMobs {
 				.defaultAttributes(Sentry::createAttributes))
 			.sized(0.9F, 1.1F).eyeHeight(0.55F).clientTrackingRange(10).notInPeaceful());
 
+	/** (1.24.0) The Bloom's grazer. */
+	public static final EntityType<Bloomback> BLOOMBACK = register("bloomback",
+		FabricEntityType.Builder.createMob(Bloomback::new, MobCategory.CREATURE, mob -> mob
+				.spawnPlacement(SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Bloomback::canSpawn)
+				.defaultAttributes(Bloomback::createAttributes))
+			.sized(0.95F, 1.3F).eyeHeight(1.0F).clientTrackingRange(10));
+
+	/** (1.24.0) The Bloom's ambush hunter, shut as a block of moss. */
+	public static final EntityType<Lurker> LURKER = register("lurker",
+		FabricEntityType.Builder.createMob(Lurker::new, MobCategory.MONSTER, mob -> mob
+				.spawnPlacement(SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Lurker::canSpawn)
+				.defaultAttributes(Lurker::createAttributes))
+			.sized(0.98F, 0.98F).eyeHeight(0.6F).clientTrackingRange(10).notInPeaceful());
+
 	public static final EntityType<Shard> SHARD = register("shard",
 		EntityType.Builder.<Shard>of(Shard::new, MobCategory.MISC).sized(0.2F, 0.2F).clientTrackingRange(6).updateInterval(5).noLootTable());
 
@@ -59,6 +73,8 @@ public final class BloomMobs {
 	public static final Item TUMBLER_SPAWN_EGG = egg("tumbler_spawn_egg", TUMBLER);
 	public static final Item SHARDLING_SPAWN_EGG = egg("shardling_spawn_egg", SHARDLING);
 	public static final Item SENTRY_SPAWN_EGG = egg("sentry_spawn_egg", SENTRY);
+	public static final Item BLOOMBACK_SPAWN_EGG = egg("bloomback_spawn_egg", BLOOMBACK);
+	public static final Item LURKER_SPAWN_EGG = egg("lurker_spawn_egg", LURKER);
 
 	private static <T extends Entity> EntityType<T> register(final String name, final EntityType.Builder<T> builder) {
 		final ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, name));
@@ -76,6 +92,8 @@ public final class BloomMobs {
 			output.accept(TUMBLER_SPAWN_EGG);
 			output.accept(SHARDLING_SPAWN_EGG);
 			output.accept(SENTRY_SPAWN_EGG);
+			output.accept(BLOOMBACK_SPAWN_EGG);
+			output.accept(LURKER_SPAWN_EGG);
 		});
 	}
 }

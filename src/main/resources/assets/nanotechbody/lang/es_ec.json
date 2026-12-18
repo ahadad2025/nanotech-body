@@ -1717,5 +1717,9 @@
   "nanotechbody.screen.any_color.about": "216 colores para elegir, además de los tintes.",
   "nanotechbody.look_screen.wings.about2": "La forma que toman tus cubos como planeador (en la vista previa, desde arriba). Con unos élitros dentro, En flecha da sus propias alas, y las demás tienen prioridad.",
   "nanotechbody.look_screen.wings.preview": "Alas",
-  "nanotechbody.look_screen.firework.preview": "Cohete"
+  "nanotechbody.look_screen.firework.preview": "Cohete",
+  "entity.nanotechbody.bloomback": "Lomoflor",
+  "item.nanotechbody.bloomback_spawn_egg": "Huevo generador de lomoflor",
+  "entity.nanotechbody.lurker": "Acechador",
+  "item.nanotechbody.lurker_spawn_egg": "Huevo generador de acechador"
 }
