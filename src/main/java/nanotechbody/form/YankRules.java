@@ -103,27 +103,56 @@ public final class YankRules {
 	}
 
 	/**
+	 * (1.23.0) The arm locks on to a hostile mob near where you aim, not only one right under the crosshair: one whose middle is
+	 * within this much of your aim per block away (about 4 degrees), plus half its width and the usual slack, in plain sight.
+	 */
+	public static final double LOCK_SLOPE = 0.07;
+
+	/**
 	 * The mob the arm would grab, aiming from {@code eye} along {@code look} (within reach, and nearer than
-	 * {@code blocked}, the first block in the way, if there is one), or null.
+	 * {@code blocked}, the first block in the way, if there is one), or null. (1.23.0) A hostile mob near your aim (see
+	 * LOCK_SLOPE) is locked on to: the nearest to your aim wins, and it wins over a peaceful mob right under the crosshair,
+	 * the way the swarm shot goes for the monster in a raid. A peaceful mob still needs aiming right at it.
 	 */
 	public static @Nullable Entity aim(final Player player, final Vec3 eye, final Vec3 look, final @Nullable Vec3 blocked) {
 		final Vec3 end = blocked != null ? blocked : eye.add(look.scale(range()));
-		final AABB area = new AABB(eye, end).inflate(1.0 + AIM_SLACK);
+		final AABB area = new AABB(eye, eye.add(look.scale(range()))).inflate(1.5 + AIM_SLACK + LOCK_SLOPE * range());
 		Entity best = null;
 		double bestDistance = Double.MAX_VALUE;
+		Entity locked = null;
+		double lockedAngle = Double.MAX_VALUE;
 		// (1.9.0: nothing within reach of your hand: a right-click there is for it, a villager to trade with, say, even
 		// when the crosshair just misses it, never a yank)
 		final double reach = player.entityInteractionRange() + 1.0;
 		for (Entity entity : player.level().getEntities(player, area, e -> !e.isSpectator() && grabbable(e, player))) {
+			if (entity.getBoundingBox().distanceToSqr(eye) <= reach * reach) {
+				continue;
+			}
 			final java.util.Optional<Vec3> hit = entity.getBoundingBox().inflate(AIM_SLACK).clip(eye, end);
-			if (hit.isPresent() && entity.getBoundingBox().distanceToSqr(eye) > reach * reach) {
+			if (hit.isPresent()) {
 				final double distance = eye.distanceToSqr(hit.get());
 				if (distance < bestDistance) {
 					best = entity;
 					bestDistance = distance;
 				}
 			}
+			if (hostile(entity, player)) {
+				final Vec3 to = entity.getBoundingBox().getCenter().subtract(eye);
+				final double along = to.dot(look);
+				if (along <= 0.0 || along > range()) {
+					continue;
+				}
+				final double off = to.subtract(look.scale(along)).length();
+				final double allowed = AIM_SLACK + entity.getBbWidth() / 2.0 + LOCK_SLOPE * along;
+				if (off <= allowed && off / along < lockedAngle && player.hasLineOfSight(entity)) {
+					locked = entity;
+					lockedAngle = off / along;
+				}
+			}
 		}
-		return best;
+		if (best != null && hostile(best, player)) {
+			return best;
+		}
+		return locked != null ? locked : best;
 	}
 }

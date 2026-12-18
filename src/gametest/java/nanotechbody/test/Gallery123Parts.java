@@ -401,4 +401,96 @@ final class Gallery123Parts {
 		context.waitTicks(5);
 		log(part, "done");
 	}
+
+	/**
+	 * (NANOTECH_ONLY=grab123) The grapple arm locking on: a zombie 20 blocks away, aimed 3 degrees off (locked on), 12 degrees off
+	 * (not); a villager right under the crosshair with a zombie beside it (the zombie); a villager alone, 3 degrees off (not:
+	 * peaceful mobs need aiming at); then a real right-click 3 degrees off a zombie, reeling it in.
+	 */
+	static void grab(final ClientGameTestContext context, final TestServerContext server) {
+		final String part = "grab123";
+		setup(context, server);
+		server.runCommand("time set noon");
+		server.runCommand("gamemode survival @a");
+		server.runOnServer(s -> {
+			final var p = s.getPlayerList().getPlayers().get(0);
+			nanotechbody.server.NanoServer.setForm(p, nanotechbody.form.NanoAttachments.get(p).withAbsorbed(true).withStarterGiven()
+				.withFeatures(nanotechbody.form.NanoFeatures.ALL).withChill(0L));
+		});
+		final int[] zombie = {0};
+		final int[] villager = {0};
+		server.runOnServer(s -> {
+			zombie[0] = spawn(s, CX, CZ + 20.0).getId();
+			final net.minecraft.world.entity.npc.villager.Villager v = EntityTypes.VILLAGER.create(s.overworld(), EntitySpawnReason.COMMAND);
+			v.snapTo(CX - 14.0, GROUND, CZ + 14.0, 0.0F, 0.0F);
+			v.setNoAi(true);
+			s.overworld().addFreshEntity(v);
+			villager[0] = v.getId();
+		});
+		context.waitTicks(20);
+		context.runOnClient(client -> {
+			final var player = client.player;
+			final net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
+			for (float off : new float[] {0.0F, 3.0F, 12.0F}) {
+				final var target = client.level.getEntity(zombie[0]).getBoundingBox().getCenter();
+				final double yaw = Math.atan2(-(target.x - eye.x), target.z - eye.z) + Math.toRadians(off);
+				final double pitch = -Math.atan2(target.y - eye.y, Math.hypot(target.x - eye.x, target.z - eye.z));
+				final net.minecraft.world.phys.Vec3 look = net.minecraft.world.phys.Vec3.directionFromRotation((float) Math.toDegrees(pitch), (float) Math.toDegrees(yaw));
+				final var got = nanotechbody.form.YankRules.aim(player, eye, look, null);
+				log(part, String.format(Locale.ROOT, "the zombie, %.0f degrees off: %s (expect %s)", off, got == null ? "nothing" : got.getType().getDescription().getString(),
+					off < 10.0F ? "Zombie" : "nothing"));
+			}
+			// the villager, alone (the zombie far off to the side), right at it and 3 degrees off
+			for (float off : new float[] {0.0F, 3.0F}) {
+				final var target = client.level.getEntity(villager[0]).getBoundingBox().getCenter();
+				final double yaw = Math.atan2(-(target.x - eye.x), target.z - eye.z) + Math.toRadians(off);
+				final double pitch = -Math.atan2(target.y - eye.y, Math.hypot(target.x - eye.x, target.z - eye.z));
+				final net.minecraft.world.phys.Vec3 look = net.minecraft.world.phys.Vec3.directionFromRotation((float) Math.toDegrees(pitch), (float) Math.toDegrees(yaw));
+				final var got = nanotechbody.form.YankRules.aim(player, eye, look, null);
+				log(part, String.format(Locale.ROOT, "the villager, %.0f degrees off: %s (expect %s)", off, got == null ? "nothing" : got.getType().getDescription().getString(),
+					off < 1.0F ? "Villager" : "nothing"));
+			}
+		});
+		// a zombie beside the villager: aimed right at the villager, the arm goes for the zombie
+		server.runOnServer(s -> spawn(s, CX - 12.8, CZ + 14.0));
+		context.waitTicks(10);
+		context.runOnClient(client -> {
+			final var player = client.player;
+			final net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
+			final var target = client.level.getEntity(villager[0]).getBoundingBox().getCenter();
+			final var got = nanotechbody.form.YankRules.aim(player, eye, target.subtract(eye).normalize(), null);
+			log(part, "right at the villager, a zombie beside it: " + (got == null ? "nothing" : got.getType().getDescription().getString()) + " (expect Zombie)");
+		});
+		// for real: the grab 3 degrees off the zombie in front (it can move now, but slowly: so it's the arm that brings it)
+		server.runOnServer(s -> {
+			final var z = (Mob) s.overworld().getEntity(zombie[0]);
+			z.setNoAi(false);
+			z.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS, 400, 9));
+		});
+		context.runOnClient(client -> {
+			final var player = client.player;
+			final var target = client.level.getEntity(zombie[0]).getBoundingBox().getCenter();
+			final net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
+			final float yaw = (float) Math.toDegrees(Math.atan2(-(target.x - eye.x), target.z - eye.z)) + 3.0F;
+			player.setYRot(yaw);
+			player.setXRot((float) -Math.toDegrees(Math.atan2(target.y - eye.y, Math.hypot(target.x - eye.x, target.z - eye.z))));
+		});
+		context.waitTicks(3);
+		final double before = context.computeOnClient(client -> client.player.distanceTo(client.level.getEntity(zombie[0])));
+		context.runOnClient(client -> {
+			final var got = nanotechbody.form.YankRules.aim(client.player, client.player.getEyePosition(), client.player.getViewVector(1.0F), null);
+			if (got != null) {
+				nanotechbody.client.NanoInput.send(new nanotechbody.net.NanoPayloads.Yank(got.getId()));
+			}
+		});
+		context.waitTicks(60);
+		context.runOnClient(client -> {
+			final var z = client.level.getEntity(zombie[0]);
+			log(part, String.format(Locale.ROOT, "grabbed 3 degrees off: the zombie was %.1f blocks away, now %s (expect a few)", before,
+				z == null ? "gone" : String.format(Locale.ROOT, "%.1f", client.player.distanceTo(z))));
+		});
+		server.runCommand("kill @e[type=!player]");
+		server.runCommand("gamemode creative @a");
+		log(part, "done");
+	}
 }
