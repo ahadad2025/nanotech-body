@@ -1717,5 +1717,9 @@
   "nanotechbody.screen.any_color.about": "除染料外还有 216 种颜色可选。",
   "nanotechbody.look_screen.wings.about2": "你的方块变成滑翔翼时的形状（预览里从上方看）。体内有鞘翅时，“后掠翼”会用鞘翅自己的翅膀，其他样式优先于鞘翅。",
   "nanotechbody.look_screen.wings.preview": "翅膀",
-  "nanotechbody.look_screen.firework.preview": "烟花"
+  "nanotechbody.look_screen.firework.preview": "烟花",
+  "entity.nanotechbody.bloomback": "花背兽",
+  "item.nanotechbody.bloomback_spawn_egg": "花背兽刷怪蛋",
+  "entity.nanotechbody.lurker": "潜伏者",
+  "item.nanotechbody.lurker_spawn_egg": "潜伏者刷怪蛋"
 }

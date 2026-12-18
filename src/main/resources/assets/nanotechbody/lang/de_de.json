@@ -1717,5 +1717,9 @@
   "nanotechbody.screen.any_color.about": "216 Farben zur Auswahl, über die Farbstoffe hinaus.",
   "nanotechbody.look_screen.wings.about2": "Die Form, die deine Würfel als Gleiter annehmen (in der Vorschau von oben). Mit einer Elytra in dir ergibt Gepfeilt die Flügel der Elytra, die anderen gehen ihnen vor.",
   "nanotechbody.look_screen.wings.preview": "Flügel",
-  "nanotechbody.look_screen.firework.preview": "Feuerwerk"
+  "nanotechbody.look_screen.firework.preview": "Feuerwerk",
+  "entity.nanotechbody.bloomback": "Blütenrücken",
+  "item.nanotechbody.bloomback_spawn_egg": "Blütenrücken-Spawn-Ei",
+  "entity.nanotechbody.lurker": "Lauerer",
+  "item.nanotechbody.lurker_spawn_egg": "Lauerer-Spawn-Ei"
 }

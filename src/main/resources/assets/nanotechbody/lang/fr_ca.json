@@ -1717,5 +1717,9 @@
   "nanotechbody.screen.any_color.about": "216 couleurs au choix, en plus des teintures.",
   "nanotechbody.look_screen.wings.about2": "La forme que prennent tes cubes en planeur (dans l'aperçu, vue de dessus). Avec des élytres en toi, En flèche donne leurs propres ailes, et les autres passent avant.",
   "nanotechbody.look_screen.wings.preview": "Ailes",
-  "nanotechbody.look_screen.firework.preview": "Feu d'artifice"
+  "nanotechbody.look_screen.firework.preview": "Feu d'artifice",
+  "entity.nanotechbody.bloomback": "Dos-fleuri",
+  "item.nanotechbody.bloomback_spawn_egg": "Œuf d'apparition de dos-fleuri",
+  "entity.nanotechbody.lurker": "Guetteur",
+  "item.nanotechbody.lurker_spawn_egg": "Œuf d'apparition de guetteur"
 }

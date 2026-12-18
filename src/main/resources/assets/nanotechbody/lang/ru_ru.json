@@ -1717,5 +1717,9 @@
   "nanotechbody.screen.any_color.about": "216 цветов на выбор, помимо красителей.",
   "nanotechbody.look_screen.wings.about2": "Форма, которую принимают твои кубики в виде планера (в предпросмотре, сверху). С элитрами внутри «Стреловидные» дают их собственные крылья, а остальные важнее их.",
   "nanotechbody.look_screen.wings.preview": "Крылья",
-  "nanotechbody.look_screen.firework.preview": "Фейерверк"
+  "nanotechbody.look_screen.firework.preview": "Фейерверк",
+  "entity.nanotechbody.bloomback": "Цветоспин",
+  "item.nanotechbody.bloomback_spawn_egg": "Яйцо призыва цветоспина",
+  "entity.nanotechbody.lurker": "Затаитель",
+  "item.nanotechbody.lurker_spawn_egg": "Яйцо призыва затаителя"
 }
