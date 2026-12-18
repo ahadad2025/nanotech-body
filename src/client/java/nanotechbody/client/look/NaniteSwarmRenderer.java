@@ -8,6 +8,7 @@ import nanotechbody.client.seed.CubeBatch;
 import nanotechbody.client.seed.SeedLook;
 import nanotechbody.mob.NaniteSwarm;
 import net.minecraft.client.Minecraft;
+import nanotechbody.client.bloom.Outlines;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -156,7 +157,7 @@ public final class NaniteSwarmRenderer extends EntityRenderer<NaniteSwarm, Nanit
 		}
 		final int light = LightCoordsUtil.pack(Math.max(LEAST_LIGHT, LightCoordsUtil.block(state.lightCoords)), LightCoordsUtil.sky(state.lightCoords));
 		final int overlay = state.hurt > 0.0F ? OverlayTexture.pack(0, OverlayTexture.RED_OVERLAY_V) : OverlayTexture.NO_OVERLAY;
-		collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(CloudDraw.WHITE), (pose, buffer) -> {
+		Outlines.submit(collector, poseStack, RenderTypes.entityTranslucent(CloudDraw.WHITE), state.outlineColor, (pose, buffer) -> {
 			final CubeBatch batch = CubeBatch.of(pose);
 			for (Cube cube : cubes) {
 				if (!cube.lit() && cube.heat() <= 0.0F) {

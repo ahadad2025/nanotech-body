@@ -94,7 +94,7 @@ public final class TumblerRenderer extends EntityRenderer<Tumbler, TumblerRender
 			poseStack.rotate(Axis.XP.rotationDegrees(turn));
 		}
 		final int flash = state.hurt > 0.0F ? 0xFF8080 : 0xFFFFFF;
-		collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(CloudDraw.WHITE), (pose, buffer) -> {
+		Outlines.submit(collector, poseStack, RenderTypes.entityTranslucent(CloudDraw.WHITE), state.outlineColor, (pose, buffer) -> {
 			final float c = 0.065F;
 			for (int k = 0; k < 12; k++) {
 				final int along = k / 4;

@@ -59,7 +59,7 @@ public final class GlimmerRenderer extends EntityRenderer<Glimmer, GlimmerRender
 		final float fade = 1.0F - state.dying;
 		final int color = state.color;
 		final int hot = BloomDraw.mix(color, 0xFFFFFF, 0.55F);
-		collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+		Outlines.submit(collector, poseStack, RenderTypes.lightning(), state.outlineColor, (pose, buffer) -> {
 			final float y = 0.15F;
 			BloomDraw.glow(pose, buffer, 0.0F, y, 0.0F, 0.034F, 0.034F, 0.034F, BloomDraw.argb(0.95F * breathe * fade, hot));
 			for (int i = 0; i < 6; i++) {

@@ -16,7 +16,7 @@ import net.minecraft.world.item.component.TooltipDisplay;
 
 /**
  * A Nanite Tag: put it on a pet (or any creature) and you see it through walls for good, wherever it wanders (only you).
- * Crouch and right-click it with an empty hand to take the tag back.
+ * Crouch and right-click it with an empty hand to take the tag back. (1.23.0) Renamed in an anvil, it names the creature too.
  */
 public class NaniteTagItem extends Item {
 	public NaniteTagItem(final Properties properties) {
@@ -35,6 +35,11 @@ public class NaniteTagItem extends Item {
 		}
 		if (player.level() instanceof ServerLevel level) {
 			Trackers.tag(level, target, player, Trackers.FOREVER);
+			// (1.23.0) a tag renamed in an anvil names its creature too, like a Name Tag
+			final Component name = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
+			if (name != null) {
+				target.setCustomName(name);
+			}
 			if (player instanceof net.minecraft.server.level.ServerPlayer tagger) {
 				nanotechbody.server.Advance.award(tagger, "tagged");
 			}

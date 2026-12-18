@@ -110,7 +110,7 @@ public final class ShardlingRenderer extends EntityRenderer<Shardling, Shardling
 		final float length = 0.42F * state.grown * (1.0F + 0.25F * state.dying);
 		final float wx = wobble * (float) Math.sin(t * 17.0F);
 		final float wz = wobble * (float) Math.cos(t * 13.0F);
-		collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(CloudDraw.WHITE), (pose, buffer) -> {
+		Outlines.submit(collector, poseStack, RenderTypes.entityTranslucent(CloudDraw.WHITE), state.outlineColor, (pose, buffer) -> {
 			// the core
 			BloomDraw.cube(pose, buffer, wx, 0.0F, wz, 0.13F, 0.13F, 0.13F, 0xFF000000 | BloomDraw.mix(0x0B1E2D, 0xFF6060, state.hurt * 0.6F), light,
 				OverlayTexture.NO_OVERLAY);

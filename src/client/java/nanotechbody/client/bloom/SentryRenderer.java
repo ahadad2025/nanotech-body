@@ -108,7 +108,7 @@ public final class SentryRenderer extends EntityRenderer<Sentry, SentryRenderer.
 			poseStack.rotate(Axis.YP.rotation(t * speeds[i] + i));
 			final float s = sizes[i];
 			final int plate = BloomDraw.mix(0x1A2530, 0xFF6060, state.hurt * 0.5F);
-			collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(CloudDraw.WHITE), (pose, buffer) ->
+			Outlines.submit(collector, poseStack, RenderTypes.entityTranslucent(CloudDraw.WHITE), state.outlineColor, (pose, buffer) ->
 				BloomDraw.cube(pose, buffer, 0.0F, 0.0F, 0.0F, s, 0.045F, s, 0xFF000000 | plate, light, OverlayTexture.NO_OVERLAY));
 			collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
 				for (int c = 0; c < 4; c++) {
@@ -119,7 +119,7 @@ public final class SentryRenderer extends EntityRenderer<Sentry, SentryRenderer.
 			poseStack.popPose();
 		}
 		// the column and the lens
-		collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(CloudDraw.WHITE), (pose, buffer) -> {
+		Outlines.submit(collector, poseStack, RenderTypes.entityTranslucent(CloudDraw.WHITE), state.outlineColor, (pose, buffer) -> {
 			BloomDraw.cube(pose, buffer, 0.0F, 0.0F, 0.0F, 0.11F, 0.36F, 0.11F, 0xFF0B1E2D, light, OverlayTexture.NO_OVERLAY);
 			final Vector3f at = new Vector3f(state.lens).mul(0.3F);
 			BloomDraw.cube(pose, buffer, at.x, at.y, at.z, 0.12F, 0.12F, 0.12F, 0xFF2A3A46, light, OverlayTexture.NO_OVERLAY);
