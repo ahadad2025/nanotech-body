@@ -493,4 +493,54 @@ final class Gallery123Parts {
 		server.runCommand("gamemode creative @a");
 		log(part, "done");
 	}
+
+	/**
+	 * (NANOTECH_ONLY=tag123) A Nanite Tag renamed "Rollo" put on a tamed Tumbler by a real right-click: it's tagged, named Rollo,
+	 * and its outline shows through a stone wall (picture tag-tumbler-wall: the Tumbler is behind the wall).
+	 */
+	static void tag(final ClientGameTestContext context, final TestServerContext server) {
+		final String part = "tag123";
+		setup(context, server);
+		server.runCommand("time set noon");
+		final int[] id = {0};
+		server.runOnServer(s -> {
+			final ServerPlayer p = s.getPlayerList().getPlayers().get(0);
+			final nanotechbody.bloom.Tumbler t = nanotechbody.bloom.BloomMobs.TUMBLER.create(s.overworld(), EntitySpawnReason.COMMAND);
+			t.snapTo(CX, GROUND, CZ + 2.5, 180.0F, 0.0F);
+			s.overworld().addFreshEntity(t);
+			t.tame(p);
+			t.setOrderedToSit(true);
+			id[0] = t.getId();
+			final ItemStack tagStack = new ItemStack(nanotechbody.gadget.Gadgets.NANITE_TAG);
+			tagStack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Rollo"));
+			p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, tagStack);
+		});
+		context.waitTicks(10);
+		context.runOnClient(client -> {
+			final var t = client.level.getEntity(id[0]);
+			final var eye = client.player.getEyePosition();
+			final var c = t.getBoundingBox().getCenter();
+			client.player.setYRot((float) Math.toDegrees(Math.atan2(-(c.x - eye.x), c.z - eye.z)));
+			client.player.setXRot((float) -Math.toDegrees(Math.atan2(c.y - eye.y, Math.hypot(c.x - eye.x, c.z - eye.z))));
+		});
+		context.waitTicks(3);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(10);
+		final String result = context.computeOnClient(client -> {
+			final var t = client.level.getEntity(id[0]);
+			return String.format(Locale.ROOT, "tagged %s, name %s, tag left in hand %d, sitting still %s",
+				nanotechbody.client.gadget.TrackerClient.tagged(t), t.getName().getString(), client.player.getMainHandItem().getCount(),
+				((nanotechbody.bloom.Tumbler) t).isOrderedToSit());
+		});
+		log(part, result + " (expect tagged true, name Rollo, 0 left, sitting true)");
+		// a stone wall between: the outline shows through it
+		server.runCommand(String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone", X - 3, GROUND, (int) Math.floor(CZ + 1.2), X + 3, GROUND + 3,
+			(int) Math.floor(CZ + 1.2)));
+		context.runOnClient(client -> ActionScreenshots.setHud(client, false));
+		context.waitTicks(20);
+		ActionScreenshots.snap(context, "tag-tumbler-wall");
+		context.runOnClient(client -> ActionScreenshots.setHud(client, true));
+		server.runCommand("kill @e[type=!player]");
+		log(part, "done");
+	}
 }

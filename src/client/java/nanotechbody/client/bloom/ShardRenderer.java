@@ -45,7 +45,7 @@ public final class ShardRenderer extends EntityRenderer<Shard, ShardRenderer.Sta
 		poseStack.pushPose();
 		poseStack.translate(0.0F, 0.1F, 0.0F);
 		poseStack.rotate(new Quaternionf().rotationTo(0.0F, 1.0F, 0.0F, state.way.x, state.way.y, state.way.z));
-		collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(CloudDraw.WHITE), (pose, buffer) ->
+		Outlines.submit(collector, poseStack, RenderTypes.entityTranslucent(CloudDraw.WHITE), state.outlineColor, (pose, buffer) ->
 			BloomDraw.cube(pose, buffer, 0.0F, 0.0F, 0.0F, 0.03F, 0.2F, 0.03F, 0xD09C7CFF, state.lightCoords, OverlayTexture.NO_OVERLAY));
 		collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
 			BloomDraw.glow(pose, buffer, 0.0F, 0.0F, 0.0F, 0.012F, 0.22F, 0.012F, 0xC0E0D0FF);
