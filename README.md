@@ -363,10 +363,13 @@ From 1.14.0. Somebody found the cubes before you did. About one in every thousan
 From 1.19.5. The nanites that got away from the camps kept building, and in place of some of the plains and forests of cool, temperate and warm lands, they've made a **Nanite Bloom** (the nearest is usually a few hundred blocks away, and nearly always within 1,000): a biome of **Bloom Moss** (tiny cubes with glints of light) under trees of glowing **Lattice** with leaves of little cubes (**Glimleaf**), with **Cube Blooms**, floating clusters of cubes, and dark spires ringed with lattice. At night the whole Bloom lights up. `/locate biome nanotechbody:nanite_bloom` finds the nearest.
 - **Glimmers:** little lights that drift over the moss and flock at dusk (cyan, now and then gold, rarely rose). Catch one with a glass bottle for a **Glimmer Jar** of its color, a lantern (hanging or standing); use the jar with an empty hand to let it out again. A broken jar keeps its color too
 - **Tumblers:** frames of dark cubes with a glowing core, rolling over their own edges after anything lying about. Tame one with iron nuggets (a third of the time) and it follows you and gathers what's lying near, carrying it turning inside its frame, and leaving alone what your nanites leave alone. Crouch with an empty hand to take what it carries; an empty hand without crouching sits it down or stands it up. Seed Nanites breed them
+- **Bloombacks** (from 1.24.0): gentle, blocky grazers with a garden of moss and glowing Cube Blooms on their backs, in small herds. Brush one's back for a **Glow Nanite** (its garden grows back in five minutes, or at once fed a Cube Bloom); Cube Blooms lead and breed them, and now and then one takes root where a Bloomback stands
 - **Shardlings** (hostile): a dark core in a star of violet crystal shards. One circles you about 8 blocks off, then stops, swings its shards round into a bundle with a thin red line aimed at you for a second, and fires all five at once. Then it hangs bare for 3 seconds while they grow back, taking double damage: that's the time to hit it
 - **Sentries** (hostile, but they never attack): floating searchlights of three turning plates, sweeping the ground with a long cone of light. Step into the light and it sounds the alarm: you glow for 10 seconds and every Shardling within 32 blocks comes for you. It can't see you invisible, blending in, disguised or as a swarm, and a decoy draws its light
-- **The Bloom Heart:** at the middle of some Blooms, a sunken court of lattice and dark pylons with Glimmer Jars, around the **Bloom Core** on its pedestal, with a chest, the **Bloom notes** on a lectern (three short pages on what became of the nanites that got away), and Sentries and Shardlings on guard. The Bloom Core turns the grass around it into Bloom Moss, with Cube Blooms. `/locate structure nanotechbody:bloom_heart` finds the nearest
-- **The blocks:** Bloom Moss (silk touch keeps it; otherwise dirt), Lattice, Glimleaf (shears or silk touch; now and then a **Lattice Seedling**, which grows a lattice tree), Cube Bloom (a flower), Glimmer Jar and Bloom Core, all in the creative tabs with spawn eggs for the four creatures
+- **Lurkers** (hostile, from 1.24.0): a Lurker waits as a block of Bloom Moss (it looks just like one; you can stand on it) until someone walks within 4 blocks of it in the dark. Then its lid flips open on a mouth of teeth, it stands up on four legs and comes for you. Sneak past and it won't wake; hit it while it sleeps for half again the damage. By day it stays shut unless hit, and it settles back down as moss after 10 seconds with no one to chase
+- **At night** (from 1.24.0) the Bloom's monsters come: Shardlings, Sentries and Lurkers, about half of what comes there (the Bloom's soft glow, up to light level 7, counts as dark there)
+- **The Bloom Heart:** at the middle of most Blooms, a sunken court of lattice and dark pylons with Glimmer Jars, around the **Bloom Core** on its pedestal, with a chest, the **Bloom notes** on a lectern (three short pages on what became of the nanites that got away), and Sentries and Shardlings on guard. The Bloom Core turns the grass around it into Bloom Moss, with Cube Blooms. `/locate structure nanotechbody:bloom_heart` finds the nearest
+- **The blocks:** Bloom Moss (silk touch keeps it; otherwise dirt), Lattice, Glimleaf (shears or silk touch; now and then a **Lattice Seedling**, which grows a lattice tree), Cube Bloom (a flower), Glimmer Jar and Bloom Core, all in the creative tabs with spawn eggs for the six creatures. From 1.24.0 the Bloom's creatures are solid, blocky models like the game's own
 
 ## Energy (survival)
 In survival (and adventure), the powers run on **nanite energy**: a bar above your hunger, 100 at most (up to 175 with the Capacity upgrade: see Growing stronger). Creative is free, and so is any world where an op has typed `/nanoworld costs off`.
@@ -454,12 +457,19 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures and sounds were made with the help of Claude, an AI assistant.
 
 ## Version history
+### 1.24.0: the Nanite Bloom comes alive
+- **The Bloomback** (passive): a blocky grazer with a garden on its back; brush it for a Glow Nanite, feed it Cube Blooms
+- **The Lurker** (hostile): waits as a block of Bloom Moss, springs open when you walk near in the dark; sneak past it
+- **Monsters come to the Bloom at night** (its glow kept them all away before), and Bloom Hearts are about three times as common
+- **The Bloom's mobs are solid and blocky,** like the game's own, not see-through
+- New tests for all of it. Every new thing is translated into German, Spanish, French, Portuguese, Russian and Chinese
+
 ### 1.23.0: any color for your suit, footsteps of light, and the visor's clock
 - **Any color for your suit:** 216 colors beyond the dyes for the plates and the lights, picked from a grid on the Look tab
 - **Footsteps of light** on Your look's Extras page: suited, each step leaves glowing prints, sparks or a ripple of the suit's light (not while you crouch); everyone sees them
 - **The visor's clock:** the time of day under ARM, and the name of a biome you come into under the compass
 - **A ping for threats:** a soft ping when a threat arrow comes up
-- **Fixes:** the glider's wing styles show even with an elytra inside you; Etched really shows on your back; Your look's preview shows example things inside you (when there's nothing in you), the wings from above and the firework's picture
+- **Fixes:** the glider's wing styles show even with an elytra inside you; Etched really shows on your back; the grapple arm locks on to monsters near your aim again; a Nanite Tag shows the mod's own creatures through walls, and a renamed one names its creature; Your look's preview shows example things inside you (when there's nothing in you), the wings from above and the firework's picture
 - New tests for all of it. Every new thing is translated into German, Spanish, French, Portuguese, Russian and Chinese
 
 ### 1.22.0: the nanite companion, the suit's patterns, and the visor's threat arrows
