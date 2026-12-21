@@ -1,5 +1,8 @@
 package nanotechbody.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.datafixers.util.Pair;
@@ -14,7 +17,6 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -24,19 +26,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(LocateCommand.class)
 public abstract class LocateCommandMixin {
-	@Redirect(method = "register", at = @At(value = "INVOKE",
+	// (1.25.0) a wrap and a changed value, not redirects: MixinExtras 0.5.4 (what Fabric API 0.166.2, the oldest one 26.3 takes,
+	// brings) failed on a redirect's "at" kept as a list, as ours are compiled, and the game crashed loading a world
+	@WrapOperation(method = "register", at = @At(value = "INVOKE",
 		target = "Lcom/mojang/brigadier/builder/LiteralArgumentBuilder;requires(Ljava/util/function/Predicate;)Lcom/mojang/brigadier/builder/ArgumentBuilder;"))
 	private static ArgumentBuilder<CommandSourceStack, ?> nanotech$everyone(final LiteralArgumentBuilder<CommandSourceStack> builder,
-		final Predicate<CommandSourceStack> requirement) {
+		final Predicate<CommandSourceStack> requirement, final Operation<ArgumentBuilder<CommandSourceStack, ?>> original) {
 		return builder;
 	}
 
-	@Redirect(method = "register", at = @At(value = "INVOKE",
+	@ModifyExpressionValue(method = "register", at = @At(value = "INVOKE",
 		target = "Lnet/minecraft/commands/Commands;literal(Ljava/lang/String;)Lcom/mojang/brigadier/builder/LiteralArgumentBuilder;"))
 	@SuppressWarnings("unchecked")
-	private static LiteralArgumentBuilder<CommandSourceStack> nanotech$operatorParts(final String name) {
-		final LiteralArgumentBuilder<CommandSourceStack> literal = Commands.literal(name);
-		return name.equals("locate") ? literal
+	private static LiteralArgumentBuilder<CommandSourceStack> nanotech$operatorParts(final LiteralArgumentBuilder<CommandSourceStack> literal) {
+		return literal.getLiteral().equals("locate") ? literal
 			: (LiteralArgumentBuilder<CommandSourceStack>) literal.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
 	}
 

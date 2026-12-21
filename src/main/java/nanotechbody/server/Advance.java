@@ -147,6 +147,11 @@ public final class Advance {
 				&& !player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(12.0), NaniteMobs::is).isEmpty()) {
 				award(player, "root");
 			}
+			// (1.25.0) into the Nanite Bloom (it opens the tab too: the Bloom is full of nanite creatures)
+			if (slow && !done(player, "into_the_bloom") && player.level().getBiome(player.blockPosition()).is(nanotechbody.bloom.BloomKeys.BIOME)) {
+				award(player, "root");
+				award(player, "into_the_bloom");
+			}
 			final nanotechbody.form.NanoState state = nanotechbody.form.NanoAttachments.get(player);
 			if (!state.absorbed()) {
 				continue;

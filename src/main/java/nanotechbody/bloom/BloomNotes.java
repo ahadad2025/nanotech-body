@@ -17,12 +17,14 @@ public final class BloomNotes {
 	private BloomNotes() {
 	}
 
-	public static final int PAGES = 3;
+	/** The pages in order (1.25.0: page 4, on the Bloombacks and the Lurkers, goes before the heart's). */
+	private static final int[] ORDER = {1, 2, 4, 3};
+	public static final int PAGES = ORDER.length;
 
 	public static ItemStack book() {
 		final ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
 		final List<Filterable<Component>> pages = new ArrayList<>();
-		for (int page = 1; page <= PAGES; page++) {
+		for (int page : ORDER) {
 			pages.add(Filterable.passThrough(Component.translatable("nanotechbody.bloom_notes.page" + page)));
 		}
 		book.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(Filterable.passThrough("Bloom notes"), "?", 0, pages, true));

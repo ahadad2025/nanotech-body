@@ -117,6 +117,18 @@
         }
       ],
       "modifier": "append"
+    },
+    "minecraft:audio/ambient_sounds": {
+      "additions": {
+        "sound": "nanotechbody:ambient.bloom.additions",
+        "tick_chance": 0.003
+      },
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000
+      }
     }
   },
   "carvers": [

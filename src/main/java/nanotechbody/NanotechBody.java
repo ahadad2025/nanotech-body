@@ -61,6 +61,15 @@ public class NanotechBody implements ModInitializer {
 		nanotechbody.server.LavaShellServer.init();
 		nanotechbody.server.LightningRodServer.init();
 		nanotechbody.world.NanoStructures.init();
+		// (1.25.0) every kind of data the mod keeps with the world, known before a world loads: one first named later (as
+		// these were, the first time they were used) misses what the world had saved, and the game drops it as unknown.
+		// Seed Nanites in blocks were forgotten so whenever the game or a server started again.
+		java.util.Objects.requireNonNull(nanotechbody.seed.SeedData.SEEDS);
+		java.util.Objects.requireNonNull(nanotechbody.seed.SeedMoves.FALLING);
+		java.util.Objects.requireNonNull(nanotechbody.mob.NaniteMobs.NANITE);
+		java.util.Objects.requireNonNull(nanotechbody.mob.NaniteMobTricks.BURIED);
+		java.util.Objects.requireNonNull(nanotechbody.mob.NaniteAbilities.LIVES);
+		java.util.Objects.requireNonNull(nanotechbody.gadget.Trackers.TAGS);
 		LOG.info("Nanotech Body loaded");
 	}
 }

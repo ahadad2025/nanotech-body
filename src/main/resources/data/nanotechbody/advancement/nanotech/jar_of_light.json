@@ -1,0 +1,35 @@
+{
+  "parent": "nanotechbody:nanotech/into_the_bloom",
+  "criteria": {
+    "got": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "nanotechbody:glimmer_jar"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nanotechbody:glimmer_jar"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.jar_of_light"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.jar_of_light.desc"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "got"
+    ]
+  ],
+  "rewards": {
+    "experience": 5
+  }
+}

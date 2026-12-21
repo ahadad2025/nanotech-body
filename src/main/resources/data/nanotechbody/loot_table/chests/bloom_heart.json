@@ -111,6 +111,16 @@
               "max": 2
             }
           }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "nanotechbody:lurker_jaw",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "nanotechbody:sentry_lens",
+          "weight": 3
         }
       ]
     },

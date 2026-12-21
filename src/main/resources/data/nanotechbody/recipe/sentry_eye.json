@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " L ",
+    "IRI"
+  ],
+  "key": {
+    "L": "nanotechbody:sentry_lens",
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "nanotechbody:sentry_eye",
+    "count": 1
+  }
+}

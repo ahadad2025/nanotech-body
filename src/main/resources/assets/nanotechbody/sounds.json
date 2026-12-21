@@ -455,5 +455,143 @@
       "nanotechbody:sentry_death"
     ],
     "subtitle": "subtitles.nanotechbody.sentry_death"
+  },
+  "bloomback_ambient": {
+    "sounds": [
+      "nanotechbody:bloomback_ambient1",
+      "nanotechbody:bloomback_ambient2",
+      "nanotechbody:bloomback_ambient3"
+    ],
+    "subtitle": "subtitles.nanotechbody.bloomback_ambient"
+  },
+  "bloomback_brush": {
+    "sounds": [
+      "nanotechbody:bloomback_brush1",
+      "nanotechbody:bloomback_brush2"
+    ],
+    "subtitle": "subtitles.nanotechbody.bloomback_brush"
+  },
+  "bloomback_death": {
+    "sounds": [
+      "nanotechbody:bloomback_death"
+    ],
+    "subtitle": "subtitles.nanotechbody.bloomback_death"
+  },
+  "bloomback_hurt": {
+    "sounds": [
+      "nanotechbody:bloomback_hurt1",
+      "nanotechbody:bloomback_hurt2"
+    ],
+    "subtitle": "subtitles.nanotechbody.bloomback_hurt"
+  },
+  "bloomback_regrow": {
+    "sounds": [
+      "nanotechbody:bloomback_regrow"
+    ],
+    "subtitle": "subtitles.nanotechbody.bloomback_regrow"
+  },
+  "lurker_ambient": {
+    "sounds": [
+      "nanotechbody:lurker_ambient1",
+      "nanotechbody:lurker_ambient2"
+    ],
+    "subtitle": "subtitles.nanotechbody.lurker_ambient"
+  },
+  "lurker_bite": {
+    "sounds": [
+      "nanotechbody:lurker_bite1",
+      "nanotechbody:lurker_bite2",
+      "nanotechbody:lurker_bite3"
+    ],
+    "subtitle": "subtitles.nanotechbody.lurker_bite"
+  },
+  "lurker_close": {
+    "sounds": [
+      "nanotechbody:lurker_close1",
+      "nanotechbody:lurker_close2"
+    ],
+    "subtitle": "subtitles.nanotechbody.lurker_close"
+  },
+  "lurker_death": {
+    "sounds": [
+      "nanotechbody:lurker_death"
+    ],
+    "subtitle": "subtitles.nanotechbody.lurker_death"
+  },
+  "lurker_hurt": {
+    "sounds": [
+      "nanotechbody:lurker_hurt1",
+      "nanotechbody:lurker_hurt2"
+    ],
+    "subtitle": "subtitles.nanotechbody.lurker_hurt"
+  },
+  "lurker_hurt_closed": {
+    "sounds": [
+      "nanotechbody:lurker_hurt_closed1",
+      "nanotechbody:lurker_hurt_closed2"
+    ],
+    "subtitle": "subtitles.nanotechbody.lurker_hurt_closed"
+  },
+  "lurker_open": {
+    "sounds": [
+      "nanotechbody:lurker_open1",
+      "nanotechbody:lurker_open2"
+    ],
+    "subtitle": "subtitles.nanotechbody.lurker_open"
+  },
+  "ambient.bloom.additions": {
+    "sounds": [
+      {
+        "name": "nanotechbody:bloom_additions1",
+        "volume": 0.6
+      },
+      {
+        "name": "nanotechbody:bloom_additions2",
+        "volume": 0.6
+      },
+      {
+        "name": "nanotechbody:bloom_additions3",
+        "volume": 0.6
+      },
+      {
+        "name": "nanotechbody:bloom_additions4",
+        "volume": 0.6
+      },
+      {
+        "name": "nanotechbody:bloom_additions5",
+        "volume": 0.6
+      },
+      {
+        "name": "nanotechbody:bloom_additions6",
+        "volume": 0.6
+      }
+    ]
+  },
+  "sentry_eye_on": {
+    "subtitle": "subtitles.nanotechbody.sentry_eye_on",
+    "sounds": [
+      "nanotechbody:sentry_eye_on"
+    ]
+  },
+  "sentry_eye_off": {
+    "subtitle": "subtitles.nanotechbody.sentry_eye_off",
+    "sounds": [
+      "nanotechbody:sentry_eye_off"
+    ]
+  },
+  "moss_trap_snap": {
+    "sounds": [
+      "nanotechbody:lurker_bite1",
+      "nanotechbody:lurker_bite2",
+      "nanotechbody:lurker_bite3"
+    ],
+    "subtitle": "subtitles.nanotechbody.moss_trap_snap"
+  },
+  "moss_trap_reset": {
+    "sounds": [
+      "nanotechbody:lurker_close1",
+      "nanotechbody:lurker_close2"
+    ],
+    "subtitle": "subtitles.nanotechbody.moss_trap_reset"
   }
 }
