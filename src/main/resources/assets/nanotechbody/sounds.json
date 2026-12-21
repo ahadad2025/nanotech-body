@@ -749,5 +749,34 @@
       }
     ],
     "subtitle": "subtitles.nanotechbody.nanite_pool.freeze"
+  },
+  "hive_swarm.lance_charge": {
+    "sounds": [
+      {
+        "name": "nanotechbody:hive_swarm_lance_charge",
+        "attenuation_distance": 40
+      }
+    ],
+    "subtitle": "subtitles.nanotechbody.hive_swarm.lance_charge"
+  },
+  "hive_swarm.lance": {
+    "sounds": [
+      {
+        "name": "nanotechbody:hive_swarm_lance",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.nanotechbody.hive_swarm.lance"
+  },
+  "shaken_loose": {
+    "sounds": [
+      {
+        "name": "nanotechbody:shaken_loose1"
+      },
+      {
+        "name": "nanotechbody:shaken_loose2"
+      }
+    ],
+    "subtitle": "subtitles.nanotechbody.shaken_loose"
   }
 }

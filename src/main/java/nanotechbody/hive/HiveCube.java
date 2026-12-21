@@ -12,11 +12,12 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
 /**
- * One cube of the Hive's swarm's streams (1.29.0): it flies straight and fast, hits for a heart (a shield stops it), and
- * breaks up on whatever it hits. A block stops it; the swarm's own cubes never hurt the swarm.
+ * One cube of the Hive's swarm's streams (1.29.0): it flies straight and fast, hits for a heart and a half (a heart before
+ * 1.30.1; a shield stops it), and breaks up on whatever it hits. A block stops it; the swarm's own cubes never hurt the
+ * swarm.
  */
 public class HiveCube extends ThrowableProjectile {
-	public static final float DAMAGE = 2.0F;
+	public static final float DAMAGE = 3.0F;
 	private static final int LIFE = 50;
 	private float damage = DAMAGE;
 	/** (Tests: how many cubes have hit something living.) */

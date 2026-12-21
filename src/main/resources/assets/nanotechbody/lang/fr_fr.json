@@ -1868,5 +1868,13 @@
   "nanotechbody.advancement.birds_of_a_feather.desc": "Vole avec un coéquipier pendant 10 secondes",
   "item.nanotechbody.hive_armor_trim_smithing_template": "Modèle de forge",
   "item.nanotechbody.hive_armor_trim_smithing_template.new": "Garniture d'armure de ruche",
-  "trim_pattern.nanotechbody.hive": "Garniture d'armure de ruche"
+  "trim_pattern.nanotechbody.hive": "Garniture d'armure de ruche",
+  "death.attack.nanotechbody.unbinding": "%1$s a été transpercé par %2$s",
+  "death.attack.nanotechbody.unbinding.item": "%1$s a été transpercé par %2$s",
+  "subtitles.nanotechbody.hive_swarm.lance_charge": "Le Déchaîné vise",
+  "subtitles.nanotechbody.hive_swarm.lance": "Le Déchaîné frappe",
+  "subtitles.nanotechbody.shaken_loose": "Des nanites se détachent",
+  "nanotechbody.chill.loose": "Secoué : tes nanites ne peuvent pas tenir une grande forme pendant un instant",
+  "nanotechbody.chill.still_loose": "Encore secoué !",
+  "nanotechbody.wheel.busy.loose": "Secoué : tes nanites ne peuvent pas encore tenir une grande forme"
 }

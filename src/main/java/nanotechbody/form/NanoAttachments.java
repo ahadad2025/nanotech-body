@@ -359,6 +359,21 @@ public final class NanoAttachments {
 		return id != null ? id : 0;
 	}
 
+	/**
+	 * (1.30.1) 1 while this player's chill is a shake-loose from The Unbound's spear (see ChillServer.loosen), not the
+	 * cold: the same powers stop, but it looks and reads as nanites shaken loose. Synced to everyone (others see it on you).
+	 */
+	public static final AttachmentType<Integer> LOOSE = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "loose"),
+		builder -> builder.syncWith(net.minecraft.network.codec.ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all())
+	);
+
+	/** Is this player's chill a shake-loose (The Unbound's spear) rather than the cold? */
+	public static boolean loose(final net.minecraft.world.entity.Entity player) {
+		final Integer on = player.getAttached(LOOSE);
+		return on != null && on != 0;
+	}
+
 	/** The entity id of this player's decoy, or 0 if none is out. */
 	public static int decoy(final Player player) {
 		final Integer id = player.getAttached(DECOY);

@@ -31,6 +31,11 @@ public final class NanoDamage {
 	public static final ResourceKey<DamageType> THROWN_BLOCKS = key("thrown_blocks");
 	/** A Nanite Swarm picking at someone (see mob.NaniteSwarm). */
 	public static final ResourceKey<DamageType> NANITE_SWARM = key("nanite_swarm");
+	/**
+	 * (1.30.1) The Unbound's spear: like the Warden's sonic boom, armor, Protection and a shield don't stop it (see the
+	 * damage type tags); Resistance does.
+	 */
+	public static final ResourceKey<DamageType> UNBINDING = key("unbinding");
 	/** (1.25.0) A Moss Trap's bite (see bloom.MossTrapBlock). */
 	public static final ResourceKey<DamageType> MOSS_TRAP = key("moss_trap");
 

@@ -1868,5 +1868,13 @@
   "nanotechbody.advancement.birds_of_a_feather.desc": "Пролети вместе с товарищем по команде 10 секунд",
   "item.nanotechbody.hive_armor_trim_smithing_template": "Кузнечный шаблон",
   "item.nanotechbody.hive_armor_trim_smithing_template.new": "Отделка брони «Улей»",
-  "trim_pattern.nanotechbody.hive": "Отделка брони «Улей»"
+  "trim_pattern.nanotechbody.hive": "Отделка брони «Улей»",
+  "death.attack.nanotechbody.unbinding": "%1$s был пронзён %2$s",
+  "death.attack.nanotechbody.unbinding.item": "%1$s был пронзён %2$s",
+  "subtitles.nanotechbody.hive_swarm.lance_charge": "Нескованный целится",
+  "subtitles.nanotechbody.hive_swarm.lance": "Нескованный наносит удар",
+  "subtitles.nanotechbody.shaken_loose": "Наниты расшатываются",
+  "nanotechbody.chill.loose": "Расшатан: твои наниты на миг не могут держать большую форму",
+  "nanotechbody.chill.still_loose": "Всё ещё расшатан!",
+  "nanotechbody.wheel.busy.loose": "Расшатан: твои наниты пока не могут держать большую форму"
 }

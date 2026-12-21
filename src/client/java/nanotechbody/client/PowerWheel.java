@@ -1303,7 +1303,8 @@ public final class PowerWheel extends Screen {
 		for (Slot slot : slotsFor(player, state)) {
 			working.putIfAbsent(slot.name(), slot);
 		}
-		final String cold = Txt.s("wheel.busy.chilled", "Too cold: your nanites are chilled");
+		final String cold = NanoAttachments.loose(player) ? Txt.s("wheel.busy.loose", "Shaken loose: your nanites can't hold a big shape yet")
+			: Txt.s("wheel.busy.chilled", "Too cold: your nanites are chilled");
 		final List<Slot> all = new ArrayList<>();
 		for (Slot slot : slotsFor(player, state.withChill(0L))) {
 			final Slot still = working.remove(slot.name());

@@ -1868,5 +1868,13 @@
   "nanotechbody.advancement.birds_of_a_feather.desc": "Voe junto com um colega de time por 10 segundos",
   "item.nanotechbody.hive_armor_trim_smithing_template": "Molde de Ferraria",
   "item.nanotechbody.hive_armor_trim_smithing_template.new": "Acabamento de armadura de colmeia",
-  "trim_pattern.nanotechbody.hive": "Acabamento de armadura de colmeia"
+  "trim_pattern.nanotechbody.hive": "Acabamento de armadura de colmeia",
+  "death.attack.nanotechbody.unbinding": "%1$s foi trespassado por %2$s",
+  "death.attack.nanotechbody.unbinding.item": "%1$s foi trespassado por %2$s",
+  "subtitles.nanotechbody.hive_swarm.lance_charge": "O Desatado mira",
+  "subtitles.nanotechbody.hive_swarm.lance": "O Desatado ataca",
+  "subtitles.nanotechbody.shaken_loose": "Nanitos se soltam",
+  "nanotechbody.chill.loose": "Sacudido: seus nanitos não conseguem manter uma forma grande por um instante",
+  "nanotechbody.chill.still_loose": "Ainda sacudido!",
+  "nanotechbody.wheel.busy.loose": "Sacudido: seus nanitos ainda não conseguem manter uma forma grande"
 }

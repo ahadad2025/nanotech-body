@@ -44,9 +44,14 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The Unbound, the Hive's swarm (1.29.0): the nanites of a whole Hive in one huge cloud round a glowing
- * core, 300 health and a boss bar. It rises out of the arena's four pools (see HiveRules) and stays in its Hive:
+ * core, 400 health (300 before 1.30.1) and a boss bar. It rises out of the arena's four pools (see HiveRules) and stays in its Hive:
  * <ul>
  * <li>it circles the arena, sends streams of cubes (HiveCube) at you, and now and then dives through the middle at you;</li>
+ * <li>(1.30.1) every so often it draws its cubes in tight and throws a spear of them at you: a line of light shows where
+ * (it follows you, then locks half a second before it strikes). Like the Warden's sonic boom, armor, Protection and a
+ * shield don't stop it, only Resistance does; a block in the way does. A nanite body it hits is shaken loose for a moment
+ * (see ChillServer.loosen: the shield wall comes down, thrusters cut out, the big shapes end), whatever the world's settings;</li>
+ * <li>(1.30.1) the more hurt it is, the sooner each attack comes round again (up to 40% sooner near the end; its spear 25%);</li>
  * <li>hurt, it pours itself into one of the pools to mend; a pool frozen with snowballs or powder snow (see
  * NanitePoolBlock) can't be used for 30 seconds, and freezing the one it's in throws it out, stunned and hurt;</li>
  * <li>like the Nanite Swarm, fire burns it twice as fast, a splash water bottle breaks a piece off it, arrows half go through;</li>
@@ -72,9 +77,11 @@ public class HiveSwarm extends Monster {
 	public static final int SEEPING = 7;
 	public static final int HUNTING = 8;
 	public static final int GATHERING = 9;
+	/** (1.30.1) Drawing its spear in and aiming it. */
+	public static final int CHARGING = 10;
 
 	/** Health: the whole of it, and a third (each piece after it splits). */
-	public static final float WHOLE = 300.0F;
+	public static final float WHOLE = 400.0F;
 	public static final float THIRD = WHOLE / 3.0F;
 	/** It rises out of the pools for this long (ticks; it can't be hurt meanwhile). */
 	public static final int RISE = 70;
@@ -93,24 +100,24 @@ public class HiveSwarm extends Monster {
 	static final int DIVE_MORE = 70;
 	static final int DIVE_WINDUP = 22;
 	static final double DIVE_SPEED = 1.0;
-	public static final float DIVE_HIT = 8.0F;
+	public static final float DIVE_HIT = 20.0F;
 	/** Mending: below this much of its health, no sooner than this after the last time; how long it pours and how much a tick. */
 	static final float MEND_BELOW = 0.75F;
 	static final int MEND_AGAIN = 300;
 	static final int POUR = 70;
-	public static final float POUR_MEND = 0.45F;
+	public static final float POUR_MEND = 0.6F;
 	/** Thrown out of a pool that freezes under it: stunned this long, hurt this much. */
 	static final int STUN = 50;
-	public static final float COLD_HURT = 8.0F;
+	public static final float COLD_HURT = 10.0F;
 	/** Out of sight this long (ticks), it seeps toward you through whatever's in the way; its bite there, and how often. */
 	static final int HIDDEN = 60;
 	static final double SEEP_SPEED = 0.32;
-	public static final float SEEP_BITE = 4.0F;
+	public static final float SEEP_BITE = 8.0F;
 	/**
 	 * A piece: its bite (and how often), how far out it circles you, how often it darts in (ticks, of which it darts for
 	 * DART), and the time it gathers to join up again (of every CYCLE ticks).
 	 */
-	public static final float PIECE_BITE = 3.0F;
+	public static final float PIECE_BITE = 6.0F;
 	static final int PIECE_BITE_EVERY = 15;
 	static final double PIECE_OUT = 4.0;
 	static final int DART_EVERY = 50;
@@ -124,6 +131,23 @@ public class HiveSwarm extends Monster {
 	public static final float SPLASH_WATER = 12.0F;
 	public static final float SHOTS_HURT = 0.75F;
 	public static final float OPEN_HURTS = 1.5F;
+	/**
+	 * (1.30.1) Its spear: the first this long after it rises, then this often (from-to); how long it follows you with it,
+	 * then holds it still before it strikes (ticks); how far it reaches, how near the line it hits, and how hard.
+	 */
+	static final int LANCE_FIRST = 100;
+	static final int LANCE_MIN = 120;
+	static final int LANCE_MORE = 60;
+	public static final int LANCE_AIM = 20;
+	public static final int LANCE_LOCK = 10;
+	public static final double LANCE_REACH = 24.0;
+	public static final double LANCE_WIDTH = 0.8;
+	public static final float LANCE_HIT = 12.0F;
+	/** (1.30.1) Its attacks come round this much sooner at no health left (in step with how hurt it is); its spear, this much. */
+	static final float PACE_LEAST = 0.6F;
+	static final float LANCE_PACE_LEAST = 0.75F;
+	/** (1.30.1) After a dive or a spear, the other waits at least this long (ticks). */
+	static final int BREATHER = 40;
 	/** How far from its Hive's middle it goes (blocks), and how far it looks for someone. */
 	static final double LEASH = 24.0;
 	static final double SEES = 32.0;
@@ -140,6 +164,8 @@ public class HiveSwarm extends Monster {
 	private int streamIn = STREAM_MIN;
 	private int streamLeft;
 	private int diveIn = DIVE_MIN;
+	private int lanceIn = LANCE_FIRST;
+	private @Nullable Vec3 lanceWay;
 	private @Nullable Vec3 diveFrom;
 	private @Nullable Vec3 diveWay;
 	private boolean diveHit;
@@ -170,7 +196,7 @@ public class HiveSwarm extends Monster {
 	public static AttributeSupplier.Builder createAttributes() {
 		return Monster.createMonsterAttributes()
 			.add(Attributes.MAX_HEALTH, WHOLE)
-			.add(Attributes.ARMOR, 4.0)
+			.add(Attributes.ARMOR, 6.0)
 			.add(Attributes.FLYING_SPEED, 0.6)
 			.add(Attributes.MOVEMENT_SPEED, 0.3)
 			.add(Attributes.ATTACK_DAMAGE, DIVE_HIT)
@@ -236,9 +262,25 @@ public class HiveSwarm extends Monster {
 	public static String diveTrace = "";
 	public static int seeps;
 	public static int seepBites;
+	/** (Tests: spears thrown, and those that hit someone; how much the last hit took off them; where the last one ended.) */
+	public static int lances;
+	public static int lanceHits;
+	public static float lanceTook;
+	public static String lanceTrace = "";
 
 	public void mendAnytime() {
 		this.lastMend = -10000L;
+	}
+
+	/** (Tests: its spear next, as soon as it's circling with you in sight; no dive for a while.) */
+	public void spearNow() {
+		this.lanceIn = 0;
+		this.diveIn = Math.max(this.diveIn, 80);
+	}
+
+	/** (Tests: no spear for a while.) */
+	public void spearLater() {
+		this.lanceIn = 100000;
 	}
 
 	/** Made to rise out of its Hive's pools: home is the arena's middle. */
@@ -283,6 +325,22 @@ public class HiveSwarm extends Monster {
 				this.shownTicks++;
 			}
 		}
+	}
+
+	/** (1.30.1) How soon its attacks come round: 1 unhurt, down to PACE_LEAST with no health left. */
+	public float pace() {
+		return PACE_LEAST + (1.0F - PACE_LEAST) * Math.clamp(this.getHealth() / this.getMaxHealth(), 0.0F, 1.0F);
+	}
+
+	/** A wait of from-to ticks, sooner the more hurt it is. */
+	private int paced(final int min, final int more) {
+		return Math.max(10, Math.round((min + this.getRandom().nextInt(more)) * this.pace()));
+	}
+
+	/** ...and its spear's (it comes round sooner too, but not as much). */
+	private int lancePaced() {
+		final float pace = LANCE_PACE_LEAST + (1.0F - LANCE_PACE_LEAST) * Math.clamp(this.getHealth() / this.getMaxHealth(), 0.0F, 1.0F);
+		return Math.max(10, Math.round((LANCE_MIN + this.getRandom().nextInt(LANCE_MORE)) * pace));
 	}
 
 	/** Its flight: straight where it's steered (no gravity), a little drag. */
@@ -378,10 +436,12 @@ public class HiveSwarm extends Monster {
 			case SEEPING -> this.seeping(level, target);
 			case HUNTING -> this.hunting(level, target, whole);
 			case GATHERING -> this.gathering(level, whole);
+			case CHARGING -> this.charging(level, target);
 			default -> this.setMode(CIRCLING);
 		}
 		// out of sight too long: it comes through the blocks to you
-		if (target != null && this.mode != RISING && this.mode != SEEPING && this.mode != POURING && this.mode != STUNNED && this.mode != TO_POOL) {
+		if (target != null && this.mode != RISING && this.mode != SEEPING && this.mode != POURING && this.mode != STUNNED && this.mode != TO_POOL
+			&& this.mode != CHARGING) {
 			this.hidden = this.hasLineOfSight(target) ? 0 : this.hidden + 1;
 			if (this.hidden > HIDDEN && target.distanceToSqr(this.homeAt()) < LEASH * LEASH) {
 				this.hidden = 0;
@@ -445,9 +505,19 @@ public class HiveSwarm extends Monster {
 				return;
 			}
 		}
+		// (1.30.1) its spear (whole only, between streams)
+		if (--this.lanceIn <= 0 && this.streamLeft == 0 && this.hasLineOfSight(target) && this.pieces().isEmpty()) {
+			this.lanceIn = this.lancePaced();
+			this.diveIn = Math.max(this.diveIn, BREATHER + LANCE_AIM + LANCE_LOCK);
+			this.lanceWay = null;
+			this.setMode(CHARGING);
+			this.playSound(HiveContent.SWARM_LANCE_CHARGE, 4.0F, 1.0F);
+			return;
+		}
 		this.streams(level, target, STREAM_CUBES, HiveCube.DAMAGE);
 		if (--this.diveIn <= 0 && this.hasLineOfSight(target)) {
-			this.diveIn = DIVE_MIN + this.getRandom().nextInt(DIVE_MORE);
+			this.diveIn = this.paced(DIVE_MIN, DIVE_MORE);
+			this.lanceIn = Math.max(this.lanceIn, BREATHER + DIVE_WINDUP);
 			this.streamLeft = 0;
 			this.setMode(WINDUP);
 			this.playSound(HiveContent.SWARM_DIVE, 3.0F, 0.8F);
@@ -464,7 +534,7 @@ public class HiveSwarm extends Monster {
 			return;
 		}
 		if (--this.streamIn <= 0 && this.hasLineOfSight(target)) {
-			this.streamIn = STREAM_MIN + this.getRandom().nextInt(STREAM_MORE);
+			this.streamIn = this.paced(STREAM_MIN, STREAM_MORE);
 			this.streamLeft = cubes;
 			this.playSound(HiveContent.SWARM_STREAM, 2.5F, 0.9F + this.getRandom().nextFloat() * 0.2F);
 		}
@@ -507,6 +577,84 @@ public class HiveSwarm extends Monster {
 			diveTrace = String.format(java.util.Locale.ROOT, "from %.1f %.1f %.1f at %.1f %.1f %.1f;", this.diveFrom.x, this.diveFrom.y, this.diveFrom.z,
 				target.getBoundingBox().getCenter().x, target.getBoundingBox().getCenter().y, target.getBoundingBox().getCenter().z);
 			this.setMode(DIVING);
+		}
+	}
+
+	// ---------------------------------------------------------------- its spear (1.30.1)
+
+	/** Where a spear from here this way ends: the first block in the way, or as far as it reaches. */
+	private Vec3 lanceEnd(final ServerLevel level, final Vec3 from, final Vec3 way) {
+		final Vec3 far = from.add(way.scale(LANCE_REACH));
+		final net.minecraft.world.phys.BlockHitResult hit = level.clip(new net.minecraft.world.level.ClipContext(from, far,
+			net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+		return hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? far : hit.getLocation();
+	}
+
+	/**
+	 * Drawing its spear in: it follows you for LANCE_AIM ticks, then holds still for LANCE_LOCK and strikes. The line it'll
+	 * strike along shows in light the whole time: dim and thin while it follows you, bright once it's locked.
+	 */
+	private void charging(final ServerLevel level, final @Nullable LivingEntity target) {
+		this.setDeltaMovement(this.getDeltaMovement().scale(0.75));
+		final Vec3 from = this.getBoundingBox().getCenter();
+		if (this.modeTicks <= LANCE_AIM || this.lanceWay == null) {
+			if (!this.good(target)) {
+				this.lanceWay = null;
+				this.setMode(CIRCLING);
+				return;
+			}
+			this.getLookControl().setLookAt(target, 30.0F, 30.0F);
+			final Vec3 way = target.getBoundingBox().getCenter().subtract(from);
+			this.lanceWay = way.lengthSqr() > 1.0E-4 ? way.normalize() : new Vec3(0.0, -1.0, 0.0);
+		}
+		final boolean locked = this.modeTicks > LANCE_AIM;
+		if (this.modeTicks % 2 == 0 || locked) {
+			final Vec3 end = this.lanceEnd(level, from, this.lanceWay);
+			final double length = end.distanceTo(from);
+			final net.minecraft.core.particles.DustParticleOptions dust = new net.minecraft.core.particles.DustParticleOptions(locked ? 0xE8FFFF : 0x7CF7EE,
+				locked ? 1.1F : 0.8F);
+			for (double d = 1.0; d < length; d += locked ? 0.45 : 0.6) {
+				final Vec3 at = from.add(this.lanceWay.scale(d));
+				level.sendParticles(dust, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
+			}
+		}
+		if (this.modeTicks >= LANCE_AIM + LANCE_LOCK) {
+			this.strike(level, from, this.lanceWay);
+			this.lanceWay = null;
+			this.angle = Math.atan2(this.getZ() - this.homeAt().z, this.getX() - this.homeAt().x);
+			this.setMode(CIRCLING);
+		}
+	}
+
+	/** The spear strikes: everyone along the line (near enough it) is hit, and a nanite body is shaken loose. */
+	private void strike(final ServerLevel level, final Vec3 from, final Vec3 way) {
+		final Vec3 end = this.lanceEnd(level, from, way);
+		lances++;
+		lanceTrace = String.format(java.util.Locale.ROOT, "from %.1f %.1f %.1f to %.1f %.1f %.1f (%.1f blocks)", from.x, from.y, from.z, end.x, end.y,
+			end.z, end.distanceTo(from));
+		this.playSound(HiveContent.SWARM_LANCE, 5.0F, 1.0F);
+		final net.minecraft.core.particles.DustParticleOptions dust = new net.minecraft.core.particles.DustParticleOptions(0x5CF2E8, 1.4F);
+		final double length = end.distanceTo(from);
+		for (double d = 0.8; d < length; d += 0.3) {
+			final Vec3 at = from.add(way.scale(d));
+			level.sendParticles(dust, at.x, at.y, at.z, 2, 0.06, 0.06, 0.06, 0.02);
+		}
+		level.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, end.x, end.y, end.z, 14, 0.25, 0.25, 0.25, 0.25);
+		final AABB along = new AABB(from, end).inflate(LANCE_WIDTH + 1.0);
+		for (LivingEntity hit : level.getEntitiesOfClass(LivingEntity.class, along, e -> e != this && !(e instanceof HiveSwarm) && e.isAlive()
+			&& !(e instanceof Player p && (p.isCreative() || p.isSpectator())))) {
+			final AABB box = hit.getBoundingBox().inflate(LANCE_WIDTH);
+			if (!box.contains(from) && box.clip(from, end).isEmpty()) {
+				continue;
+			}
+			final float before = hit.getHealth() + hit.getAbsorptionAmount();
+			if (hit.hurtServer(level, NanoDamage.of(level, NanoDamage.UNBINDING, this, this), LANCE_HIT)) {
+				lanceHits++;
+			}
+			lanceTook = before - hit.getHealth() - hit.getAbsorptionAmount();
+			if (hit instanceof ServerPlayer player) {
+				nanotechbody.server.ChillServer.loosen(player, nanotechbody.server.ChillServer.LOOSE_TICKS, "The Unbound's spear");
+			}
 		}
 	}
 
@@ -946,7 +1094,7 @@ public class HiveSwarm extends Monster {
 		this.splitIn = input.getIntOr("SplitIn", -1);
 		this.lastMend = input.getLongOr("LastMend", -10000L);
 		final int mode = input.getIntOr("Mode", CIRCLING);
-		this.setMode(mode == RISING || mode == SEEPING ? CIRCLING : mode);
+		this.setMode(mode == RISING || mode == SEEPING || mode == CHARGING ? CIRCLING : mode);
 		if (this.hasCustomName()) {
 			this.bar.setName(this.getDisplayName());
 		}
