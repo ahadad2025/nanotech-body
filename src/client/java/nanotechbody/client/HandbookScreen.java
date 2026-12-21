@@ -35,7 +35,8 @@ public final class HandbookScreen extends Screen {
 	private static List<Item> gadgets() {
 		return List.of(NanoItems.SEED_NANITES, Gadgets.GLOW_NANITES, NanoItems.NANITE_FOAM, Gadgets.RECALL_TONIC, Gadgets.RECALL_VIAL_AND_HUB,
 			Gadgets.NANITE_DIGGER, Gadgets.TRACKER_DART, Gadgets.TRACKER_ARROW, Gadgets.NANITE_TAG, Gadgets.NANITE_BRUSH, Gadgets.NANITEBALL,
-			Gadgets.NANITE_ARROW, NanoItems.MENDING_NANITES, NanoItems.MEDICAL_NANITES, NanoItems.NANITE_MAGNET, nanotechbody.base.BaseItems.ITEM);
+			Gadgets.NANITE_ARROW, NanoItems.MENDING_NANITES, NanoItems.MEDICAL_NANITES, NanoItems.NANITE_MAGNET, nanotechbody.base.BaseItems.ITEM,
+			nanotechbody.bloom.Bloom.CUBE_CACHE_ITEM);
 	}
 
 	private int chapter;

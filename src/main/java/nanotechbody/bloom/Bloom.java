@@ -56,6 +56,36 @@ public final class Bloom {
 		return Registry.register(BuiltInRegistries.BLOCK, key, make.apply(properties.setId(key)));
 	}
 
+	/** (1.26.0) Shard Glass's (and its pane's) properties: the game's glass, violet and glowing softly. */
+	private static BlockBehaviour.Properties glass() {
+		return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.HAT)
+			.strength(0.3F).sound(BlockSoundSets.GLASS).lightLevel(state -> 6).noOcclusion().isValidSpawn((state, level, pos, type) -> false)
+			.isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos, box) -> false);
+	}
+
+	private static Item cubeCacheItem() {
+		final ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, BuiltInRegistries.BLOCK.getKey(CUBE_CACHE));
+		return Registry.register(BuiltInRegistries.ITEM, key, new CubeCacheItem(CUBE_CACHE, new Item.Properties().setId(key).useBlockDescriptionPrefix()));
+	}
+
+	private static Item cubeBloomOnAStick() {
+		final ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id("cube_bloom_on_a_stick"));
+		return Registry.register(BuiltInRegistries.ITEM, key, new net.minecraft.world.item.FoodOnAStickItem<>(BloomMobs.BLOOMBACK, 7,
+			new Item.Properties().setId(key).durability(25)));
+	}
+
+	private static Item shardArrowItem() {
+		final ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id("shard_arrow"));
+		return Registry.register(BuiltInRegistries.ITEM, key, new ShardArrowItem(new Item.Properties().setId(key).rarity(Rarity.UNCOMMON)
+			.dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.DEFAULT_PROJECTILE)));
+	}
+
+	private static net.minecraft.world.entity.EntityType<ShardArrow> shardArrowEntity() {
+		final ResourceKey<net.minecraft.world.entity.EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, id("shard_arrow"));
+		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, net.minecraft.world.entity.EntityType.Builder.<ShardArrow>of(ShardArrow::new,
+			net.minecraft.world.entity.MobCategory.MISC).sized(0.5F, 0.5F).eyeHeight(0.13F).clientTrackingRange(4).updateInterval(20).build(key));
+	}
+
 	/** (1.25.0) An item that isn't a block. */
 	private static Item plainItem(final String name, final Rarity rarity) {
 		final ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id(name));
@@ -131,11 +161,32 @@ public final class Bloom {
 		.mapColor(MapColor.COLOR_GRAY).strength(3.0F, 6.0F).requiresCorrectToolForDrops().sound(BlockSoundSets.METAL)
 		.lightLevel(state -> state.getValue(SentryEyeBlock.POWERED) ? 4 : 0));
 
+	/** (1.26.0) A crate of nanite steel that tamed Tumblers call home (see CubeCacheBlock). */
+	public static final Block CUBE_CACHE = block("cube_cache", CubeCacheBlock::new, BlockBehaviour.Properties.of()
+		.mapColor(MapColor.COLOR_GRAY).strength(2.5F, 6.0F).sound(BlockSoundSets.METAL));
+	public static final net.minecraft.world.level.block.entity.BlockEntityType<CubeCacheBlockEntity> CUBE_CACHE_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, id("cube_cache"), new net.minecraft.world.level.block.entity.BlockEntityType<>(CubeCacheBlockEntity::new,
+			java.util.Set.of(CUBE_CACHE)));
+
+	/** (1.26.0) Violet glass made with a Shardling Crystal, glowing softly (see ShardGlassBlock), and its pane. */
+	public static final Block SHARD_GLASS = block("shard_glass", ShardGlassBlock::new, glass());
+	public static final Block SHARD_GLASS_PANE = block("shard_glass_pane", ShardGlassPaneBlock::new, glass());
+
 	public static final Item BLOOM_MOSS_ITEM = item(BLOOM_MOSS, Rarity.COMMON);
 	public static final Item MOSS_TRAP_ITEM = item(MOSS_TRAP, Rarity.UNCOMMON);
 	/** (1.25.0) What a Lurker leaves: its jaw, teeth and all (a Moss Trap's makings). */
 	public static final Item LURKER_JAW = plainItem("lurker_jaw", Rarity.COMMON);
 	public static final Item SENTRY_EYE_ITEM = item(SENTRY_EYE, Rarity.UNCOMMON);
+	/** (1.26.0) What a Shardling leaves now and then: a crystal of its shards (Shard Glass and Shard Arrows). */
+	public static final Item SHARDLING_CRYSTAL = plainItem("shardling_crystal", Rarity.COMMON);
+	public static final Item CUBE_CACHE_ITEM = cubeCacheItem();
+	/** (1.26.0) Steers a saddled Bloomback, as a carrot on a stick steers a pig; right-click for a trot. */
+	public static final Item CUBE_BLOOM_ON_A_STICK = cubeBloomOnAStick();
+	public static final Item SHARD_GLASS_ITEM = item(SHARD_GLASS, Rarity.COMMON);
+	public static final Item SHARD_GLASS_PANE_ITEM = item(SHARD_GLASS_PANE, Rarity.COMMON);
+	/** (1.26.0) Shard Arrows: they burst into five shards on whatever they hit (see ShardArrow). */
+	public static final Item SHARD_ARROW = shardArrowItem();
+	public static final net.minecraft.world.entity.EntityType<ShardArrow> SHARD_ARROW_ENTITY = shardArrowEntity();
 	/** (1.25.0) What a Sentry leaves now and then: its lens (a Sentry Eye's makings). */
 	public static final Item SENTRY_LENS = plainItem("sentry_lens", Rarity.COMMON);
 	public static final Item LATTICE_ITEM = item(LATTICE, Rarity.COMMON);
@@ -150,7 +201,14 @@ public final class Bloom {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> {
 			output.accept(LURKER_JAW);
 			output.accept(SENTRY_LENS);
+			output.accept(SHARDLING_CRYSTAL);
 		});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COLORED_BLOCKS).register(output -> {
+			output.accept(SHARD_GLASS_ITEM);
+			output.accept(SHARD_GLASS_PANE_ITEM);
+		});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(output -> output.accept(SHARD_ARROW));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> output.accept(CUBE_BLOOM_ON_A_STICK));
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.REDSTONE_BLOCKS).register(output -> {
 			output.accept(SENTRY_EYE_ITEM);
 			output.accept(MOSS_TRAP_ITEM);
@@ -164,6 +222,7 @@ public final class Bloom {
 			output.accept(BLOOM_CORE_ITEM);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(output -> {
+			output.accept(CUBE_CACHE_ITEM);
 			output.accept(MOSS_TRAP_ITEM);
 			output.accept(GLIMMER_JAR_ITEM);
 			output.accept(GlimmerJarBlock.jar(GlimmerJarBlock.Color.GOLD));

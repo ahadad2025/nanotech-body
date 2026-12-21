@@ -42,8 +42,16 @@ import org.jspecify.annotations.Nullable;
  * it stands. Brush its back (as an armadillo's) and a Glow Nanite comes loose, but that's its garden gone: it grows back
  * in five minutes, or at once if you feed it a Cube Bloom. Cube Blooms are what it follows, and what it breeds on.
  */
-public class Bloomback extends Animal {
+public class Bloomback extends Animal implements net.minecraft.world.entity.ItemSteerable {
 	private static final EntityDataAccessor<Boolean> BARE = SynchedEntityData.defineId(Bloomback.class, EntityDataSerializers.BOOLEAN);
+	/** (1.26.0) How long its trot lasts (a Cube Bloom on a Stick's boost, as a pig's). */
+	private static final EntityDataAccessor<Integer> BOOST_TIME = SynchedEntityData.defineId(Bloomback.class, EntityDataSerializers.INT);
+	/** (1.26.0) The light its garden casts round a rider at night. */
+	public static final int LIGHT = 12;
+	private final net.minecraft.world.entity.ItemBasedSteering steering = new net.minecraft.world.entity.ItemBasedSteering(this.entityData, BOOST_TIME);
+	/** (1.26.0) Where its light is now (a light block it set down), and one left from before a reload, to take back. */
+	private @Nullable BlockPos light;
+	private @Nullable BlockPos staleLight;
 	/** How long its garden takes to grow back (ticks). */
 	public static final int REGROW = 6000;
 	/** About how often (one tick in this many) a Cube Bloom takes root under it. */
@@ -58,7 +66,8 @@ public class Bloomback extends Animal {
 	}
 
 	public static AttributeSupplier.Builder createAttributes() {
-		return Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 14.0).add(Attributes.MOVEMENT_SPEED, 0.2).add(Attributes.TEMPT_RANGE, 10.0);
+		return Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 14.0).add(Attributes.MOVEMENT_SPEED, 0.2).add(Attributes.TEMPT_RANGE, 10.0)
+			.add(Attributes.STEP_HEIGHT, 1.0);
 	}
 
 	/** Where one may come on its own: on the Bloom's moss (or grass), in the light. */
@@ -72,6 +81,7 @@ public class Bloomback extends Animal {
 	protected void defineSynchedData(final SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(BARE, false);
+		builder.define(BOOST_TIME, 0);
 	}
 
 	/** Brushed bare: its garden not grown back yet. */
@@ -82,6 +92,136 @@ public class Bloomback extends Animal {
 	public void setBare(final boolean bare) {
 		this.entityData.set(BARE, bare);
 		this.regrow = bare ? REGROW : 0;
+	}
+
+	// ---------------------------------------------------------------- (1.26.0) riding it
+
+	@Override
+	public void onSyncedDataUpdated(final EntityDataAccessor<?> accessor) {
+		if (BOOST_TIME.equals(accessor) && this.level().isClientSide()) {
+			this.steering.onSynced();
+		}
+		super.onSyncedDataUpdated(accessor);
+	}
+
+	@Override
+	public boolean canUseSlot(final net.minecraft.world.entity.EquipmentSlot slot) {
+		return slot != net.minecraft.world.entity.EquipmentSlot.SADDLE ? super.canUseSlot(slot) : this.isAlive() && !this.isBaby();
+	}
+
+	@Override
+	protected boolean canDispenserEquipIntoSlot(final net.minecraft.world.entity.EquipmentSlot slot) {
+		return slot == net.minecraft.world.entity.EquipmentSlot.SADDLE ? this.isAlive() && !this.isBaby() : super.canDispenserEquipIntoSlot(slot);
+	}
+
+	@Override
+	public net.minecraft.core.Holder<SoundEvent> getSaddleEquipSound() {
+		return net.minecraft.world.entity.Saddleable.DEFAULT_EQUIP_SOUND;
+	}
+
+	/** Whoever's in front, holding a Cube Bloom on a Stick, steers it (as a pig with a carrot on a stick). */
+	@Override
+	public net.minecraft.world.entity.@Nullable LivingEntity getControllingPassenger() {
+		if (this.isSaddled() && this.getFirstPassenger() instanceof Player player && player.isHolding(Bloom.CUBE_BLOOM_ON_A_STICK)) {
+			return player;
+		}
+		return super.getControllingPassenger();
+	}
+
+	@Override
+	protected void tickRidden(final Player player, final net.minecraft.world.phys.Vec3 input) {
+		super.tickRidden(player, input);
+		this.setRot(player.getYRot(), player.getXRot() * 0.5F);
+		this.yRotO = this.yBodyRot = this.yHeadRot = this.getYRot();
+		this.steering.tickBoost();
+	}
+
+	@Override
+	protected net.minecraft.world.phys.Vec3 getRiddenInput(final Player player, final net.minecraft.world.phys.Vec3 input) {
+		return new net.minecraft.world.phys.Vec3(0.0, 0.0, 1.0);
+	}
+
+	/** A little faster than a walk; a trot takes it half again past that, and more. */
+	@Override
+	protected float getRiddenSpeed(final Player player) {
+		return (float) (this.getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.6 * (1.0 + (this.steering.boostFactor() - 1.0) * 0.5));
+	}
+
+	@Override
+	public boolean boost() {
+		return this.steering.boost(this.getRandom());
+	}
+
+	/** Trotting (a Cube Bloom on a Stick's boost): Lurkers wake for that, not for a rider at a walk. */
+	public boolean trotting() {
+		return this.steering.boostFactor() > 1.01F;
+	}
+
+	/** Two can ride, one behind the other (as on a camel). */
+	@Override
+	protected boolean canAddPassenger(final net.minecraft.world.entity.Entity passenger) {
+		return this.getPassengers().size() < 2;
+	}
+
+	@Override
+	protected net.minecraft.world.phys.Vec3 getPassengerAttachmentPoint(final net.minecraft.world.entity.Entity passenger,
+		final net.minecraft.world.entity.EntityDimensions dimensions, final float scale) {
+		final int seat = Math.max(this.getPassengers().indexOf(passenger), 0);
+		final double back = this.getPassengers().size() > 1 && seat > 0 ? -0.55 : 0.1;
+		return new net.minecraft.world.phys.Vec3(0.0, dimensions.height() * 0.78, back * scale).yRot(-this.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD);
+	}
+
+	/** Its light while someone rides it in the dark: a light block (12) on its back, moving with it, taken back behind it. */
+	private void updateLight(final ServerLevel level) {
+		if (this.staleLight != null) {
+			takeLight(level, this.staleLight);
+			this.staleLight = null;
+		}
+		final boolean dark = !level.isBrightOutside() || level.getBrightness(net.minecraft.world.level.LightLayer.SKY, this.blockPosition()) < 8;
+		BlockPos at = null;
+		if (this.isVehicle() && this.isAlive() && dark && !this.bare()) {
+			for (BlockPos spot : new BlockPos[] {this.blockPosition().above(), this.blockPosition()}) {
+				if (spot.equals(this.light) || level.getBlockState(spot).isAir()) {
+					at = spot;
+					break;
+				}
+			}
+		}
+		if (java.util.Objects.equals(at, this.light)) {
+			return;
+		}
+		if (this.light != null) {
+			takeLight(level, this.light);
+		}
+		this.light = at;
+		if (at != null) {
+			level.setBlock(at, net.minecraft.world.level.block.Blocks.LIGHT.defaultBlockState()
+				.setValue(net.minecraft.world.level.block.LightBlock.LEVEL, LIGHT), net.minecraft.world.level.block.Block.UPDATE_ALL);
+			for (net.minecraft.world.entity.Entity rider : this.getPassengers()) {
+				if (rider instanceof net.minecraft.server.level.ServerPlayer sp && !level.isBrightOutside()) {
+					nanotechbody.server.Advance.award(sp, "garden_path");
+				}
+			}
+		}
+	}
+
+	/** Takes back a light it set down (only if it's still that light). */
+	private static void takeLight(final ServerLevel level, final BlockPos at) {
+		if (level.isLoaded(at)) {
+			final BlockState state = level.getBlockState(at);
+			if (state.is(net.minecraft.world.level.block.Blocks.LIGHT) && state.getValue(net.minecraft.world.level.block.LightBlock.LEVEL) == LIGHT) {
+				level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+			}
+		}
+	}
+
+	@Override
+	public void remove(final net.minecraft.world.entity.Entity.RemovalReason reason) {
+		if (this.light != null && this.level() instanceof ServerLevel level) {
+			takeLight(level, this.light);
+			this.light = null;
+		}
+		super.remove(reason);
 	}
 
 	@Override
@@ -135,6 +275,14 @@ public class Bloomback extends Animal {
 			}
 			return InteractionResult.SUCCESS;
 		}
+		if (this.isSaddled() && !this.isBaby() && this.getPassengers().size() < 2 && !player.isSecondaryUseActive() && !this.isFood(held)
+			&& !held.is(Items.SADDLE) && !held.is(Items.SHEARS)) {
+			// (1.26.0) up you get (a second rider sits behind the first)
+			if (!this.level().isClientSide()) {
+				player.startRiding(this);
+			}
+			return InteractionResult.SUCCESS;
+		}
 		if (this.bare() && this.isFood(held)) {
 			// a Cube Bloom grows its garden back at once
 			if (this.level() instanceof ServerLevel) {
@@ -171,6 +319,9 @@ public class Bloomback extends Animal {
 			}
 			return;
 		}
+		if (this.tickCount % 5 == 0 && this.level() instanceof ServerLevel level) {
+			this.updateLight(level);
+		}
 		if (this.bare()) {
 			if (--this.regrow <= 0) {
 				this.setBare(false);
@@ -205,6 +356,10 @@ public class Bloomback extends Animal {
 		super.addAdditionalSaveData(output);
 		output.putBoolean("Bare", this.bare());
 		output.putInt("Regrow", this.regrow);
+		this.steering.save(output);
+		if (this.light != null) {
+			output.store("LightAt", BlockPos.CODEC, this.light);
+		}
 	}
 
 	@Override
@@ -212,6 +367,9 @@ public class Bloomback extends Animal {
 		super.readAdditionalSaveData(input);
 		this.entityData.set(BARE, input.getBooleanOr("Bare", false));
 		this.regrow = input.getIntOr("Regrow", 0);
+		this.steering.load(input);
+		// a light left from before: taken back on its first turn
+		this.staleLight = input.read("LightAt", BlockPos.CODEC).orElse(null);
 	}
 
 	@Override

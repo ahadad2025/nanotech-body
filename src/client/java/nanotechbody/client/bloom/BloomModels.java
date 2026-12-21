@@ -106,6 +106,11 @@ public final class BloomModels {
 		final PartDefinition bloom4 = body.addOrReplaceChild("bloom4", CubeListBuilder.create().texOffs(56, 0).addBox(-0.5F, -3.0F, -0.5F, 1.0F, 3.0F, 1.0F).texOffs(50, 40).addBox(-1.5F, -6.0F, -1.5F, 3.0F, 3.0F, 3.0F), PartPose.offset(0.0F, -5.5F, -6.5F));
 		final PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 25).addBox(-4.0F, -4.0F, -7.0F, 8.0F, 8.0F, 7.0F).texOffs(30, 25).addBox(-3.0F, 0.5F, -9.0F, 6.0F, 3.0F, 2.0F), PartPose.offset(0.0F, 12.0F, -8.0F));
 		final PartDefinition tail = body.addOrReplaceChild("tail", CubeListBuilder.create().texOffs(30, 30).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 2.0F, 3.0F), PartPose.offset(0.0F, -2.0F, 8.0F));
+		// (1.26.0) its saddle: a seat on the moss, cantle and pommel, flaps down its sides (shown only when it's saddled)
+		body.addOrReplaceChild("saddle", CubeListBuilder.create().texOffs(0, 56).addBox(-6.0F, -7.5F, -3.0F, 12.0F, 1.0F, 6.0F)
+			.texOffs(36, 56).addBox(-3.0F, -9.5F, 2.0F, 6.0F, 2.0F, 1.0F).texOffs(36, 59).addBox(-1.0F, -9.5F, -3.0F, 2.0F, 2.0F, 1.0F)
+			.texOffs(50, 46).addBox(-7.0F, -7.5F, -2.0F, 1.0F, 5.0F, 4.0F).texOffs(50, 46).mirror().addBox(6.0F, -7.5F, -2.0F, 1.0F, 5.0F, 4.0F),
+			PartPose.ZERO);
 		final PartDefinition leg_front_right = root.addOrReplaceChild("leg_front_right", CubeListBuilder.create().texOffs(46, 25).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 6.0F, 4.0F), PartPose.offset(-3.5F, 18.0F, -5.5F));
 		final PartDefinition leg_front_left = root.addOrReplaceChild("leg_front_left", CubeListBuilder.create().texOffs(46, 25).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 6.0F, 4.0F), PartPose.offset(3.5F, 18.0F, -5.5F));
 		final PartDefinition leg_back_right = root.addOrReplaceChild("leg_back_right", CubeListBuilder.create().texOffs(46, 25).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 6.0F, 4.0F), PartPose.offset(-3.5F, 18.0F, 5.5F));

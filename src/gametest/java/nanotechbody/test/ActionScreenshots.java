@@ -399,6 +399,15 @@ public class ActionScreenshots implements FabricClientGameTest {
 			if (only.contains("walk125")) {
 				Gallery125Parts.walk(context, server);
 			}
+			if (only.contains("shards126")) {
+				Gallery126Parts.shards(context, server);
+			}
+			if (only.contains("cache126")) {
+				Gallery126Parts.cache(context, server);
+			}
+			if (only.contains("ride126")) {
+				Gallery126Parts.ride(context, server);
+			}
 			if (only.contains("looks120")) {
 				Gallery120Parts.looks(context, server);
 			}
