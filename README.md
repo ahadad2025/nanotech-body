@@ -34,7 +34,7 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 | Copy a player | Press M at a player | Take on their skin (and name, if you like); M looking away gives you yours back |
 | Copy a mob | Press M at a mob | Become a copy of it; mobs of that kind leave you alone. M at another mob becomes that one; M looking away changes you back |
 | Scout swarm | Press Y | A flying cloud of cubes that fits through tiny gaps; sprint to boost; Y again pulls you back together; from 1.27.0, jump while you touch Lattice to ride along it at 30 blocks a second (crouch to drop out) |
-| Thrusters | Jump twice quickly (three times in creative; with an elytra worn or inside you, two jumps open the elytra, and jumping while gliding lights them) | Fly where you look; sprint boosts, sprint twice cruises (you fly on by yourself, steering by looking), let go to hover |
+| Thrusters | Jump twice quickly (three times in creative; with an elytra worn or inside you, two jumps open the elytra, and jumping while gliding lights them; from 1.30.0, while the rain holds you, two jumps light them even with an elytra inside) | Fly where you look; sprint boosts, sprint twice cruises (you fly on by yourself, steering by looking), let go to hover |
 | Grapple arm | Right-click a far block or mob with an empty hand | Reel yourself to the block (up to 64 blocks, or whatever the world's operator sets), or grab the mob and reel it in to you (a hostile one takes a little damage while the hand holds it) |
 | Shield wall | Hold Z | A 3 by 2 wall that stops arrows, mobs and players. You stand inside it: hits on it cost energy instead of health, and walking forward pushes it on |
 | Bridge | Crouch at an edge and keep pushing forward | A bridge out the way you look, up to 28 blocks: across a gap or water, or a ramp up or down. You ride it as the crest of a wave, and it rolls up behind you (jump to hop off) |
@@ -275,7 +275,7 @@ Things made with Seed Nanites, for anyone (no nanites in you needed). Their reci
 - **Cube Cache** (from 1.26.0; a chest, 4 iron and Seed Nanites): a 27-slot store your tamed Tumblers call home. Crouch and right-click it with an empty hand to call your tamed Tumblers within 16 blocks to it. From then on they gather whatever's lying within 24 blocks of it, not of you, and bring it home when they're full or after a minute (a full cache, they wait). Hoppers and comparators work with it; break it and they come back to you.
 
 ## Advancements and challenges
-From 1.11.0. A **Nanotech Body** tab in the advancements screen (L) shows up once you have copper or Seed Nanites, or meet a nanite mob. Its main line is the way to your nanites (Something in the copper, Seeded, The real thing, Part of you now), with a branch for each gadget (Lights on, Hold back the lava, Home in one sip, Let it dig, Tagged, A trader in the know) and Up and away for the first steps. From 1.14.0, Feeding time (your first upgrade) and Someone else's notes (reading the notes in an abandoned nanite camp) are on it too. From 1.25.0 there are seven for the Nanite Bloom: Into the Bloom, The Heart of It, Jar of Light, Not Moss (bitten by a Lurker), Light Feet (sneaking right past one), Garden Party (brushing a Bloomback) and Green Thumb (breeding two), from 1.26.0 Garden Path (riding a Bloomback at night), from 1.27.0 Caught Lightning and Road of Light (riding the Lattice), from 1.28.0 The Bloom Beneath (finding the Deep Bloom), and from 1.29.0 The Hive (finding one), Scattered (beating The Unbound, a challenge frame) and Off the charts (an upgrade at level IV). Everything in it gives a little experience, never items.
+From 1.11.0. A **Nanotech Body** tab in the advancements screen (L) shows up once you have copper or Seed Nanites, or meet a nanite mob. Its main line is the way to your nanites (Something in the copper, Seeded, The real thing, Part of you now), with a branch for each gadget (Lights on, Hold back the lava, Home in one sip, Let it dig, Tagged, A trader in the know) and Up and away for the first steps. From 1.14.0, Feeding time (your first upgrade) and Someone else's notes (reading the notes in an abandoned nanite camp) are on it too. From 1.25.0 there are seven for the Nanite Bloom: Into the Bloom, The Heart of It, Jar of Light, Not Moss (bitten by a Lurker), Light Feet (sneaking right past one), Garden Party (brushing a Bloomback) and Green Thumb (breeding two), from 1.26.0 Garden Path (riding a Bloomback at night), from 1.27.0 Caught Lightning and Road of Light (riding the Lattice), from 1.28.0 The Bloom Beneath (finding the Deep Bloom), from 1.29.0 The Hive (finding one), Scattered (beating The Unbound, a challenge frame) and Off the charts (an upgrade at level IV), and from 1.30.0 Pass It On (sharing 100 energy with friends) and Birds of a Feather (flying together for 10 seconds). Everything in it gives a little experience, never items.
 
 **Challenges:** Three-point landing (a superhero landing from 50 blocks or more), Frequent flyer (1,000 blocks on thrusters and the glider without touching the ground), Diamond sense (mine diamond ore within 10 seconds of scanning it), Bridge over troubled water (cross 12 blocks of water on your own bridge), Moo (disguise yourself as a cow), Just a block (a hostile mob passes within 3 blocks while you're a block), Full charge (a kinetic blast at full charge), Hold the line (stop 20 damage with one shield wall), Night watch (defend a village through a night), Struck (get struck by lightning with a lightning rod inside you, from 1.14.0) and All of it (every other one). Three-point landing earns **silver** suit lights, Frequent flyer **gold**, Struck **electric** (flickering blue and white), and All of it a slow **rainbow shimmer**; **copper** lights are there for everyone.
 
@@ -379,7 +379,7 @@ From 1.19.5. The nanites that got away from the camps kept building, and in plac
 ## The Deep Bloom
 From 1.28.0. Under and around the Nanite Bloom, its caves: floors of Bloom Moss with Cube Blooms on them, ceilings of **Bloomstone** (stone shot through with tiny glowing cubes) hung with glowing **Glimroots**, columns of Lattice, and Nanite Pools in the floor, in a blue-green haze. Lurkers lie in wait on its floors, Nanite Swarms make their home there and Glimmers drift through it, and it holds more redstone and more large copper veins than other caves. On the surface, a lattice tree whose roots of Lattice reach all the way down marks one, as an azalea tree marks lush caves (as a swarm, you can ride those roots down). `/locate biome nanotechbody:deep_bloom` finds the nearest.
 - **Nanite Pools:** knee-deep pools of loose, glowing nanites. You wade through them slower; standing in one, the nanites in you refill twice as fast, and the Bloom's creatures and nanite mobs mend in them. Scoop one up with an empty bucket (a **Bucket of Nanites**) and pour it out wherever you like
-- **Nightbloom,** a music disc: an original, slow and moody track (2:24), made for the Bloom: strings, piano, a slow beat and the Bloom's own chimes. One Bloom Heart chest in four has it
+- **Nightbloom,** a music disc (its label: CLDE — Nightbloom): an original, slow and moody track (2:24), made for the Bloom: strings, piano, a slow beat and the Bloom's own chimes. One Bloom Heart chest in four has it
 
 ## The Hive
 From 1.29.0. In about one Deep Bloom in four, the nanites have built their own nest deep in the rock, about 50 blocks down: **halls of cells like a honeycomb**, their seams lit by Lattice, round a **domed arena** with four Nanite Pools at its edge and a Glimmer Jar on a pedestal by each. Nanite Swarms and Sentries keep its halls, two chests wait in them, and three tunnels run out through the rock. `/locate structure nanotechbody:hive` finds the nearest.
@@ -390,9 +390,26 @@ From 1.29.0. In about one Deep Bloom in four, the nanites have built their own n
   - at half its health it **splits in three**: the pieces circle you, darting in to bite, and every so often try to join up again. Beat each one before it gets back: joined up, it can mend again, and splits again a while later
   - hide behind blocks and it seeps through to you, picking apart the blocks round you as it comes (where mobs can break blocks; not inside a dome that's on)
 - **The Swarm Heart:** The Unbound leaves one every time it's beaten. Feed it to your nanites to take one upgrade from III to IV (see Growing stronger)
-- **The Hive Vault:** in the Hive's biggest cell. It opens once for each player who was there when The Unbound was beaten: Seed Nanites, Glow Nanites, and one time in four the music disc Nightbloom. No one can break it
+- **The Hive Vault:** in the Hive's biggest cell. It opens once for each player who was there when The Unbound was beaten (no one can break it), and from 1.30.0 it gives, every time:
+  - Seed Nanites and Glow Nanites
+  - one level's worth of one upgrade's food (diamonds, gold blocks, amethyst shards, blaze rods or netherite scrap)
+  - one or two of the mod's own gadgets (Mending Nanites, Recall Tonics, Nanite Foam, Shard Arrows, a Glimmer Jar, a Nanite Digger or a Cube Cache)
+  - a treasure: an enchanted book your suit can soak, an enchanted diamond chestplate or pickaxe, golden apples or emeralds
+  - and one special reward: the **Hive Armor Trim** (about half the time), the music disc Nightbloom, or an enchanted golden apple
+- **The Hive Armor Trim** (from 1.30.0): a smithing template, as the game's own trims are, from the Hive Vault (and now and then the Hive's chests). At a smithing table it puts a honeycomb of cells on your armor, with The Unbound's glowing core on the chest, in whatever trim material you use. Copy it with 7 diamonds and a Bloomstone
 - **Calling it again:** set four Glimmer Jars on the pedestals by the pools, the way the End's crystals bring back the dragon, and walk into the arena. Each time it's beaten it leaves another Swarm Heart, so five fights take every track to IV
+![The Hive Armor Trim in gold on diamond armor](https://raw.githubusercontent.com/ahadad2025/nanotech-body/main/media/hive-trim.jpg)
+
 - **Frozen pools** anywhere, not just in the Hive: a frozen pool mends no one and refills no one, and can't be scooped up until it thaws
+
+## Playing with friends (suit to suit)
+From 1.30.0.
+- **Share energy:** with empty hands, look at a friend who has nanites in them (up to 8 blocks away) and press **crouch + N**. A stream of your cubes, in your light color, flows from your chest into theirs: **10 energy a second out of your bar, 8 into theirs** (a fifth is lost on the way, so passing it back and forth only ever loses some). Press it again to stop. It stops by itself when their bar is full, yours is down to 10, you move more than 8 blocks apart, or you're out of each other's sight for a second and a half. While you give, your own bar doesn't refill; afterwards it refills as usual, from your food. In creative, or a world with costs off, energy is free, so there's nothing to share. Sharing 100 in all earns **Pass It On**.
+- **Flying together:** on thrusters or as the swarm, within 6 blocks of a teammate who's flying too (thrusters, the swarm, the glider or an elytra), flying costs **a quarter less**, the way birds save their strength flying in a V. A teammate is someone on your scoreboard team (`/team`), or, if neither of you is on a team, anyone. Ten seconds of it earns **Birds of a Feather**.
+- **Team colors:** on Your look's Lights & wings page, switch on **Team colors**, and while you're on a team that has a color, your suit's lights shine in it (the nearest of the suit's lights to the team's color), so friends know each other at a glance. Off a team, your own lights.
+- **Shared markers** (from 1.12.0: Share markers, under your markers) now show on your teammates' visors in **your light color**.
+
+![Sharing energy: a stream of cubes from one suit to a friend](https://raw.githubusercontent.com/ahadad2025/nanotech-body/main/media/share-stream.jpg)
 
 ## Energy (survival)
 In survival (and adventure), the powers run on **nanite energy**: a bar above your hunger, 100 at most (up to 175 with the Capacity upgrade, and 200 at level IV: see Growing stronger). Creative is free, and so is any world where an op has typed `/nanoworld costs off`.
@@ -478,9 +495,18 @@ Nanotech Body is open source under the MIT license (see the LICENSE file): you'r
 NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 
 ## How it was made
-The idea and design are the author's own. The code, pictures, sounds and music were made with the help of Claude, an AI assistant (Claude composed the music disc Nightbloom).
+The idea and design are the author's own. The code, pictures, sounds and music were made with the help of Claude, an AI assistant (Claude composed the music disc Nightbloom: CLDE on its label is Claude).
 
 ## Version history
+### 1.30.0: suit to suit, and a richer Hive Vault
+- **Share energy with a friend:** crouch + N with empty hands, looking at them: your cubes stream across, 10 energy a second out, 8 in
+- **Flying together:** a quarter less for the thrusters and the swarm, with a teammate flying close by
+- **Team colors:** your suit's lights in your team's color; markers you share show in your color
+- **The Hive Vault** now gives much more, and every opening has one special reward; the new **Hive Armor Trim** is the rarest of them
+- **The Hive's boss is named The Unbound,** and the music disc's label is now CLDE — Nightbloom
+- **Fixed:** jumping twice while the rain held you did nothing with an elytra inside; holding sprint on thrusters flicked cruise on and off
+- Two new advancements: Pass It On and Birds of a Feather
+
 ### 1.29.0: the Hive and its swarm
 - **The Hive:** in about one Deep Bloom in four, the nanites' own nest: honeycomb halls lit by Lattice round a domed arena with four Nanite Pools, guarded by Nanite Swarms and Sentries
 - **The Unbound,** a boss with 300 health: it rises out of the pools, circles, streams cubes and dives; mends in the pools; splits in three at half its health; seeps through blocks to find you
