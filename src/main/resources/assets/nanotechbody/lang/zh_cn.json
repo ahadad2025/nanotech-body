@@ -1868,5 +1868,13 @@
   "nanotechbody.advancement.birds_of_a_feather.desc": "与队友结伴飞行 10 秒",
   "item.nanotechbody.hive_armor_trim_smithing_template": "锻造模板",
   "item.nanotechbody.hive_armor_trim_smithing_template.new": "蜂巢盔甲纹饰",
-  "trim_pattern.nanotechbody.hive": "蜂巢盔甲纹饰"
+  "trim_pattern.nanotechbody.hive": "蜂巢盔甲纹饰",
+  "death.attack.nanotechbody.unbinding": "%1$s 被 %2$s 刺穿了",
+  "death.attack.nanotechbody.unbinding.item": "%1$s 被 %2$s 刺穿了",
+  "subtitles.nanotechbody.hive_swarm.lance_charge": "无缚者瞄准",
+  "subtitles.nanotechbody.hive_swarm.lance": "无缚者出击",
+  "subtitles.nanotechbody.shaken_loose": "纳米机器人被震散",
+  "nanotechbody.chill.loose": "被震散了：你的纳米机器人暂时无法保持大形态",
+  "nanotechbody.chill.still_loose": "仍然被震散了！",
+  "nanotechbody.wheel.busy.loose": "被震散了：你的纳米机器人还无法保持大形态"
 }

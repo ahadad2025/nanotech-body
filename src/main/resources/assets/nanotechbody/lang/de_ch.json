@@ -1868,5 +1868,13 @@
   "nanotechbody.advancement.birds_of_a_feather.desc": "Flieg 10 Sekunden lang zusammen mit einem Teamkameraden",
   "item.nanotechbody.hive_armor_trim_smithing_template": "Schmiedevorlage",
   "item.nanotechbody.hive_armor_trim_smithing_template.new": "Schwarmstock-Rüstungsbesatz",
-  "trim_pattern.nanotechbody.hive": "Schwarmstock-Rüstungsbesatz"
+  "trim_pattern.nanotechbody.hive": "Schwarmstock-Rüstungsbesatz",
+  "death.attack.nanotechbody.unbinding": "%1$s wurde von %2$s durchbohrt",
+  "death.attack.nanotechbody.unbinding.item": "%1$s wurde von %2$s durchbohrt",
+  "subtitles.nanotechbody.hive_swarm.lance_charge": "Der Entfesselte zielt",
+  "subtitles.nanotechbody.hive_swarm.lance": "Der Entfesselte schlägt zu",
+  "subtitles.nanotechbody.shaken_loose": "Naniten werden losgerüttelt",
+  "nanotechbody.chill.loose": "Losgerüttelt: deine Naniten können kurz keine große Form halten",
+  "nanotechbody.chill.still_loose": "Noch losgerüttelt!",
+  "nanotechbody.wheel.busy.loose": "Losgerüttelt: deine Naniten können noch keine große Form halten"
 }

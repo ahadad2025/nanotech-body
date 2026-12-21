@@ -45,6 +45,10 @@ public final class HiveContent {
 	public static final SoundEvent SWARM_POUR = sound("hive_swarm.pour");
 	public static final SoundEvent SWARM_SPLIT = sound("hive_swarm.split");
 	public static final SoundEvent SWARM_JOIN = sound("hive_swarm.join");
+	/** (1.30.1) The Unbound's spear: drawing it in and aiming, and letting it go; and nanites shaken loose by it. */
+	public static final SoundEvent SWARM_LANCE_CHARGE = sound("hive_swarm.lance_charge");
+	public static final SoundEvent SWARM_LANCE = sound("hive_swarm.lance");
+	public static final SoundEvent SHAKEN_LOOSE = sound("shaken_loose");
 	public static final SoundEvent POOL_FREEZE = sound("nanite_pool.freeze");
 
 	private static SoundEvent sound(final String name) {

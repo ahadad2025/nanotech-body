@@ -50,7 +50,7 @@ public final class CloudDraw {
 		int light = FULL_BRIGHT;
 		int overlay = OverlayTexture.NO_OVERLAY;
 		// chilled (see ChillRules): the cubes go a frosty blue
-		final float frost = nanotechbody.client.look.ChillLook.frost(frame.nano);
+		final float frost = nanotechbody.client.look.ChillLook.frost(frame.nano, frame.entityId);
 		// no red hurt tint on a body that has burst apart (the cubes dim instead, see CubeCloud)
 		final boolean noTint = frame.dying;
 		int outlineColor = 0;

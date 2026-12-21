@@ -222,8 +222,14 @@ public final class NanoInput {
 		if (now - coldToldAt > 700L) {
 			coldToldAt = now;
 			final Minecraft minecraft = Minecraft.getInstance();
-			shownLabel = Txt.t("chill.too_cold", "Too cold to reshape!").withColor(0xBFEFFF);
+			// (1.30.1) shaken loose by The Unbound's spear, not the cold
+			final boolean loose = minecraft.player != null && nanotechbody.form.NanoAttachments.loose(minecraft.player);
+			shownLabel = loose ? Txt.t("chill.still_loose", "Still shaken loose!").withColor(0x7FE8FF)
+				: Txt.t("chill.too_cold", "Too cold to reshape!").withColor(0xBFEFFF);
 			minecraft.gui.hud.setOverlayMessage(shownLabel, false);
+			if (loose) {
+				return true;
+			}
 			if (minecraft.player != null && minecraft.level != null) {
 				minecraft.level.playLocalSound(minecraft.player.getX(), minecraft.player.getY() + 1.0, minecraft.player.getZ(),
 					net.minecraft.sounds.SoundEvents.BUCKET_FILL_POWDER_SNOW, net.minecraft.sounds.SoundSource.PLAYERS, 0.5F, 1.5F, false);
@@ -678,12 +684,14 @@ public final class NanoInput {
 		}
 		final NanoState state = NanoAttachments.get(player);
 		final NanoForm form = state.form();
-		if (!state.feature(NanoFeatures.GRAPPLE) || player.isSpectator() || player.isPassenger() || player.getAbilities().flying || player.isInWater()
+		if (!state.feature(NanoFeatures.GRAPPLE) || player.isSpectator() || player.isPassenger() || player.getAbilities().flying
 			|| form != NanoForm.GRAPPLE && !FormSwitch.byKey(form, NanoForm.GRAPPLE)) {
 			return;
 		}
+		// (1.30.1) in water the arm still grabs a mob and pulls it to you (a squid, a drowned); it just doesn't pull you to a block
+		final boolean inWater = player.isInWater();
 		final BlockHitResult far = grappleAim(player);
-		if (far == null && nanotechbody.form.NanoUse.choice(player) == nanotechbody.form.NanoUse.GRAPPLE && tick - grappleToldAt > 40) {
+		if (far == null && !inWater && nanotechbody.form.NanoUse.choice(player) == nanotechbody.form.NanoUse.GRAPPLE && tick - grappleToldAt > 40) {
 			// (1.9.0: say why nothing happened, now and then: nothing to grab within reach)
 			grappleToldAt = tick;
 			label(Txt.s("why_not.grapple_far", "Too far to grab: %s blocks at most", (int) GrappleRules.range()));
@@ -698,7 +706,7 @@ public final class NanoInput {
 				return;
 			}
 		}
-		if (far == null) {
+		if (far == null || inWater) {
 			return;
 		}
 		useFresh = false;

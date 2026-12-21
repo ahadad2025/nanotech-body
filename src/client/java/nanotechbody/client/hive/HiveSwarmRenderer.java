@@ -145,6 +145,11 @@ public final class HiveSwarmRenderer extends EntityRenderer<HiveSwarm, HiveSwarm
 				tall = 1.4F;
 			}
 			case HiveSwarm.GATHERING -> spin = 1.8F;
+			// (1.30.1) drawing its spear in: the cloud pulls in tight round a swelling core, spinning fast
+			case HiveSwarm.CHARGING -> {
+				out *= 1.0F - 0.55F * ease(state.modeTime / 20.0F);
+				spin = 3.2F;
+			}
 			default -> {
 			}
 		}
@@ -224,7 +229,8 @@ public final class HiveSwarmRenderer extends EntityRenderer<HiveSwarm, HiveSwarm
 		});
 		// the core: a cluster of bright cubes, pulsing (dim while it's stunned; lighting up as it rises; gone as it falls apart)
 		final float coreOn = (state.mode == HiveSwarm.RISING ? ease((rise - 0.6F) / 0.4F) : 1.0F) * (1.0F - state.dying);
-		final float beat = 0.75F + 0.25F * (float) Math.sin(t * (state.mode == HiveSwarm.WINDUP ? 18.0F : 5.0F));
+		final float beat = (0.75F + 0.25F * (float) Math.sin(t * (state.mode == HiveSwarm.WINDUP ? 18.0F : state.mode == HiveSwarm.CHARGING ? 26.0F : 5.0F)))
+			* (state.mode == HiveSwarm.CHARGING ? 1.0F + 0.6F * ease(state.modeTime / 30.0F) : 1.0F);
 		final float coreY = middle - sink - sag * 0.4F * middle;
 		collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
 			final Matrix4f m = pose.pose();

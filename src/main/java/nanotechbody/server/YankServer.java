@@ -61,11 +61,14 @@ public final class YankServer {
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> RUNS.remove(handler.getPlayer().getUUID()));
 	}
 
-	/** Is this player's arm free to grab a mob (the forms the grapple arm works in, but not while it's reeling you in)? */
+	/**
+	 * Is this player's arm free to grab a mob (the forms the grapple arm works in, but not while it's reeling you in)? In
+	 * water too (1.30.1): a squid or a drowned is grabbed and pulled to you like anything else.
+	 */
 	private static boolean free(final ServerPlayer player, final NanoState state) {
 		final NanoForm form = state.form();
 		return state.feature(NanoFeatures.GRAPPLE) && !player.isSpectator() && !player.isPassenger() && !player.getAbilities().flying
-			&& !player.isInWater() && player.isAlive()
+			&& player.isAlive()
 			&& (form == NanoForm.HUMAN || form == NanoForm.GLIDER || form == NanoForm.THRUST || form == NanoForm.CLIMB);
 	}
 

@@ -1868,5 +1868,13 @@
   "nanotechbody.advancement.birds_of_a_feather.desc": "Vuela junto a un compañero de equipo durante 10 segundos",
   "item.nanotechbody.hive_armor_trim_smithing_template": "Plantilla de herrería",
   "item.nanotechbody.hive_armor_trim_smithing_template.new": "Adorno de armadura de colmena",
-  "trim_pattern.nanotechbody.hive": "Adorno de armadura de colmena"
+  "trim_pattern.nanotechbody.hive": "Adorno de armadura de colmena",
+  "death.attack.nanotechbody.unbinding": "%1$s fue atravesado por %2$s",
+  "death.attack.nanotechbody.unbinding.item": "%1$s fue atravesado por %2$s",
+  "subtitles.nanotechbody.hive_swarm.lance_charge": "El Desatado apunta",
+  "subtitles.nanotechbody.hive_swarm.lance": "El Desatado arremete",
+  "subtitles.nanotechbody.shaken_loose": "Los nanitos se sueltan",
+  "nanotechbody.chill.loose": "Sacudido: tus nanitos no pueden mantener una forma grande por un momento",
+  "nanotechbody.chill.still_loose": "¡Todavía sacudido!",
+  "nanotechbody.wheel.busy.loose": "Sacudido: tus nanitos aún no pueden mantener una forma grande"
 }

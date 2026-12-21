@@ -56,14 +56,12 @@ public final class ChillServer {
 		}
 		final boolean fresh = !state.chilled();
 		NanoState next = state.withChill(until);
-		// up in the air on thrusters or as the swarm: the glider catches you (as when energy runs out)
-		final nanotechbody.form.NanoForm form = state.form();
-		if (fresh && (form == nanotechbody.form.NanoForm.THRUST || form == nanotechbody.form.NanoForm.SWARM)
-			&& state.feature(nanotechbody.form.NanoFeatures.GLIDER) && !player.onGround() && !player.isInWater() && !player.isPassenger()
-			&& player.level().noCollision(player, player.getBoundingBox().expandTowards(0.0, -3.0, 0.0))) {
-			player.resetFallDistance();
-			player.startFallFlying();
-			next = next.withForm(nanotechbody.form.NanoForm.GLIDER);
+		if (fresh) {
+			next = ontoGlider(player, state, next);
+		}
+		// (1.30.1) a cold chill that lasts past a shake-loose is the cold from here on
+		if (NanoAttachments.loose(player)) {
+			player.setAttached(NanoAttachments.LOOSE, 0);
 		}
 		NanoServer.setForm(player, next);
 		if (fresh) {
@@ -75,6 +73,52 @@ public final class ChillServer {
 			player.sendOverlayMessage(Txt.t("chill.chilled", "Chilled: your nanites are too cold to reshape").withStyle(ChatFormatting.AQUA));
 			NanotechBody.event("[nanotech] {} was chilled by {} ({} ticks)", player.getName().getString(), what, until - level.getGameTime());
 		}
+	}
+
+	/** Up in the air on thrusters or as the swarm when the nanites stop: the glider catches you (as when energy runs out). */
+	private static NanoState ontoGlider(final ServerPlayer player, final NanoState state, final NanoState next) {
+		final nanotechbody.form.NanoForm form = state.form();
+		if ((form == nanotechbody.form.NanoForm.THRUST || form == nanotechbody.form.NanoForm.SWARM)
+			&& state.feature(nanotechbody.form.NanoFeatures.GLIDER) && !player.onGround() && !player.isInWater() && !player.isPassenger()
+			&& player.level().noCollision(player, player.getBoundingBox().expandTowards(0.0, -3.0, 0.0))) {
+			player.resetFallDistance();
+			player.startFallFlying();
+			return next.withForm(nanotechbody.form.NanoForm.GLIDER);
+		}
+		return next;
+	}
+
+	/** (1.30.1) How long The Unbound's spear shakes a nanite body loose (ticks). */
+	public static final int LOOSE_TICKS = 50;
+	/** (Tests: how many times someone's been shaken loose.) */
+	public static int loosened;
+
+	/**
+	 * (1.30.1) Hit by The Unbound's spear with nanites in: they shake loose, and for a moment can't hold a big shape. The
+	 * same powers stop as in a chill (the shield wall comes down, thrusters cut out to the glider, the swarm, the ball, a
+	 * giant or a tiny body go back), but it isn't the cold: it comes whatever the world's chill setting, and warmth, water
+	 * or a big fall don't end it early. A longer chill already on keeps its length (it reads as shaken loose meanwhile).
+	 */
+	public static void loosen(final ServerPlayer player, final int ticks, final String what) {
+		final NanoState state = NanoAttachments.get(player);
+		if (!state.absorbed() || player.isCreative() || player.isSpectator()) {
+			return;
+		}
+		final long until = player.level().getGameTime() + ticks;
+		NanoState next = state.chilled() && state.chillEnds() >= until ? state : state.withChill(until);
+		next = ontoGlider(player, state, next);
+		player.setAttached(NanoAttachments.LOOSE, 1);
+		NanoServer.setForm(player, next);
+		loosened++;
+		final ServerLevel level = player.level();
+		final double y = player.getY() + player.getBbHeight() * 0.55;
+		level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(0x5CF2E8, 0.8F), player.getX(), y, player.getZ(), 30,
+			player.getBbWidth() * 0.5, player.getBbHeight() * 0.35, player.getBbWidth() * 0.5, 0.15);
+		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(), y, player.getZ(), 12, player.getBbWidth() * 0.4, player.getBbHeight() * 0.3,
+			player.getBbWidth() * 0.4, 0.2);
+		level.playSound(null, player.getX(), player.getY(), player.getZ(), nanotechbody.hive.HiveContent.SHAKEN_LOOSE, SoundSource.PLAYERS, 1.0F, 1.0F);
+		player.sendOverlayMessage(Txt.t("chill.loose", "Shaken loose: your nanites can't hold a big shape for a moment").withStyle(ChatFormatting.AQUA));
+		NanotechBody.event("[nanotech] {} was shaken loose by {} ({} ticks)", player.getName().getString(), what, ticks);
 	}
 
 	/**
@@ -91,7 +135,7 @@ public final class ChillServer {
 	/** Warmed up (Medical Nanites, a kinetic charge let off, lava, fire, a big fall): the chill is over. */
 	public static void warm(final ServerPlayer player, final String why) {
 		final NanoState state = NanoAttachments.get(player);
-		if (!state.chilled()) {
+		if (!state.chilled() || NanoAttachments.loose(player)) {
 			return;
 		}
 		NanoServer.setForm(player, state.withChill(0L));
@@ -106,6 +150,20 @@ public final class ChillServer {
 	public static void tick(final ServerPlayer player) {
 		final NanoState state = NanoAttachments.get(player);
 		final long now = player.level().getGameTime();
+		// (1.30.1) shaken loose by The Unbound's spear: only time ends it (whatever the world's chill setting)
+		if (NanoAttachments.loose(player)) {
+			if (!state.chilled() || player.isCreative() || player.isSpectator()) {
+				player.setAttached(NanoAttachments.LOOSE, 0);
+			} else {
+				if (now >= state.chillEnds()) {
+					NanoServer.setForm(player, state.withChill(0L));
+					player.setAttached(NanoAttachments.LOOSE, 0);
+					player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.35F,
+						2.0F);
+				}
+				return;
+			}
+		}
 		if (!state.absorbed() || player.isCreative() || player.isSpectator() || WorldPowers.noChill) {
 			// (nanites out: a chill they had went out with them, onto the item; creative, spectating or the chill off for
 			// the world: no chill at all)
@@ -140,7 +198,7 @@ public final class ChillServer {
 	/** Landed from a fall this high: a big one shakes the cold off (a smaller one some of it). */
 	public static void landed(final ServerPlayer player, final double fallDistance) {
 		final NanoState state = NanoAttachments.get(player);
-		if (!state.chilled()) {
+		if (!state.chilled() || NanoAttachments.loose(player)) {
 			return;
 		}
 		final long now = player.level().getGameTime();
@@ -163,6 +221,10 @@ public final class ChillServer {
 			return;
 		}
 		TOLD.put(player.getUUID(), now);
+		if (NanoAttachments.loose(player)) {
+			player.sendOverlayMessage(Txt.t("chill.still_loose", "Still shaken loose!").withStyle(ChatFormatting.AQUA));
+			return;
+		}
 		player.sendOverlayMessage(Txt.t("chill.too_cold", "Too cold to reshape!").withStyle(ChatFormatting.AQUA));
 		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_HURT_FREEZE, SoundSource.PLAYERS, 0.35F, 1.7F);
 	}

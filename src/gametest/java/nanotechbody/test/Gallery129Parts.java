@@ -405,7 +405,7 @@ final class Gallery129Parts {
 
 	// ---------------------------------------------------------------- the fight
 
-	private static HiveSwarm boss(final ServerLevel level, final BlockPos middle) {
+	static HiveSwarm boss(final ServerLevel level, final BlockPos middle) {
 		HiveSwarm best = null;
 		for (HiveSwarm swarm : level.getEntitiesOfClass(HiveSwarm.class, new net.minecraft.world.phys.AABB(middle).inflate(48.0), HiveSwarm::isAlive)) {
 			if (best == null || swarm.size() > best.size()) {
@@ -415,11 +415,11 @@ final class Gallery129Parts {
 		return best;
 	}
 
-	private static java.util.List<HiveSwarm> swarms(final ServerLevel level, final BlockPos middle) {
+	static java.util.List<HiveSwarm> swarms(final ServerLevel level, final BlockPos middle) {
 		return level.getEntitiesOfClass(HiveSwarm.class, new net.minecraft.world.phys.AABB(middle).inflate(48.0), HiveSwarm::isAlive);
 	}
 
-	private static String modeName(final int mode) {
+	static String modeName(final int mode) {
 		return switch (mode) {
 			case HiveSwarm.RISING -> "rising";
 			case HiveSwarm.CIRCLING -> "circling";
@@ -431,6 +431,7 @@ final class Gallery129Parts {
 			case HiveSwarm.SEEPING -> "seeping";
 			case HiveSwarm.HUNTING -> "hunting";
 			case HiveSwarm.GATHERING -> "gathering";
+			case HiveSwarm.CHARGING -> "aiming its spear";
 			default -> "?" + mode;
 		};
 	}
@@ -495,7 +496,7 @@ final class Gallery129Parts {
 			final HiveSwarm boss = boss(level, middle);
 			group[0] = boss == null ? null : boss.group();
 			log(part, String.format(Locale.ROOT, "in the arena: rises %d (expect 1), the jars left %s (expect false), the swarm %s, %s, %.0f of %.0f health"
-				+ " (expect 300), its home is the middle: %s", HiveRules.rises - rises, HiveRules.jarsSet(level, box), boss == null ? "MISSING" : "here",
+				+ " (expect 400), its home is the middle: %s", HiveRules.rises - rises, HiveRules.jarsSet(level, box), boss == null ? "MISSING" : "here",
 				boss == null ? "-" : modeName(boss.mode()), boss == null ? 0.0F : boss.getHealth(), boss == null ? 0.0F : boss.getMaxHealth(),
 				boss != null && middle.equals(boss.home())));
 			if (boss != null) {
@@ -556,7 +557,7 @@ final class Gallery129Parts {
 				if (boss == null) {
 					return;
 				}
-				boss.setHealth(290.0F);
+				boss.setHealth(390.0F); // (1.30.1: above three quarters of 400, so it doesn't go off to mend meanwhile)
 				health[0] = boss.getHealth();
 				switch (kind) {
 					case 0 -> boss.hurtServer(level, level.damageSources().onFire(), 4.0F);
@@ -587,7 +588,7 @@ final class Gallery129Parts {
 		server.runOnServer(s -> {
 			final HiveSwarm boss = boss(s.overworld(), middle);
 			if (boss != null) {
-				boss.setHealth(200.0F);
+				boss.setHealth(280.0F);
 				boss.mendAnytime();
 			}
 		});
@@ -608,7 +609,7 @@ final class Gallery129Parts {
 		server.runOnServer(s -> {
 			final ServerLevel level = s.overworld();
 			final HiveSwarm boss = boss(level, middle);
-			log(part, String.format(Locale.ROOT, "below three quarters: it went to pool %d and poured in (%s), mending %.1f in 25 ticks (expect about 11)",
+			log(part, String.format(Locale.ROOT, "below three quarters: it went to pool %d and poured in (%s), mending %.1f in 25 ticks (expect about 15)",
 				pool[0], boss == null ? "-" : modeName(boss.mode()), boss == null ? 0.0F : boss.getHealth() - pourFrom[0]));
 			if (boss == null || pool[0] < 0) {
 				return;
@@ -634,7 +635,7 @@ final class Gallery129Parts {
 			}
 			final BlockPos into = HivePiece.pool(box, pool[0]);
 			log(part, String.format(Locale.ROOT, "a snowball at it, pouring in pool %d: %d of its 9 blocks frozen (expect 9), a thaw on its way %s; the swarm thrown out %d"
-				+ " (expect 1), %s, hurt %.1f by the cold (expect about 12), can it mend there now: %s (expect false)", pool[0], frozenBlocks(level, into),
+				+ " (expect 1), %s, hurt %.1f by the cold (expect about 15), can it mend there now: %s (expect false)", pool[0], frozenBlocks(level, into),
 				level.getBlockTicks().hasScheduledTick(into, nanotechbody.bloom.Bloom.NANITE_POOL), HiveRules.thrownOut - thrownBefore,
 				boss == null ? "-" : modeName(boss.mode()), boss == null ? 0.0F : health[0] - boss.getHealth(), boss != null && boss.poolUsable(level, pool[0])));
 		});
@@ -669,7 +670,7 @@ final class Gallery129Parts {
 			if (boss == null) {
 				return;
 			}
-			boss.setHealth(152.0F);
+			boss.setHealth(202.0F);
 			boss.setInvulnerableTime(0);
 			boss.hurtServer(level, level.damageSources().magic(), 5.0F);
 		});
@@ -682,7 +683,7 @@ final class Gallery129Parts {
 				pieces.append(String.format(Locale.ROOT, " [size %d, %.0f of %.0f, %s, bar seen by %d, same group %s]", piece.size(), piece.getHealth(),
 					piece.getMaxHealth(), modeName(piece.mode()), piece.barSeenBy(), piece.group().equals(group[0])));
 			}
-			log(part, "at half its health: " + all.size() + " pieces (expect 3, each about 49 of 100, hunting)" + pieces);
+			log(part, "at half its health: " + all.size() + " pieces (expect 3, each about 66 of 133, hunting)" + pieces);
 		});
 		context.takeScreenshot(part + "-split");
 		// the pieces join up again (you out of their way, as a spectator, until they've gathered)
@@ -905,7 +906,7 @@ final class Gallery129Parts {
 		server.runOnServer(s -> {
 			final HiveSwarm boss = boss(s.overworld(), middle);
 			if (boss != null) {
-				boss.setHealth(200.0F);
+				boss.setHealth(280.0F);
 				boss.mendAnytime();
 			}
 		});
@@ -940,7 +941,7 @@ final class Gallery129Parts {
 			final ServerLevel level = s.overworld();
 			final HiveSwarm boss = boss(level, middle);
 			if (boss != null) {
-				boss.setHealth(152.0F);
+				boss.setHealth(202.0F);
 				boss.hurtServer(level, level.damageSources().magic(), 5.0F);
 			}
 		});

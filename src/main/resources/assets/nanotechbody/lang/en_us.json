@@ -1868,5 +1868,13 @@
   "nanotechbody.advancement.birds_of_a_feather.desc": "Fly together with a teammate for 10 seconds",
   "item.nanotechbody.hive_armor_trim_smithing_template": "Smithing Template",
   "item.nanotechbody.hive_armor_trim_smithing_template.new": "Hive Armor Trim",
-  "trim_pattern.nanotechbody.hive": "Hive Armor Trim"
+  "trim_pattern.nanotechbody.hive": "Hive Armor Trim",
+  "death.attack.nanotechbody.unbinding": "%1$s was run through by %2$s",
+  "death.attack.nanotechbody.unbinding.item": "%1$s was run through by %2$s",
+  "subtitles.nanotechbody.hive_swarm.lance_charge": "The Unbound takes aim",
+  "subtitles.nanotechbody.hive_swarm.lance": "The Unbound strikes",
+  "subtitles.nanotechbody.shaken_loose": "Nanites shake loose",
+  "nanotechbody.chill.loose": "Shaken loose: your nanites can't hold a big shape for a moment",
+  "nanotechbody.chill.still_loose": "Still shaken loose!",
+  "nanotechbody.wheel.busy.loose": "Shaken loose: your nanites can't hold a big shape yet"
 }
