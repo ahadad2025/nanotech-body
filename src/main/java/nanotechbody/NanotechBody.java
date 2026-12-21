@@ -60,6 +60,7 @@ public class NanotechBody implements ModInitializer {
 		nanotechbody.server.CocoonServer.init();
 		nanotechbody.server.LavaShellServer.init();
 		nanotechbody.server.LightningRodServer.init();
+		nanotechbody.server.ShareServer.init(); // (1.30.0: sharing energy)
 		nanotechbody.world.NanoStructures.init();
 		// (1.25.0) every kind of data the mod keeps with the world, known before a world loads: one first named later (as
 		// these were, the first time they were used) misses what the world had saved, and the game drops it as unknown.

@@ -167,6 +167,7 @@ public final class MarkerServer {
 		}
 		final List<String> owners = new ArrayList<>();
 		final List<Markers.Marker> shared = new ArrayList<>();
+		final List<Integer> colors = new ArrayList<>();
 		for (ServerPlayer mate : player.level().getServer().getPlayerList().getPlayers()) {
 			if (mate == player || mate.getTeam() != team || !NanoAttachments.get(mate).switchedOn(NanoFeatures.SHARE_MARKERS)) {
 				continue;
@@ -176,11 +177,12 @@ public final class MarkerServer {
 					&& player.position().distanceToSqr(Vec3.atCenterOf(marker.pos())) <= Markers.SEEN * Markers.SEEN && shared.size() < 64) {
 					owners.add(mate.getName().getString());
 					shared.add(marker);
+					colors.add(nanotechbody.form.SuitColors.lightColor(nanotechbody.form.SuitColors.lights(nanotechbody.form.SuitColors.of(mate))));
 				}
 			}
 		}
 		if (!shared.isEmpty()) {
-			net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player, new NanoPayloads.TeamMarkers(owners, shared, seconds));
+			net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player, new NanoPayloads.TeamMarkers(owners, shared, seconds, colors));
 		}
 	}
 

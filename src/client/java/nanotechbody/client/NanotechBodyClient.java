@@ -337,6 +337,8 @@ public class NanotechBodyClient implements ClientModInitializer {
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.GrabStrand::draw);
 		// a decoy's cubes flying back, out in the world (they show from anywhere, first person too)
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.DecoyStream::draw);
+		// (1.30.0) sharing energy: the stream of cubes between the two
+		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.ShareStream::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.SwarmShotLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.FireworkLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.TakeLook::draw);

@@ -98,7 +98,38 @@ public final class RiptideRules {
 
 	/** The rain takes hold of you (Control + Space in the rain; see NanoInput, and on the world's side the RAIN_SWIM action). */
 	public static void hold(final Player player) {
+		letGoSet(player).remove(player.getUUID());
 		held(player).put(player.getUUID(), player.level().getGameTime());
+	}
+
+	/** (1.30.0) Those the rain let go of in the air (two quick jumps: see NanoInput.rainTakeOff), until they land: here and in the world. */
+	private static final java.util.Set<UUID> LET_GO_HERE = java.util.concurrent.ConcurrentHashMap.newKeySet();
+	private static final java.util.Set<UUID> LET_GO_WORLD = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+	private static java.util.Set<UUID> letGoSet(final Player player) {
+		return player.level().isClientSide() ? LET_GO_HERE : LET_GO_WORLD;
+	}
+
+	/**
+	 * (1.30.0) The rain lets go of you (two quick jumps in it: the thrusters or the glider take you instead), and won't take
+	 * hold again by itself (sprinting through it) until you've landed.
+	 */
+	public static void letGo(final Player player) {
+		held(player).remove(player.getUUID());
+		letGoSet(player).add(player.getUUID());
+	}
+
+	/** Let go of in the air and not landed since? (Landing, or water, clears it.) */
+	private static boolean lettingGo(final Player player) {
+		final java.util.Set<UUID> set = letGoSet(player);
+		if (!set.contains(player.getUUID())) {
+			return false;
+		}
+		if (player.onGround() || player.isInWater()) {
+			set.remove(player.getUUID());
+			return false;
+		}
+		return true;
 	}
 
 	/**
@@ -110,7 +141,7 @@ public final class RiptideRules {
 		final Long since = held.get(player.getUUID());
 		if (since == null) {
 			// (sprinting off the ground in the rain still swims, as it always has)
-			if (player.isSprinting() && !player.onGround() && mayRainSwim(player)) {
+			if (player.isSprinting() && !player.onGround() && mayRainSwim(player) && !lettingGo(player)) {
 				hold(player);
 				return true;
 			}
@@ -206,6 +237,7 @@ public final class RiptideRules {
 	public static void forget(final Player player) {
 		LEAPING.remove(player.getUUID());
 		held(player).remove(player.getUUID());
+		letGoSet(player).remove(player.getUUID());
 	}
 
 	/** Should this player be posed swimming (through the rain, or leaping like a dolphin)? */

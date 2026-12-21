@@ -344,6 +344,21 @@ public final class NanoAttachments {
 		return size != null ? size : SizeRules.NORMAL;
 	}
 
+	/**
+	 * (1.30.0) Sharing energy: on the player giving it, the entity id of the one taking it (see ShareRules). Synced so
+	 * everyone sees the stream of cubes between the two; not saved (it stops when you leave).
+	 */
+	public static final AttachmentType<Integer> SHARING = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "sharing"),
+		builder -> builder.syncWith(net.minecraft.network.codec.ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all())
+	);
+
+	/** The entity id of the one this player is sharing energy with, or 0. */
+	public static int sharing(final net.minecraft.world.entity.Entity player) {
+		final Integer id = player.getAttached(SHARING);
+		return id != null ? id : 0;
+	}
+
 	/** The entity id of this player's decoy, or 0 if none is out. */
 	public static int decoy(final Player player) {
 		final Integer id = player.getAttached(DECOY);

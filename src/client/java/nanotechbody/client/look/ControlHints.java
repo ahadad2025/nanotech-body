@@ -179,6 +179,28 @@ public final class ControlHints {
 		return true;
 	}
 
+	/** (1.30.0) When the "share your energy" hint first showed, this time playing (game time; -1: not yet). */
+	private static long shareSince = -1L;
+	/** Its bit in NanoSettings.takeInHinted (set once you've shared, or it's shown long enough). */
+	public static final int SHARE_HINTED = 1 << 28;
+
+	/** Is the "share your energy with a friend" hint still due (until you've shared once, or it's shown 10 seconds)? */
+	private static boolean shareDue(final LocalPlayer player) {
+		if ((NanoSettings.takeInHinted & SHARE_HINTED) != 0) {
+			return false;
+		}
+		final long now = player.level().getGameTime();
+		if (shareSince < 0L || now < shareSince) {
+			shareSince = now;
+		}
+		if (now - shareSince > TAKE_IN_SHOWS) {
+			NanoSettings.takeInHinted |= SHARE_HINTED;
+			NanoSettings.save();
+			return false;
+		}
+		return true;
+	}
+
 	/** The title and lines for this player right now (no lines: nothing to show). */
 	static List<Line> lines(final LocalPlayer player, final NanoState state, final Options keys, final StringBuilder title) {
 		final List<Line> lines = new ArrayList<>();
@@ -505,6 +527,26 @@ public final class ControlHints {
 					lines.add(0, how);
 				} else {
 					lines.add(how);
+				}
+			}
+		}
+		// (1.30.0) sharing energy, empty-handed: giving now (how to stop), or a friend with nanites in view (how to start, until
+		// you have once)
+		if (state.absorbed() && !NanoInput.SUIT_KEY.isUnbound() && player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty()) {
+			final String how = NanoSettings.simpleControls ? key(NanoInput.SUIT_KEY)
+				: Txt.s("hint.keys.crouch_plus", "%s + %s", key(keys.keyShift), key(NanoInput.SUIT_KEY));
+			Line share = null;
+			if (NanoAttachments.sharing(player) != 0) {
+				share = new Line(how, Txt.s("hint.does.share_stop", "stop sharing energy"));
+			} else if (nanotechbody.client.look.ShareStream.aimed(player) instanceof net.minecraft.world.entity.player.Player friend && shareDue(player)) {
+				share = new Line(how, Txt.s("hint.does.share", "share your energy with %s", friend.getName().getString()));
+			}
+			if (share != null) {
+				if (title.isEmpty()) {
+					title.append(Txt.s("hint.title.share", "Suit to suit"));
+					lines.add(0, share);
+				} else {
+					lines.add(share);
 				}
 			}
 		}

@@ -4,7 +4,7 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * (1.23.0) More of how you look to everyone, beside Looks (whose int was full), packed in one int: what your footsteps
- * leave behind, suited up (bits 0-1), and room for more. Picked on Your look's Extras page, synced to everyone
+ * leave behind, suited up (bits 0-1), (1.30.0) team colors (bit 2), and room for more. Picked on Your look's Extras page, synced to everyone
  * (NanoAttachments.LOOKS_MORE).
  */
 public final class LooksMore {
@@ -26,9 +26,23 @@ public final class LooksMore {
 		return clean(packed) & ~0x3 | valid(steps, STEPSES);
 	}
 
+	/**
+	 * (1.30.0) Team colors (bit 2): on a scoreboard team (/team) with a color, the suit's lights shine in the team's color
+	 * (see SuitColors.of); off a team, or a team with none, your own lights as picked.
+	 */
+	public static final int TEAM_LIGHTS = 1 << 2;
+
+	public static boolean teamLights(final int packed) {
+		return (packed & TEAM_LIGHTS) != 0;
+	}
+
+	public static int withTeamLights(final int packed, final boolean on) {
+		return clean(packed) & ~TEAM_LIGHTS | (on ? TEAM_LIGHTS : 0);
+	}
+
 	/** A packed set with every part put right (and nothing in the bits not used yet). */
 	public static int clean(final int packed) {
-		return steps(packed);
+		return steps(packed) | packed & TEAM_LIGHTS;
 	}
 
 	public static int of(final Player player) {

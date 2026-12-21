@@ -35,6 +35,20 @@ public final class Friendly {
 		return entity instanceof Player other && other != by && !by.canHarmPlayer(other);
 	}
 
+	/**
+	 * (1.30.0) Teammates, for flying together: on the same scoreboard team (/team), or, where neither of you is on one, any
+	 * other player (most worlds with friends never set teams up).
+	 */
+	public static boolean teammates(final Player a, final Player b) {
+		if (a == b) {
+			return false;
+		}
+		if (a.getTeam() == null && b.getTeam() == null) {
+			return true;
+		}
+		return a.getTeam() != null && a.getTeam() == b.getTeam();
+	}
+
 	/** Is this out to hurt you or the village: a monster, or a mob that's after you? */
 	public static boolean hostile(final Entity entity, final Player by) {
 		return entity instanceof Enemy || entity instanceof Mob mob && mob.getTarget() == by;

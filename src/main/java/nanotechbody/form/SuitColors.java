@@ -164,10 +164,71 @@ public final class SuitColors {
 		return style == Looks.SYMBIOTE && index == 0 ? 0xE6E9EE : lightColor(index);
 	}
 
-	/** This player's colors (packed), as the world last heard them; 0 is the suit's own. */
+	/**
+	 * This player's colors (packed) as they show, from what the world last heard; 0 is the suit's own. (1.30.0) With Team
+	 * colors on (LooksMore.TEAM_LIGHTS) and a team with a color, the lights are the team's.
+	 */
 	public static int of(final Player player) {
+		final int colors = stored(player);
+		final int team = teamLight(player);
+		return team < 0 ? colors : pack(plates(colors), team);
+	}
+
+	/** The colors this player picked, as kept (not the team's lights). */
+	public static int stored(final Player player) {
 		final Integer packed = player.getAttached(NanoAttachments.SUIT_COLORS);
 		return packed != null ? clean(packed) : 0;
+	}
+
+	/**
+	 * (1.30.0) The light this player shows for their team: Team colors on, on a team with a color (the one its name shows
+	 * in). The nearest of the lights there are to the team's color (a dye's, or one of Any color's): -1 for none.
+	 */
+	public static int teamLight(final Player player) {
+		if (!LooksMore.teamLights(LooksMore.of(player))) {
+			return -1;
+		}
+		final net.minecraft.world.scores.PlayerTeam team = player.getTeam();
+		if (team == null) {
+			return -1;
+		}
+		return team.getColor().map(color -> nearestLight(color.rgb())).orElse(-1);
+	}
+
+	private static final java.util.Map<Integer, Integer> NEAREST = new java.util.concurrent.ConcurrentHashMap<>();
+
+	/** The light (a dye or a palette color) nearest this color, by how far apart they look. */
+	public static int nearestLight(final int rgb) {
+		return NEAREST.computeIfAbsent(rgb & 0xFFFFFF, wanted -> {
+			int best = 0;
+			double bestDistance = Double.MAX_VALUE;
+			for (int index = 1; index < PALETTE + PALETTE_COUNT; index++) {
+				if (index >= COUNT && index < PALETTE) {
+					continue; // (the earned lights and copper aren't anyone's team color)
+				}
+				if (index == 16) {
+					continue; // (black lights don't shine: no team's lights go dark)
+				}
+				final int have = lightColor(index);
+				final double distance = apart(have, wanted);
+				if (distance < bestDistance) {
+					bestDistance = distance;
+					best = index;
+				}
+			}
+			return best;
+		});
+	}
+
+	/** How far apart two colors look (a weighted distance: the eye's more sensitive to green, less to blue). */
+	private static double apart(final int a, final int b) {
+		final int r1 = (a >> 16) & 0xFF;
+		final int r2 = (b >> 16) & 0xFF;
+		final double mean = (r1 + r2) / 2.0;
+		final int dr = r1 - r2;
+		final int dg = ((a >> 8) & 0xFF) - ((b >> 8) & 0xFF);
+		final int db = (a & 0xFF) - (b & 0xFF);
+		return (2.0 + mean / 256.0) * dr * dr + 4.0 * dg * dg + (2.0 + (255.0 - mean) / 256.0) * db * db;
 	}
 
 	private static int scale(final int rgb, final float by) {

@@ -491,6 +491,13 @@ public final class NanoInput {
 			} else if (crouchKey && (!minecraft.player.getMainHandItem().isEmpty() || !minecraft.player.getOffhandItem().isEmpty())) {
 				// crouch + the suit key with something in hand: the nanites take it in (the world says if they can't)
 				send(new NanoPayloads.Action(NanoPayloads.Action.TAKE_IN));
+			} else if (crouchKey && state.absorbed() && nanotechbody.client.look.ShareStream.aimed(minecraft.player) != null) {
+				// (1.30.0) ...looking at a friend with nanites in them (or giving already): share your energy with them, or stop
+				send(new NanoPayloads.Action(NanoPayloads.Action.SHARE));
+				if ((NanoSettings.takeInHinted & nanotechbody.client.look.ControlHints.SHARE_HINTED) == 0) {
+					NanoSettings.takeInHinted |= nanotechbody.client.look.ControlHints.SHARE_HINTED; // (the hint's done its job)
+					NanoSettings.save();
+				}
 			} else if (crouchKey && state.absorbed()) {
 				// ...with empty hands: what's inside you, on the power wheel
 				PowerWheel.openInside(minecraft, minecraft.player);
@@ -887,6 +894,13 @@ public final class NanoInput {
 			}
 			return;
 		}
+		if (quickAir && nanotechbody.form.RiptideRules.airSwimming(player) && state.form() == NanoForm.HUMAN) {
+			// (1.30.0) held by the rain, two quick jumps take off from it (they did nothing with an elytra, worn or inside:
+			// one can't open while the rain holds you, and it stood in for the thrusters)
+			lastJumpTap = -100;
+			rainTakeOff(player, state);
+			return;
+		}
 		if (!state.feature(NanoFeatures.THRUST)) {
 			if (quickAir && !player.onGround() && FormSwitch.thrustGesture(state.form()) && NanoSettings.gesture(nanotechbody.form.Gestures.THRUST)) {
 				cold(state, NanoFeatures.THRUST);
@@ -921,6 +935,24 @@ public final class NanoInput {
 			} else {
 				thrustPending = tick;
 			}
+		}
+	}
+
+	/**
+	 * (1.30.0) Two quick jumps while the rain holds you: it lets go (until you land), and the thrusters light, if they can
+	 * (on, and no elytra worn: one worn always opens instead); otherwise the glider opens (an elytra, worn or inside, or the
+	 * nanites' own wings).
+	 */
+	private static void rainTakeOff(final LocalPlayer player, final NanoState state) {
+		nanotechbody.form.RiptideRules.letGo(player);
+		send(new NanoPayloads.Action(NanoPayloads.Action.RAIN_LET_GO));
+		if (state.feature(NanoFeatures.THRUST) && NanoSettings.gesture(nanotechbody.form.Gestures.THRUST) && !FormRules.hasRealGlider(player)) {
+			lightThrusters(player);
+			return;
+		}
+		if (player.tryToStartFallFlying()) {
+			player.connection.send(new net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket(player,
+				net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
 		}
 	}
 
@@ -968,9 +1000,16 @@ public final class NanoInput {
 		// (taps are counted only while flying; any from before are thrown away, so they can't add up to a double tap)
 		boolean tapped = false;
 		final boolean elytra = FormRules.elytraBoostable(player);
+		int clicks = 0;
 		while (minecraft.options.keySprint.consumeClick()) {
+			clicks++;
+		}
+		// (1.30.0) a tap is a fresh press of the key, not the key held: a held key repeats, and the game hears each repeat as
+		// another press, so holding sprint to boost used to flick cruise on and off (and could leave it on when you let go)
+		if (clicks > 0 && !sprintWasDown) {
 			tapped = state.form() == NanoForm.THRUST || state.form() == NanoForm.GLIDER || elytra;
 		}
+		sprintWasDown = sprintHeld(minecraft);
 		if (tapped && elytra) {
 			// (1.16.0) flying on an elytra inside: sprint is the boost, whatever's in your hand (as it boosts on thrusters and
 			// as the swarm); the steady glide is the nanite wings' own. (1.16.1) An elytra you wear too, on nanite energy.
@@ -1057,6 +1096,21 @@ public final class NanoInput {
 			return;
 		}
 		send(new NanoPayloads.Action(NanoPayloads.Action.ELYTRA_BOOST));
+	}
+
+	/** (1.30.0) Was the sprint key held down at the end of the last tick (a click while it's held is its key repeating)? */
+	private static boolean sprintWasDown;
+
+	/**
+	 * Is the sprint key held down right now, the key itself (with Toggle Sprint on, the game's own idea of it is whether
+	 * you're sprinting, not the key)?
+	 */
+	private static boolean sprintHeld(final Minecraft minecraft) {
+		final boolean toggled = minecraft.options.toggleSprint().get();
+		final com.mojang.blaze3d.platform.InputConstants.Key key = com.mojang.blaze3d.platform.InputConstants.getKey(minecraft.options.keySprint.saveString());
+		final boolean raw = key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD && key.getValue() >= 0
+			&& com.mojang.blaze3d.platform.InputConstants.isKeyDown(key.getValue());
+		return raw || !toggled && minecraft.options.keySprint.isDown();
 	}
 
 	/** Cruise on or off, here and (on thrusters, for what it costs) in the world. */

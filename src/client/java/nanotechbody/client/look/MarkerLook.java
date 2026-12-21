@@ -158,8 +158,11 @@ public final class MarkerLook {
 		final ItemStack icon = new ItemStack(nanotechbody.item.NanoItems.SEED_NANITES);
 		for (int i = 0; i < message.markers().size() && i < message.owners().size(); i++) {
 			final Markers.Marker marker = message.markers().get(i);
+			// (1.30.0) in the owner's light color, if it's bright enough to read (black lights don't shine): otherwise gold
+			final int rgb = i < message.colors().size() ? message.colors().get(i) & 0xFFFFFF : 0xFFD98A;
+			final int bright = Math.max((rgb >> 16) & 0xFF, Math.max((rgb >> 8) & 0xFF, rgb & 0xFF));
 			marks.add(new HorizonMarks.Mark(icon, message.owners().get(i) + ": " + marker.name(), Vec3.atCenterOf(marker.pos()), marker.dimension(),
-				0xFFFFD98A));
+				0xFF000000 | (bright >= 0x60 ? rgb : 0xFFD98A)));
 		}
 		HorizonMarks.show("team-markers", marks, message.seconds());
 	}
