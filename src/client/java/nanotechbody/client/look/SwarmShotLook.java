@@ -41,6 +41,8 @@ public final class SwarmShotLook {
 	private static final float HALF = 0.032F;
 	/** Raw nanites: the cyans the body shows as it soaks nanites up. */
 	private static final int[] COLORS = {0xFF2CD3E1, 0xFF56E6F0, 0xFF8BF3FA, 0xFF1FB5C9};
+	/** (1.31.0) With Flame: embers, the cubes glowing orange and red. */
+	private static final int[] EMBERS = {0xFFFF8A2A, 0xFFFFB347, 0xFFFF5A1F, 0xFFFFD27A};
 	private static final int FULL_BRIGHT = 15728880;
 	/** How long the last bit takes, the swarm sinking into you (ticks). */
 	private static final int ABSORB = 5;
@@ -59,6 +61,8 @@ public final class SwarmShotLook {
 		int age;
 		/** Where the swarm was when it started heading back (the stream stretches out from there). */
 		Vec3 leftFrom;
+		/** (1.31.0) What its thrower's enchantments give it (see SwarmShotRules.flags): Flame, its Quick Charge and Loyalty. */
+		int flags = -1;
 		List<ItemStack> carried = List.of();
 		final float[] orbit = new float[CUBES];
 		final float[] spin = new float[CUBES];
@@ -122,7 +126,15 @@ public final class SwarmShotLook {
 			SHOTS.put(fx.swarm(), shot);
 			if (fx.phase() == SwarmShotRules.FLY && minecraft.level.getEntity(fx.ownerId()) instanceof Player owner) {
 				// out of the hand the way they look (as the world throws it)
-				shot.speed = owner.getViewVector(1.0F).scale(SwarmShotRules.FLY_SPEED).add(0.0, 0.12, 0.0);
+				shot.speed = owner.getViewVector(1.0F).scale(SwarmShotRules.flySpeed(SwarmShotRules.quick(fx.flags()))).add(0.0, 0.12, 0.0);
+			}
+		}
+		if (fx.flags() != shot.flags) {
+			shot.flags = fx.flags();
+			if (SwarmShotRules.flame(shot.flags)) {
+				for (int i = 0; i < CUBES; i++) {
+					shot.color[i] = EMBERS[Math.floorMod(shot.seed + i * 7, EMBERS.length)];
+				}
 			}
 		}
 		shot.targetId = fx.targetId();
@@ -169,7 +181,7 @@ public final class SwarmShotLook {
 					final Entity target = target(level, shot);
 					final Vec3 goal = target != null ? SwarmShotRules.middle(target) : shot.point;
 					if (shot.pos.distanceTo(goal) > SwarmShotRules.ARRIVE) {
-						shot.speed = SwarmShotRules.steer(shot.pos, shot.speed, goal, SwarmShotRules.FLY_SPEED);
+						shot.speed = SwarmShotRules.steer(shot.pos, shot.speed, goal, SwarmShotRules.flySpeed(SwarmShotRules.quick(Math.max(0, shot.flags))));
 						shot.pos = shot.pos.add(shot.speed);
 					} else {
 						shot.pos = goal;
@@ -185,7 +197,7 @@ public final class SwarmShotLook {
 					if (level.getEntity(shot.ownerId) instanceof Player owner) {
 						final Vec3 home = SwarmShotRules.home(owner);
 						if (shot.pos.distanceTo(home) > SwarmShotRules.HOME * 0.6) {
-							shot.speed = SwarmShotRules.steer(shot.pos, shot.speed, home, SwarmShotRules.BACK_SPEED);
+							shot.speed = SwarmShotRules.steer(shot.pos, shot.speed, home, SwarmShotRules.backSpeed(SwarmShotRules.loyalty(Math.max(0, shot.flags))));
 							shot.pos = shot.pos.add(shot.speed);
 						} else {
 							shot.pos = home;

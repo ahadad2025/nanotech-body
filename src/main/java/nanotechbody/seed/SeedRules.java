@@ -114,4 +114,21 @@ public final class SeedRules {
 	 * leaves it to your game; see BlockStateSlipMixin). Nobody's, until a game sets it.
 	 */
 	public static volatile java.util.function.BiPredicate<Player, BlockPos> mineWater = (player, pos) -> false;
+
+	// ------------------------------------------------------------------ (1.31.0) the Blast's enchantments on thrown blocks
+
+	/** How much harder thrown blocks hit with Power on the suit's Blast: a quarter more a level, and a quarter more (as a bow's arrow). */
+	public static float thrownPower(final int power) {
+		return power <= 0 ? 1.0F : 1.0F + 0.25F * (power + 1);
+	}
+
+	/** How much farther thrown blocks knock what they hit with Punch: half a block's push more a level. */
+	public static double thrownPunch(final int punch) {
+		return 0.5 * Math.max(0, punch);
+	}
+
+	/** How long (seconds) Piercing knocks a raised shield aside for: 1.5 a level, at most 5 (an axe's). */
+	public static float guardDown(final int piercing) {
+		return Math.min(5.0F, 1.5F * Math.max(1, piercing));
+	}
 }

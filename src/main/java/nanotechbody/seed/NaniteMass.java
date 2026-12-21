@@ -147,6 +147,17 @@ public final class NaniteMass extends Entity {
 	private float liftYaw;
 	private int age;
 	private final Set<Integer> struck = new HashSet<>();
+	/**
+	 * (1.31.0) What its thrower's suit enchantments give this throw: the Blast's, the way the bow's go on an arrow. Power
+	 * hits harder, Punch knocks back farther, Flame sets on fire, Piercing knocks a raised shield aside. Set at the throw
+	 * (not kept over a restart: a mass in the air then lands as a plain one).
+	 */
+	private int power;
+	private int punch;
+	private boolean flame;
+	private int piercing;
+	/** For the tests: how many shields thrown blocks have knocked aside. */
+	public static int guardsBroken;
 	/** Being set down: where each block goes (water: where it pours from), the turn they go in, and where it all ends up. */
 	private @Nullable List<BlockPos> placeSpots;
 	private @Nullable BlockPos pourFrom;
@@ -297,12 +308,25 @@ public final class NaniteMass extends Entity {
 				if (hit.isSensitiveToWater()) {
 					hit.hurtServer(level, source, 3.0F);
 				}
-				hit.knockback(0.5 + 0.02 * blocks.count(), -motion.x, -motion.z, source, 0.0F);
+				hit.knockback(0.5 + 0.02 * blocks.count() + SeedRules.thrownPunch(this.punch), -motion.x, -motion.z, source, 0.0F);
 				this.settle(level, this.position());
 				return;
 			}
-			hit.hurtServer(level, source, Math.min(12.0F, 2.0F + 0.6F * blocks.count()));
-			hit.knockback(0.6 + 0.04 * blocks.count(), -motion.x, -motion.z, source, 0.0F);
+			if (this.piercing > 0 && hit.isBlocking()) {
+				// (1.31.0) Piercing: it knocks a raised shield aside (the way an axe does), and the hit lands
+				final net.minecraft.world.item.ItemStack shield = hit.getItemBlockingWith();
+				final net.minecraft.world.item.component.BlocksAttacks guard = shield == null ? null
+					: shield.get(net.minecraft.core.component.DataComponents.BLOCKS_ATTACKS);
+				if (guard != null) {
+					guard.disable(level, hit, SeedRules.guardDown(this.piercing), shield);
+					guardsBroken++;
+				}
+			}
+			hit.hurtServer(level, source, Math.min(12.0F, 2.0F + 0.6F * blocks.count()) * SeedRules.thrownPower(this.power));
+			if (this.flame) {
+				hit.igniteForSeconds(5.0F);
+			}
+			hit.knockback(0.6 + 0.04 * blocks.count() + SeedRules.thrownPunch(this.punch), -motion.x, -motion.z, source, 0.0F);
 		}
 		// what an arrow would hit besides creatures: an end crystal blows up, a shulker bullet breaks, a fireball or a wind
 		// charge turns where the thrower looks (see ShotHits)
@@ -829,6 +853,11 @@ public final class NaniteMass extends Entity {
 		this.entityData.set(MODE, THROWN);
 		this.age = 0;
 		this.struck.clear();
+		final nanotechbody.form.SuitEnchants.Part blast = nanotechbody.form.SuitEnchants.Part.BLAST;
+		this.power = nanotechbody.form.SuitEnchants.level(player, blast, net.minecraft.world.item.enchantment.Enchantments.POWER);
+		this.punch = nanotechbody.form.SuitEnchants.level(player, blast, net.minecraft.world.item.enchantment.Enchantments.PUNCH);
+		this.flame = nanotechbody.form.SuitEnchants.level(player, blast, net.minecraft.world.item.enchantment.Enchantments.FLAME) > 0;
+		this.piercing = nanotechbody.form.SuitEnchants.level(player, blast, net.minecraft.world.item.enchantment.Enchantments.PIERCING);
 	}
 
 	/** Sent back home. */

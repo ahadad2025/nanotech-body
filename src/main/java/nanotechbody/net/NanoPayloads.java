@@ -456,7 +456,8 @@ public final class NanoPayloads {
 	 * SwarmShotRules), from where it is now; what it's after (an entity's id, or -1), where it's headed when there's no
 	 * entity to follow, and on the way back what it's bringing (up to 3 things, to draw in it).
 	 */
-	public record SwarmFx(int swarm, int ownerId, int targetId, byte phase, Vec3 at, Vec3 point, java.util.List<ItemStack> carried)
+	/** (1.31.0: flags, see SwarmShotRules.flags: Flame, and the Quick Charge and Loyalty it flies with.) */
+	public record SwarmFx(int swarm, int ownerId, int targetId, byte phase, Vec3 at, Vec3 point, java.util.List<ItemStack> carried, int flags)
 		implements CustomPacketPayload {
 		public static final Type<SwarmFx> TYPE = new Type<>(id("swarm_fx"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, SwarmFx> CODEC = StreamCodec.composite(
@@ -467,6 +468,7 @@ public final class NanoPayloads {
 			Vec3.STREAM_CODEC, SwarmFx::at,
 			Vec3.STREAM_CODEC, SwarmFx::point,
 			ItemStack.OPTIONAL_STREAM_CODEC.apply(ByteBufCodecs.list(3)), SwarmFx::carried,
+			ByteBufCodecs.VAR_INT, SwarmFx::flags,
 			SwarmFx::new
 		);
 

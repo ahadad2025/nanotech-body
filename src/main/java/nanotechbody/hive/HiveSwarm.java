@@ -101,6 +101,10 @@ public class HiveSwarm extends Monster {
 	static final int DIVE_WINDUP = 22;
 	static final double DIVE_SPEED = 1.0;
 	public static final float DIVE_HIT = 20.0F;
+	/** (1.31.0) How long a dive into a nanite body shakes it loose (ticks). */
+	public static final int DIVE_LOOSE = 30;
+	/** (1.31.0) A dive into a nanite body: it lands with no suit armor, so it hits for this rather than the whole of DIVE_HIT. */
+	public static final float DIVE_ON_NANITES = 10.0F;
 	/** Mending: below this much of its health, no sooner than this after the last time; how long it pours and how much a tick. */
 	static final float MEND_BELOW = 0.75F;
 	static final int MEND_AGAIN = 300;
@@ -669,7 +673,15 @@ public class HiveSwarm extends Monster {
 		if (!this.diveHit) {
 			for (LivingEntity hit : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(0.3),
 				e -> e != this && !(e instanceof HiveSwarm) && e.isAlive() && !(e instanceof Player p && (p.isCreative() || p.isSpectator())))) {
-				if (hit.hurtServer(level, NanoDamage.of(level, NanoDamage.NANITE_SWARM, this, this), DIVE_HIT)) {
+				// (1.31.0) its touch unbinds nanites: a nanite body it dives into is shaken loose first, so the dive lands with
+				// no suit armor to take it (a softer dive: half of one into a plain player's armor)
+				final boolean nanites = hit instanceof ServerPlayer player && nanotechbody.form.NanoAttachments.get(player).absorbed()
+					&& !player.isCreative() && !player.isSpectator();
+				if (nanites) {
+					nanotechbody.server.ChillServer.loosen((ServerPlayer) hit, DIVE_LOOSE, "The Unbound's dive");
+					nanotechbody.server.NanoServer.suitArmorOff((ServerPlayer) hit);
+				}
+				if (hit.hurtServer(level, NanoDamage.of(level, NanoDamage.NANITE_SWARM, this, this), nanites ? DIVE_ON_NANITES : DIVE_HIT)) {
 					hit.push(way.x * 1.2, 0.35, way.z * 1.2);
 					this.diveHit = true;
 					diveHits++;

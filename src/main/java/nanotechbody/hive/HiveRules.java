@@ -185,4 +185,32 @@ public final class HiveRules {
 	static void vaultOpened(final ServerPlayer player) {
 		vaultsOpened++;
 	}
+
+	// ------------------------------------------------------------------ (1.31.0) The Unbound and nanite bodies
+
+	/** How far from The Unbound (or one of its pieces) a nanite body heals slower, and how much slower (a quarter of the speed). */
+	public static final double SLOW_MEND_REACH = 24.0;
+	public static final float SLOW_MEND = 0.25F;
+	/** For the tests: heals The Unbound has held back (none) or halved. */
+	public static int healsStopped;
+	public static int healsHalved;
+
+	/**
+	 * How much of a heal a player gets (1: all of it). With nanites in: none while shaken loose by The Unbound (its spear or
+	 * its dive), a quarter near The Unbound while it's up. Without nanites, all of it.
+	 */
+	public static float healing(final net.minecraft.world.entity.player.Player player) {
+		if (!nanotechbody.form.NanoAttachments.get(player).absorbed() || player.isCreative() || player.isSpectator()) {
+			return 1.0F;
+		}
+		if (nanotechbody.form.NanoAttachments.loose(player)) {
+			healsStopped++;
+			return 0.0F;
+		}
+		if (!player.level().getEntitiesOfClass(HiveSwarm.class, player.getBoundingBox().inflate(SLOW_MEND_REACH), HiveSwarm::isAlive).isEmpty()) {
+			healsHalved++;
+			return SLOW_MEND;
+		}
+		return 1.0F;
+	}
 }

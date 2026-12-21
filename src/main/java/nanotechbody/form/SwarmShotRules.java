@@ -221,7 +221,73 @@ public final class SwarmShotRules {
 
 	/** Which ticks of the sting second the stings land on (counted from the start of it). */
 	public static boolean stingsOn(final int tick) {
-		final int every = STING_TICKS / STINGS;
-		return tick % every == 2 && tick / every < STINGS;
+		return stingsOn(tick, STING_TICKS);
+	}
+
+	/** ...stinging for {@code length} ticks in all (shorter with Quick Charge: the same stings, closer together). */
+	public static boolean stingsOn(final int tick, final int length) {
+		return sting(tick, length) >= 0;
+	}
+
+	/** Which sting lands on this tick of its stinging (0 to STINGS - 1), or -1 (its first tick is 1: see SwarmShotServer.tick). */
+	public static int sting(final int tick, final int length) {
+		final int every = Math.max(1, length / STINGS);
+		final int first = every == 1 ? 1 : Math.min(2, every - 1);
+		if (tick < first || (tick - first) % every != 0) {
+			return -1;
+		}
+		final int n = (tick - first) / every;
+		return n < STINGS ? n : -1;
+	}
+
+	// ---------------------------------------------------------------- (1.31.0) the bow's enchantments on the swarm shot
+
+	/** Power: each sting half again as hard per level (Power V: 3.5 a sting, 14 a swarm, about a fully drawn Power V arrow). */
+	public static float stingDamage(final int power) {
+		return STING_DAMAGE * (1.0F + 0.5F * Math.max(0, power));
+	}
+
+	/** Impaling (on the hand): this much more a sting to a sea creature, per level (2.5 a swarm per level, as a trident's). */
+	public static final float IMPALING_STING = 0.625F;
+
+	/** Quick Charge: how long it stings (ticks): a quarter quicker each level (III: the four stings in a quarter of a second). */
+	public static int stingTicks(final int quick) {
+		return Math.max(STINGS + 1, STING_TICKS - 5 * Math.clamp(quick, 0, 3));
+	}
+
+	/** Quick Charge: how fast it flies out (a quarter faster each level). */
+	public static double flySpeed(final int quick) {
+		return FLY_SPEED * (1.0 + 0.25 * Math.clamp(quick, 0, 3));
+	}
+
+	/** Loyalty: how fast it flies back (a quarter faster each level), and how far round it picks things up (1.5 more a level). */
+	public static double backSpeed(final int loyalty) {
+		return BACK_SPEED * (1.0 + 0.25 * Math.clamp(loyalty, 0, 3));
+	}
+
+	public static double fetchRadius(final int loyalty) {
+		return FETCH_RADIUS + 1.5 * Math.clamp(loyalty, 0, 3);
+	}
+
+	/** Piercing: it looks this far round the last target for the next (blocks). */
+	public static final double HOP_REACH = 8.0;
+	/** Multishot: the two more swarms go for other mobs within this many degrees of your aim. */
+	public static final double MULTISHOT_CONE = 25.0;
+
+	/** What a swarm's flags carry to the games that draw it: Flame, and its Quick Charge and Loyalty (they fly it as fast). */
+	public static int flags(final boolean flame, final int quick, final int loyalty) {
+		return (flame ? 1 : 0) | Math.clamp(quick, 0, 3) << 4 | Math.clamp(loyalty, 0, 3) << 8;
+	}
+
+	public static boolean flame(final int flags) {
+		return (flags & 1) != 0;
+	}
+
+	public static int quick(final int flags) {
+		return flags >> 4 & 3;
+	}
+
+	public static int loyalty(final int flags) {
+		return flags >> 8 & 3;
 	}
 }
