@@ -666,8 +666,8 @@ final class Gallery125Parts {
 	 * (NANOTECH_ONLY=bloomspawn125, in a normal world: NANOTECH_WORLD=normal) The nearest real Bloom: what comes at night
 	 * (counted every 10 seconds for a minute and a half, you in survival), what's about by day, and how far its Bloom Heart is.
 	 */
-	static void bloomSpawn(final ClientGameTestContext context, final TestServerContext server) {
-		final String part = "bloomspawn125";
+	/** (a normal world) Finds the nearest Bloom, goes to about its middle and returns the ground there (null: none). */
+	private static BlockPos toBloom(final ClientGameTestContext context, final TestServerContext server, final String part) {
 		final BlockPos[] bloom = new BlockPos[1];
 		server.runOnServer(s -> {
 			final ServerLevel level = s.overworld();
@@ -676,8 +676,7 @@ final class Gallery125Parts {
 			log(part, "the nearest Bloom: " + (bloom[0] == null ? "none" : bloom[0].toShortString()));
 		});
 		if (bloom[0] == null) {
-			log(part, "done");
-			return;
+			return null;
 		}
 		// into the middle of it a little: the search finds its edge
 		server.runCommand("gamemode creative @a");
@@ -716,6 +715,17 @@ final class Gallery125Parts {
 			log(part, "the ground there: " + bloom[0].toShortString() + ", " + level.getBlockState(bloom[0].below()).getBlock().getName().getString());
 		});
 		server.runCommand(String.format(Locale.ROOT, "tp @a %d %d %d", bloom[0].getX(), bloom[0].getY() + 1, bloom[0].getZ()));
+		return bloom[0];
+	}
+
+	static void bloomSpawn(final ClientGameTestContext context, final TestServerContext server) {
+		final String part = "bloomspawn125";
+		final BlockPos middle = toBloom(context, server, part);
+		if (middle == null) {
+			log(part, "done");
+			return;
+		}
+		final BlockPos[] bloom = {middle};
 		server.runCommand("difficulty normal");
 		server.runCommand("gamerule advance_time false");
 		context.waitTicks(100);
@@ -1111,6 +1121,93 @@ final class Gallery125Parts {
 			log(part, "its recipe is there: " + recipe.isPresent());
 		});
 		server.runCommand("kill @e[type=!player]");
+		log(part, "done");
+	}
+
+	// ------------------------------------------------------------------------------------------------ a walk in a real Bloom
+
+	/**
+	 * (NANOTECH_WORLD=normal NANOTECH_ONLY=walk125) As a player would: into a real Bloom at dusk, suited, in survival (with
+	 * Resistance, to last), walking and sprinting with the real keys for 20 seconds as night falls, a picture every 2
+	 * seconds; then up on the thrusters for the visor's sky view, and a scan with the real key; then still on the ground
+	 * a while among the moss, to see what comes.
+	 */
+	static void walk(final ClientGameTestContext context, final TestServerContext server) {
+		final String part = "walk125";
+		final BlockPos ground = toBloom(context, server, part);
+		if (ground == null) {
+			log(part, "no Bloom found; done");
+			return;
+		}
+		server.runCommand("difficulty normal");
+		server.runCommand("gamerule advance_time true");
+		server.runCommand("time set 13000");
+		server.runCommand("gamemode survival @a");
+		server.runCommand("effect give @a minecraft:resistance 300 4 true");
+		server.runCommand("effect give @a minecraft:regeneration 300 2 true");
+		server.runCommand("effect give @a minecraft:saturation 300 1 true");
+		server.runOnServer(s -> {
+			final ServerPlayer p = player(s);
+			NanoServer.setForm(p, NanoAttachments.get(p).withForm(NanoForm.HUMAN).withAbsorbed(true).withStarterGiven()
+				.withFeatures(NanoFeatures.ALL).withSuited(true).withChill(0L));
+		});
+		context.runOnClient(client -> {
+			ActionScreenshots.setHud(client, true);
+			client.options.setCameraType(CameraType.FIRST_PERSON);
+		});
+		context.waitTicks(40);
+		ActionScreenshots.snap(context, "walk125-00-dusk");
+		// walking, sprinting now and then, turning a little each second
+		context.getInput().holdKey(options -> options.keyUp);
+		for (int k = 1; k <= 10; k++) {
+			if (k % 3 == 0) {
+				context.getInput().holdKey(options -> options.keySprint);
+			}
+			for (int t = 0; t < 2; t++) {
+				context.runOnClient(client -> client.player.setYRot(client.player.getYRot() + 12.0F));
+				context.getInput().holdKey(options -> options.keyJump);
+				context.waitTicks(2);
+				context.getInput().releaseKey(options -> options.keyJump);
+				context.waitTicks(18);
+			}
+			context.getInput().releaseKey(options -> options.keySprint);
+			ActionScreenshots.snap(context, String.format(Locale.ROOT, "walk125-%02d", k));
+			final int at = k;
+			server.runOnServer(s -> log(part, String.format(Locale.ROOT, "walking, %d s: at %s, health %.1f, time %d, round you: %s", at * 2,
+				player(s).blockPosition().toShortString(), player(s).getHealth(), Math.floorMod(s.overworld().getOverworldClockTime(), 24000L),
+				census(s.overworld(), player(s)))));
+		}
+		context.getInput().releaseKey(options -> options.keyUp);
+		// up on the thrusters: the sky view
+		ActionScreenshots.setFormEverywhere(server, NanoForm.THRUST);
+		context.waitTicks(10);
+		context.runOnClient(client -> client.player.setXRot(35.0F));
+		context.getInput().holdKey(options -> options.keyJump);
+		context.waitTicks(60);
+		context.getInput().releaseKey(options -> options.keyJump);
+		context.waitTicks(20);
+		ActionScreenshots.snap(context, "walk125-sky");
+		context.getInput().pressKey(options -> nanotechbody.client.NanoInput.SCAN_KEY);
+		context.waitTicks(30);
+		ActionScreenshots.snap(context, "walk125-sky-scan");
+		server.runOnServer(s -> log(part, String.format(Locale.ROOT, "up on the thrusters: %.0f blocks over the ground, health %.1f",
+			player(s).getY() - ground.getY(), player(s).getHealth())));
+		// back down, still on the moss for 20 seconds
+		ActionScreenshots.setFormEverywhere(server, NanoForm.HUMAN);
+		context.waitTicks(100);
+		context.runOnClient(client -> client.player.setXRot(10.0F));
+		for (int k = 1; k <= 4; k++) {
+			context.waitTicks(100);
+			context.runOnClient(client -> client.player.setYRot(client.player.getYRot() + 90.0F));
+			context.waitTicks(2);
+			ActionScreenshots.snap(context, "walk125-still-" + k);
+			final int at = k;
+			server.runOnServer(s -> log(part, String.format(Locale.ROOT, "standing still, %d s: health %.1f, round you: %s", at * 5,
+				player(s).getHealth(), census(s.overworld(), player(s)))));
+		}
+		server.runCommand("gamerule advance_time false");
+		server.runCommand("gamemode creative @a");
+		server.runCommand("effect clear @a");
 		log(part, "done");
 	}
 }

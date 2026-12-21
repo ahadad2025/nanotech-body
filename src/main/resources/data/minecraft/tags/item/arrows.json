@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "nanotechbody:tracker_arrow",
-    "nanotechbody:nanite_arrow"
+    "nanotechbody:nanite_arrow",
+    "nanotechbody:shard_arrow"
   ]
 }

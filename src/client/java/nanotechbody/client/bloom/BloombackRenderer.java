@@ -21,12 +21,15 @@ public final class BloombackRenderer extends MobRenderer<Bloomback, BloombackRen
 	public static final class State extends LivingEntityRenderState {
 		boolean bare;
 		float grazing;
+		/** (1.26.0) wearing a saddle */
+		boolean saddled;
 	}
 
 	public static final class Model extends EntityModel<State> {
 		private final ModelPart head;
 		private final ModelPart moss;
 		private final ModelPart tail;
+		private final ModelPart saddle;
 		private final ModelPart[] blooms = new ModelPart[5];
 		private final ModelPart[] legs = new ModelPart[4];
 
@@ -36,6 +39,7 @@ public final class BloombackRenderer extends MobRenderer<Bloomback, BloombackRen
 			this.head = root.getChild("head");
 			this.moss = body.getChild("moss");
 			this.tail = body.getChild("tail");
+			this.saddle = body.getChild("saddle");
 			for (int i = 0; i < 5; i++) {
 				this.blooms[i] = body.getChild("bloom" + i);
 			}
@@ -68,6 +72,15 @@ public final class BloombackRenderer extends MobRenderer<Bloomback, BloombackRen
 				bloom.visible = !state.bare;
 				bloom.zRot = 0.05F * Mth.sin(state.ageInTicks * 0.1F + bloom.x);
 			}
+			// (1.26.0) the saddle sits where two of its blooms grew (and down on its back when the moss is brushed off)
+			this.saddle.visible = state.saddled;
+			if (state.saddled) {
+				this.blooms[1].visible = false;
+				this.blooms[2].visible = false;
+				if (state.bare) {
+					this.saddle.y += 2.0F;
+				}
+			}
 		}
 	}
 
@@ -91,6 +104,7 @@ public final class BloombackRenderer extends MobRenderer<Bloomback, BloombackRen
 		super.extractRenderState(entity, state, partial);
 		state.bare = entity.bare();
 		state.grazing = entity.grazing > 0 ? entity.grazing - partial : 0.0F;
+		state.saddled = entity.isSaddled();
 	}
 
 	@Override

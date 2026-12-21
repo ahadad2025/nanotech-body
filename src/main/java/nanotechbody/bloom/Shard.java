@@ -18,6 +18,10 @@ import net.minecraft.world.phys.HitResult;
 public class Shard extends ThrowableProjectile {
 	public static final float DAMAGE = 3.0F;
 	private static final int LIFE = 60;
+	/** (1.26.0) How hard this one hits: a Shardling's hit for a heart and a half, a Shard Arrow's for a heart. */
+	private float damage = DAMAGE;
+	/** (1.26.0) The creature a Shard Arrow's burst came out of: its shards fly on past it (-1: none). */
+	private int passes = -1;
 
 	public Shard(final EntityType<? extends Shard> type, final Level level) {
 		super(type, level);
@@ -40,22 +44,38 @@ public class Shard extends ThrowableProjectile {
 		}
 	}
 
+	/** (1.26.0) A shard of a Shard Arrow's burst: this hard, flying on past the creature the arrow struck. */
+	public void burstFrom(final float damage, final @org.jspecify.annotations.Nullable Entity struck) {
+		this.damage = damage;
+		this.passes = struck == null ? -1 : struck.getId();
+	}
+
+	/** A Shardling's own shards never hurt Shardlings; anyone else's (a Shard Arrow's) do. */
+	private boolean spares(final Entity entity) {
+		return entity instanceof Shardling && (this.getOwner() == null || this.getOwner() instanceof Shardling);
+	}
+
+	@Override
+	protected boolean canHitEntity(final Entity entity) {
+		return entity.getId() != this.passes && super.canHitEntity(entity);
+	}
+
 	@Override
 	protected void onHitEntity(final EntityHitResult hit) {
 		super.onHitEntity(hit);
 		final Entity entity = hit.getEntity();
-		if (entity instanceof Shardling || !(this.level() instanceof ServerLevel level)) {
+		if (this.spares(entity) || !(this.level() instanceof ServerLevel level)) {
 			return;
 		}
 		entity.hurtServer(level, this.damageSources().mobProjectile(this, this.getOwner() instanceof net.minecraft.world.entity.LivingEntity owner ? owner : null),
-			DAMAGE);
+			this.damage);
 	}
 
 	@Override
 	protected void onHit(final HitResult hit) {
 		super.onHit(hit);
 		if (this.level() instanceof ServerLevel level) {
-			if (hit instanceof EntityHitResult entityHit && entityHit.getEntity() instanceof Shardling) {
+			if (hit instanceof EntityHitResult entityHit && this.spares(entityHit.getEntity())) {
 				return;
 			}
 			level.sendParticles(new DustParticleOptions(0xB89CFF, 0.6F), this.getX(), this.getY(), this.getZ(), 6, 0.08, 0.08, 0.08, 0.02);

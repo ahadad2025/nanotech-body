@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "nanotechbody:block/cube_cache_side",
+    "top": "nanotechbody:block/cube_cache_top",
+    "bottom": "nanotechbody:block/cube_cache_bottom"
+  }
+}

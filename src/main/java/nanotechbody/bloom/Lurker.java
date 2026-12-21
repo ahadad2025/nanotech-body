@@ -199,10 +199,11 @@ public class Lurker extends Monster {
 					return;
 				}
 			}
+			// (1.26.0) a rider on a Bloomback at a walk doesn't wake it (a Bloomback is one of the Bloom's own); a trot does
 			if (this.tickCount % 5 == 0 && this.dark()) {
 				final Player near = this.level().getNearestPlayer(this.getX(), this.getY(), this.getZ(), WAKES, player ->
 					player instanceof Player p && !p.isCreative() && !p.isSpectator() && !p.isDiscrete() && Math.abs(p.getY() - this.getY()) < 3.0
-						&& p.isAlive());
+						&& p.isAlive() && !(p.getVehicle() instanceof Bloomback ride && !ride.trotting()));
 				if (near != null) {
 					this.wake(near);
 				} else {
