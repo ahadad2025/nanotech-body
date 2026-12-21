@@ -16,7 +16,7 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), an
 4. `/nano help` lists the main powers in chat (`/nano help all` for every one).
 5. **On a trackpad?** Pick **Simple** controls at the top of the powers screen's Controls tab (see Simple controls below).
 6. **The first time your nanites go in** (from 1.11.0), a short checklist in the top-left corner walks you through the five things to try first (a scan, thrusters, a glide, a superhero landing and the power wheel), and the **Nanotech Body advancements tab** (press L) maps out the rest: every step from your first copper to every gadget, and challenges to show off with.
-7. Cheat sheets to keep open (updated for 1.23.0): [controls](media/reference/controls.png), [energy costs](media/reference/energy.png), [commands](media/reference/commands.png) and [every recipe](media/reference/all-recipes.png).
+7. Cheat sheets to keep open (updated for 1.28.0): [controls](media/reference/controls.png), [energy costs](media/reference/energy.png), [commands](media/reference/commands.png) and [every recipe](media/reference/all-recipes.png).
 
 **Crafting nanites:** iron block, diamond, iron block / gold nugget, redstone, gold nugget / iron nugget, redstone repeater, iron nugget. **Taking them out again:** "Take nanites out" on the power wheel, the button on the powers screen, or `/nano expel`. You get back the same Nanites item that went in (its name too), carrying your suit's enchantments and any kinetic charge. With them out it's plain Minecraft (none of the mod's keys or gestures do anything), and putting them back in gives nothing for free: your energy is as you left it, and nanites taken out while chilled keep thawing, just far more slowly out of you (fastest in your hand), then carry on at the usual speed once they're back in.
 
@@ -275,7 +275,7 @@ Things made with Seed Nanites, for anyone (no nanites in you needed). Their reci
 - **Cube Cache** (from 1.26.0; a chest, 4 iron and Seed Nanites): a 27-slot store your tamed Tumblers call home. Crouch and right-click it with an empty hand to call your tamed Tumblers within 16 blocks to it. From then on they gather whatever's lying within 24 blocks of it, not of you, and bring it home when they're full or after a minute (a full cache, they wait). Hoppers and comparators work with it; break it and they come back to you.
 
 ## Advancements and challenges
-From 1.11.0. A **Nanotech Body** tab in the advancements screen (L) shows up once you have copper or Seed Nanites, or meet a nanite mob. Its main line is the way to your nanites (Something in the copper, Seeded, The real thing, Part of you now), with a branch for each gadget (Lights on, Hold back the lava, Home in one sip, Let it dig, Tagged, A trader in the know) and Up and away for the first steps. From 1.14.0, Feeding time (your first upgrade) and Someone else's notes (reading the notes in an abandoned nanite camp) are on it too. From 1.25.0 there are seven for the Nanite Bloom: Into the Bloom, The Heart of It, Jar of Light, Not Moss (bitten by a Lurker), Light Feet (sneaking right past one), Garden Party (brushing a Bloomback) and Green Thumb (breeding two), from 1.26.0 Garden Path (riding a Bloomback at night), and from 1.27.0 Caught Lightning and Road of Light (riding the Lattice). Everything in it gives a little experience, never items.
+From 1.11.0. A **Nanotech Body** tab in the advancements screen (L) shows up once you have copper or Seed Nanites, or meet a nanite mob. Its main line is the way to your nanites (Something in the copper, Seeded, The real thing, Part of you now), with a branch for each gadget (Lights on, Hold back the lava, Home in one sip, Let it dig, Tagged, A trader in the know) and Up and away for the first steps. From 1.14.0, Feeding time (your first upgrade) and Someone else's notes (reading the notes in an abandoned nanite camp) are on it too. From 1.25.0 there are seven for the Nanite Bloom: Into the Bloom, The Heart of It, Jar of Light, Not Moss (bitten by a Lurker), Light Feet (sneaking right past one), Garden Party (brushing a Bloomback) and Green Thumb (breeding two), from 1.26.0 Garden Path (riding a Bloomback at night), from 1.27.0 Caught Lightning and Road of Light (riding the Lattice), and from 1.28.0 The Bloom Beneath (finding the Deep Bloom). Everything in it gives a little experience, never items.
 
 **Challenges:** Three-point landing (a superhero landing from 50 blocks or more), Frequent flyer (1,000 blocks on thrusters and the glider without touching the ground), Diamond sense (mine diamond ore within 10 seconds of scanning it), Bridge over troubled water (cross 12 blocks of water on your own bridge), Moo (disguise yourself as a cow), Just a block (a hostile mob passes within 3 blocks while you're a block), Full charge (a kinetic blast at full charge), Hold the line (stop 20 damage with one shield wall), Night watch (defend a village through a night), Struck (get struck by lightning with a lightning rod inside you, from 1.14.0) and All of it (every other one). Three-point landing earns **silver** suit lights, Frequent flyer **gold**, Struck **electric** (flickering blue and white), and All of it a slow **rainbow shimmer**; **copper** lights are there for everyone.
 
@@ -375,6 +375,11 @@ From 1.19.5. The nanites that got away from the camps kept building, and in plac
 - **The Bloom Heart:** at the middle of most Blooms, a sunken court of lattice and dark pylons with Glimmer Jars, around the **Bloom Core** on its pedestal, with a chest, the **Bloom notes** on a lectern (short pages on what became of the nanites that got away; from 1.25.0 one on its creatures, and from 1.27.0 two more, on storms and on riding the Lattice), and Sentries and Shardlings on guard. The Bloom Core turns the grass around it into Bloom Moss, with Cube Blooms. `/locate structure nanotechbody:bloom_heart` finds the nearest
 - **The blocks:** Bloom Moss (silk touch keeps it; otherwise dirt), Lattice, Glimleaf (shears or silk touch; now and then a **Lattice Seedling**, which grows a lattice tree), Cube Bloom (a flower), Glimmer Jar and Bloom Core, all in the creative tabs with spawn eggs for the six creatures. From 1.24.0 the Bloom's creatures are solid, blocky models like the game's own
 
+## The Deep Bloom
+From 1.28.0. Under and around the Nanite Bloom, its caves: floors of Bloom Moss with Cube Blooms on them, ceilings of **Bloomstone** (stone shot through with tiny glowing cubes) hung with glowing **Glimroots**, columns of Lattice, and Nanite Pools in the floor, in a blue-green haze. Lurkers lie in wait on its floors, Nanite Swarms make their home there and Glimmers drift through it, and it holds more redstone and more large copper veins than other caves. On the surface, a lattice tree whose roots of Lattice reach all the way down marks one, as an azalea tree marks lush caves (as a swarm, you can ride those roots down). `/locate biome nanotechbody:deep_bloom` finds the nearest.
+- **Nanite Pools:** knee-deep pools of loose, glowing nanites. You wade through them slower; standing in one, the nanites in you refill twice as fast, and the Bloom's creatures and nanite mobs mend in them. Scoop one up with an empty bucket (a **Bucket of Nanites**) and pour it out wherever you like
+- **Nightbloom,** a music disc: an original, slow and moody track (2:24), made for the Bloom: strings, piano, a slow beat and the Bloom's own chimes. One Bloom Heart chest in four has it
+
 ## Energy (survival)
 In survival (and adventure), the powers run on **nanite energy**: a bar above your hunger, 100 at most (up to 175 with the Capacity upgrade: see Growing stronger). Creative is free, and so is any world where an op has typed `/nanoworld costs off`.
 
@@ -384,7 +389,7 @@ In survival (and adventure), the powers run on **nanite energy**: a bar above yo
 - **Markers and cocoons hold energy:** each marker you have out holds 2 of the 100 while it's out, and each nanite cocoon 30 until you open it (the end of the bar is striped); take it back (or open it) and it's yours again.
 - **Soft landings cost energy:** a soft landing, a ball's bounce and a superhero landing take 1 energy for each heart of fall damage they save (less with the Toughness upgrade). Without enough, the rest of the fall hurts.
 - **Overcharged** (from 1.14.0): struck by lightning with a lightning rod inside you, your energy goes 50 past its most and drains back down over 30 seconds.
-- **The Bloom's storms** (from 1.27.0): beside charged Lattice your nanites take in 10 energy a second, even while a power runs, and out in a Bloom while it thunders they refill a third faster. Getting onto the Lattice to ride it takes 1.
+- **The Bloom's storms** (from 1.27.0): beside charged Lattice your nanites take in 10 energy a second, even while a power runs, and out in a Bloom while it thunders they refill a third faster. Getting onto the Lattice to ride it takes 1. From 1.28.0, standing in a Nanite Pool, they refill twice as fast.
 - **Running out ends what you're in, safely:** thrusters and the swarm turn into the glider if you're up in the air, swimming through the rain stops (you fall), the wall drops, a mob copy or a giant turns back into you, and the building platform comes in (a soft landing catches you).
 - **Free:** drops coming to you, eating junk, long reach, the glider, the boat, the wall climber, squeezing, slipping through, flowing over rough ground, the ball itself, block disguises, copying a player, the chameleon, saying things, the kinetic blast (it runs on the hits you've taken), the suit, and walking through or across your own nanite blocks and water.
 - **Tools and the suit are fair too:** your bare-hand tools use the one inside you if there is one, or else copy the best tool (or sword) you carry, enchantments and all, and that tool wears down as if you'd used it (never its last use). With none, they work like stone tools. The suit's armor is as strong as gold (iron in creative), and its mask makes your air last twice as long (forever in creative). The scan finds ores within 16 blocks, and diamonds, emeralds and ancient debris only within 8 (farther with the Scan upgrade).
@@ -402,7 +407,7 @@ Ops (or anyone with cheats on, in single player) can set these for everyone in t
 - `/nanoworld max [players]` (from 1.20.0) gives a maxed-out Nanites item: every enchantment the suit can hold at its highest level (where two can't both be on, the second comes in switched off), every upgrade at its top, a full kinetic charge, and one maxed item of each kind inside, with a shulker box of maxed netherite armor and the mod's own items. Right-click it with no nanites in you to take it in. It works in a command block too
 - `/nanoworld grapple <blocks>` sets how far the grapple arm reaches (8 to 512; 64 is usual), and `/nanoworld grapple` shows it
 - `/nanoworld craters off` keeps the ground whole when a mace inside makes the superhero landing a smash (`on` brings craters back)
-- Abandoned nanite camps (and their bunkers) are the structure set `nanotechbody:nanite_camp`, and Bloom Hearts `nanotechbody:bloom_heart`: a data pack can take them out or space them differently. The Nanite Bloom is the biome `nanotechbody:nanite_bloom`
+- Abandoned nanite camps (and their bunkers) are the structure set `nanotechbody:nanite_camp`, and Bloom Hearts `nanotechbody:bloom_heart`: a data pack can take them out or space them differently. The Nanite Bloom is the biome `nanotechbody:nanite_bloom`, and its caves (from 1.28.0) `nanotechbody:deep_bloom`
 - `/nanoworld base` shows the rules for Nanite Base Protection; `/nanoworld base across <blocks>` (a dome's widest, 256), `size <blocks>` (a base's widest, 512), `spacing <blocks>` (between one player's bases, 1,000) and `clearance <blocks>` (from other players' bases, 50) change them, and `/nanoworld base off` stops new rods going down and switches every dome off (`on` brings them back)
 
 ## Look and settings
@@ -454,14 +459,20 @@ You need Java 25. In this folder, run `./gradlew build` (on Windows, `gradlew bu
 Every word the mod shows lives in `src/main/resources/assets/nanotechbody/lang/`, one file per language (`en_us.json` is the English). If a line reads wrong in your language, open an issue with the "A translation reads wrong" form, or send a pull request that fixes the file.
 
 ## License
-Nanotech Body is open source under the MIT license (see the LICENSE file): you're free to use, change and share the code, as long as the copyright notice and license stay with it. Its pictures and sounds were all made for this mod.
+Nanotech Body is open source under the MIT license (see the LICENSE file): you're free to use, change and share the code, as long as the copyright notice and license stay with it. Its pictures, sounds and music were all made for this mod. The music disc Nightbloom's strings, piano, harp and choir are played by the FluidR3_GM sound font, by Frank Wen, under the MIT license.
 
 NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 
 ## How it was made
-The idea and design are the author's own. The code, pictures and sounds were made with the help of Claude, an AI assistant.
+The idea and design are the author's own. The code, pictures, sounds and music were made with the help of Claude, an AI assistant (Claude composed the music disc Nightbloom).
 
 ## Version history
+### 1.28.0: the Deep Bloom
+- **A new biome, the Deep Bloom:** the Bloom's caves, with Bloomstone ceilings hung with glowing Glimroots, moss floors and Lattice columns
+- **Nanite Pools:** wade through them, refill twice as fast in them, scoop them up in a bucket
+- **Nightbloom,** a music disc made for the Bloom, in one Bloom Heart chest in four
+- A new advancement: The Bloom Beneath
+
 ### 1.27.0: storms over the Bloom, and riding the Lattice
 - **Charged Lattice:** lightning near it charges a whole line for a minute: light, a redstone signal, and energy for you beside it
 - **Storm Sentries:** a Sentry that drank a bolt calls down small ones of its own where you stood (sparks warn you)
