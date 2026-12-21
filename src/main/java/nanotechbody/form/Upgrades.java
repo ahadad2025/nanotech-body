@@ -11,16 +11,21 @@ import org.jspecify.annotations.Nullable;
  * belong to the nanites (NanoAttachments.UPGRADES, kept through death, and carried on the Nanites item while they're out
  * of you), and count only where powers cost energy: in creative nothing changes.
  *
- * Packed into one int, two bits a track (0 to 3).
+ * Packed into one int, two bits a track (0 to 3); (1.29.0) and above them, from bit 16, a bit a track for level IV, which
+ * only a Swarm Heart gives (from III): a save from before reads the same.
  */
 public final class Upgrades {
 	private Upgrades() {
 	}
 
+	/** The most a track's own food takes it to. */
 	public static final int MOST = 3;
+	/** (1.29.0) The most of all: IV, from a Swarm Heart (the Hive's boss leaves one every time it's beaten). */
+	public static final int TOP = 4;
+	private static final int IV_BITS = 16;
 
 	public enum Track {
-		/** More energy: the ceiling 125, 150, 175 (from 100). */
+		/** More energy: the ceiling 125, 150, 175 (from 100), and 200 at IV. */
 		CAPACITY("capacity", Items.DIAMOND, 2, 4, 8),
 		/** Faster refill: 24, 28, 32 a second standing, 6, 7, 8 gliding (from 20 and 5). */
 		REFILL("refill", Items.GOLD_BLOCK, 1, 2, 4),
@@ -46,6 +51,16 @@ public final class Upgrades {
 			return this.costs[Math.max(0, Math.min(MOST - 1, from))];
 		}
 
+		/** (1.29.0) What the next level eats, from this one: its food to III, then a Swarm Heart; null at IV. */
+		public @Nullable Item nextFood(final int from) {
+			return from < MOST ? this.food : from == MOST ? nanotechbody.bloom.Bloom.SWARM_HEART : null;
+		}
+
+		/** How many of nextFood the next level takes (0 at IV). */
+		public int nextCost(final int from) {
+			return from < MOST ? this.cost(from) : from == MOST ? 1 : 0;
+		}
+
 		public static @Nullable Track byId(final String id) {
 			for (Track track : values()) {
 				if (track.id.equals(id)) {
@@ -67,12 +82,14 @@ public final class Upgrades {
 	}
 
 	public static int level(final int packed, final Track track) {
-		return packed >> (track.ordinal() * 2) & 3;
+		return (packed >> (IV_BITS + track.ordinal()) & 1) != 0 ? TOP : packed >> (track.ordinal() * 2) & 3;
 	}
 
 	public static int with(final int packed, final Track track, final int level) {
 		final int shift = track.ordinal() * 2;
-		return packed & ~(3 << shift) | Math.max(0, Math.min(MOST, level)) << shift;
+		final int iv = 1 << (IV_BITS + track.ordinal());
+		final int low = (packed & ~(3 << shift)) | (Math.max(0, Math.min(MOST, level)) << shift);
+		return level >= TOP ? low | iv : low & ~iv;
 	}
 
 	/** The levels as fed (whatever the game mode). */
@@ -86,7 +103,7 @@ public final class Upgrades {
 		return EnergyRules.fair(player) ? level(of(player), track) : 0;
 	}
 
-	/** How many levels in all (0 to 15). */
+	/** How many levels in all (0 to 20). */
 	public static int total(final int packed) {
 		int total = 0;
 		for (Track track : Track.values()) {
@@ -133,6 +150,7 @@ public final class Upgrades {
 			case 1 -> 0.4F;
 			case 2 -> 0.3F;
 			case 3 -> 0.25F;
+			case 4 -> 0.2F;
 			default -> 0.5F;
 		};
 	}

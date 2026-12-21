@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/hive_beaten",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nanotechbody:swarm_heart"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.level_four"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.level_four.desc"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  }
+}

@@ -496,6 +496,17 @@ public final class ControlHints {
 					lines.add(how);
 				}
 			}
+			// 1.29.0: a Swarm Heart in hand: it takes an upgrade from III to IV
+			if (held.is(nanotechbody.bloom.Bloom.SWARM_HEART)) {
+				final Line how = new Line(Txt.s("hint.keys.crouch_plus", "%s + %s", key(keys.keyShift), key(NanoInput.SUIT_KEY)),
+					Txt.s("hint.does.heart", "take one of your upgrades from III to IV"));
+				if (title.isEmpty()) {
+					title.append(Txt.s("hint.title.heart", "A Swarm Heart"));
+					lines.add(0, how);
+				} else {
+					lines.add(how);
+				}
+			}
 		}
 		if (player.getMainHandItem().is(nanotechbody.item.NanoItems.NANITES) || player.getOffhandItem().is(nanotechbody.item.NanoItems.NANITES)) {
 			// spare Nanites in hand, with yours already in you: right-click does nothing with them (design 10)

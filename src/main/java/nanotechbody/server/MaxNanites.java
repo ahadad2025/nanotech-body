@@ -111,7 +111,7 @@ public final class MaxNanites {
 
 		int upgrades = 0;
 		for (Upgrades.Track track : Upgrades.Track.values()) {
-			upgrades = Upgrades.with(upgrades, track, Upgrades.MOST);
+			upgrades = Upgrades.with(upgrades, track, Upgrades.TOP);
 		}
 		nanites.set(NanoItems.UPGRADES, upgrades);
 		nanites.set(NanoItems.KINETIC_CHARGE, KineticRules.MAX);

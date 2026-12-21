@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable_with_bottom",
+  "textures": {
+    "front": "nanotechbody:block/hive_vault_front",
+    "side": "nanotechbody:block/hive_vault_side",
+    "top": "nanotechbody:block/hive_vault_top",
+    "bottom": "nanotechbody:block/hive_vault_bottom"
+  }
+}

@@ -67,7 +67,8 @@ public final class YankRules {
 
 	/** Can this player's arm grab this? */
 	public static boolean grabbable(final Entity entity, final Player by) {
-		if (!(entity instanceof Mob mob) || !mob.isAlive() || mob.isRemoved() || entity instanceof EnderDragon || entity instanceof WitherBoss) {
+		if (!(entity instanceof Mob mob) || !mob.isAlive() || mob.isRemoved() || entity instanceof EnderDragon || entity instanceof WitherBoss
+			|| entity instanceof nanotechbody.hive.HiveSwarm) {
 			return false;
 		}
 		if (mob.isPassenger() || mob.hasPassenger(rider -> rider instanceof Player) || mob.isLeashed()) {

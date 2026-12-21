@@ -628,5 +628,126 @@
         "stream": true
       }
     ]
+  },
+  "hive_swarm.ambient": {
+    "sounds": [
+      {
+        "name": "nanotechbody:hive_swarm_ambient1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "nanotechbody:hive_swarm_ambient2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "nanotechbody:hive_swarm_ambient3",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.nanotechbody.hive_swarm.ambient"
+  },
+  "hive_swarm.hurt": {
+    "sounds": [
+      {
+        "name": "nanotechbody:hive_swarm_hurt1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "nanotechbody:hive_swarm_hurt2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "nanotechbody:hive_swarm_hurt3",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.nanotechbody.hive_swarm.hurt"
+  },
+  "hive_swarm.death": {
+    "sounds": [
+      {
+        "name": "nanotechbody:hive_swarm_death",
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.nanotechbody.hive_swarm.death"
+  },
+  "hive_swarm.rise": {
+    "sounds": [
+      {
+        "name": "nanotechbody:hive_swarm_rise",
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.nanotechbody.hive_swarm.rise"
+  },
+  "hive_swarm.roar": {
+    "sounds": [
+      {
+        "name": "nanotechbody:hive_swarm_roar",
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.nanotechbody.hive_swarm.roar"
+  },
+  "hive_swarm.stream": {
+    "sounds": [
+      {
+        "name": "nanotechbody:hive_swarm_stream1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "nanotechbody:hive_swarm_stream2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.nanotechbody.hive_swarm.stream"
+  },
+  "hive_swarm.dive": {
+    "sounds": [
+      {
+        "name": "nanotechbody:hive_swarm_dive",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.nanotechbody.hive_swarm.dive"
+  },
+  "hive_swarm.pour": {
+    "sounds": [
+      {
+        "name": "nanotechbody:hive_swarm_pour",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.nanotechbody.hive_swarm.pour"
+  },
+  "hive_swarm.split": {
+    "sounds": [
+      {
+        "name": "nanotechbody:hive_swarm_split",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.nanotechbody.hive_swarm.split"
+  },
+  "hive_swarm.join": {
+    "sounds": [
+      {
+        "name": "nanotechbody:hive_swarm_join",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.nanotechbody.hive_swarm.join"
+  },
+  "nanite_pool.freeze": {
+    "sounds": [
+      {
+        "name": "nanotechbody:nanite_pool_freeze1"
+      },
+      {
+        "name": "nanotechbody:nanite_pool_freeze2"
+      }
+    ],
+    "subtitle": "subtitles.nanotechbody.nanite_pool.freeze"
   }
 }

@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/deep_bloom",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nanotechbody:lattice"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.into_the_hive"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.into_the_hive.desc"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 20
+  }
+}
