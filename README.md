@@ -275,7 +275,7 @@ Things made with Seed Nanites, for anyone (no nanites in you needed). Their reci
 - **Cube Cache** (from 1.26.0; a chest, 4 iron and Seed Nanites): a 27-slot store your tamed Tumblers call home. Crouch and right-click it with an empty hand to call your tamed Tumblers within 16 blocks to it. From then on they gather whatever's lying within 24 blocks of it, not of you, and bring it home when they're full or after a minute (a full cache, they wait). Hoppers and comparators work with it; break it and they come back to you.
 
 ## Advancements and challenges
-From 1.11.0. A **Nanotech Body** tab in the advancements screen (L) shows up once you have copper or Seed Nanites, or meet a nanite mob. Its main line is the way to your nanites (Something in the copper, Seeded, The real thing, Part of you now), with a branch for each gadget (Lights on, Hold back the lava, Home in one sip, Let it dig, Tagged, A trader in the know) and Up and away for the first steps. From 1.14.0, Feeding time (your first upgrade) and Someone else's notes (reading the notes in an abandoned nanite camp) are on it too. From 1.25.0 there are seven for the Nanite Bloom: Into the Bloom, The Heart of It, Jar of Light, Not Moss (bitten by a Lurker), Light Feet (sneaking right past one), Garden Party (brushing a Bloomback) and Green Thumb (breeding two), from 1.26.0 Garden Path (riding a Bloomback at night), from 1.27.0 Caught Lightning and Road of Light (riding the Lattice), and from 1.28.0 The Bloom Beneath (finding the Deep Bloom). Everything in it gives a little experience, never items.
+From 1.11.0. A **Nanotech Body** tab in the advancements screen (L) shows up once you have copper or Seed Nanites, or meet a nanite mob. Its main line is the way to your nanites (Something in the copper, Seeded, The real thing, Part of you now), with a branch for each gadget (Lights on, Hold back the lava, Home in one sip, Let it dig, Tagged, A trader in the know) and Up and away for the first steps. From 1.14.0, Feeding time (your first upgrade) and Someone else's notes (reading the notes in an abandoned nanite camp) are on it too. From 1.25.0 there are seven for the Nanite Bloom: Into the Bloom, The Heart of It, Jar of Light, Not Moss (bitten by a Lurker), Light Feet (sneaking right past one), Garden Party (brushing a Bloomback) and Green Thumb (breeding two), from 1.26.0 Garden Path (riding a Bloomback at night), from 1.27.0 Caught Lightning and Road of Light (riding the Lattice), from 1.28.0 The Bloom Beneath (finding the Deep Bloom), and from 1.29.0 The Hive (finding one), Scattered (beating The Unbound, a challenge frame) and Off the charts (an upgrade at level IV). Everything in it gives a little experience, never items.
 
 **Challenges:** Three-point landing (a superhero landing from 50 blocks or more), Frequent flyer (1,000 blocks on thrusters and the glider without touching the ground), Diamond sense (mine diamond ore within 10 seconds of scanning it), Bridge over troubled water (cross 12 blocks of water on your own bridge), Moo (disguise yourself as a cow), Just a block (a hostile mob passes within 3 blocks while you're a block), Full charge (a kinetic blast at full charge), Hold the line (stop 20 damage with one shield wall), Night watch (defend a village through a night), Struck (get struck by lightning with a lightning rod inside you, from 1.14.0) and All of it (every other one). Three-point landing earns **silver** suit lights, Frequent flyer **gold**, Struck **electric** (flickering blue and white), and All of it a slow **rainbow shimmer**; **copper** lights are there for everyone.
 
@@ -332,18 +332,19 @@ From 1.13.0, your nanites look after you when things go wrong.
 ## Growing stronger
 From 1.14.0, your nanites grow with what you feed them, and with the sun and the storm.
 
-**Feeding your nanites:** hold the food and crouch + the suit key (N), or pick a track on the power wheel's Upgrades page or the powers screen's Nanites tab (it takes the food from anywhere in your inventory). Each level eats its food all at once, and every track has three levels:
+**Feeding your nanites:** hold the food and crouch + the suit key (N), or pick a track on the power wheel's Upgrades page or the powers screen's Nanites tab (it takes the food from anywhere in your inventory). Each level eats its food all at once, and every track has three levels (and from 1.29.0 a fourth, from a Swarm Heart):
 
-| Track | Food (for levels I, II, III) | What it does (as it is, then at I, II, III) |
-|---|---|---|
-| Capacity | Diamonds: 2, 4, 8 | Your energy pool: 100, then 125, 150, 175 (the bar grows longer to match) |
-| Refill | Gold blocks: 1, 2, 4 | Energy a second, standing: 20, then 24, 28, 32; gliding: 5, then 6, 7, 8 |
-| Scan | Amethyst shards: 8, 16, 32 | Ores light up from 16 blocks, then 20, 24, 28; the rare ones from 8, then 10, 12, 14; creatures from 24, then 28, 32, 36 |
-| Thrust | Blaze rods: 4, 8, 16 | The thrusters' boost costs 2.5 a second, then 2.2, 1.9, 1.6 |
-| Toughness | Netherite scrap: 1, 2, 4 | Soft landings and hits on your shield wall cost 0.5 energy a point of damage, then 0.4, 0.3, 0.25 |
+| Track | Food (for levels I, II, III) | What it does (as it is, then at I, II, III) | Level IV (a Swarm Heart) |
+|---|---|---|---|
+| Capacity | Diamonds: 2, 4, 8 | Your energy pool: 100, then 125, 150, 175 (the bar grows longer to match) | 200 |
+| Refill | Gold blocks: 1, 2, 4 | Energy a second, standing: 20, then 24, 28, 32; gliding: 5, then 6, 7, 8 | 36 standing, 9 gliding |
+| Scan | Amethyst shards: 8, 16, 32 | Ores light up from 16 blocks, then 20, 24, 28; the rare ones from 8, then 10, 12, 14; creatures from 24, then 28, 32, 36 | ores 32, the rare ones 16, creatures 40 |
+| Thrust | Blaze rods: 4, 8, 16 | The thrusters' boost costs 2.5 a second, then 2.2, 1.9, 1.6 | 1.3 a second |
+| Toughness | Netherite scrap: 1, 2, 4 | Soft landings and hits on your shield wall cost 0.5 energy a point of damage, then 0.4, 0.3, 0.25 | 0.2 a point |
 
 - Upgrades stay with your nanites when you die, go with the Nanites item when you take them out (its tooltip lists them), and come back when you take it in again
 - They count where powers cost energy (survival and adventure, with costs on). In creative, feeding takes nothing
+- **Level IV** (from 1.29.0): a **Swarm Heart**, which The Unbound leaves each time it's beaten, takes one track from III to IV. Hold it and crouch + N (with just one track at III; with more, pick the one on the Upgrades page), or pick the track on the Upgrades page with the heart anywhere in your inventory. Food takes a track no further than III. Taking one to IV is the advancement Off the charts
 - Holding something your nanites can eat, a hint in the corner says so (for a while, once for each kind). The Handbook lists every track, and the first upgrade is the advancement Feeding time
 
 **The sun:** out under open sky, by day, with no rain, your energy refills 2 a second faster standing and 1 faster gliding.
@@ -372,7 +373,7 @@ From 1.19.5. The nanites that got away from the camps kept building, and in plac
 - **The Moss Trap and the Sentry Eye** (from 1.25.0): a Lurker Jaw and a block of Bloom Moss make a **Moss Trap**. It looks like Bloom Moss until something steps on it without sneaking: then it snaps open (2 hearts, and it holds them nearly still for 2 seconds), gives a redstone signal while it's open, and settles back down 3 seconds later. A Sentry Lens over iron, redstone and iron makes a **Sentry Eye**: it watches 8 blocks out the way its lens faces (not through walls) and gives a redstone signal while it sees something. Right-click it to pick what it watches for: monsters, players or any creature
 - **Its own sounds** (from 1.25.0): Bloombacks and Lurkers have their own voices, with subtitles in every language, and out in a Bloom you'll now and then hear soft chimes and stirring moss
 - **Storms** (from 1.27.0): lightning near the Bloom's Lattice **charges** it, and all the Lattice joined to it, for a minute: it blazes (light 12), crackles, gives a full redstone signal all round, and feeds 10 energy a second to anyone with nanites in them standing beside it. A Sentry struck by lightning becomes a **Storm Sentry**: when it catches you, a small bolt of its own comes down where you stood a second before (sparks on the ground warn you: keep moving). Lightning doesn't hurt a Bloomback: it bursts into **storm bloom**, and brushed then it gives three Glow Nanites. Out in a Bloom while it thunders, the nanites in you crackle and refill a third faster
-- **The Bloom Heart:** at the middle of most Blooms, a sunken court of lattice and dark pylons with Glimmer Jars, around the **Bloom Core** on its pedestal, with a chest, the **Bloom notes** on a lectern (short pages on what became of the nanites that got away; from 1.25.0 one on its creatures, and from 1.27.0 two more, on storms and on riding the Lattice), and Sentries and Shardlings on guard. The Bloom Core turns the grass around it into Bloom Moss, with Cube Blooms. `/locate structure nanotechbody:bloom_heart` finds the nearest
+- **The Bloom Heart:** at the middle of most Blooms, a sunken court of lattice and dark pylons with Glimmer Jars, around the **Bloom Core** on its pedestal, with a chest, the **Bloom notes** on a lectern (short pages on what became of the nanites that got away; from 1.25.0 one on its creatures, from 1.27.0 two more, on storms and on riding the Lattice, and from 1.29.0 two more, on the Hive and on cold), and Sentries and Shardlings on guard. The Bloom Core turns the grass around it into Bloom Moss, with Cube Blooms. `/locate structure nanotechbody:bloom_heart` finds the nearest
 - **The blocks:** Bloom Moss (silk touch keeps it; otherwise dirt), Lattice, Glimleaf (shears or silk touch; now and then a **Lattice Seedling**, which grows a lattice tree), Cube Bloom (a flower), Glimmer Jar and Bloom Core, all in the creative tabs with spawn eggs for the six creatures. From 1.24.0 the Bloom's creatures are solid, blocky models like the game's own
 
 ## The Deep Bloom
@@ -380,8 +381,21 @@ From 1.28.0. Under and around the Nanite Bloom, its caves: floors of Bloom Moss 
 - **Nanite Pools:** knee-deep pools of loose, glowing nanites. You wade through them slower; standing in one, the nanites in you refill twice as fast, and the Bloom's creatures and nanite mobs mend in them. Scoop one up with an empty bucket (a **Bucket of Nanites**) and pour it out wherever you like
 - **Nightbloom,** a music disc: an original, slow and moody track (2:24), made for the Bloom: strings, piano, a slow beat and the Bloom's own chimes. One Bloom Heart chest in four has it
 
+## The Hive
+From 1.29.0. In about one Deep Bloom in four, the nanites have built their own nest deep in the rock, about 50 blocks down: **halls of cells like a honeycomb**, their seams lit by Lattice, round a **domed arena** with four Nanite Pools at its edge and a Glimmer Jar on a pedestal by each. Nanite Swarms and Sentries keep its halls, two chests wait in them, and three tunnels run out through the rock. `/locate structure nanotechbody:hive` finds the nearest.
+- **The Unbound** (a boss): walk into the arena while the four jars stand, and their light pours into the pools and The Unbound rises out of them: a huge cloud of cubes round a glowing core, with 300 health and a boss bar
+  - it circles the arena, sends streams of cubes at you (a shield stops them) and now and then dives through the middle at you
+  - hurt, it pours itself into one of the pools to mend. **Cold stops nanites:** a snowball or a bucket of powder snow freezes a pool for 30 seconds, and a pool that freezes while it's in it throws it out, stunned and hurt (a snowball thrown at it while it pours freezes the pool under it)
+  - like the Nanite Swarm, fire hurts it twice as much, a splash water bottle breaks a big piece off it (12 health), and arrows partly go through it
+  - at half its health it **splits in three**: the pieces circle you, darting in to bite, and every so often try to join up again. Beat each one before it gets back: joined up, it can mend again, and splits again a while later
+  - hide behind blocks and it seeps through to you, picking apart the blocks round you as it comes (where mobs can break blocks; not inside a dome that's on)
+- **The Swarm Heart:** The Unbound leaves one every time it's beaten. Feed it to your nanites to take one upgrade from III to IV (see Growing stronger)
+- **The Hive Vault:** in the Hive's biggest cell. It opens once for each player who was there when The Unbound was beaten: Seed Nanites, Glow Nanites, and one time in four the music disc Nightbloom. No one can break it
+- **Calling it again:** set four Glimmer Jars on the pedestals by the pools, the way the End's crystals bring back the dragon, and walk into the arena. Each time it's beaten it leaves another Swarm Heart, so five fights take every track to IV
+- **Frozen pools** anywhere, not just in the Hive: a frozen pool mends no one and refills no one, and can't be scooped up until it thaws
+
 ## Energy (survival)
-In survival (and adventure), the powers run on **nanite energy**: a bar above your hunger, 100 at most (up to 175 with the Capacity upgrade: see Growing stronger). Creative is free, and so is any world where an op has typed `/nanoworld costs off`.
+In survival (and adventure), the powers run on **nanite energy**: a bar above your hunger, 100 at most (up to 175 with the Capacity upgrade, and 200 at level IV: see Growing stronger). Creative is free, and so is any world where an op has typed `/nanoworld costs off`.
 
 - **It refills fast** by itself once you stop using powers: 20 a second (empty to full in five seconds), starting half a second after you last spent any, while you're standing on something; gliding (the glider or an elytra), 5 a second. The Refill upgrade makes both faster, and out in the sun it's 2 a second faster (1 gliding). It uses a little food, the way sprinting does (a full bar costs about a quarter of a food point). Hungry (6 food or less) it refills at half the speed; starving, not at all.
 - **Quick powers take a small lump:** decoy 8, scan 8, listening for villages 30, each block of a whole vein after the first 1, grapple 1 a shot, swarm shot 4, an arrow passing through you 4, bridge 1 for every 4 blocks, tiny 1, lifting nanite blocks 1 (plus 1 for every 10 blocks), throwing them 1, an elytra boost 10, gathering water 2, setting it 0.2 a block, throwing it 2. In the shield wall, a hit on the wall costs half an energy point for each point of damage, less with the Toughness upgrade (out of energy, it caves in).
@@ -404,7 +418,7 @@ Ops (or anyone with cheats on, in single player) can set these for everyone in t
 - `/nanoworld starter off` stops new players in creative getting a free Nanites item on their first join (in survival nobody gets one: they craft it)
 - `/nanoworld chill off` stops cold (snowballs, powder snow...) chilling nanites (`on` brings it back)
 - `/nanoworld nanitemobs off`, `on` or a percent sets how common nanite mobs are (100 is the usual); `/nanoworld nanite <mobs> on` (or `off`) makes those mobs nanite mobs (or plain ones)
-- `/nanoworld max [players]` (from 1.20.0) gives a maxed-out Nanites item: every enchantment the suit can hold at its highest level (where two can't both be on, the second comes in switched off), every upgrade at its top, a full kinetic charge, and one maxed item of each kind inside, with a shulker box of maxed netherite armor and the mod's own items. Right-click it with no nanites in you to take it in. It works in a command block too
+- `/nanoworld max [players]` (from 1.20.0) gives a maxed-out Nanites item: every enchantment the suit can hold at its highest level (where two can't both be on, the second comes in switched off), every upgrade at its top (level IV from 1.29.0), a full kinetic charge, and one maxed item of each kind inside, with a shulker box of maxed netherite armor and the mod's own items. Right-click it with no nanites in you to take it in. It works in a command block too
 - `/nanoworld grapple <blocks>` sets how far the grapple arm reaches (8 to 512; 64 is usual), and `/nanoworld grapple` shows it
 - `/nanoworld craters off` keeps the ground whole when a mace inside makes the superhero landing a smash (`on` brings craters back)
 - Abandoned nanite camps (and their bunkers) are the structure set `nanotechbody:nanite_camp`, and Bloom Hearts `nanotechbody:bloom_heart`: a data pack can take them out or space them differently. The Nanite Bloom is the biome `nanotechbody:nanite_bloom`, and its caves (from 1.28.0) `nanotechbody:deep_bloom`
@@ -467,6 +481,14 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures, sounds and music were made with the help of Claude, an AI assistant (Claude composed the music disc Nightbloom).
 
 ## Version history
+### 1.29.0: the Hive and its swarm
+- **The Hive:** in about one Deep Bloom in four, the nanites' own nest: honeycomb halls lit by Lattice round a domed arena with four Nanite Pools, guarded by Nanite Swarms and Sentries
+- **The Unbound,** a boss with 300 health: it rises out of the pools, circles, streams cubes and dives; mends in the pools; splits in three at half its health; seeps through blocks to find you
+- **Cold stops nanites:** a snowball or powder snow freezes a Nanite Pool for 30 seconds
+- **The Swarm Heart:** The Unbound leaves one every time; it takes one upgrade to a fourth level (Capacity IV: 200 energy)
+- **The Hive Vault** opens once for each player who beat The Unbound; four Glimmer Jars call it again
+- Two new pages in the Bloom notes, and three new advancements: The Hive, Scattered, Off the charts
+
 ### 1.28.0: the Deep Bloom
 - **A new biome, the Deep Bloom:** the Bloom's caves, with Bloomstone ceilings hung with glowing Glimroots, moss floors and Lattice columns
 - **Nanite Pools:** wade through them, refill twice as fast in them, scoop them up in a bucket
