@@ -183,6 +183,16 @@ public final class HandbookScreen extends Screen {
 				// 1.29.0: level IV
 				text(out, Txt.t("handbook.upgrades.heart", "Level IV: a Swarm Heart, which The Unbound (the Hive's boss) leaves each time it's beaten, takes one of them"
 					+ " from III to IV."), width);
+				// 1.30.0: suit to suit
+				out.add(FormattedCharSequence.EMPTY);
+				entry(out, Txt.t("handbook.nanites.friends", "With friends"), width);
+				text(out, Txt.t("handbook.friends.share", "Share energy: empty-handed, look at a friend with nanites in them (within 8 blocks) and press"
+					+ " crouch + the suit key. Your cubes stream across: 10 energy a second out of your bar, 8 into theirs. Press it again to stop;"
+					+ " it stops by itself when they're full, you're down to 10, or you move apart."), width);
+				text(out, Txt.t("handbook.friends.flock", "Flying together: on thrusters or as the swarm within 6 blocks of a teammate who's flying"
+					+ " too, flying costs a quarter less."), width);
+				text(out, Txt.t("handbook.friends.team", "On a team (/team), switch on Team colors on Your look's Lights page, and your suit's lights"
+					+ " shine in the team's color. Markers you share show on teammates' visors in your color."), width);
 			}
 			case 2 -> {
 				if (!haveNanites) {

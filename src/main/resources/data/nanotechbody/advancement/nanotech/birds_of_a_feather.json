@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/up_and_away",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:firework_rocket"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.birds_of_a_feather"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.birds_of_a_feather.desc"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 20
+  }
+}

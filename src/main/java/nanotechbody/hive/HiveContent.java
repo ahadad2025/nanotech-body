@@ -59,6 +59,19 @@ public final class HiveContent {
 		new BlockEntityType<>(HiveVaultBlockEntity::new, java.util.Set.of(HIVE_VAULT)));
 	public static final Item HIVE_VAULT_ITEM = blockItem(HIVE_VAULT, Rarity.EPIC);
 
+	/**
+	 * (1.30.0) The Hive Armor Trim's smithing template, found in the Hive Vault (and rarely its chests): a honeycomb of
+	 * cells with the Unbound's lit core on the chest (trim_pattern nanotechbody:hive; its pictures are in the game's trim
+	 * grays, so every trim material colours it). Copied as the game's own are: 7 diamonds and a Bloomstone.
+	 */
+	public static final Item HIVE_ARMOR_TRIM = trimTemplate("hive_armor_trim_smithing_template");
+
+	private static Item trimTemplate(final String name) {
+		final ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id(name));
+		return Registry.register(BuiltInRegistries.ITEM, key,
+			net.minecraft.world.item.SmithingTemplateItem.createArmorTrimTemplate(new Item.Properties().setId(key).rarity(Rarity.UNCOMMON)));
+	}
+
 	private static Block block(final String name, final BlockBehaviour.Properties properties) {
 		final ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, id(name));
 		return Registry.register(BuiltInRegistries.BLOCK, key, new HiveVaultBlock(properties.setId(key)));
@@ -93,6 +106,8 @@ public final class HiveContent {
 			output.accept(HIVE_SWARM_SPAWN_EGG);
 			output.accept(HIVE_VAULT_ITEM);
 		});
+		// (the game keeps its trim templates with the ingredients)
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> output.accept(HIVE_ARMOR_TRIM));
 		HiveRules.init();
 	}
 }

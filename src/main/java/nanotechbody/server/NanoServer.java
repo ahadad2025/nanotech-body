@@ -192,6 +192,10 @@ public final class NanoServer {
 		double lastZ;
 		/** When energy was last spent (the player's own tick count): it starts refilling a second after. */
 		int lastSpend = -1000;
+		/** (1.30.0) Flying together (as of the last check), when that was last said, and for how long in all (ticks). */
+		boolean flocking;
+		int flockSaid = -10000;
+		int flockTicks;
 		/** Told already that energy is running low (until it's back up). */
 		boolean lowWarned;
 		/** The tick a fall's landing is softened with energy on (the cushion, a ball's bounce, a superhero landing). */
@@ -281,7 +285,7 @@ public final class NanoServer {
 			if (earnedBy != null && !Advance.done(context.player(), earnedBy)) {
 				packed = nanotechbody.form.SuitColors.pack(nanotechbody.form.SuitColors.plates(packed), 0);
 			}
-			if (nanotechbody.form.SuitColors.of(context.player()) != packed || context.player().getAttached(NanoAttachments.SUIT_COLORS) == null) {
+			if (nanotechbody.form.SuitColors.stored(context.player()) != packed || context.player().getAttached(NanoAttachments.SUIT_COLORS) == null) {
 				context.player().setAttached(NanoAttachments.SUIT_COLORS, packed);
 			}
 		});
@@ -394,6 +398,8 @@ public final class NanoServer {
 			case NanoPayloads.Action.BRIDGE_STAND -> counters(player).bridgeRiding = false;
 			case NanoPayloads.Action.LATTICE_RIDE -> nanotechbody.form.LatticeRideRules.board(player);
 			case NanoPayloads.Action.LATTICE_OFF -> nanotechbody.form.LatticeRideRules.off(player);
+			case NanoPayloads.Action.SHARE -> ShareServer.toggle(player); // (1.30.0)
+			case NanoPayloads.Action.RAIN_LET_GO -> nanotechbody.form.RiptideRules.letGo(player); // (1.30.0)
 			case NanoPayloads.Action.WATER_GATHER, NanoPayloads.Action.WATER_SET, NanoPayloads.Action.WATER_THROW, NanoPayloads.Action.WATER_LET_GO,
 				NanoPayloads.Action.WATER_NEARER, NanoPayloads.Action.WATER_FARTHER, NanoPayloads.Action.WATER_STRETCH, NanoPayloads.Action.WATER_SQUASH,
 				45, 46, 47, 48 -> nanotechbody.water.WaterServer.act(player, action);
@@ -1200,8 +1206,16 @@ public final class NanoServer {
 		float energy = NanoAttachments.energy(player);
 		final int size = SizeRules.size(player);
 		final Input input = player.getLastClientInput();
-		final float upkeep = state.absorbed() ? EnergyRules.upkeep(player, state, size, input.sprint() && input.forward(),
+		float upkeep = state.absorbed() ? EnergyRules.upkeep(player, state, size, input.sprint() && input.forward(),
 			nanotechbody.form.ThrustRules.cruising(player)) : 0.0F;
+		// (1.30.0) flying together: with a teammate flying within 6 blocks, the thrusters and the swarm cost a quarter less
+		if (player.tickCount % 10 == 0) {
+			flockTick(player, counters);
+		}
+		if (counters.flocking && upkeep > 0.0F && (state.form() == NanoForm.THRUST || state.form() == NanoForm.SWARM)) {
+			final float giant = size == SizeRules.GIANT ? EnergyRules.GIANT : 0.0F;
+			upkeep = (upkeep - giant) * nanotechbody.form.ShareRules.FLOCK_SHARE + giant;
+		}
 		if (upkeep > 0.0F) {
 			energy = Math.max(0.0F, energy - upkeep);
 			counters.lastSpend = player.tickCount;
@@ -1240,6 +1254,34 @@ public final class NanoServer {
 			}
 		}
 		return state;
+	}
+
+	/**
+	 * (1.30.0) Flying together, checked every half second: whether a teammate's flying near enough (ShareRules.flocking),
+	 * a word the first time in a while, and "Birds of a Feather" after 10 seconds of it.
+	 */
+	private static void flockTick(final ServerPlayer player, final Counters counters) {
+		final boolean now = EnergyRules.fair(player) && nanotechbody.form.ShareRules.flocking(player, nanotechbody.form.ShareRules.others(player));
+		if (now && !counters.flocking && player.tickCount - counters.flockSaid > 600) {
+			counters.flockSaid = player.tickCount;
+			player.sendOverlayMessage(Txt.t("share.flock", "Flying together: a quarter less energy while you stay close"));
+		}
+		counters.flocking = now;
+		if (now) {
+			counters.flockTicks += 10;
+			flockedTicks += 10;
+			if (counters.flockTicks >= 200) {
+				Advance.award(player, "birds_of_a_feather");
+			}
+		}
+	}
+
+	/** (for tests) ticks anyone's flown together */
+	public static int flockedTicks;
+
+	/** (1.30.0, for tests) Is this player flying together right now (as last checked)? */
+	public static boolean flocking(final ServerPlayer player) {
+		return counters(player).flocking;
 	}
 
 	/** Out of energy: whatever was running ends, safely (in the air, thrusters and the swarm turn into the glider). */
@@ -1291,6 +1333,7 @@ public final class NanoServer {
 			tickPlayer(player);
 		}
 		DecoyPower.tick(server);
+		ShareServer.tick(server); // (1.30.0: sharing energy)
 		SwarmShotServer.tick(server);
 		ElytraServer.tick(server);
 		SizePower.tick(server);

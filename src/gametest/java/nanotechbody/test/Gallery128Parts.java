@@ -313,7 +313,7 @@ final class Gallery128Parts {
 			player(s).setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Bloom.MUSIC_DISC_NIGHTBLOOM));
 			final net.minecraft.world.item.JukeboxSong song = s.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.JUKEBOX_SONG)
 				.getValueOrThrow(Bloom.NIGHTBLOOM);
-			log(part, String.format(Locale.ROOT, "the song: \"%s\", %.1f seconds, a comparator reads %d (expect Claude - Nightbloom, 144.0, 9)",
+			log(part, String.format(Locale.ROOT, "the song: \"%s\", %.1f seconds, a comparator reads %d (expect CLDE — Nightbloom, 144.0, 9)",
 				song.description().getString(), song.lengthInSeconds(), song.comparatorOutput()));
 		});
 		context.waitTicks(5);

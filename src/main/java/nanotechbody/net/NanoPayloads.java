@@ -135,6 +135,10 @@ public final class NanoPayloads {
 		/** (1.27.0) As a swarm, jump while touching Lattice: ride it (the world checks); crouch, or the end of the line: off. */
 		public static final int LATTICE_RIDE = 61;
 		public static final int LATTICE_OFF = 62;
+		/** (1.30.0) Crouch and the suit key, empty-handed, looking at a friend: share energy with them, or stop (see ShareServer). */
+		public static final int SHARE = 63;
+		/** (1.30.0) Jumped twice while the rain held you: it lets go (until you land), for the thrusters or the glider. */
+		public static final int RAIN_LET_GO = 64;
 
 		public static final Type<Action> TYPE = new Type<>(id("action"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Action> CODEC =
@@ -665,13 +669,15 @@ public final class NanoPayloads {
 	}
 
 	/** Teammates' shared markers (1.12.0, see server MarkerServer): whose each is, and for how long to show them (seconds). */
-	public record TeamMarkers(java.util.List<String> owners, java.util.List<nanotechbody.form.Markers.Marker> markers, int seconds)
-		implements CustomPacketPayload {
+	public record TeamMarkers(java.util.List<String> owners, java.util.List<nanotechbody.form.Markers.Marker> markers, int seconds,
+		java.util.List<Integer> colors) implements CustomPacketPayload {
 		public static final Type<TeamMarkers> TYPE = new Type<>(id("team_markers"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, TeamMarkers> CODEC = StreamCodec.composite(
 			ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list(64)), TeamMarkers::owners,
 			nanotechbody.form.Markers.Marker.STREAM_CODEC.apply(ByteBufCodecs.list(64)), TeamMarkers::markers,
-			ByteBufCodecs.VAR_INT, TeamMarkers::seconds, TeamMarkers::new);
+			ByteBufCodecs.VAR_INT, TeamMarkers::seconds,
+			// (1.30.0: each marker in its owner's light color)
+			ByteBufCodecs.INT.apply(ByteBufCodecs.list(64)), TeamMarkers::colors, TeamMarkers::new);
 
 		@Override
 		public Type<TeamMarkers> type() {

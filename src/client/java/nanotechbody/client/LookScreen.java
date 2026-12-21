@@ -156,7 +156,10 @@ public final class LookScreen extends Screen {
 			.bounds(columnX, this.height - 26, this.wide, 20).build());
 	}
 
-	/** (1.20.0) The second page: the chest light, the eyes, the glider's wings, what a glide leaves behind, the firework's picture, and (1.22.0) the pattern. */
+	/**
+	 * (1.20.0) The second page: the chest light, the eyes, the glider's wings, what a glide leaves behind, the firework's picture,
+	 * (1.22.0) the pattern, and (1.30.0) team colors.
+	 */
 	private int lightsPage(final int looks, final int columnX, int y, final int row) {
 		this.addRenderableWidget(choice(Txt.t("look_screen.chest", "Chest light"), Looks.chest(looks), Looks.CHESTS, v -> switch (v) {
 				case Looks.CHEST_RING -> Txt.t("look_screen.chest.ring", "Ring");
@@ -234,6 +237,16 @@ public final class LookScreen extends Screen {
 				case Looks.PATTERN_CHEVRONS -> Txt.t("look_screen.pattern.chevrons.about", "Faint chevrons of the suit's light down its plates.");
 				default -> Txt.t("look_screen.pattern.none.about", "No pattern: the usual.");
 			}, v -> pick(Looks.withPattern(NanoSettings.looks, v))))
+			.setRectangle(this.wide, 20, columnX, y);
+		y += row;
+		// (1.30.0) team colors: the lights in your scoreboard team's color while you're on one
+		final boolean teamLights = nanotechbody.form.LooksMore.teamLights(nanotechbody.form.LooksMore.clean(NanoSettings.looksMore));
+		this.addRenderableWidget(choice(Txt.t("look_screen.team_lights", "Team colors"), teamLights ? 1 : 0, 2,
+			v -> v == 1 ? Txt.t("look_screen.team_lights.on", "On") : Txt.t("look_screen.team_lights.off", "Off"),
+			v -> v == 1 ? Txt.t("look_screen.team_lights.on.about",
+					"On a team (/team) with a color, the suit's lights shine in it, so friends know each other at a glance. Off a team: your own lights.")
+				: Txt.t("look_screen.team_lights.off.about", "Your own lights, on a team or not: the usual."),
+			v -> pickMore(nanotechbody.form.LooksMore.withTeamLights(NanoSettings.looksMore, v == 1))))
 			.setRectangle(this.wide, 20, columnX, y);
 		y += row;
 		return y;
