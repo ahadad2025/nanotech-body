@@ -667,7 +667,7 @@ final class Gallery125Parts {
 	 * (counted every 10 seconds for a minute and a half, you in survival), what's about by day, and how far its Bloom Heart is.
 	 */
 	/** (a normal world) Finds the nearest Bloom, goes to about its middle and returns the ground there (null: none). */
-	private static BlockPos toBloom(final ClientGameTestContext context, final TestServerContext server, final String part) {
+	static BlockPos toBloom(final ClientGameTestContext context, final TestServerContext server, final String part) {
 		final BlockPos[] bloom = new BlockPos[1];
 		server.runOnServer(s -> {
 			final ServerLevel level = s.overworld();

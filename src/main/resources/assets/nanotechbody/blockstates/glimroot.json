@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "waterlogged=false": {
+      "model": "nanotechbody:block/glimroot"
+    },
+    "waterlogged=true": {
+      "model": "nanotechbody:block/glimroot"
+    }
+  }
+}

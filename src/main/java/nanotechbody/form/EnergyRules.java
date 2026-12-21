@@ -114,7 +114,9 @@ public final class EnergyRules {
 		final int level = Upgrades.level(player, Upgrades.Track.REFILL);
 		final float second = gliding ? Upgrades.glideRefill(level) : Upgrades.refill(level);
 		// (1.27.0: a third faster out in a Bloom while it thunders)
-		final float storm = nanotechbody.bloom.Storms.stormy(player) ? nanotechbody.bloom.Storms.STORM_REFILL : 1.0F;
+		final float storm = (nanotechbody.bloom.Storms.stormy(player) ? nanotechbody.bloom.Storms.STORM_REFILL : 1.0F)
+			// (1.28.0: twice as fast standing in a Nanite Pool)
+			* (nanotechbody.bloom.NanitePoolBlock.in(player) ? nanotechbody.bloom.NanitePoolBlock.REFILL : 1.0F);
 		return (second + (sunny(player) ? gliding ? SUN_GLIDE : SUN : 0.0F)) * storm / 20.0F;
 	}
 

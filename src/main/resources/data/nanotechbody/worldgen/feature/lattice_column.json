@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:block_column",
+  "allowed_placement": {
+    "type": "minecraft:matching_block_tag",
+    "tag": "minecraft:air"
+  },
+  "direction": "up",
+  "prioritize_tip": false,
+  "layers": [
+    {
+      "height": {
+        "type": "minecraft:uniform",
+        "min_inclusive": 2,
+        "max_inclusive": 7
+      },
+      "provider": {
+        "id": "nanotechbody:lattice",
+        "properties": {
+          "charged": "false"
+        }
+      }
+    }
+  ]
+}

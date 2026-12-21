@@ -620,5 +620,13 @@
     "sounds": [
       "nanotechbody:storm_sentry_charge"
     ]
+  },
+  "music_disc.nightbloom": {
+    "sounds": [
+      {
+        "name": "nanotechbody:records/nightbloom",
+        "stream": true
+      }
+    ]
   }
 }

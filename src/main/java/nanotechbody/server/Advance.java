@@ -152,6 +152,11 @@ public final class Advance {
 				award(player, "root");
 				award(player, "into_the_bloom");
 			}
+			// (1.28.0) down into the Deep Bloom
+			if (slow && !done(player, "deep_bloom") && player.level().getBiome(player.blockPosition()).is(nanotechbody.bloom.BloomKeys.DEEP)) {
+				award(player, "root");
+				award(player, "deep_bloom");
+			}
 			final nanotechbody.form.NanoState state = nanotechbody.form.NanoAttachments.get(player);
 			if (!state.absorbed()) {
 				continue;

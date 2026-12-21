@@ -4,6 +4,7 @@
     "nanotechbody:nanite_digger",
     "nanotechbody:bloom_core",
     "nanotechbody:sentry_eye",
-    "nanotechbody:cube_cache"
+    "nanotechbody:cube_cache",
+    "nanotechbody:bloomstone"
   ]
 }

@@ -158,6 +158,8 @@ public final class NanoSounds {
 	/** (1.25.0) A Moss Trap snapping shut on something, and settling back down (a Lurker's sounds, its own subtitles). */
 	public static final SoundEvent MOSS_TRAP_SNAP = register("moss_trap_snap");
 	public static final SoundEvent MOSS_TRAP_RESET = register("moss_trap_reset");
+	/** (1.28.0) Nightbloom, the Bloom's music disc (its jukebox song: data/nanotechbody/jukebox_song/nightbloom.json). */
+	public static final SoundEvent MUSIC_DISC_NIGHTBLOOM = register("music_disc.nightbloom");
 
 	public static void init() {
 		// the fields above register themselves when this class loads
