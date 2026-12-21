@@ -1792,5 +1792,14 @@
   "nanotechbody.advancement.lattice_road": "Lichtstraße",
   "nanotechbody.advancement.lattice_road.desc": "Saus als Spähschwarm durchs Gitterwerk",
   "nanotechbody.bloom_notes.page5": "Ein Gewitter zog über die Blüte. Wo der Blitz einschlug, glühte das Gitterwerk eine Minute lang und summte, und die Naniten in mir tranken davon. Getroffene Wachposten kamen knisternd zurück: Lass dich nicht von ihrem Licht finden.",
-  "nanotechbody.bloom_notes.page6": "Gitterwerk ist mehr als Bäume. Als Schwarm schlüpfte ich hinein und strömte daran entlang wie Licht durch einen Draht, schneller, als ich je fliegen könnte. An Abzweigungen musste ich nur dorthin schauen, wohin ich wollte."
+  "nanotechbody.bloom_notes.page6": "Gitterwerk ist mehr als Bäume. Als Schwarm schlüpfte ich hinein und strömte daran entlang wie Licht durch einen Draht, schneller, als ich je fliegen könnte. An Abzweigungen musste ich nur dorthin schauen, wohin ich wollte.",
+  "biome.nanotechbody.deep_bloom": "Tiefe Nanitenblüte",
+  "block.nanotechbody.bloomstone": "Blütenstein",
+  "block.nanotechbody.glimroot": "Glimmwurzel",
+  "block.nanotechbody.nanite_pool": "Nanitenpfütze",
+  "item.nanotechbody.nanite_pool_bucket": "Naniteneimer",
+  "nanotechbody.advancement.deep_bloom": "Die Blüte darunter",
+  "nanotechbody.advancement.deep_bloom.desc": "Finde die Tiefe Nanitenblüte in den Höhlen unter einer Nanitenblüte",
+  "item.nanotechbody.music_disc_nightbloom": "Schallplatte",
+  "jukebox_song.nanotechbody.nightbloom": "Claude - Nightbloom"
 }

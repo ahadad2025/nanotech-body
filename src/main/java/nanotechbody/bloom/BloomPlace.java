@@ -26,6 +26,35 @@ public final class BloomPlace {
 	public static volatile int humidities = 1 << 1 | 1 << 2;
 	public static volatile int stretches = MID;
 
+	/**
+	 * (1.28.0) Is it the Deep Bloom here (see mixin.DeepBloomPlaceMixin)? Under the Bloom's own climate (the temperatures,
+	 * humidities and weirdness stretches above, the same bits), at the depths of the game's other cave biomes (0.2 to 0.9),
+	 * inland short of the far inland where dripstone caves are (continentalness -0.11 to 0.8), and not where the land is
+	 * most worn down to peaks (erosion from -0.375). Exactly there and nowhere else: as an ordinary entry in the biome list,
+	 * nearest wins, and it took the caves under more than half the world (under oceans, deserts and snow too).
+	 */
+	public static boolean deep(final Climate.TargetPoint at) {
+		final long depth = at.depth();
+		if (depth < 2000L || depth > 9000L) {
+			return false;
+		}
+		final long continent = at.continentalness();
+		if (continent < -1100L || continent > 8000L || at.erosion() < -3750L) {
+			return false;
+		}
+		final long t = at.temperature();
+		final int temperature = t < -4500L ? 0 : t < -1500L ? 1 : t < 2000L ? 2 : t < 5500L ? 3 : 4;
+		final long h = at.humidity();
+		final int humidity = h < -3500L ? 0 : h < -1000L ? 1 : h < 1000L ? 2 : h < 3000L ? 3 : 4;
+		if ((temperatures >> temperature & 1) == 0 || (humidities >> humidity & 1) == 0) {
+			return false;
+		}
+		final float w = Math.abs(Climate.unquantizeCoord(at.weirdness()));
+		final int stretch = w < 0.05F ? 0 : w < 0.26666668F ? LOW : w < 0.4F ? MID : w < 0.56666666F ? HIGH : w < 0.76666665F ? 0 : w < 0.93333334F
+			? HIGH : FAR;
+		return (stretches & stretch) != 0;
+	}
+
 	/** Is it the Bloom here, instead of this middle biome? */
 	public static boolean takes(final int temperature, final int humidity, final Climate.Parameter weirdness) {
 		if ((temperatures >> temperature & 1) == 0 || (humidities >> humidity & 1) == 0) {

@@ -20,7 +20,9 @@ public abstract class BloomDarkMixin {
 	@Inject(method = "isDarkEnoughToSpawn", at = @At("HEAD"), cancellable = true)
 	private static void nanotechbody$bloomGlow(final ServerLevelAccessor level, final BlockPos pos, final RandomSource random,
 		final CallbackInfoReturnable<Boolean> cir) {
-		if (!level.getBiome(pos).is(nanotechbody.bloom.Bloom.BIOME)) {
+		// (1.28.0: and the Deep Bloom's, lit by its glimroots and pools)
+		final net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome = level.getBiome(pos);
+		if (!biome.is(nanotechbody.bloom.Bloom.BIOME) && !biome.is(nanotechbody.bloom.BloomKeys.DEEP)) {
 			return;
 		}
 		if (level.getBrightness(LightLayer.SKY, pos) > random.nextInt(32) || level.getBrightness(LightLayer.BLOCK, pos) > 7) {

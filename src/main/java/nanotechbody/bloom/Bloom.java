@@ -63,6 +63,18 @@ public final class Bloom {
 			.isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos, box) -> false);
 	}
 
+	private static Item poolBucket() {
+		final ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id("nanite_pool_bucket"));
+		return Registry.register(BuiltInRegistries.ITEM, key, new net.minecraft.world.item.SolidBucketItem(NANITE_POOL,
+			net.minecraft.sounds.SoundEvents.BUCKET_EMPTY_POWDER_SNOW, new Item.Properties().setId(key).stacksTo(1)));
+	}
+
+	private static Item musicDisc() {
+		final ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id("music_disc_nightbloom"));
+		return Registry.register(BuiltInRegistries.ITEM, key, new Item(new Item.Properties().setId(key).stacksTo(1).rarity(Rarity.UNCOMMON)
+			.jukeboxPlayable(NIGHTBLOOM)));
+	}
+
 	private static Item cubeCacheItem() {
 		final ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, BuiltInRegistries.BLOCK.getKey(CUBE_CACHE));
 		return Registry.register(BuiltInRegistries.ITEM, key, new CubeCacheItem(CUBE_CACHE, new Item.Properties().setId(key).useBlockDescriptionPrefix()));
@@ -181,6 +193,29 @@ public final class Bloom {
 	/** (1.26.0) What a Shardling leaves now and then: a crystal of its shards (Shard Glass and Shard Arrows). */
 	public static final Item SHARDLING_CRYSTAL = plainItem("shardling_crystal", Rarity.COMMON);
 	public static final Item CUBE_CACHE_ITEM = cubeCacheItem();
+
+	// ---------------------------------------------------------------- (1.28.0) the Deep Bloom
+
+	/** Stone of the Deep Bloom: grey stone shot through with tiny glowing cubes (light 3). */
+	public static final Block BLOOMSTONE = block("bloomstone", Block::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN)
+		.instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().strength(1.5F, 6.0F)
+		.sound(BlockSoundSets.STONE).lightLevel(state -> 3));
+	public static final Item BLOOMSTONE_ITEM = item(BLOOMSTONE, Rarity.COMMON);
+	/** Glowing roots hanging from the Deep Bloom's ceilings (light 10). */
+	public static final Block GLIMROOT = block("glimroot", GlimrootBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).replaceable()
+		.noCollision().instabreak().sound(BlockSoundSets.HANGING_ROOTS).offsetType(BlockBehaviour.OffsetType.XZ).ignitedByLava()
+		.pushReaction(PushReaction.POPPED).lightLevel(state -> 10));
+	public static final Item GLIMROOT_ITEM = item(GLIMROOT, Rarity.COMMON);
+	/** A Nanite Pool: loose glowing nanites in the floor, waded through (no item of its own: a Bucket of Nanites). */
+	public static final Block NANITE_POOL = block("nanite_pool", NanitePoolBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN)
+		.strength(0.25F).sound(BlockSoundSets.HONEY_BLOCK).noCollision().noOcclusion().lightLevel(state -> 8).pushReaction(PushReaction.POPPED)
+		.speedFactor(NanitePoolBlock.WADE).jumpFactor(NanitePoolBlock.WADE_JUMP)
+		.isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false)
+		.isViewBlocking((state, level, pos, box) -> false));
+	public static final Item NANITE_POOL_BUCKET = poolBucket();
+	/** (1.28.0) Nightbloom, the Bloom's music disc: an original track, in one Bloom Heart chest in four. */
+	public static final ResourceKey<net.minecraft.world.item.JukeboxSong> NIGHTBLOOM = ResourceKey.create(Registries.JUKEBOX_SONG, id("nightbloom"));
+	public static final Item MUSIC_DISC_NIGHTBLOOM = musicDisc();
 	/** (1.26.0) Steers a saddled Bloomback, as a carrot on a stick steers a pig; right-click for a trot. */
 	public static final Item CUBE_BLOOM_ON_A_STICK = cubeBloomOnAStick();
 	public static final Item SHARD_GLASS_ITEM = item(SHARD_GLASS, Rarity.COMMON);
@@ -210,7 +245,11 @@ public final class Bloom {
 			output.accept(SHARD_GLASS_PANE_ITEM);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(output -> output.accept(SHARD_ARROW));
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> output.accept(CUBE_BLOOM_ON_A_STICK));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> {
+			output.accept(CUBE_BLOOM_ON_A_STICK);
+			output.accept(NANITE_POOL_BUCKET);
+			output.accept(MUSIC_DISC_NIGHTBLOOM);
+		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.REDSTONE_BLOCKS).register(output -> {
 			output.accept(SENTRY_EYE_ITEM);
 			output.accept(MOSS_TRAP_ITEM);
@@ -222,6 +261,8 @@ public final class Bloom {
 			output.accept(LATTICE_SEEDLING_ITEM);
 			output.accept(CUBE_BLOOM_ITEM);
 			output.accept(BLOOM_CORE_ITEM);
+			output.accept(BLOOMSTONE_ITEM);
+			output.accept(GLIMROOT_ITEM);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(output -> {
 			output.accept(CUBE_CACHE_ITEM);

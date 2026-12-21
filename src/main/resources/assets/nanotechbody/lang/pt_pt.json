@@ -1792,5 +1792,14 @@
   "nanotechbody.advancement.lattice_road": "Estrada de luz",
   "nanotechbody.advancement.lattice_road.desc": "Percorra a treliça como enxame",
   "nanotechbody.bloom_notes.page5": "Uma tempestade passou pela floração. Onde o raio caía, a treliça ardia e zumbia por um minuto, e os nanitos em mim bebiam aquilo. As sentinelas atingidas voltavam crepitando: não deixe a luz delas te achar.",
-  "nanotechbody.bloom_notes.page6": "A treliça é mais que árvores. Como enxame, entrei nela e corri ao longo dela como luz num fio, mais rápido do que eu jamais poderia voar. Nas bifurcações, bastava olhar para onde eu queria ir."
+  "nanotechbody.bloom_notes.page6": "A treliça é mais que árvores. Como enxame, entrei nela e corri ao longo dela como luz num fio, mais rápido do que eu jamais poderia voar. Nas bifurcações, bastava olhar para onde eu queria ir.",
+  "biome.nanotechbody.deep_bloom": "Floração Profunda",
+  "block.nanotechbody.bloomstone": "Pedra da Floração",
+  "block.nanotechbody.glimroot": "Raízes de Lampejo",
+  "block.nanotechbody.nanite_pool": "Poça de Nanitos",
+  "item.nanotechbody.nanite_pool_bucket": "Balde de Nanitos",
+  "nanotechbody.advancement.deep_bloom": "A floração de baixo",
+  "nanotechbody.advancement.deep_bloom.desc": "Encontre a Floração Profunda, nas cavernas sob uma Floração de Nanitos",
+  "item.nanotechbody.music_disc_nightbloom": "Disco de música",
+  "jukebox_song.nanotechbody.nightbloom": "Claude - Nightbloom"
 }

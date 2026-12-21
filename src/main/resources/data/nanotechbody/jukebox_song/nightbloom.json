@@ -1,0 +1,8 @@
+{
+  "comparator_output": 9,
+  "description": {
+    "translate": "jukebox_song.nanotechbody.nightbloom"
+  },
+  "length_in_seconds": 144.0,
+  "sound_event": "nanotechbody:music_disc.nightbloom"
+}

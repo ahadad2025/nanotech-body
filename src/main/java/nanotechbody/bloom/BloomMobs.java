@@ -76,6 +76,12 @@ public final class BloomMobs {
 	public static final Item BLOOMBACK_SPAWN_EGG = egg("bloomback_spawn_egg", BLOOMBACK);
 	public static final Item LURKER_SPAWN_EGG = egg("lurker_spawn_egg", LURKER);
 
+	/** (1.28.0) One of the Bloom's own creatures (they mend in a Nanite Pool)? */
+	public static boolean bloomCreature(final Entity entity) {
+		return entity instanceof Glimmer || entity instanceof Tumbler || entity instanceof Shardling || entity instanceof Sentry
+			|| entity instanceof Bloomback || entity instanceof Lurker;
+	}
+
 	private static <T extends Entity> EntityType<T> register(final String name, final EntityType.Builder<T> builder) {
 		final ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, name));
 		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.build(key));

@@ -12,6 +12,8 @@
 		"BeeAccessor",
 		"BlockBreakMixin",
 		"BloomBiomeMixin",
+		"DeepBloomBiomeMixin",
+		"DeepBloomPlaceMixin",
 		"VanillaRegistriesMixin",
 		"LocateCommandMixin",
 		"BlockDisplayAccess",

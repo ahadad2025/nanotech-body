@@ -144,6 +144,31 @@ final class PersistParts {
 			glimmer.setPersistenceRequired();
 			glimmer.setCustomName(net.minecraft.network.chat.Component.literal("a glimmer"));
 			level.setBlockAndUpdate(new BlockPos(6, GROUND, 0), Bloom.BLOOM_CORE.defaultBlockState());
+			// (1.26–1.28) a saddled Bloomback in storm bloom, a Storm Sentry, a Cube Cache with things in it and a Tumbler
+			// that calls it home, a charged Lattice block (it fades a minute after it's struck), a Nanite Pool
+			final Bloomback storm = BloomMobs.BLOOMBACK.spawn(level, new BlockPos(-8, GROUND, 4), EntitySpawnReason.SPAWN_ITEM_USE);
+			storm.setPersistenceRequired();
+			storm.setItemSlot(net.minecraft.world.entity.EquipmentSlot.SADDLE, new ItemStack(Items.SADDLE));
+			storm.setStorm(true);
+			storm.setCustomName(net.minecraft.network.chat.Component.literal("storm bloomback"));
+			final nanotechbody.bloom.Sentry sentry = BloomMobs.SENTRY.spawn(level, new BlockPos(12, GROUND, 8), EntitySpawnReason.SPAWN_ITEM_USE);
+			sentry.setPersistenceRequired();
+			sentry.setNoAi(true);
+			sentry.setStorm(true);
+			sentry.setCustomName(net.minecraft.network.chat.Component.literal("storm sentry"));
+			final BlockPos cache = new BlockPos(8, GROUND, 0);
+			level.setBlockAndUpdate(cache, Bloom.CUBE_CACHE.defaultBlockState());
+			if (level.getBlockEntity(cache) instanceof nanotechbody.bloom.CubeCacheBlockEntity box) {
+				box.setItem(0, new ItemStack(Items.EMERALD, 5));
+			}
+			final Tumbler home = BloomMobs.TUMBLER.spawn(level, new BlockPos(8, GROUND, 3), EntitySpawnReason.SPAWN_ITEM_USE);
+			home.setPersistenceRequired();
+			home.tame(p);
+			home.callHome(cache);
+			home.setCustomName(net.minecraft.network.chat.Component.literal("home tumbler"));
+			level.setBlockAndUpdate(new BlockPos(10, GROUND, 0), Bloom.LATTICE.defaultBlockState());
+			nanotechbody.bloom.LatticeBlock.charge(level, new BlockPos(10, GROUND, 0));
+			level.setBlockAndUpdate(new BlockPos(12, GROUND - 1, 0), Bloom.NANITE_POOL.defaultBlockState());
 		});
 		context.waitTicks(40);
 	}
@@ -200,6 +225,15 @@ final class PersistParts {
 						throw new IllegalStateException(x);
 					}
 				}
+				if (e instanceof Bloomback bb) {
+					b.append(", saddled ").append(bb.isSaddled()).append(", storm ").append(bb.storm());
+				}
+				if (e instanceof nanotechbody.bloom.Sentry se) {
+					b.append(", storm ").append(se.storm());
+				}
+				if (e instanceof Tumbler t) {
+					b.append(", home ").append(t.cache() == null ? "none" : t.cache().toShortString());
+				}
 				if (e instanceof Tumbler t) {
 					b.append(", owner ").append(t.getOwner() == p ? "you" : String.valueOf(t.getOwner())).append(", sitting ").append(t.isOrderedToSit())
 						.append(", carries ").append(t.getInventory().getItem(0)).append(", shows ").append(t.shown());
@@ -210,6 +244,10 @@ final class PersistParts {
 				out.put("creature " + name, b.toString());
 			}
 			out.put("block at 6 0", level.getBlockState(new BlockPos(6, GROUND, 0)).toString());
+			out.put("block at 8 0", level.getBlockState(new BlockPos(8, GROUND, 0)).toString() + (level.getBlockEntity(new BlockPos(8, GROUND, 0))
+				instanceof nanotechbody.bloom.CubeCacheBlockEntity box ? ", holding " + box.getItem(0) : ""));
+			out.put("block at 10 0", level.getBlockState(new BlockPos(10, GROUND, 0)).toString());
+			out.put("block at 12 -1 0", level.getBlockState(new BlockPos(12, GROUND - 1, 0)).toString());
 		});
 		// what the player's own game knows (synced from the server)
 		context.runOnClient(client -> {
