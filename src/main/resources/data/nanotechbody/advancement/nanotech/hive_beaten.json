@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/into_the_hive",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nanotechbody:swarm_heart"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.hive_beaten"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.hive_beaten.desc"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 100
+  }
+}

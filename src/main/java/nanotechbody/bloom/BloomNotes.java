@@ -19,9 +19,9 @@ public final class BloomNotes {
 
 	/**
 	 * The pages in order (1.25.0: page 4, on the Bloombacks and the Lurkers, goes before the heart's; 1.27.0: pages 5 and
-	 * 6, on storms and on riding the Lattice, after it).
+	 * 6, on storms and on riding the Lattice, after it; 1.29.0: pages 7 and 8, on the Hive and on cold, before the heart's).
 	 */
-	private static final int[] ORDER = {1, 2, 4, 5, 6, 3};
+	private static final int[] ORDER = {1, 2, 4, 5, 6, 7, 8, 3};
 	public static final int PAGES = ORDER.length;
 
 	public static ItemStack book() {

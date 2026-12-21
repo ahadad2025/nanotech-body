@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "nanotechbody:block/hive_vault"
+    },
+    "facing=east": {
+      "model": "nanotechbody:block/hive_vault",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "nanotechbody:block/hive_vault",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "nanotechbody:block/hive_vault",
+      "y": 270
+    }
+  }
+}

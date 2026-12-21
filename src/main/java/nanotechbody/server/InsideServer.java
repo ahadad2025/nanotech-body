@@ -89,6 +89,11 @@ public final class InsideServer {
 			player.sendOverlayMessage(Txt.t("inside.absorb_first", "Absorb nanites first: it's your nanites that take things in"));
 			return;
 		}
+		// 1.29.0: a Swarm Heart takes an upgrade from III to IV
+		if (held.is(nanotechbody.bloom.Bloom.SWARM_HEART)) {
+			UpgradeServer.feedHeart(player, hand);
+			return;
+		}
 		// 1.14.0: an upgrade's food (diamonds, gold blocks, amethyst shards, blaze rods, netherite scrap) is fed to the nanites
 		final nanotechbody.form.Upgrades.Track track = nanotechbody.form.Upgrades.feeds(held);
 		if (track != null) {

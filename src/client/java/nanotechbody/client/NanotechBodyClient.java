@@ -110,6 +110,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 		nanotechbody.client.base.ClientDomes.init();
 		nanotechbody.client.beacon.BeaconClient.init();
 		nanotechbody.client.bloom.BloomClient.init();
+		nanotechbody.client.hive.HiveClient.init(); // (1.29.0)
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			nanotechbody.client.base.ClientDomes.clear();
 			nanotechbody.client.beacon.DomeBeams.clear();

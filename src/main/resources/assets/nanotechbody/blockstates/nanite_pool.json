@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "frozen=false": {
       "model": "nanotechbody:block/nanite_pool"
+    },
+    "frozen=true": {
+      "model": "nanotechbody:block/nanite_pool_frozen"
     }
   }
 }

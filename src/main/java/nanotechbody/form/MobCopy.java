@@ -86,7 +86,8 @@ public record MobCopy(EntityType<?> type, boolean baby, float width, float heigh
 	 * than an iron golem. Bosses never.
 	 */
 	public static boolean copyable(final Entity entity) {
-		if (!(entity instanceof Mob mob) || !mob.isAlive() || entity instanceof EnderDragon || entity instanceof WitherBoss) {
+		if (!(entity instanceof Mob mob) || !mob.isAlive() || entity instanceof EnderDragon || entity instanceof WitherBoss
+			|| entity instanceof nanotechbody.hive.HiveSwarm) {
 			return false;
 		}
 		final EntityDimensions size = mob.getDimensions(Pose.STANDING);

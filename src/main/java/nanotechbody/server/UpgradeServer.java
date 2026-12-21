@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * Feeding your nanites upgrades (1.14.0, see Upgrades): hold the track's food and crouch + N (the take-in gesture), or
  * pick the track on the Inside you page (it's taken from anywhere in your inventory). Each level needs so many at once;
- * creative takes none.
+ * creative takes none. (1.29.0) From III, a Swarm Heart takes a track to IV.
  */
 public final class UpgradeServer {
 	private UpgradeServer() {
@@ -27,8 +27,12 @@ public final class UpgradeServer {
 	public static void feedFromHand(final ServerPlayer player, final InteractionHand hand, final Upgrades.Track track) {
 		final ItemStack held = player.getItemInHand(hand);
 		final int level = Upgrades.level(Upgrades.of(player), track);
-		if (level >= Upgrades.MOST) {
+		if (level >= Upgrades.TOP) {
 			player.sendOverlayMessage(Txt.t("upgrade.best", "Your nanites' %s is as good as it gets", name(track)));
+			return;
+		}
+		if (level == Upgrades.MOST) {
+			player.sendOverlayMessage(Txt.t("upgrade.needs_heart", "%s III is as far as food takes it: a Swarm Heart takes it to IV", name(track)));
 			return;
 		}
 		final int cost = track.cost(level);
@@ -49,23 +53,24 @@ public final class UpgradeServer {
 			return;
 		}
 		final int level = Upgrades.level(Upgrades.of(player), track);
-		if (level >= Upgrades.MOST) {
+		if (level >= Upgrades.TOP) {
 			player.sendOverlayMessage(Txt.t("upgrade.best", "Your nanites' %s is as good as it gets", name(track)));
 			return;
 		}
-		final int cost = track.cost(level);
+		final net.minecraft.world.item.Item food = track.nextFood(level);
+		final int cost = track.nextCost(level);
 		final Inventory inventory = player.getInventory();
-		final int have = inventory.countItem(track.food);
+		final int have = inventory.countItem(food);
 		if (!player.isCreative() && have < cost) {
 			player.sendOverlayMessage(Txt.t("upgrade.needs_inventory", "%s %s needs %s %s (you have %s)", name(track), roman(level + 1), cost,
-				new ItemStack(track.food).getHoverName(), have));
+				new ItemStack(food).getHoverName(), have));
 			return;
 		}
 		if (!player.isCreative()) {
 			int left = cost;
 			for (int slot = 0; slot < inventory.getContainerSize() && left > 0; slot++) {
 				final ItemStack stack = inventory.getItem(slot);
-				if (stack.is(track.food)) {
+				if (stack.is(food)) {
 					final int take = Math.min(left, stack.getCount());
 					stack.shrink(take);
 					left -= take;
@@ -77,13 +82,42 @@ public final class UpgradeServer {
 	}
 
 	/**
+	 * (1.29.0) Crouch + N holding a Swarm Heart: it takes the one track that's at III to IV. With more than one at III,
+	 * the Upgrades page picks which; with none, nothing happens.
+	 */
+	public static void feedHeart(final ServerPlayer player, final InteractionHand hand) {
+		final int packed = Upgrades.of(player);
+		Upgrades.Track only = null;
+		int atThree = 0;
+		for (Upgrades.Track track : Upgrades.Track.values()) {
+			if (Upgrades.level(packed, track) == Upgrades.MOST) {
+				only = track;
+				atThree++;
+			}
+		}
+		if (atThree == 0) {
+			player.sendOverlayMessage(Txt.t("upgrade.heart_none", "A Swarm Heart takes an upgrade from III to IV: none of yours is at III yet"));
+			return;
+		}
+		if (atThree > 1) {
+			player.sendOverlayMessage(Txt.t("upgrade.heart_pick", "Pick which upgrade it takes to IV on your Upgrades page"));
+			return;
+		}
+		if (!player.isCreative()) {
+			player.getItemInHand(hand).shrink(1);
+		}
+		grow(player, only, Upgrades.TOP);
+	}
+
+	/**
 	 * A level more: kept, told, and seen, the way a thing growing an enchantment is (UpgradeLook): the food lifts out of
 	 * you as a picture of pixels, a ring of light spreads round it, a chime, and the new level floats up over it.
 	 */
 	private static void grow(final ServerPlayer player, final Upgrades.Track track, final int level) {
 		player.setAttached(NanoAttachments.UPGRADES, Upgrades.with(Upgrades.of(player), track, level));
 		player.sendOverlayMessage(Txt.t("upgrade.grew", "Your nanites grew: %s %s (%s)", name(track), roman(level), effect(track, level)));
-		final NanoPayloads.UpgradeFx fx = new NanoPayloads.UpgradeFx(player.getId(), new ItemStack(track.food), level);
+		final NanoPayloads.UpgradeFx fx = new NanoPayloads.UpgradeFx(player.getId(),
+			new ItemStack(level >= Upgrades.TOP ? nanotechbody.bloom.Bloom.SWARM_HEART : track.food), level);
 		final Set<ServerPlayer> watchers = new HashSet<>(PlayerLookup.tracking(player));
 		watchers.add(player);
 		for (ServerPlayer watcher : watchers) {
@@ -92,6 +126,9 @@ public final class UpgradeServer {
 			}
 		}
 		Advance.award(player, "fed"); // (the first upgrade: an advancement on the way)
+		if (level >= Upgrades.TOP) {
+			Advance.award(player, "level_four"); // (1.29.0)
+		}
 		nanotechbody.NanotechBody.event("[nanotech] {} fed their nanites: {} {}", player.getName().getString(), track.id, level);
 	}
 
@@ -127,6 +164,7 @@ public final class UpgradeServer {
 			case 1 -> "I";
 			case 2 -> "II";
 			case 3 -> "III";
+			case 4 -> "IV";
 			default -> "0";
 		};
 	}

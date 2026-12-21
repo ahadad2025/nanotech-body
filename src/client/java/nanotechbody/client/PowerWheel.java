@@ -1140,11 +1140,13 @@ public final class PowerWheel extends Screen {
 		final boolean free = !nanotechbody.form.EnergyRules.fair(player);
 		for (nanotechbody.form.Upgrades.Track track : nanotechbody.form.Upgrades.Track.values()) {
 			final int level = nanotechbody.form.Upgrades.level(packed, track);
-			final boolean best = level >= nanotechbody.form.Upgrades.MOST;
-			final int cost = best ? 0 : track.cost(level);
-			final int have = player.getInventory().countItem(track.food);
+			final boolean best = level >= nanotechbody.form.Upgrades.TOP;
+			final int cost = track.nextCost(level);
+			// (1.29.0: from III the next level eats a Swarm Heart)
+			final net.minecraft.world.item.Item eats = best ? track.food : track.nextFood(level);
+			final int have = player.getInventory().countItem(eats);
 			final String name = nanotechbody.server.UpgradeServer.name(track).getString();
-			final String food = new ItemStack(track.food).getHoverName().getString();
+			final String food = new ItemStack(eats).getHoverName().getString();
 			String does = level == 0 ? Txt.s("wheel.upgrade.none", "Not fed yet: %s.", nanotechbody.server.UpgradeServer.effect(track, 0).getString())
 				: Txt.s("wheel.upgrade.now", "Now: %s.", nanotechbody.server.UpgradeServer.effect(track, level).getString());
 			if (!best) {
@@ -1154,7 +1156,7 @@ public final class PowerWheel extends Screen {
 				: !player.isCreative() && have < cost ? Txt.s("wheel.upgrade.needs", "Needs %s %s (you have %s)", cost, food, have) : null;
 			final String note = free ? Txt.s("wheel.upgrade.free", "Upgrades count where powers cost energy (not here).")
 				: best ? null : Txt.s("wheel.upgrade.feed", "Pick it to feed your nanites %s %s.", cost, food);
-			put(slots, UPGRADES + track.ordinal(), new Slot(level == 0 ? name : name + " " + nanotechbody.server.UpgradeServer.roman(level), does, whyNot, new ItemStack(track.food),
+			put(slots, UPGRADES + track.ordinal(), new Slot(level == 0 ? name : name + " " + nanotechbody.server.UpgradeServer.roman(level), does, whyNot, new ItemStack(eats),
 				() -> NanoInput.send(new NanoPayloads.InsideAct(NanoPayloads.InsideAct.FEED, track.ordinal())), null, null, note)
 				.tagged(name)); // (its own name under it: five boxes all saying "Upgrade" told you nothing)
 		}
@@ -1351,7 +1353,8 @@ public final class PowerWheel extends Screen {
 		// (1.16.0) something your nanites can take in, or an upgrade's food, in hand: taking it in, one pick
 		final ItemStack held = !player.getMainHandItem().isEmpty() ? player.getMainHandItem() : player.getOffhandItem();
 		final boolean takes = !held.isEmpty() && nanotechbody.form.InsideKind.of(held) != null;
-		final boolean feeds = !held.isEmpty() && !takes && nanotechbody.form.Upgrades.feeds(held) != null;
+		// (1.29.0: a Swarm Heart feeds too, taking an upgrade from III to IV)
+		final boolean feeds = !held.isEmpty() && !takes && (nanotechbody.form.Upgrades.feeds(held) != null || held.is(nanotechbody.bloom.Bloom.SWARM_HEART));
 		if (state.absorbed() && (takes || feeds) && !nanotechbody.server.SuitEnchanting.isBook(held)) {
 			final String suit = NanoInput.SUIT_KEY.isUnbound() ? null
 				: NanoSettings.simpleControls ? press(NanoInput.SUIT_KEY) : crouch + " + " + key(NanoInput.SUIT_KEY);

@@ -99,6 +99,11 @@ public final class Bloom {
 	}
 
 	/** (1.25.0) An item that isn't a block. */
+	private static Item swarmHeart() {
+		final ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id("swarm_heart"));
+		return Registry.register(BuiltInRegistries.ITEM, key, new Item(new Item.Properties().setId(key).rarity(Rarity.EPIC).fireResistant()));
+	}
+
 	private static Item plainItem(final String name, final Rarity rarity) {
 		final ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id(name));
 		return Registry.register(BuiltInRegistries.ITEM, key, new Item(new Item.Properties().setId(key).rarity(rarity)));
@@ -225,6 +230,11 @@ public final class Bloom {
 	public static final net.minecraft.world.entity.EntityType<ShardArrow> SHARD_ARROW_ENTITY = shardArrowEntity();
 	/** (1.25.0) What a Sentry leaves now and then: its lens (a Sentry Eye's makings). */
 	public static final Item SENTRY_LENS = plainItem("sentry_lens", Rarity.COMMON);
+	/**
+	 * (1.29.0) The Swarm Heart: what the Hive's boss leaves every time it's beaten. Fed to your nanites (on the Upgrades
+	 * page, or crouch + N holding it) it takes one upgrade from III to IV. Fire and lava don't burn it.
+	 */
+	public static final Item SWARM_HEART = swarmHeart();
 	public static final Item LATTICE_ITEM = item(LATTICE, Rarity.COMMON);
 	public static final Item GLIMLEAF_ITEM = item(GLIMLEAF, Rarity.COMMON);
 	public static final Item LATTICE_SEEDLING_ITEM = item(LATTICE_SEEDLING, Rarity.COMMON);
@@ -239,6 +249,7 @@ public final class Bloom {
 			output.accept(LURKER_JAW);
 			output.accept(SENTRY_LENS);
 			output.accept(SHARDLING_CRYSTAL);
+			output.accept(SWARM_HEART);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COLORED_BLOCKS).register(output -> {
 			output.accept(SHARD_GLASS_ITEM);
@@ -273,6 +284,7 @@ public final class Bloom {
 		});
 		BloomMobs.init();
 		BloomHeart.init();
+		nanotechbody.hive.Hive.init(); // (1.29.0)
 	}
 
 	/** (For the features: codecs for features without settings.) */

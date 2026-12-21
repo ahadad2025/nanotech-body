@@ -456,12 +456,14 @@ public final class NanoScreen extends OptionsSubScreen {
 				+ " the food in your hand.", this.minecraft.options.keyShift.getTranslatedKeyMessage(), NanoInput.SUIT_KEY.getTranslatedKeyMessage()));
 		for (nanotechbody.form.Upgrades.Track track : nanotechbody.form.Upgrades.Track.values()) {
 			final int level = nanotechbody.form.Upgrades.level(packed, track);
-			final boolean best = level >= nanotechbody.form.Upgrades.MOST;
-			final int cost = best ? 0 : track.cost(level);
-			final int carried = me.getInventory().countItem(track.food);
+			final boolean best = level >= nanotechbody.form.Upgrades.TOP;
+			final int cost = track.nextCost(level);
+			// (1.29.0: from III the next level eats a Swarm Heart)
+			final net.minecraft.world.item.Item eats = best ? track.food : track.nextFood(level);
+			final int carried = me.getInventory().countItem(eats);
 			final Component name = level == 0 ? nanotechbody.server.UpgradeServer.name(track)
 				: Component.empty().append(nanotechbody.server.UpgradeServer.name(track)).append(" " + nanotechbody.server.UpgradeServer.roman(level));
-			final Component food = new net.minecraft.world.item.ItemStack(track.food).getHoverName();
+			final Component food = new net.minecraft.world.item.ItemStack(eats).getHoverName();
 			// (one wide button a track, its level and what the next one eats: two half ones ran out of room in most languages)
 			final Component does = Component.literal(level == 0
 					? Txt.s("wheel.upgrade.none", "Not fed yet: %s.", nanotechbody.server.UpgradeServer.effect(track, 0).getString())

@@ -178,8 +178,11 @@ public final class HandbookScreen extends Screen {
 				for (nanotechbody.form.Upgrades.Track track : nanotechbody.form.Upgrades.Track.values()) {
 					text(out, Txt.t("handbook.upgrades.track", "%s: %s, %s, %s, then %s at a time; at its best, %s", nanotechbody.server.UpgradeServer.name(track),
 						new ItemStack(track.food).getHoverName(), track.cost(0), track.cost(1), track.cost(2),
-						nanotechbody.server.UpgradeServer.effect(track, nanotechbody.form.Upgrades.MOST)), width);
+						nanotechbody.server.UpgradeServer.effect(track, nanotechbody.form.Upgrades.TOP)), width);
 				}
+				// 1.29.0: level IV
+				text(out, Txt.t("handbook.upgrades.heart", "Level IV: a Swarm Heart, which The Unbound (the Hive's boss) leaves each time it's beaten, takes one of them"
+					+ " from III to IV."), width);
 			}
 			case 2 -> {
 				if (!haveNanites) {
