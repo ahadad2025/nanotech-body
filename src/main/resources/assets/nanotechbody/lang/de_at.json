@@ -1779,5 +1779,18 @@
   "nanotechbody.cube_cache.tooltip.1": "Ein Zuhause für gezähmte Purzler.",
   "nanotechbody.cube_cache.tooltip.2": "Schleichen + Rechtsklick mit leerer Hand",
   "nanotechbody.cube_cache.tooltip.3": "ruft deine im Umkreis von 16 Blöcken;",
-  "nanotechbody.cube_cache.tooltip.4": "sie bringen, was im Umkreis von 24 liegt."
+  "nanotechbody.cube_cache.tooltip.4": "sie bringen, was im Umkreis von 24 liegt.",
+  "subtitles.nanotechbody.lattice_charge": "Gitterwerk lädt sich auf",
+  "subtitles.nanotechbody.lattice_fade": "Gitterwerk verblasst",
+  "subtitles.nanotechbody.lattice_crackle": "Gitterwerk knistert",
+  "subtitles.nanotechbody.storm_sentry_charge": "Sturm-Wachposten knistert",
+  "nanotechbody.advancement.caught_lightning": "Blitz gefangen",
+  "nanotechbody.advancement.caught_lightning.desc": "Sei in der Nähe, wenn ein Blitz das Gitterwerk der Nanitenblüte auflädt",
+  "nanotechbody.hint.does.lattice_ride": "durchs Gitterwerk sausen",
+  "nanotechbody.hint.does.lattice_way": "Richtung an Abzweigungen",
+  "nanotechbody.hint.does.lattice_off": "raus aus dem Gitterwerk",
+  "nanotechbody.advancement.lattice_road": "Lichtstraße",
+  "nanotechbody.advancement.lattice_road.desc": "Saus als Spähschwarm durchs Gitterwerk",
+  "nanotechbody.bloom_notes.page5": "Ein Gewitter zog über die Blüte. Wo der Blitz einschlug, glühte das Gitterwerk eine Minute lang und summte, und die Naniten in mir tranken davon. Getroffene Wachposten kamen knisternd zurück: Lass dich nicht von ihrem Licht finden.",
+  "nanotechbody.bloom_notes.page6": "Gitterwerk ist mehr als Bäume. Als Schwarm schlüpfte ich hinein und strömte daran entlang wie Licht durch einen Draht, schneller, als ich je fliegen könnte. An Abzweigungen musste ich nur dorthin schauen, wohin ich wollte."
 }

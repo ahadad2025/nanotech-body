@@ -1779,5 +1779,18 @@
   "nanotechbody.cube_cache.tooltip.1": "A home for tamed Tumblers.",
   "nanotechbody.cube_cache.tooltip.2": "Crouch + right-click it empty-handed",
   "nanotechbody.cube_cache.tooltip.3": "to call yours within 16 blocks;",
-  "nanotechbody.cube_cache.tooltip.4": "they bring it what lies within 24."
+  "nanotechbody.cube_cache.tooltip.4": "they bring it what lies within 24.",
+  "subtitles.nanotechbody.lattice_charge": "Lattice charges",
+  "subtitles.nanotechbody.lattice_fade": "Lattice dims",
+  "subtitles.nanotechbody.lattice_crackle": "Lattice crackles",
+  "subtitles.nanotechbody.storm_sentry_charge": "Storm Sentry crackles",
+  "nanotechbody.advancement.caught_lightning": "Caught lightning",
+  "nanotechbody.advancement.caught_lightning.desc": "Be near when lightning charges the Bloom's Lattice",
+  "nanotechbody.hint.does.lattice_ride": "ride the Lattice",
+  "nanotechbody.hint.does.lattice_way": "which way at a fork",
+  "nanotechbody.hint.does.lattice_off": "off the Lattice",
+  "nanotechbody.advancement.lattice_road": "Road of light",
+  "nanotechbody.advancement.lattice_road.desc": "Ride the Lattice as a swarm",
+  "nanotechbody.bloom_notes.page5": "A storm came over the Bloom. Where lightning struck, the lattice blazed and hummed for a minute, and the nanites in me drank it in. The Sentries it struck came back crackling: don't let their light find you.",
+  "nanotechbody.bloom_notes.page6": "Lattice is more than trees. As a swarm I slipped into it and streamed along it like light down a wire, faster than I could ever fly. Where it forked, I only had to look the way I wanted to go."
 }

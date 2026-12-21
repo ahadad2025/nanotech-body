@@ -1779,5 +1779,18 @@
   "nanotechbody.cube_cache.tooltip.1": "Un foyer pour culbuteurs apprivoisés.",
   "nanotechbody.cube_cache.tooltip.2": "Accroupi, clic droit à main nue",
   "nanotechbody.cube_cache.tooltip.3": "pour appeler les vôtres à moins de 16 blocs ;",
-  "nanotechbody.cube_cache.tooltip.4": "ils y rapportent ce qui traîne à moins de 24."
+  "nanotechbody.cube_cache.tooltip.4": "ils y rapportent ce qui traîne à moins de 24.",
+  "subtitles.nanotechbody.lattice_charge": "Le treillis se charge",
+  "subtitles.nanotechbody.lattice_fade": "Le treillis s'éteint",
+  "subtitles.nanotechbody.lattice_crackle": "Le treillis crépite",
+  "subtitles.nanotechbody.storm_sentry_charge": "La sentinelle d'orage crépite",
+  "nanotechbody.advancement.caught_lightning": "Foudre captée",
+  "nanotechbody.advancement.caught_lightning.desc": "Soyez tout près quand la foudre charge le treillis de l'éclosion",
+  "nanotechbody.hint.does.lattice_ride": "filer dans le treillis",
+  "nanotechbody.hint.does.lattice_way": "le chemin aux embranchements",
+  "nanotechbody.hint.does.lattice_off": "sortir du treillis",
+  "nanotechbody.advancement.lattice_road": "Route de lumière",
+  "nanotechbody.advancement.lattice_road.desc": "Filez dans le treillis en essaim",
+  "nanotechbody.bloom_notes.page5": "Un orage est passé sur l'éclosion. Là où la foudre frappait, le treillis flamboyait et bourdonnait une minute, et les nanites en moi s'en abreuvaient. Les sentinelles frappées revenaient en crépitant : ne laisse pas leur lumière te trouver.",
+  "nanotechbody.bloom_notes.page6": "Le treillis, c'est plus que des arbres. En essaim, je m'y suis glissé et j'ai filé le long comme la lumière dans un fil, plus vite que je ne pourrai jamais voler. Aux embranchements, il suffisait de regarder où je voulais aller."
 }

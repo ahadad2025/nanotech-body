@@ -12,7 +12,8 @@ import net.minecraft.resources.Identifier;
 
 /**
  * (1.24.0) The Bloom's mobs as blocky models, the game's own way: boxes on a pixel texture. Made by tools/v124/mobs.py
- * together with their textures (textures/entity/bloom), so don't edit the boxes here by hand.
+ * together with their textures (textures/entity/bloom), so don't edit the boxes here by hand. (Two things are by hand: the
+ * Bloomback's saddle, 1.26.0, with tools/v126/textures_126c.py for its texture; and the Storm Sentry's aura, 1.27.0.)
  */
 @SuppressWarnings("unused")
 public final class BloomModels {
@@ -25,6 +26,8 @@ public final class BloomModels {
 	public static final ModelLayerLocation SENTRY = layer("sentry");
 	public static final ModelLayerLocation BLOOMBACK = layer("bloomback");
 	public static final ModelLayerLocation LURKER = layer("lurker");
+	/** (1.27.0) A Storm Sentry's crackling aura: the Sentry's boxes, a little bigger (by hand, not by mobs.py). */
+	public static final ModelLayerLocation SENTRY_STORM = layer("sentry_storm");
 
 	private static ModelLayerLocation layer(final String name) {
 		return new ModelLayerLocation(Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, name), "main");
@@ -37,6 +40,7 @@ public final class BloomModels {
 		ModelLayerRegistry.registerModelLayer(SENTRY, BloomModels::sentry);
 		ModelLayerRegistry.registerModelLayer(BLOOMBACK, BloomModels::bloomback);
 		ModelLayerRegistry.registerModelLayer(LURKER, BloomModels::lurker);
+		ModelLayerRegistry.registerModelLayer(SENTRY_STORM, BloomModels::sentryStorm);
 	}
 
 	/** A texture of theirs. */
@@ -90,6 +94,20 @@ public final class BloomModels {
 		final PartDefinition plate2 = root.addOrReplaceChild("plate2", CubeListBuilder.create().texOffs(0, 20).addBox(-6.0F, -1.5F, -6.0F, 12.0F, 3.0F, 12.0F), PartPose.offset(0.0F, 19.7F, 0.0F));
 		final PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create(), PartPose.offset(0.0F, 15.2F, 0.0F));
 		final PartDefinition lens = head.addOrReplaceChild("lens", CubeListBuilder.create().texOffs(0, 36).addBox(-2.0F, -2.0F, -6.0F, 4.0F, 4.0F, 3.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+		return LayerDefinition.create(mesh, 64, 64);
+	}
+
+	/** (1.27.0) sentry_storm: the Sentry's boxes puffed out by 1 for its storm aura (by hand). */
+	public static LayerDefinition sentryStorm() {
+		final MeshDefinition mesh = new MeshDefinition();
+		final net.minecraft.client.model.geom.builders.CubeDeformation puff = new net.minecraft.client.model.geom.builders.CubeDeformation(1.0F);
+		final PartDefinition root = mesh.getRoot();
+		final PartDefinition column = root.addOrReplaceChild("column", CubeListBuilder.create().texOffs(0, 0).addBox(-3.0F, -7.0F, -3.0F, 6.0F, 14.0F, 6.0F, puff), PartPose.offset(0.0F, 15.2F, 0.0F));
+		final PartDefinition plate0 = root.addOrReplaceChild("plate0", CubeListBuilder.create().texOffs(0, 20).addBox(-6.0F, -1.5F, -6.0F, 12.0F, 3.0F, 12.0F, puff), PartPose.offset(0.0F, 10.7F, 0.0F));
+		final PartDefinition plate1 = root.addOrReplaceChild("plate1", CubeListBuilder.create().texOffs(0, 20).addBox(-6.0F, -1.5F, -6.0F, 12.0F, 3.0F, 12.0F, puff), PartPose.offset(0.0F, 15.2F, 0.0F));
+		final PartDefinition plate2 = root.addOrReplaceChild("plate2", CubeListBuilder.create().texOffs(0, 20).addBox(-6.0F, -1.5F, -6.0F, 12.0F, 3.0F, 12.0F, puff), PartPose.offset(0.0F, 19.7F, 0.0F));
+		final PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create(), PartPose.offset(0.0F, 15.2F, 0.0F));
+		final PartDefinition lens = head.addOrReplaceChild("lens", CubeListBuilder.create().texOffs(0, 36).addBox(-2.0F, -2.0F, -6.0F, 4.0F, 4.0F, 3.0F, puff), PartPose.offset(0.0F, 0.0F, 0.0F));
 		return LayerDefinition.create(mesh, 64, 64);
 	}
 

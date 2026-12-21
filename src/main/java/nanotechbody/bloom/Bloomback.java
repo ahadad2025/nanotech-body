@@ -46,6 +46,10 @@ public class Bloomback extends Animal implements net.minecraft.world.entity.Item
 	private static final EntityDataAccessor<Boolean> BARE = SynchedEntityData.defineId(Bloomback.class, EntityDataSerializers.BOOLEAN);
 	/** (1.26.0) How long its trot lasts (a Cube Bloom on a Stick's boost, as a pig's). */
 	private static final EntityDataAccessor<Integer> BOOST_TIME = SynchedEntityData.defineId(Bloomback.class, EntityDataSerializers.INT);
+	/** (1.27.0) In storm bloom: lightning burst its garden into full bloom (brighter, crackling); brushed, it gives three. */
+	private static final EntityDataAccessor<Boolean> STORM = SynchedEntityData.defineId(Bloomback.class, EntityDataSerializers.BOOLEAN);
+	/** Glow Nanites a brush gets from a garden in storm bloom. */
+	public static final int STORM_NANITES = 3;
 	/** (1.26.0) The light its garden casts round a rider at night. */
 	public static final int LIGHT = 12;
 	private final net.minecraft.world.entity.ItemBasedSteering steering = new net.minecraft.world.entity.ItemBasedSteering(this.entityData, BOOST_TIME);
@@ -58,6 +62,8 @@ public class Bloomback extends Animal implements net.minecraft.world.entity.Item
 	public static final int PLANTS = 1500;
 
 	private int regrow;
+	/** (1.27.0) Ticks left in which the fire a strike leaves round it can't take hold. */
+	private int struck;
 	/** (client) Ticks left of lowering its head to graze. */
 	public int grazing;
 
@@ -82,11 +88,46 @@ public class Bloomback extends Animal implements net.minecraft.world.entity.Item
 		super.defineSynchedData(builder);
 		builder.define(BARE, false);
 		builder.define(BOOST_TIME, 0);
+		builder.define(STORM, false);
 	}
 
 	/** Brushed bare: its garden not grown back yet. */
 	public boolean bare() {
 		return this.entityData.get(BARE);
+	}
+
+	/** (1.27.0) In storm bloom? */
+	public boolean storm() {
+		return this.entityData.get(STORM);
+	}
+
+	public void setStorm(final boolean storm) {
+		this.entityData.set(STORM, storm);
+	}
+
+	/** (1.27.0) Lightning doesn't hurt it: its garden bursts into storm bloom (grown back at once, if it was bare). */
+	@Override
+	public void thunderHit(final ServerLevel level, final net.minecraft.world.entity.LightningBolt bolt) {
+		if (this.bare()) {
+			this.setBare(false);
+		}
+		if (!this.storm()) {
+			this.setStorm(true);
+			this.playSound(nanotechbody.NanoSounds.LATTICE_CHARGE, 1.2F, 1.2F);
+			level.broadcastEntityEvent(this, (byte) 7);
+		}
+		this.clearFire();
+		this.struck = 100;
+	}
+
+	@Override
+	public boolean hurtServer(final ServerLevel level, final DamageSource source, final float damage) {
+		// (1.27.0) a strike only blooms it: the fire it leaves round it doesn't take hold for a few seconds
+		if (this.struck > 0 && source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE)) {
+			this.clearFire();
+			return false;
+		}
+		return super.hurtServer(level, source, damage);
 	}
 
 	public void setBare(final boolean bare) {
@@ -265,7 +306,9 @@ public class Bloomback extends Animal implements net.minecraft.world.entity.Item
 		// (1.25.0) the Nanite Brush combs a garden as well as a plain brush does
 		if ((held.is(Items.BRUSH) || held.is(nanotechbody.gadget.Gadgets.NANITE_BRUSH)) && !this.bare() && !this.isBaby()) {
 			if (this.level() instanceof ServerLevel server) {
-				this.spawnAtLocation(server, new ItemStack(nanotechbody.gadget.Gadgets.GLOW_NANITES), 1.4F);
+				// (1.27.0: three from a garden in storm bloom)
+				this.spawnAtLocation(server, new ItemStack(nanotechbody.gadget.Gadgets.GLOW_NANITES, this.storm() ? STORM_NANITES : 1), 1.4F);
+				this.setStorm(false);
 				this.setBare(true);
 				held.hurtAndBreak(16, player, hand);
 				if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
@@ -312,6 +355,10 @@ public class Bloomback extends Animal implements net.minecraft.world.entity.Item
 	public void aiStep() {
 		super.aiStep();
 		if (this.level().isClientSide()) {
+			if (this.storm() && this.random.nextInt(4) == 0) {
+				this.level().addParticle(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, this.getRandomX(0.5), this.getY() + this.getBbHeight() * 0.95,
+					this.getRandomZ(0.5), 0.0, 0.04, 0.0);
+			}
 			if (this.grazing > 0) {
 				this.grazing--;
 			} else if (this.onGround() && this.random.nextInt(400) == 0) {
@@ -321,6 +368,10 @@ public class Bloomback extends Animal implements net.minecraft.world.entity.Item
 		}
 		if (this.tickCount % 5 == 0 && this.level() instanceof ServerLevel level) {
 			this.updateLight(level);
+		}
+		if (this.struck > 0) {
+			this.struck--;
+			this.clearFire();
 		}
 		if (this.bare()) {
 			if (--this.regrow <= 0) {
@@ -357,6 +408,7 @@ public class Bloomback extends Animal implements net.minecraft.world.entity.Item
 		output.putBoolean("Bare", this.bare());
 		output.putInt("Regrow", this.regrow);
 		this.steering.save(output);
+		output.putBoolean("StormBloom", this.storm());
 		if (this.light != null) {
 			output.store("LightAt", BlockPos.CODEC, this.light);
 		}
@@ -368,6 +420,7 @@ public class Bloomback extends Animal implements net.minecraft.world.entity.Item
 		this.entityData.set(BARE, input.getBooleanOr("Bare", false));
 		this.regrow = input.getIntOr("Regrow", 0);
 		this.steering.load(input);
+		this.entityData.set(STORM, input.getBooleanOr("StormBloom", false));
 		// a light left from before: taken back on its first turn
 		this.staleLight = input.read("LightAt", BlockPos.CODEC).orElse(null);
 	}

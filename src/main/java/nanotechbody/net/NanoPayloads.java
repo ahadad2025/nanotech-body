@@ -132,6 +132,9 @@ public final class NanoPayloads {
 		public static final int TEAM_MARKERS = 59;
 		/** Riptide (1.16.1): Control + Space in the rain, and the rain holds you up (see RiptideRules.hold). */
 		public static final int RAIN_SWIM = 60;
+		/** (1.27.0) As a swarm, jump while touching Lattice: ride it (the world checks); crouch, or the end of the line: off. */
+		public static final int LATTICE_RIDE = 61;
+		public static final int LATTICE_OFF = 62;
 
 		public static final Type<Action> TYPE = new Type<>(id("action"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Action> CODEC =

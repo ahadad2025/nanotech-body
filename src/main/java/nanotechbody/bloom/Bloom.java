@@ -115,8 +115,9 @@ public final class Bloom {
 		.mapColor(MapColor.COLOR_CYAN).strength(0.6F).sound(BlockSoundSets.MOSS));
 
 	/** A frame of cubes round a pane of glass, glowing softly: what its trees are made of. */
-	public static final Block LATTICE = block("lattice", TransparentBlock::new, BlockBehaviour.Properties.of()
-		.mapColor(MapColor.DIAMOND).strength(0.8F).sound(BlockSoundSets.GLASS).lightLevel(state -> 6).noOcclusion()
+	public static final Block LATTICE = block("lattice", LatticeBlock::new, BlockBehaviour.Properties.of()
+		.mapColor(MapColor.DIAMOND).strength(0.8F).sound(BlockSoundSets.GLASS).lightLevel(state -> state.getValue(LatticeBlock.CHARGED) ? 12 : 6)
+		.noOcclusion()
 		.isValidSpawn(Blocks::never).isRedstoneConductor(Blocks::never).isSuffocating(Blocks::never).isViewBlocking((state, level, pos, box) -> false));
 
 	/** Its leaves: clusters of little glowing cubes, a mote now and then drifting down from them. */
@@ -198,6 +199,7 @@ public final class Bloom {
 
 	public static void init() {
 		// (the fields above register themselves when this class loads)
+		Storms.init();
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> {
 			output.accept(LURKER_JAW);
 			output.accept(SENTRY_LENS);

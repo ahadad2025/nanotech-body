@@ -129,6 +129,8 @@ public final class NanoServer {
 		int platformJump;
 		/** When the platform last came in under you (its soft landing waits for the ground, up to PLATFORM_DROP ticks). */
 		int platformDrop = -1000;
+		/** (1.27.0) Charged Lattice within reach (looked for every half second). */
+		boolean byCharged;
 		int dryTicks;
 		int noWallTicks;
 		int groundTicks;
@@ -391,6 +393,8 @@ public final class NanoServer {
 			case NanoPayloads.Action.TAKE_IN -> InsideServer.takeIn(player);
 			case NanoPayloads.Action.ELYTRA_BOOST -> ElytraServer.boost(player);
 			case NanoPayloads.Action.BRIDGE_STAND -> counters(player).bridgeRiding = false;
+			case NanoPayloads.Action.LATTICE_RIDE -> nanotechbody.form.LatticeRideRules.board(player);
+			case NanoPayloads.Action.LATTICE_OFF -> nanotechbody.form.LatticeRideRules.off(player);
 			case NanoPayloads.Action.WATER_GATHER, NanoPayloads.Action.WATER_SET, NanoPayloads.Action.WATER_THROW, NanoPayloads.Action.WATER_LET_GO,
 				NanoPayloads.Action.WATER_NEARER, NanoPayloads.Action.WATER_FARTHER, NanoPayloads.Action.WATER_STRETCH, NanoPayloads.Action.WATER_SQUASH,
 				45, 46, 47, 48 -> nanotechbody.water.WaterServer.act(player, action);
@@ -1183,6 +1187,17 @@ public final class NanoServer {
 			// it was for when they're back, so taking them out and in again never fills it.
 			return state;
 		}
+		// (1.27.0) beside Charged Lattice: a little energy every tick, even while a power runs (it costs no food)
+		if (player.tickCount % 10 == 0) {
+			counters.byCharged = nanotechbody.bloom.Storms.chargedNear(player);
+		}
+		if (counters.byCharged) {
+			final float now = NanoAttachments.energy(player);
+			final float most = EnergyRules.max(player);
+			if (now < most) {
+				NanoAttachments.setEnergy(player, Math.min(most, now + nanotechbody.bloom.Storms.FEED));
+			}
+		}
 		float energy = NanoAttachments.energy(player);
 		final int size = SizeRules.size(player);
 		final Input input = player.getLastClientInput();
@@ -1317,6 +1332,7 @@ public final class NanoServer {
 		// (what actually happened: a change with no room for it didn't)
 		applyPowers(player, NanoAttachments.get(player));
 		YankServer.tick(player);
+		nanotechbody.form.LatticeRideRules.tick(player);
 		// a bridge, a wall or the building platform is the body: any change out of it (into a boat in the water, say) takes
 		// it down. A bridge left for another form with someone on it (you too: see leaveBridge) stays up until they're off,
 		// then comes in

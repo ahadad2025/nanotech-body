@@ -593,5 +593,32 @@
       "nanotechbody:lurker_close2"
     ],
     "subtitle": "subtitles.nanotechbody.moss_trap_reset"
+  },
+  "lattice_charge": {
+    "subtitle": "subtitles.nanotechbody.lattice_charge",
+    "sounds": [
+      "nanotechbody:lattice_charge"
+    ]
+  },
+  "lattice_fade": {
+    "subtitle": "subtitles.nanotechbody.lattice_fade",
+    "sounds": [
+      "nanotechbody:lattice_fade1",
+      "nanotechbody:lattice_fade2"
+    ]
+  },
+  "lattice_crackle": {
+    "subtitle": "subtitles.nanotechbody.lattice_crackle",
+    "sounds": [
+      "nanotechbody:lattice_crackle1",
+      "nanotechbody:lattice_crackle2",
+      "nanotechbody:lattice_crackle3"
+    ]
+  },
+  "storm_sentry_charge": {
+    "subtitle": "subtitles.nanotechbody.storm_sentry_charge",
+    "sounds": [
+      "nanotechbody:storm_sentry_charge"
+    ]
   }
 }

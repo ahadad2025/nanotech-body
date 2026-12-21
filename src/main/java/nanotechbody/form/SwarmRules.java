@@ -27,6 +27,12 @@ public final class SwarmRules {
 	/** How quickly it changes speed: the share of the difference made up each tick. */
 	public static final double FOLLOW = 0.14;
 
+	/**
+	 * (1.27.0) Set by the client: your own game moving you along the Lattice this tick (see LatticeRideRules and the
+	 * client's LatticeRide). True when it moved you (the swarm's own flying is skipped then).
+	 */
+	public static java.util.function.Predicate<Player> clientLatticeRide = player -> false;
+
 	/** Is this player flying as a swarm right now? */
 	public static boolean flying(final Player player) {
 		final NanoState state = NanoAttachments.get(player);

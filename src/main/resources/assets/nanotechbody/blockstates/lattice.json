@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "charged=false": {
       "model": "nanotechbody:block/lattice"
+    },
+    "charged=true": {
+      "model": "nanotechbody:block/lattice_charged"
     }
   }
 }

@@ -96,6 +96,19 @@ public final class NanoAttachments {
 	}
 
 	/**
+	 * (1.27.0) Riding the Lattice as a swarm (see LatticeRideRules): the world says so, and both sides let you through
+	 * Lattice while it does. Sent to you alone, not kept when you log out.
+	 */
+	public static final AttachmentType<Boolean> LATTICE_RIDE = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "lattice_ride"),
+		builder -> builder.syncWith(net.minecraft.network.codec.ByteBufCodecs.BOOL, AttachmentSyncPredicate.targetOnly())
+	);
+
+	public static boolean latticeRiding(final Player player) {
+		return Boolean.TRUE.equals(player.getAttached(LATTICE_RIDE));
+	}
+
+	/**
 	 * The upgrades fed to your nanites (1.14.0, packed: see Upgrades): kept when you log out and after dying, sent to you
 	 * alone, and carried on the Nanites item while they're out of you.
 	 */

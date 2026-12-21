@@ -35,6 +35,8 @@ public final class SentryRenderer extends MobRenderer<Sentry, SentryRenderer.Sta
 		int id;
 		float time;
 		boolean alarmed;
+		/** (1.27.0) a Storm Sentry */
+		boolean storm;
 		final Vector3f lens = new Vector3f(0, 0, 1);
 		boolean pool;
 		final Vector3f poolAt = new Vector3f();
@@ -77,6 +79,38 @@ public final class SentryRenderer extends MobRenderer<Sentry, SentryRenderer.Sta
 	public SentryRenderer(final EntityRendererProvider.Context context) {
 		super(context, new Model(context.bakeLayer(BloomModels.SENTRY)), 0.3F);
 		this.addLayer(new BloomGlowLayer<>(this, state -> state.alarmed && (state.time * 6.0F) % 2.0F < 1.4F ? ALARM : state.alarmed ? null : GLOW));
+		this.addLayer(new StormLayer(this, new Model(context.bakeLayer(BloomModels.SENTRY_STORM))));
+	}
+
+	/** (1.27.0) A Storm Sentry's aura: crackling light swirling round it, the way a charged creeper's does. */
+	private static final class StormLayer extends net.minecraft.client.renderer.entity.layers.EnergySwirlLayer<State, Model> {
+		private static final Identifier SWIRL = BloomModels.texture("storm_swirl");
+		private final Model model;
+
+		StormLayer(final net.minecraft.client.renderer.entity.RenderLayerParent<State, Model> parent, final Model model) {
+			super(parent);
+			this.model = model;
+		}
+
+		@Override
+		protected boolean isPowered(final State state) {
+			return state.storm;
+		}
+
+		@Override
+		protected float xOffset(final float time) {
+			return time * 0.015F;
+		}
+
+		@Override
+		protected Identifier getTextureLocation() {
+			return SWIRL;
+		}
+
+		@Override
+		protected Model model() {
+			return this.model;
+		}
 	}
 
 	@Override
@@ -105,6 +139,7 @@ public final class SentryRenderer extends MobRenderer<Sentry, SentryRenderer.Sta
 		state.id = entity.getId();
 		state.time = (entity.tickCount + partial) / 20.0F;
 		state.alarmed = entity.alarmed() > 0;
+		state.storm = entity.storm();
 		final Vec3 lens = Sentry.lens(Mth.rotLerp(partial, entity.yRotO, entity.getYRot()), entity.level().getGameTime(), entity.getId(), partial);
 		state.lens.set((float) lens.x, (float) lens.y, (float) lens.z);
 		// where its light lands: a pool of light on the ground
