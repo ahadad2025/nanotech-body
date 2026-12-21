@@ -626,6 +626,8 @@ final class Gallery1301Parts {
 		});
 		server.runCommand("effect clear @a");
 		server.runCommand("nanoworld costs on");
+		log(part, String.format(Locale.ROOT, "(1.31.0) heals The Unbound stopped (shaken loose) %d, halved (near it) %d",
+			nanotechbody.hive.HiveRules.healsStopped, nanotechbody.hive.HiveRules.healsHalved));
 		log(part, "done");
 	}
 
@@ -769,6 +771,90 @@ final class Gallery1301Parts {
 			plainHealth(player(s));
 		});
 		server.runCommand("effect clear @a");
+		log(part, "done");
+	}
+
+	// ---------------------------------------------------------------- (1.31.0) the Warden, the way Adam fought one
+
+	/**
+	 * (NANOTECH_ONLY=warden131) The Warden as Adam fought it: survival on Normal, set up like him (the maxed nanites, the
+	 * suit's own armor, Saturation II, powers free), /summon it and hit it once; then a minute standing still near it, and a
+	 * minute keeping away. What it did to you, to set beside The Unbound's (threat1301).
+	 */
+	static void warden(final ClientGameTestContext context, final TestServerContext server) {
+		final String part = "warden131";
+		register();
+		final int x = -70000;
+		final int y = ActionScreenshots.GROUND;
+		server.runCommand(String.format(Locale.ROOT, "tp @a %d.5 %d 0.5 0 0", x, y));
+		context.waitTicks(30);
+		server.runCommand("fill " + (x - 24) + " " + (y - 1) + " -24 " + (x + 24) + " " + (y - 1) + " 24 minecraft:deepslate");
+		server.runCommand("fill " + (x - 24) + " " + y + " -24 " + (x + 24) + " " + (y + 12) + " 24 minecraft:air");
+		server.runCommand("kill @e[type=!player]");
+		server.runCommand("difficulty normal");
+		server.runCommand("gamemode survival @a");
+		server.runCommand("time set midnight");
+		adams(server, part);
+		context.runOnClient(client -> {
+			ActionScreenshots.setHud(client, false);
+			client.options.setCameraType(CameraType.FIRST_PERSON);
+		});
+		server.runCommand(String.format(Locale.ROOT, "summon minecraft:warden %d.5 %d 4.5", x, y));
+		context.waitTicks(20);
+		final int[] id = {-1};
+		server.runOnServer(s -> {
+			final ServerPlayer p = player(s);
+			final java.util.List<net.minecraft.world.entity.monster.warden.Warden> found = s.overworld().getEntitiesOfClass(
+				net.minecraft.world.entity.monster.warden.Warden.class, p.getBoundingBox().inflate(24.0));
+			if (found.isEmpty()) {
+				log(part, "no Warden came");
+				return;
+			}
+			final net.minecraft.world.entity.monster.warden.Warden warden = found.getFirst();
+			id[0] = warden.getId();
+			p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, warden.getEyePosition());
+			p.attack(warden);
+			log(part, String.format(Locale.ROOT, "hit it once (%s): its health %.0f of %.0f, angry at you %s", p.gameMode.getGameModeForPlayer(),
+				warden.getHealth(), warden.getMaxHealth(), warden.getTarget() == p || warden.getAngerManagement().getActiveEntity().orElse(null) == p));
+		});
+		if (id[0] < 0) {
+			log(part, "done");
+			return;
+		}
+		// a minute standing still where you hit it
+		server.runOnServer(Gallery1301Parts::startCounting);
+		for (int t = 0; t < 1200; t += 20) {
+			context.waitTicks(20);
+			tp(server, x + 0.5, y, 0.5, 0.0F, 0.0F);
+		}
+		server.runOnServer(s -> log(part, "Adam's set-up, standing still by the Warden: " + report(s, 60)));
+		server.runOnServer(s -> player(s).setHealth(player(s).getMaxHealth()));
+		// a minute keeping 12 blocks away from it (its sonic boom reaches)
+		server.runOnServer(Gallery1301Parts::startCounting);
+		for (int t = 0; t < 1200; t += 20) {
+			context.waitTicks(20);
+			server.runOnServer(s -> {
+				final net.minecraft.world.entity.Entity w = s.overworld().getEntity(id[0]);
+				final ServerPlayer p = player(s);
+				if (w != null) {
+					final net.minecraft.world.phys.Vec3 away = p.position().subtract(w.position()).multiply(1.0, 0.0, 1.0);
+					final net.minecraft.world.phys.Vec3 to = w.position().add(away.lengthSqr() < 1.0E-4 ? new net.minecraft.world.phys.Vec3(12.0, 0.0, 0.0)
+						: away.normalize().scale(12.0));
+					p.teleportTo(Math.max(x - 22, Math.min(x + 22, to.x)), y, Math.max(-22, Math.min(22, to.z)));
+				}
+			});
+		}
+		server.runOnServer(s -> log(part, "Adam's set-up, keeping 12 blocks from the Warden: " + report(s, 60)));
+		server.runOnServer(s -> {
+			plainHealth(player(s));
+			final net.minecraft.world.entity.Entity w = s.overworld().getEntity(id[0]);
+			if (w != null) {
+				w.discard();
+			}
+		});
+		server.runCommand("effect clear @a");
+		server.runCommand("nanoworld costs on");
+		server.runCommand("time set noon");
 		log(part, "done");
 	}
 }

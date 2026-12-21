@@ -117,7 +117,7 @@ public final class ChillServer {
 		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(), y, player.getZ(), 12, player.getBbWidth() * 0.4, player.getBbHeight() * 0.3,
 			player.getBbWidth() * 0.4, 0.2);
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), nanotechbody.hive.HiveContent.SHAKEN_LOOSE, SoundSource.PLAYERS, 1.0F, 1.0F);
-		player.sendOverlayMessage(Txt.t("chill.loose", "Shaken loose: your nanites can't hold a big shape for a moment").withStyle(ChatFormatting.AQUA));
+		player.sendOverlayMessage(Txt.t("chill.loose", "Shaken loose: no big shapes, no suit armor and no healing for a moment").withStyle(ChatFormatting.AQUA));
 		NanotechBody.event("[nanotech] {} was shaken loose by {} ({} ticks)", player.getName().getString(), what, ticks);
 	}
 

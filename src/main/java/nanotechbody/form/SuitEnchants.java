@@ -81,7 +81,8 @@ public final class SuitEnchants {
 	 * the kinetic blast is what the nanites shoot.
 	 */
 	private static final Set<ResourceKey<Enchantment>> SHOT = Set.of(Enchantments.POWER, Enchantments.PUNCH, Enchantments.FLAME,
-		Enchantments.CHANNELING, Enchantments.RIPTIDE, Enchantments.QUICK_CHARGE, Enchantments.MULTISHOT, Enchantments.PIERCING, Enchantments.INFINITY);
+		Enchantments.CHANNELING, Enchantments.RIPTIDE, Enchantments.QUICK_CHARGE, Enchantments.MULTISHOT, Enchantments.PIERCING, Enchantments.INFINITY,
+		Enchantments.LOYALTY);
 
 	/** The suit's pieces, head to feet. */
 	public static final EquipmentSlot[] PIECES = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -457,7 +458,8 @@ public final class SuitEnchants {
 			return null;
 		}
 		final ItemEnchantments all = player.getAttached(NanoAttachments.SUIT_ENCHANTS);
-		if (all == null || all.isEmpty() || !on(player) || SuitRules.covered(player, slot)) {
+		// (1.31.0: shaken loose by The Unbound's spear, the suit's plates scatter, and their enchantments with them)
+		if (all == null || all.isEmpty() || !on(player) || SuitRules.covered(player, slot) || NanoAttachments.loose(player)) {
 			return null;
 		}
 		final ItemEnchantments enchantments = forPiece(active(all, off(player), Part.ARMOR), slot);
@@ -475,7 +477,8 @@ public final class SuitEnchants {
 	 * switched on). Null when there's nothing to add.
 	 */
 	public static @Nullable ItemStack wornWithSuit(final Player player, final EquipmentSlot slot, final ItemStack worn) {
-		if (worn.isEmpty() || slot.getType() != EquipmentSlot.Type.HUMANOID_ARMOR || !NanoAttachments.get(player).absorbed() || player.isSpectator()) {
+		if (worn.isEmpty() || slot.getType() != EquipmentSlot.Type.HUMANOID_ARMOR || !NanoAttachments.get(player).absorbed() || player.isSpectator()
+			|| NanoAttachments.loose(player)) {
 			return null;
 		}
 		if (!isArmor(worn, slot)) {
@@ -794,9 +797,9 @@ public final class SuitEnchants {
 	private static final Map<ResourceKey<Enchantment>, String> DOES = Map.ofEntries(
 		Map.entry(Enchantments.PROTECTION, "Every kind of hurt hurts less."),
 		Map.entry(Enchantments.FIRE_PROTECTION, "Fire and lava hurt less, and you stop burning sooner."),
-		Map.entry(Enchantments.BLAST_PROTECTION, "Explosions hurt less and throw you less far."),
-		Map.entry(Enchantments.PROJECTILE_PROTECTION, "Arrows and other shots hurt less."),
-		Map.entry(Enchantments.THORNS, "Things that hit you sometimes get hurt back."),
+		Map.entry(Enchantments.BLAST_PROTECTION, "Explosions hurt less and throw you less far, and cost your shield wall less (15% a level)."),
+		Map.entry(Enchantments.PROJECTILE_PROTECTION, "Arrows and other shots hurt less, and cost your shield wall less (15% a level)."),
+		Map.entry(Enchantments.THORNS, "Things that hit you sometimes get hurt back, and so do things that hit your shield wall up close (3 times in 10 a level)."),
 		Map.entry(Enchantments.RESPIRATION, "You can stay under water longer before you run out of air."),
 		Map.entry(Enchantments.AQUA_AFFINITY, "You dig as fast under water as on land."),
 		Map.entry(Enchantments.SWIFT_SNEAK, "You move faster while crouching."),
@@ -810,26 +813,27 @@ public final class SuitEnchants {
 		Map.entry(Enchantments.SHARPNESS, "Blade hits do more damage to everything."),
 		Map.entry(Enchantments.SMITE, "Blade hits do much more damage to the undead (zombies, skeletons and the like)."),
 		Map.entry(Enchantments.BANE_OF_ARTHROPODS, "Blade hits do much more damage to spiders and other bugs, and slow them down."),
-		Map.entry(Enchantments.IMPALING, "Blade hits do much more damage to sea creatures (guardians, squid, fish)."),
+		Map.entry(Enchantments.IMPALING, "Blade hits do much more damage to sea creatures (guardians, squid, fish), and so do the swarm shot's stings."),
 		Map.entry(Enchantments.FIRE_ASPECT, "Blade hits set things on fire."),
 		Map.entry(Enchantments.KNOCKBACK, "Blade hits throw things farther back."),
 		Map.entry(Enchantments.LOOTING, "Mobs you kill with the blade drop more."),
 		Map.entry(Enchantments.SWEEPING_EDGE, "Blade hits sweep: the mobs next to the one you hit get hurt too (more with each level)."),
 		Map.entry(Enchantments.LUNGE, "With a spear inside you, each jab pushes you forward (on the ground and out of water; it makes you hungry, and wears the spear)."),
 		Map.entry(Enchantments.UNBREAKING, "The tools and swords your hand copies wear out slower (where tools have to be earned)."),
-		Map.entry(Enchantments.MENDING, "Experience you pick up mends the tools and swords your hand copies (where tools have to be earned)."),
+		Map.entry(Enchantments.MENDING, "Experience you pick up mends the tools and swords your hand copies (where tools have to be earned), and while your energy isn't full, up to half of what's left tops it up."),
 		Map.entry(Enchantments.DENSITY, "Superhero landings hit harder the farther you fell."),
 		Map.entry(Enchantments.BREACH, "Superhero landings go through armor."),
 		Map.entry(Enchantments.WIND_BURST, "A superhero landing that hits something bounces you back up into the air, like a mace."),
-		Map.entry(Enchantments.POWER, "The kinetic blast hits harder."),
-		Map.entry(Enchantments.PUNCH, "The kinetic blast throws things farther."),
-		Map.entry(Enchantments.FLAME, "The kinetic blast sets what it hits on fire."),
-		Map.entry(Enchantments.CHANNELING, "In a thunderstorm, the kinetic blast calls lightning down on what it hits (out under the sky)."),
+		Map.entry(Enchantments.POWER, "The kinetic blast hits harder, each sting of the swarm shot half again as hard a level, and blocks you throw a quarter harder a level."),
+		Map.entry(Enchantments.PUNCH, "The kinetic blast throws things farther, the swarm shot's last sting knocks its mob back, and so do blocks you throw, farther."),
+		Map.entry(Enchantments.FLAME, "The kinetic blast, the swarm shot and blocks you throw set what they hit on fire."),
+		Map.entry(Enchantments.CHANNELING, "In a thunderstorm, the kinetic blast and the swarm shot call lightning down on what they hit (out under the sky)."),
 		Map.entry(Enchantments.RIPTIDE, "Water powers: in the rain, sprint in the air to swim through it, your bridge is a faster wave of rain water and your shield wall a curtain of rain that puts out fire and fireballs; underwater you swim much faster and leap out like a dolphin; and you can gather rain or the sea, shape it, stand on it and throw it (on the power wheel)."),
-		Map.entry(Enchantments.QUICK_CHARGE, "Hits you take charge up the kinetic blast faster."),
-		Map.entry(Enchantments.MULTISHOT, "The kinetic blast spreads out wider."),
-		Map.entry(Enchantments.PIERCING, "The kinetic blast reaches farther."),
-		Map.entry(Enchantments.INFINITY, "The swarm shot and throwing lifted blocks cost no energy (you still need some in the bar).")
+		Map.entry(Enchantments.QUICK_CHARGE, "Hits you take charge up the kinetic blast faster, and the swarm shot flies and stings faster."),
+		Map.entry(Enchantments.MULTISHOT, "The kinetic blast spreads out wider, and the swarm shot sends two more swarms at two more mobs in your aim."),
+		Map.entry(Enchantments.PIERCING, "The kinetic blast reaches farther, the swarm shot goes on to one more mob near the last (a level) before it comes back, and blocks you throw knock a raised shield aside."),
+		Map.entry(Enchantments.INFINITY, "The swarm shot and throwing lifted blocks cost no energy (you still need some in the bar)."),
+		Map.entry(Enchantments.LOYALTY, "The swarm shot flies back faster, picks up what's lying farther round, and puts it straight into your inventory.")
 	);
 
 	/** The order they're shown in (the game's own, more or less; ones that clash next to each other). */
@@ -840,7 +844,7 @@ public final class SuitEnchants {
 		Enchantments.BANE_OF_ARTHROPODS, Enchantments.IMPALING, Enchantments.FIRE_ASPECT, Enchantments.KNOCKBACK, Enchantments.LOOTING,
 		Enchantments.SWEEPING_EDGE, Enchantments.LUNGE, Enchantments.UNBREAKING, Enchantments.MENDING, Enchantments.DENSITY, Enchantments.BREACH, Enchantments.WIND_BURST,
 		Enchantments.POWER, Enchantments.PUNCH, Enchantments.FLAME, Enchantments.CHANNELING, Enchantments.RIPTIDE, Enchantments.QUICK_CHARGE,
-		Enchantments.MULTISHOT, Enchantments.PIERCING, Enchantments.INFINITY);
+		Enchantments.MULTISHOT, Enchantments.PIERCING, Enchantments.INFINITY, Enchantments.LOYALTY);
 
 	/** Where this one comes in the order (another mod's come last). */
 	public static int order(final Holder<Enchantment> enchantment) {

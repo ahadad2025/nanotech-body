@@ -63,6 +63,8 @@
 		"LivingEntitySoundsInvoker",
 		"MannequinAccess",
 		"MendingMixin",
+		"NaniteTagFirstMixin",
+		"UnboundHealMixin",
 		"MobCopyTargetMixin",
 		"NaniteAbilityMixin",
 		"NaniteAxolotlMixin",

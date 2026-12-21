@@ -47,6 +47,13 @@ import org.jspecify.annotations.Nullable;
  * The world's side of the swarm shot (see {@link SwarmShotRules}): it checks the throw, pays for it, and moves every swarm
  * in the world: out to its target, stinging it for a second, and back into whoever threw it, bringing back anything lying
  * where it was. Everyone near sees it the same way (each step is sent as it starts; their games fly it in between).
+ *
+ * (1.31.0) The bow's enchantments on the suit's blast (or lent by a bow, crossbow or trident inside) work on it too, read
+ * when it's thrown: Power (each sting half again as hard a level), Punch (its last sting knocks the target back), Flame (it
+ * sets its target on fire), Channeling (in a thunderstorm, lightning on its target out under the sky), Multishot (two more
+ * swarms for two more mobs in your aim, for the one throw), Piercing (it goes on to one more mob near the last, a level,
+ * before it comes back), Quick Charge (it flies out and stings quicker) and Loyalty (it flies back quicker, picks up from
+ * farther round and puts it all straight into your inventory); and the hand's Impaling, more to sea creatures.
  */
 public final class SwarmShotServer {
 	private SwarmShotServer() {
@@ -79,6 +86,18 @@ public final class SwarmShotServer {
 		boolean stung;
 		/** Thrown at a spot on a block (no target): that block, to hit when it gets there (see ShotHits.blockHit). */
 		@Nullable BlockHitResult wall;
+		/** (1.31.0) What its thrower's enchantments give it (see the class's note), and the mobs it has stung so far. */
+		float stingDamage = SwarmShotRules.STING_DAMAGE;
+		int punch;
+		boolean flame;
+		boolean channeling;
+		int hops;
+		int quick;
+		int loyalty;
+		int impaling;
+		int flags;
+		boolean lit;
+		final Set<Integer> stungIds = new HashSet<>();
 
 		Swarm(final int id, final ServerPlayer owner, final int target, final Vec3 point, final Vec3 from, final Vec3 speed) {
 			this.id = id;
@@ -172,17 +191,105 @@ public final class SwarmShotServer {
 			return;
 		}
 		final Vec3 from = SwarmShotRules.hand(player);
+		final nanotechbody.form.SuitEnchants.Part blast = nanotechbody.form.SuitEnchants.Part.BLAST;
+		final int quick = nanotechbody.form.SuitEnchants.level(player, blast, net.minecraft.world.item.enchantment.Enchantments.QUICK_CHARGE);
 		// out of your hand the way you look, a little up, and on: it curves in to its target from there
-		final Vec3 speed = look.scale(SwarmShotRules.FLY_SPEED).add(0.0, 0.12, 0.0);
+		final Vec3 speed = look.scale(SwarmShotRules.flySpeed(quick)).add(0.0, 0.12, 0.0);
 		final Swarm swarm = new Swarm(nextId++, player, target != null ? target.getId() : -1, point, from, speed);
 		if (target == null && blocked != null) {
 			swarm.wall = wall;
 		}
+		enchant(player, swarm);
 		SWARMS.add(swarm);
 		tell(level, player, swarm);
+		// Multishot: two more swarms, for the two other mobs nearest your aim (none if there are none: it doesn't gang up)
+		if (nanotechbody.form.SuitEnchants.level(player, blast, net.minecraft.world.item.enchantment.Enchantments.MULTISHOT) > 0
+			&& target != null && SwarmShotRules.stings(target, player)) {
+			for (Entity more : moreTargets(player, eye, look, target)) {
+				if (out(player) >= SwarmShotRules.MAX_OUT) {
+					break;
+				}
+				final Swarm extra = new Swarm(nextId++, player, more.getId(), SwarmShotRules.middle(more), from, speed);
+				enchant(player, extra);
+				SWARMS.add(extra);
+				tell(level, player, extra);
+				multishots++;
+			}
+		}
 		sound(level, from, NanoSounds.EXPEL, 0.55F, 1.5F);
 		NanotechBody.event("[nanotech] {} threw a swarm shot at {}", player.getName().getString(),
 			target != null ? target.getType().getDescription().getString() : String.format(java.util.Locale.ROOT, "a spot %.0f blocks off", eye.distanceTo(point)));
+	}
+
+	/** (Tests: swarms that went on to another mob, Multishot's extra swarms, lightning called, and the last sting's damage.) */
+	public static int hops;
+	public static int multishots;
+	public static int bolts;
+	public static float lastSting;
+
+	/** What its thrower's enchantments give a swarm (see the class's note). */
+	private static void enchant(final ServerPlayer player, final Swarm swarm) {
+		final nanotechbody.form.SuitEnchants.Part blast = nanotechbody.form.SuitEnchants.Part.BLAST;
+		swarm.stingDamage = SwarmShotRules.stingDamage(nanotechbody.form.SuitEnchants.level(player, blast,
+			net.minecraft.world.item.enchantment.Enchantments.POWER));
+		swarm.punch = nanotechbody.form.SuitEnchants.level(player, blast, net.minecraft.world.item.enchantment.Enchantments.PUNCH);
+		swarm.flame = nanotechbody.form.SuitEnchants.level(player, blast, net.minecraft.world.item.enchantment.Enchantments.FLAME) > 0;
+		swarm.channeling = nanotechbody.form.SuitEnchants.level(player, blast, net.minecraft.world.item.enchantment.Enchantments.CHANNELING) > 0;
+		swarm.hops = nanotechbody.form.SuitEnchants.level(player, blast, net.minecraft.world.item.enchantment.Enchantments.PIERCING);
+		swarm.quick = nanotechbody.form.SuitEnchants.level(player, blast, net.minecraft.world.item.enchantment.Enchantments.QUICK_CHARGE);
+		swarm.loyalty = nanotechbody.form.SuitEnchants.level(player, blast, net.minecraft.world.item.enchantment.Enchantments.LOYALTY);
+		swarm.impaling = nanotechbody.form.SuitEnchants.level(player, nanotechbody.form.SuitEnchants.Part.HANDS,
+			net.minecraft.world.item.enchantment.Enchantments.IMPALING);
+		swarm.flags = SwarmShotRules.flags(swarm.flame, swarm.quick, swarm.loyalty);
+	}
+
+	/** Multishot: up to two more mobs a swarm stings, near your aim (nearest the crosshair first), not the one it's after. */
+	private static List<Entity> moreTargets(final ServerPlayer player, final Vec3 eye, final Vec3 look, final Entity first) {
+		final double cone = Math.cos(Math.toRadians(SwarmShotRules.MULTISHOT_CONE));
+		final List<Entity> found = new ArrayList<>();
+		for (Entity entity : player.level().getEntities(player, player.getBoundingBox().inflate(SwarmShotRules.RANGE),
+			e -> e != first && SwarmShotRules.stings(e, player))) {
+			final Vec3 to = SwarmShotRules.middle(entity).subtract(eye);
+			final double distance = to.length();
+			if (distance > 1.0E-3 && distance <= SwarmShotRules.RANGE && to.scale(1.0 / distance).dot(look) >= cone && player.hasLineOfSight(entity)) {
+				found.add(entity);
+			}
+		}
+		found.sort(java.util.Comparator.comparingDouble(e -> -SwarmShotRules.middle(e).subtract(eye).normalize().dot(look)));
+		return found.size() > 2 ? found.subList(0, 2) : found;
+	}
+
+	/** Piercing: the next mob for it, near where it is (not one it has stung already), or null. */
+	private static @Nullable Entity nextTarget(final ServerLevel level, final ServerPlayer owner, final Swarm swarm) {
+		Entity best = null;
+		double nearest = SwarmShotRules.HOP_REACH * SwarmShotRules.HOP_REACH;
+		for (Entity entity : level.getEntities(owner, AABB.ofSize(swarm.pos, SwarmShotRules.HOP_REACH * 2.0, SwarmShotRules.HOP_REACH * 2.0,
+			SwarmShotRules.HOP_REACH * 2.0), e -> e.isAlive() && !swarm.stungIds.contains(e.getId()) && SwarmShotRules.stings(e, owner))) {
+			final double far = entity.distanceToSqr(swarm.pos);
+			if (far < nearest) {
+				nearest = far;
+				best = entity;
+			}
+		}
+		return best;
+	}
+
+	/** Its sting is over (or its mob is gone): on to the next mob with Piercing (bringing along what's lying here), else back. */
+	private static void stingDone(final ServerLevel level, final @Nullable ServerPlayer owner, final Swarm swarm) {
+		if (owner != null && swarm.hops > 0) {
+			final Entity next = nextTarget(level, owner, swarm);
+			if (next != null) {
+				swarm.hops--;
+				hops++;
+				fetch(level, owner, swarm);
+				swarm.target = next.getId();
+				swarm.point = SwarmShotRules.middle(next);
+				swarm.lit = false;
+				start(level, owner, swarm, SwarmShotRules.FLY);
+				return;
+			}
+		}
+		start(level, owner, swarm, SwarmShotRules.BACK);
 	}
 
 	/** Every tick: every swarm moves on (after the players have moved). */
@@ -233,7 +340,7 @@ public final class SwarmShotServer {
 		} else {
 			swarm.target = -1;
 		}
-		swarm.speed = SwarmShotRules.steer(swarm.pos, swarm.speed, swarm.point, SwarmShotRules.FLY_SPEED);
+		swarm.speed = SwarmShotRules.steer(swarm.pos, swarm.speed, swarm.point, SwarmShotRules.flySpeed(swarm.quick));
 		final Vec3 next = swarm.pos.add(swarm.speed);
 		if (next.distanceTo(swarm.point) <= SwarmShotRules.ARRIVE || swarm.pos.distanceTo(swarm.point) <= SwarmShotRules.ARRIVE) {
 			swarm.pos = swarm.point;
@@ -275,9 +382,9 @@ public final class SwarmShotServer {
 			}
 			swarm.pos = SwarmShotRules.middle(target);
 		} else if (swarm.target >= 0) {
-			// what it was after is gone (killed, picked up): back, with whatever's lying there
+			// what it was after is gone (killed, picked up): on to the next with Piercing, else back, with whatever's lying there
 			swarm.target = -1;
-			start(level, owner, swarm, SwarmShotRules.BACK);
+			stingDone(level, owner, swarm);
 			return;
 		}
 		if (target != null && owner != null && !mob && ShotHits.hittable(target)) {
@@ -289,20 +396,55 @@ public final class SwarmShotServer {
 			start(level, owner, swarm, SwarmShotRules.BACK);
 			return;
 		}
-		if (mob && SwarmShotRules.stingsOn(swarm.ticks) && target instanceof LivingEntity living) {
+		final int length = SwarmShotRules.stingTicks(swarm.quick);
+		if (mob && SwarmShotRules.stingsOn(swarm.ticks, length) && target instanceof LivingEntity living) {
 			final Vec3 motion = living.getDeltaMovement();
 			living.damageCooldownTime = 0; // (each sting lands: the game would otherwise skip hits this close together)
-			if (living.hurtServer(level, nanotechbody.NanoDamage.of(level, nanotechbody.NanoDamage.SWARM_STING, null, owner), SwarmShotRules.STING_DAMAGE)) {
-				// (a swarm stings, it doesn't shove: no knockback)
+			swarm.stungIds.add(living.getId());
+			// Power, and the hand's Impaling to a sea creature
+			final float damage = swarm.stingDamage + (swarm.impaling > 0 && living.is(net.minecraft.tags.EntityTypeTags.SENSITIVE_TO_IMPALING)
+				? SwarmShotRules.IMPALING_STING * swarm.impaling : 0.0F);
+			final boolean last = SwarmShotRules.sting(swarm.ticks, length) == SwarmShotRules.STINGS - 1;
+			final net.minecraft.world.damagesource.DamageSource source = nanotechbody.NanoDamage.of(level, nanotechbody.NanoDamage.SWARM_STING, null, owner);
+			if (living.hurtServer(level, source, damage)) {
+				lastSting = damage;
+				// (a swarm stings, it doesn't shove: no knockback; but with Punch its last sting knocks the mob back)
 				living.setDeltaMovement(motion);
 				swarm.stung = true;
+				if (last && swarm.punch > 0 && living.isAlive()) {
+					final Vec3 away = living.position().subtract(owner.position());
+					living.knockback(0.5 + 0.5 * swarm.punch, -away.x, -away.z, source, damage);
+				}
+			}
+			// Flame and Channeling: once, as it starts stinging
+			if (!swarm.lit) {
+				swarm.lit = true;
+				if (swarm.flame && !living.fireImmune()) {
+					living.igniteForSeconds(5.0F);
+				}
+				if (swarm.channeling && level.isThundering() && level.canSeeSky(living.blockPosition())
+					&& living.position().subtract(owner.position()).horizontalDistance() > nanotechbody.form.KineticRules.BOLT_CLEAR) {
+					final net.minecraft.world.entity.LightningBolt bolt = net.minecraft.world.entity.EntityTypes.LIGHTNING_BOLT.create(level,
+						net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+					if (bolt != null) {
+						bolt.snapTo(Vec3.atBottomCenterOf(living.blockPosition()));
+						bolt.setCause(owner);
+						level.addFreshEntity(bolt);
+						level.playSound(null, living.getX(), living.getY(), living.getZ(), SoundEvents.TRIDENT_THUNDER, SoundSource.WEATHER, 5.0F, 1.0F);
+						bolts++;
+					}
+				}
 			}
 			if (swarm.ticks <= 3) {
 				sound(level, swarm.pos, SoundEvents.BEE_STING, 0.45F, 1.6F);
 			}
 		}
-		if (swarm.ticks >= (mob ? SwarmShotRules.STING_TICKS : GRAB_TICKS) || owner == null) {
-			start(level, owner, swarm, SwarmShotRules.BACK);
+		if (swarm.ticks >= (mob ? length : GRAB_TICKS) || owner == null) {
+			if (mob) {
+				stingDone(level, owner, swarm);
+			} else {
+				start(level, owner, swarm, SwarmShotRules.BACK);
+			}
 		}
 	}
 
@@ -315,12 +457,19 @@ public final class SwarmShotServer {
 			return;
 		}
 		final Vec3 home = SwarmShotRules.home(owner);
-		swarm.speed = SwarmShotRules.steer(swarm.pos, swarm.speed, home, SwarmShotRules.BACK_SPEED);
+		swarm.speed = SwarmShotRules.steer(swarm.pos, swarm.speed, home, SwarmShotRules.backSpeed(swarm.loyalty));
 		swarm.pos = swarm.pos.add(swarm.speed);
 		if (swarm.pos.distanceTo(home) > SwarmShotRules.HOME) {
 			return;
 		}
-		// back in you: what it brought lands at your feet (and you pick it up the usual way, if there's room)
+		// back in you: what it brought lands at your feet (and you pick it up the usual way, if there's room); with Loyalty,
+		// it goes straight into your inventory (what doesn't fit lands at your feet)
+		if (swarm.loyalty > 0) {
+			swarm.carried.removeIf(stack -> {
+				owner.getInventory().add(stack);
+				return stack.isEmpty();
+			});
+		}
 		drop(level, swarm, owner.position().add(0.0, 0.2, 0.0));
 		for (int orbId : swarm.orbs) {
 			final Entity orb = level.getEntity(orbId);
@@ -359,7 +508,7 @@ public final class SwarmShotServer {
 
 	/** Heading back: things lying around where it was come along (not ones only someone else may pick up, or ones you leave alone). */
 	private static void fetch(final ServerLevel level, final ServerPlayer owner, final Swarm swarm) {
-		final double reach = SwarmShotRules.FETCH_RADIUS;
+		final double reach = SwarmShotRules.fetchRadius(swarm.loyalty);
 		int taken = 0;
 		for (Entity entity : level.getEntities((Entity) null, AABB.ofSize(swarm.pos, reach * 2.0, reach * 2.0, reach * 2.0), SwarmShotRules::fetches)) {
 			if (taken >= SwarmShotRules.FETCH_MAX || entity.distanceToSqr(swarm.pos) > reach * reach) {
@@ -406,7 +555,7 @@ public final class SwarmShotServer {
 
 	private static NanoPayloads.SwarmFx fx(final Swarm swarm) {
 		final List<ItemStack> shown = swarm.carried.size() <= 3 ? List.copyOf(swarm.carried) : List.copyOf(swarm.carried.subList(0, 3));
-		return new NanoPayloads.SwarmFx(swarm.id, swarm.ownerId, swarm.target, swarm.phase, swarm.pos, swarm.point, shown);
+		return new NanoPayloads.SwarmFx(swarm.id, swarm.ownerId, swarm.target, swarm.phase, swarm.pos, swarm.point, shown, swarm.flags);
 	}
 
 	private static void tell(final ServerLevel level, final ServerPlayer owner, final Swarm swarm) {

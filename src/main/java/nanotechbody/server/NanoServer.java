@@ -2377,7 +2377,9 @@ public final class NanoServer {
 		player.level().sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, middle.getX() + 0.5, middle.getY() + 1.0,
 			middle.getZ() + 0.5, 8, 0.5, 0.5, 0.5, 0.05);
 		chargeUp(player, source, amount); // (hits you take charge your cubes, in any form)
-		wallPays(player, amount);
+		wallPays(player, amount * wallGuard(player, source.is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE),
+			source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)));
+		wallThorns(player, source);
 		// (1.20.0) a ring of light runs across the wall from where it came from: the shot, the blow, the blast
 		final net.minecraft.world.entity.Entity direct = source.getDirectEntity();
 		final net.minecraft.world.phys.Vec3 from = direct instanceof net.minecraft.world.entity.projectile.Projectile ? direct.position()
@@ -2387,6 +2389,37 @@ public final class NanoServer {
 			nanotechbody.seed.SeedServer.effect(level, BlockPos.containing(from), nanotechbody.seed.SeedPayloads.Effect.WALL_STRUCK, player.getId());
 		}
 		return true;
+	}
+
+	/** For the tests: how many times the wall's Thorns has hurt something back. */
+	public static int wallThorned;
+
+	/**
+	 * (1.31.0) What the suit's armor enchantments take off what a hit on the shield wall costs: Projectile Protection off
+	 * a shot, Blast Protection off a blast, 15% a level (at most three quarters off).
+	 */
+	static float wallGuard(final ServerPlayer player, final boolean shot, final boolean blast) {
+		final int level = shot ? nanotechbody.form.SuitEnchants.level(player, nanotechbody.form.SuitEnchants.Part.ARMOR,
+			net.minecraft.world.item.enchantment.Enchantments.PROJECTILE_PROTECTION)
+			: blast ? nanotechbody.form.SuitEnchants.level(player, nanotechbody.form.SuitEnchants.Part.ARMOR,
+				net.minecraft.world.item.enchantment.Enchantments.BLAST_PROTECTION) : 0;
+		return Math.max(0.25F, 1.0F - 0.15F * level);
+	}
+
+	/**
+	 * (1.31.0) Thorns on the suit, for the shield wall: what hits your wall up close (not a shot) gets hurt back, three
+	 * times in ten a level, 1 to 4 damage, the way Thorns hurts what hits you.
+	 */
+	private static void wallThorns(final ServerPlayer player, final net.minecraft.world.damagesource.DamageSource source) {
+		final int thorns = nanotechbody.form.SuitEnchants.level(player, nanotechbody.form.SuitEnchants.Part.ARMOR,
+			net.minecraft.world.item.enchantment.Enchantments.THORNS);
+		if (thorns <= 0 || !(source.getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker) || source.getDirectEntity() != attacker
+			|| !attacker.isAlive() || !(player.level() instanceof ServerLevel level) || player.getRandom().nextFloat() >= 0.3F * thorns) {
+			return;
+		}
+		attacker.hurtServer(level, player.damageSources().thorns(player), 1 + player.getRandom().nextInt(4));
+		level.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(), net.minecraft.sounds.SoundEvents.THORNS_HIT, SoundSource.PLAYERS, 0.8F, 1.0F);
+		wallThorned++;
 	}
 
 	/**
@@ -2794,7 +2827,7 @@ public final class NanoServer {
 				final float damage = arrow ? (float) Math.max(2.0, 2.0 * Math.min(3.0, projectile.getDeltaMovement().length())) : 2.0F;
 				chargeUp(owner, level.damageSources().thrown(projectile, projectile.getOwner()), damage);
 				if (arrow) {
-					wallPays(owner, damage); // (an arrow or a trident in your wall is a hit on you: a snowball isn't)
+					wallPays(owner, damage * wallGuard(owner, true, false)); // (an arrow or a trident in your wall is a hit on you: a snowball isn't)
 				}
 			}
 			return;
@@ -2867,7 +2900,9 @@ public final class NanoServer {
 		// out of air; where they cost energy, plating like gold and your air lasts twice as long.
 		final boolean suit = state.suited() && state.feature(NanoFeatures.SUIT);
 		// the suit's nanite pieces, in the armor slots you've left empty (real armor counts for itself, as always)
-		modifier(player, Attributes.ARMOR, SUIT_ARMOR, suit ? nanotechbody.form.SuitRules.armor(player, fair) : 0.0, AttributeModifier.Operation.ADD_VALUE);
+		// (1.31.0) shaken loose by The Unbound's spear, the suit's plates scatter: no armor from them until it passes
+		modifier(player, Attributes.ARMOR, SUIT_ARMOR, suit && !NanoAttachments.loose(player) ? nanotechbody.form.SuitRules.armor(player, fair) : 0.0,
+			AttributeModifier.Operation.ADD_VALUE);
 		modifier(player, Attributes.ARMOR_TOUGHNESS, SUIT_TOUGHNESS, 0.0, AttributeModifier.Operation.ADD_VALUE);
 		final MobEffectInstance sight = player.getEffect(MobEffects.NIGHT_VISION);
 		if (suit) {
@@ -2891,6 +2926,11 @@ public final class NanoServer {
 		// what the suit's enchantments do through the body's own numbers (Respiration, Swift Sneak and so on)
 		SuitEnchanting.tick(player);
 		InsideServer.tick(player); // (a minute of play: what's inside might grow)
+	}
+
+	/** (1.31.0) The suit's armor off at once (shaken loose mid-tick: the hit that did it lands without it, not only the next). */
+	public static void suitArmorOff(final ServerPlayer player) {
+		modifier(player, Attributes.ARMOR, SUIT_ARMOR, 0.0, AttributeModifier.Operation.ADD_VALUE);
 	}
 
 	private static void modifier(
