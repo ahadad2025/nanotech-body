@@ -1779,5 +1779,18 @@
   "nanotechbody.cube_cache.tooltip.1": "Un hogar para rodantes domados.",
   "nanotechbody.cube_cache.tooltip.2": "Agáchate y haz clic derecho sin nada en la mano",
   "nanotechbody.cube_cache.tooltip.3": "para llamar a los tuyos a menos de 16 bloques;",
-  "nanotechbody.cube_cache.tooltip.4": "le traen lo que haya a menos de 24."
+  "nanotechbody.cube_cache.tooltip.4": "le traen lo que haya a menos de 24.",
+  "subtitles.nanotechbody.lattice_charge": "El enrejado se carga",
+  "subtitles.nanotechbody.lattice_fade": "El enrejado se apaga",
+  "subtitles.nanotechbody.lattice_crackle": "El enrejado chisporrotea",
+  "subtitles.nanotechbody.storm_sentry_charge": "Centinela de tormenta chisporrotea",
+  "nanotechbody.advancement.caught_lightning": "Rayo atrapado",
+  "nanotechbody.advancement.caught_lightning.desc": "Estate cerca cuando un rayo cargue el enrejado de la floración",
+  "nanotechbody.hint.does.lattice_ride": "recorrer el enrejado",
+  "nanotechbody.hint.does.lattice_way": "el camino en las bifurcaciones",
+  "nanotechbody.hint.does.lattice_off": "salir del enrejado",
+  "nanotechbody.advancement.lattice_road": "Camino de luz",
+  "nanotechbody.advancement.lattice_road.desc": "Recorre el enrejado como enjambre",
+  "nanotechbody.bloom_notes.page5": "Una tormenta cruzó la floración. Donde caía un rayo, el enrejado ardía y zumbaba un minuto, y los nanitos en mí lo bebían. Los centinelas alcanzados volvían chisporroteando: no dejes que su luz te encuentre.",
+  "nanotechbody.bloom_notes.page6": "El enrejado es más que árboles. Como enjambre me colé dentro y fluí a lo largo de él como la luz por un cable, más rápido de lo que jamás podría volar. En las bifurcaciones solo tenía que mirar hacia donde quería ir."
 }

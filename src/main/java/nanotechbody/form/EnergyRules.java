@@ -113,7 +113,9 @@ public final class EnergyRules {
 	public static float refill(final Player player, final boolean gliding) {
 		final int level = Upgrades.level(player, Upgrades.Track.REFILL);
 		final float second = gliding ? Upgrades.glideRefill(level) : Upgrades.refill(level);
-		return (second + (sunny(player) ? gliding ? SUN_GLIDE : SUN : 0.0F)) / 20.0F;
+		// (1.27.0: a third faster out in a Bloom while it thunders)
+		final float storm = nanotechbody.bloom.Storms.stormy(player) ? nanotechbody.bloom.Storms.STORM_REFILL : 1.0F;
+		return (second + (sunny(player) ? gliding ? SUN_GLIDE : SUN : 0.0F)) * storm / 20.0F;
 	}
 
 	/** Out in the sun's light: the sky over your head, by day, and clear weather. */

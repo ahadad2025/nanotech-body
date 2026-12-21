@@ -60,6 +60,12 @@ public abstract class PlayerMixin {
 			this.nanotech$wasSwarm = true;
 			now = new Vec3(now.x * 0.5, 0.0, now.z * 0.5);
 		}
+		if (player.isLocalPlayer() && SwarmRules.clientLatticeRide.test(player)) {
+			// (1.27.0) riding the Lattice: your own game moved you along it
+			player.resetFallDistance();
+			ci.cancel();
+			return;
+		}
 		if (player.isLocalPlayer()) {
 			// (this skips the game's own moving, and the check for bars and fences with it: a swarm streams through them too)
 			nanotechbody.form.SlipRules.clientTick(player, input);

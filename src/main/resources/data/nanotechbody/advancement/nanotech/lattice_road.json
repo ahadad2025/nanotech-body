@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/into_the_bloom",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nanotechbody:lattice"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.lattice_road"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.lattice_road.desc"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 10
+  }
+}

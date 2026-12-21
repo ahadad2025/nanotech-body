@@ -267,6 +267,15 @@ public final class ControlHints {
 			}
 			case SWARM -> {
 				title.append(Txt.s("hint.title.scout_swarm", "Scout swarm"));
+				if (LatticeRide.riding()) {
+					// (1.27.0) riding the Lattice
+					lines.add(new Line(Txt.s("hint.keys.look", "Look"), Txt.s("hint.does.lattice_way", "which way at a fork")));
+					lines.add(new Line(crouch, Txt.s("hint.does.lattice_off", "off the Lattice")));
+					return lines;
+				}
+				if (nanotechbody.form.LatticeRideRules.touching(player, 0.25) != null) {
+					lines.add(new Line(jump, Txt.s("hint.does.lattice_ride", "ride the Lattice")));
+				}
 				lines.add(new Line(jump + " / " + crouch, Txt.s("hint.does.up_down", "up / down")));
 				lines.add(new Line(key(keys.keySprint), Txt.s("hint.does.swarm_boost", "boost (faster, costs more)")));
 				lines.add(new Line(NanoInput.SWARM_KEY.isUnbound() ? crouch + " + " + jump : key(NanoInput.SWARM_KEY),

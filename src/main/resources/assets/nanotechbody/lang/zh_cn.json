@@ -1779,5 +1779,18 @@
   "nanotechbody.cube_cache.tooltip.1": "驯服的滚方的家。",
   "nanotechbody.cube_cache.tooltip.2": "潜行并空手右键点击它，",
   "nanotechbody.cube_cache.tooltip.3": "召唤16格内你的滚方；",
-  "nanotechbody.cube_cache.tooltip.4": "它们会把24格内的物品带回这里。"
+  "nanotechbody.cube_cache.tooltip.4": "它们会把24格内的物品带回这里。",
+  "subtitles.nanotechbody.lattice_charge": "格架充能",
+  "subtitles.nanotechbody.lattice_fade": "格架黯淡",
+  "subtitles.nanotechbody.lattice_crackle": "格架噼啪作响",
+  "subtitles.nanotechbody.storm_sentry_charge": "风暴哨灯噼啪作响",
+  "nanotechbody.advancement.caught_lightning": "捕获闪电",
+  "nanotechbody.advancement.caught_lightning.desc": "在闪电为纳米绽放的格架充能时身处附近",
+  "nanotechbody.hint.does.lattice_ride": "沿格架飞驰",
+  "nanotechbody.hint.does.lattice_way": "在岔路选择方向",
+  "nanotechbody.hint.does.lattice_off": "离开格架",
+  "nanotechbody.advancement.lattice_road": "光之路",
+  "nanotechbody.advancement.lattice_road.desc": "以蜂群形态沿格架飞驰",
+  "nanotechbody.bloom_notes.page5": "一场雷暴掠过绽放。闪电落下之处，格架燃亮、嗡鸣了一分钟，我体内的纳米机器人把它吸了进去。被击中的哨灯会噼啪作响地回来：别让它们的光找到你。",
+  "nanotechbody.bloom_notes.page6": "格架不只是树。化作蜂群后，我钻进其中，像电线里的光一样顺着它奔流，比我能飞的任何速度都快。到了岔路，只要看向想去的方向就行。"
 }

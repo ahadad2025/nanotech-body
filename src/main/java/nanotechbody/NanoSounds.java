@@ -148,6 +148,11 @@ public final class NanoSounds {
 	/** (1.25.0) Now and then in the Bloom: soft chimes far off, the moss stirring (the biome's ambient additions). */
 	public static final SoundEvent BLOOM_ADDITIONS = register("ambient.bloom.additions");
 	/** (1.25.0) A Sentry Eye seeing something, and losing sight of it. */
+	/** (1.27.0) Lightning charging the Lattice, a charge fading, and its crackle while charged; a Storm Sentry's bolt coming. */
+	public static final SoundEvent LATTICE_CHARGE = register("lattice_charge");
+	public static final SoundEvent LATTICE_FADE = register("lattice_fade");
+	public static final SoundEvent LATTICE_CRACKLE = register("lattice_crackle");
+	public static final SoundEvent STORM_SENTRY_CHARGE = register("storm_sentry_charge");
 	public static final SoundEvent SENTRY_EYE_ON = register("sentry_eye_on");
 	public static final SoundEvent SENTRY_EYE_OFF = register("sentry_eye_off");
 	/** (1.25.0) A Moss Trap snapping shut on something, and settling back down (a Lurker's sounds, its own subtitles). */

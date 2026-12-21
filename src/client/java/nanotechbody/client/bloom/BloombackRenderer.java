@@ -23,6 +23,8 @@ public final class BloombackRenderer extends MobRenderer<Bloomback, BloombackRen
 		float grazing;
 		/** (1.26.0) wearing a saddle */
 		boolean saddled;
+		/** (1.27.0) in storm bloom */
+		boolean storm;
 	}
 
 	public static final class Model extends EntityModel<State> {
@@ -87,6 +89,7 @@ public final class BloombackRenderer extends MobRenderer<Bloomback, BloombackRen
 	public BloombackRenderer(final EntityRendererProvider.Context context) {
 		super(context, new Model(context.bakeLayer(BloomModels.BLOOMBACK)), 0.6F);
 		this.addLayer(new BloomGlowLayer<>(this, state -> GLOW));
+		this.addLayer(new BloomGlowLayer<>(this, state -> state.storm && !state.bare ? GLOW : null));
 	}
 
 	@Override
@@ -105,6 +108,7 @@ public final class BloombackRenderer extends MobRenderer<Bloomback, BloombackRen
 		state.bare = entity.bare();
 		state.grazing = entity.grazing > 0 ? entity.grazing - partial : 0.0F;
 		state.saddled = entity.isSaddled();
+		state.storm = entity.storm();
 	}
 
 	@Override

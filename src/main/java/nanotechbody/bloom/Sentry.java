@@ -44,6 +44,11 @@ import org.jspecify.annotations.Nullable;
  * Shardling within 32 blocks comes for you. It never fights: it backs away if you come close. Its light doesn't see you
  * disguised as a block, blended in (the chameleon), as a swarm or a mob, or invisible; a decoy in its light draws the
  * alarm off you. Drops Glow Nanites.
+ *
+ * (1.27.0) A Storm Sentry: one that lightning has struck (or one that came while it thundered, now and then) drinks the
+ * bolt instead of burning, and crackles with it. When it catches you, a small bolt of its own comes down where you
+ * stood a second before (2 hearts and fire, if you're still there): a crackle and sparks on the ground warn you. It
+ * always drops a Sentry Lens.
  */
 public class Sentry extends Monster {
 	/** Its light: how far it reaches, how wide (half the cone, degrees), how far down it looks, and how far it sweeps. */
@@ -57,6 +62,14 @@ public class Sentry extends Monster {
 	public static final double CALLS = 32.0;
 	private static final int BETWEEN = 140;
 	private static final EntityDataAccessor<Integer> ALARMED = SynchedEntityData.defineId(Sentry.class, EntityDataSerializers.INT);
+	/** (1.27.0) A Storm Sentry. */
+	private static final EntityDataAccessor<Boolean> STORM = SynchedEntityData.defineId(Sentry.class, EntityDataSerializers.BOOLEAN);
+	/** A Storm Sentry's bolt: how long after the warning it comes (ticks), how far from its spot it reaches, and what it does. */
+	public static final int BOLT_WARNING = 20;
+	public static final double BOLT_REACH = 1.6;
+	public static final float BOLT = 4.0F;
+	private @Nullable Vec3 boltAt;
+	private int boltIn;
 
 	private int quiet;
 	private @Nullable BlockPos home;
@@ -91,6 +104,60 @@ public class Sentry extends Monster {
 	protected void defineSynchedData(final SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(ALARMED, 0);
+		builder.define(STORM, false);
+	}
+
+	/** (1.27.0) A Storm Sentry? */
+	public boolean storm() {
+		return this.entityData.get(STORM);
+	}
+
+	public void setStorm(final boolean storm) {
+		this.entityData.set(STORM, storm);
+	}
+
+	/** Lightning: a Storm Sentry now (it drinks the bolt: no harm, and it's whole again). Its own bolts don't touch it. */
+	@Override
+	public void thunderHit(final ServerLevel level, final net.minecraft.world.entity.LightningBolt bolt) {
+		if (bolt.entityTags().contains(Storms.SMALL)) {
+			return;
+		}
+		if (!this.storm()) {
+			this.setStorm(true);
+			this.playSound(NanoSounds.LATTICE_CHARGE, 1.5F, 1.4F);
+		}
+		this.setHealth(this.getMaxHealth());
+		this.clearFire();
+	}
+
+	@Override
+	public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(final ServerLevelAccessor level, final net.minecraft.world.DifficultyInstance difficulty,
+		final EntitySpawnReason reason, final net.minecraft.world.entity.@Nullable SpawnGroupData data) {
+		// (one in three that come while it thunders is a Storm Sentry already)
+		if (reason == EntitySpawnReason.NATURAL && level.getLevel().isThundering() && this.random.nextInt(3) == 0) {
+			this.setStorm(true);
+		}
+		return super.finalizeSpawn(level, difficulty, reason, data);
+	}
+
+	@Override
+	protected void dropCustomDeathLoot(final ServerLevel level, final DamageSource source, final boolean recentlyHit) {
+		super.dropCustomDeathLoot(level, source, recentlyHit);
+		if (this.storm()) {
+			this.spawnAtLocation(level, new net.minecraft.world.item.ItemStack(Bloom.SENTRY_LENS));
+		}
+	}
+
+	@Override
+	protected void addAdditionalSaveData(final net.minecraft.world.level.storage.ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putBoolean("Storm", this.storm());
+	}
+
+	@Override
+	protected void readAdditionalSaveData(final net.minecraft.world.level.storage.ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setStorm(input.getBooleanOr("Storm", false));
 	}
 
 	/** Ticks of alarm left (0: calm). */
@@ -150,6 +217,47 @@ public class Sentry extends Monster {
 		if (this.tickCount % 4 == 0 && this.quiet == 0) {
 			this.watch(level);
 		}
+		// (1.27.0) a Storm Sentry's bolt on its way: sparks where it will come down, then the bolt
+		if (this.boltAt != null) {
+			if (this.boltIn % 3 == 0) {
+				level.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, this.boltAt.x, this.boltAt.y + 0.1, this.boltAt.z, 6, 0.6, 0.05, 0.6, 0.05);
+			}
+			if (--this.boltIn <= 0) {
+				this.bolt(level, this.boltAt);
+				this.boltAt = null;
+			}
+		} else if (this.storm() && this.tickCount % 10 == 0) {
+			level.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, this.getX(), this.getY() + this.getBbHeight() * 0.5, this.getZ(),
+				2, 0.3, 0.4, 0.3, 0.02);
+		}
+	}
+
+	/** A Storm Sentry's small bolt: a jagged line of sparks out of the sky onto that spot, a flash, and harm to whoever's on it. */
+	private void bolt(final ServerLevel level, final Vec3 at) {
+		Vec3 from = at.add(0.0, 7.0, 0.0);
+		for (int i = 1; i <= 10; i++) {
+			final double share = i / 10.0;
+			final Vec3 to = i == 10 ? at : at.add((this.random.nextDouble() - 0.5) * 1.2 * (1.0 - share), 7.0 * (1.0 - share), (this.random.nextDouble() - 0.5) * 1.2 * (1.0 - share));
+			for (int k = 0; k < 4; k++) {
+				final Vec3 p = from.lerp(to, k / 4.0);
+				level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, p.x, p.y, p.z, 1, 0.0, 0.0, 0.0, 0.0);
+				level.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 1, 0.05, 0.05, 0.05, 0.02);
+			}
+			from = to;
+		}
+		level.sendParticles(net.minecraft.core.particles.ColorParticleOption.create(net.minecraft.core.particles.ParticleTypes.FLASH, 0xFFDDF4FF),
+			at.x, at.y + 0.5, at.z, 1, 0.0, 0.0, 0.0, 0.0);
+		level.playSound(null, at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_IMPACT, net.minecraft.sounds.SoundSource.HOSTILE, 1.5F,
+			1.3F + this.random.nextFloat() * 0.2F);
+		for (LivingEntity one : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(BOLT_REACH, 2.0, BOLT_REACH),
+			e -> e.isAlive() && !(e instanceof Sentry) && !(e instanceof Shardling) && e.position().distanceToSqr(at.x, e.getY(), at.z) <= BOLT_REACH * BOLT_REACH)) {
+			if (one instanceof Player player && (player.isCreative() || player.isSpectator())) {
+				continue;
+			}
+			if (one.hurtServer(level, level.damageSources().lightningBolt(), BOLT)) {
+				one.igniteForSeconds(3.0F);
+			}
+		}
 	}
 
 	/** Looks along its light for anyone (or a decoy) in it. */
@@ -192,6 +300,12 @@ public class Sentry extends Monster {
 		this.entityData.set(ALARMED, ALARM);
 		this.quiet = BETWEEN;
 		this.playSound(NanoSounds.SENTRY_ALARM, 2.5F, 1.0F);
+		if (this.storm() && this.boltAt == null && !(caught instanceof Sentry)) {
+			// (1.27.0) its bolt: where they stand now, a second from now
+			this.boltAt = new Vec3(caught.getX(), caught.getY(), caught.getZ());
+			this.boltIn = BOLT_WARNING;
+			level.playSound(null, caught.getX(), caught.getY(), caught.getZ(), NanoSounds.STORM_SENTRY_CHARGE, net.minecraft.sounds.SoundSource.HOSTILE, 1.2F, 1.0F);
+		}
 		if (caught instanceof Player) {
 			caught.addEffect(new MobEffectInstance(MobEffects.GLOWING, GLOW, 0, false, false, true), this);
 		}

@@ -1779,5 +1779,18 @@
   "nanotechbody.cube_cache.tooltip.1": "Um lar para rolantes domados.",
   "nanotechbody.cube_cache.tooltip.2": "Agache e clique com o direito de mão vazia",
   "nanotechbody.cube_cache.tooltip.3": "para chamar os seus a até 16 blocos;",
-  "nanotechbody.cube_cache.tooltip.4": "eles trazem o que estiver a até 24."
+  "nanotechbody.cube_cache.tooltip.4": "eles trazem o que estiver a até 24.",
+  "subtitles.nanotechbody.lattice_charge": "A treliça se carrega",
+  "subtitles.nanotechbody.lattice_fade": "A treliça se apaga",
+  "subtitles.nanotechbody.lattice_crackle": "A treliça crepita",
+  "subtitles.nanotechbody.storm_sentry_charge": "Sentinela da tempestade crepita",
+  "nanotechbody.advancement.caught_lightning": "Raio capturado",
+  "nanotechbody.advancement.caught_lightning.desc": "Esteja por perto quando um raio carregar a treliça da floração",
+  "nanotechbody.hint.does.lattice_ride": "percorrer a treliça",
+  "nanotechbody.hint.does.lattice_way": "o caminho nas bifurcações",
+  "nanotechbody.hint.does.lattice_off": "sair da treliça",
+  "nanotechbody.advancement.lattice_road": "Estrada de luz",
+  "nanotechbody.advancement.lattice_road.desc": "Percorra a treliça como enxame",
+  "nanotechbody.bloom_notes.page5": "Uma tempestade passou pela floração. Onde o raio caía, a treliça ardia e zumbia por um minuto, e os nanitos em mim bebiam aquilo. As sentinelas atingidas voltavam crepitando: não deixe a luz delas te achar.",
+  "nanotechbody.bloom_notes.page6": "A treliça é mais que árvores. Como enxame, entrei nela e corri ao longo dela como luz num fio, mais rápido do que eu jamais poderia voar. Nas bifurcações, bastava olhar para onde eu queria ir."
 }

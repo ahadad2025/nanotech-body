@@ -127,10 +127,10 @@ public final class Bloom {
 		.mapColor(MapColor.COLOR_CYAN).strength(0.6F).sound(SoundType.MOSS));
 
 	/** A frame of cubes round a pane of glass, glowing softly: what its trees are made of. */
-	public static final Block LATTICE = block("lattice", TransparentBlock::new, BlockBehaviour.Properties.of()
-		.mapColor(MapColor.DIAMOND).strength(0.8F).sound(SoundType.GLASS).lightLevel(state -> 6).noOcclusion()
-		.isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false)
-		.isViewBlocking((state, level, pos, box) -> false));
+	public static final Block LATTICE = block("lattice", LatticeBlock::new, BlockBehaviour.Properties.of()
+		.mapColor(MapColor.DIAMOND).strength(0.8F).sound(SoundType.GLASS).lightLevel(state -> state.getValue(LatticeBlock.CHARGED) ? 12 : 6)
+		.noOcclusion()
+		.isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos, box) -> false));
 
 	/** Its leaves: clusters of little glowing cubes, a mote now and then drifting down from them. */
 	public static final Block GLIMLEAF = block("glimleaf",
@@ -214,6 +214,7 @@ public final class Bloom {
 		// (the fields above register themselves when this class loads)
 		// (26.3: a dispenser shoots Shard Arrows the way it shoots arrows)
 		net.minecraft.world.level.block.DispenserBlock.registerProjectileBehavior(SHARD_ARROW);
+		Storms.init();
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> {
 			output.accept(LURKER_JAW);
 			output.accept(SENTRY_LENS);

@@ -66,6 +66,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 		nanotechbody.client.water.WaterClient.init();
 		FormRules.clientHasPowers = NanoInput::worldHasMod;
 		FormRules.clientThrustPress = NanoInput::thrustPressNow;
+		nanotechbody.form.SwarmRules.clientLatticeRide = nanotechbody.client.look.LatticeRide::travel;
 		FormRules.clientRainPress = NanoInput::rainPressNow;
 		ClimbRules.clientInput = player -> player instanceof LocalPlayer local ? local.input.keyPresses : Input.EMPTY;
 		NanoSettings.load();

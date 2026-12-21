@@ -1779,5 +1779,18 @@
   "nanotechbody.cube_cache.tooltip.1": "Дом для приручённых кувыркунов.",
   "nanotechbody.cube_cache.tooltip.2": "Присядьте и нажмите ПКМ пустой рукой,",
   "nanotechbody.cube_cache.tooltip.3": "чтобы позвать своих в пределах 16 блоков;",
-  "nanotechbody.cube_cache.tooltip.4": "они принесут сюда всё в пределах 24."
+  "nanotechbody.cube_cache.tooltip.4": "они принесут сюда всё в пределах 24.",
+  "subtitles.nanotechbody.lattice_charge": "Решётка заряжается",
+  "subtitles.nanotechbody.lattice_fade": "Решётка гаснет",
+  "subtitles.nanotechbody.lattice_crackle": "Решётка трещит",
+  "subtitles.nanotechbody.storm_sentry_charge": "Грозовой часовой трещит",
+  "nanotechbody.advancement.caught_lightning": "Пойманная молния",
+  "nanotechbody.advancement.caught_lightning.desc": "Окажитесь рядом, когда молния зарядит решётку нанитового цветения",
+  "nanotechbody.hint.does.lattice_ride": "мчаться по решётке",
+  "nanotechbody.hint.does.lattice_way": "путь на развилках",
+  "nanotechbody.hint.does.lattice_off": "сойти с решётки",
+  "nanotechbody.advancement.lattice_road": "Дорога света",
+  "nanotechbody.advancement.lattice_road.desc": "Промчитесь по решётке в облике роя",
+  "nanotechbody.bloom_notes.page5": "Над Цветением прошла гроза. Куда била молния, решётка минуту пылала и гудела, а наниты во мне пили этот свет. Задетые часовые возвращались, потрескивая: не попадайся в их свет.",
+  "nanotechbody.bloom_notes.page6": "Решётка — это не только деревья. Роем я проскользнул внутрь и понёсся вдоль неё, как свет по проводу, быстрее, чем мог бы лететь. На развилках достаточно было посмотреть, куда хочешь."
 }
