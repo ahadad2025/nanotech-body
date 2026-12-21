@@ -77,9 +77,27 @@ public class Lurker extends Monster {
 		builder.define(HIDDEN, true);
 	}
 
+	/** (1.25.0) The block it last made sure it can sleep on. */
+	private @Nullable BlockPos sleptOn;
+
 	/** Shut, looking like a block of moss. */
 	public boolean hidden() {
 		return this.entityData.get(HIDDEN);
+	}
+
+	/**
+	 * (1.25.0) Is this a Lurker passing for a block of moss right now? Then the suit's senses take it for one: the sky view
+	 * doesn't mark it, the grapple arm and the swarm shot don't lock on to it (aimed right at, they still find it), and the
+	 * rangefinder calls it Bloom Moss. Only the scan sees through it.
+	 */
+	public static boolean disguised(final Entity entity) {
+		return entity instanceof Lurker lurker && lurker.hidden() && lurker.isAlive();
+	}
+
+	@Override
+	public boolean isPreventingPlayerRest(final ServerLevel level, final Player player) {
+		// (1.25.0) asleep itself, it doesn't keep you from your bed
+		return !this.hidden();
 	}
 
 	/** Shuts it (as a block) or opens it, at once (for tests and commands). */
@@ -89,6 +107,13 @@ public class Lurker extends Monster {
 		} else {
 			this.entityData.set(HIDDEN, false);
 		}
+	}
+
+	/** (1.25.0) Open at once, up on its legs (a mob copy's stand-in, which never ticks). */
+	public void standUp() {
+		this.entityData.set(HIDDEN, false);
+		this.open = 1.0F;
+		this.openBefore = 1.0F;
 	}
 
 	/** (client) How open it is, 0 to 1. */
@@ -158,12 +183,36 @@ public class Lurker extends Monster {
 			this.setYRot(0.0F);
 			this.yBodyRot = 0.0F;
 			this.yHeadRot = 0.0F;
+			// (1.25.0) moved while it sleeps (a piston, a teleport): square up on the new block, or get up if it's no place for moss
+			// (1.25.0) and on any new block, even set down square on it (a teleport onto stone gets it up too)
+			final double cx = Math.floor(this.getX()) + 0.5;
+			final double cz = Math.floor(this.getZ()) + 0.5;
+			final boolean offCentre = Math.abs(this.getX() - cx) > 0.02 || Math.abs(this.getZ() - cz) > 0.02;
+			if (this.onGround() && (offCentre || !this.blockPosition().equals(this.sleptOn))) {
+				if (this.groundTakes()) {
+					if (offCentre) {
+						this.snapTo(cx, this.getY(), cz, 0.0F, 0.0F);
+					}
+					this.sleptOn = this.blockPosition();
+				} else {
+					this.wake(null);
+					return;
+				}
+			}
 			if (this.tickCount % 5 == 0 && this.dark()) {
 				final Player near = this.level().getNearestPlayer(this.getX(), this.getY(), this.getZ(), WAKES, player ->
 					player instanceof Player p && !p.isCreative() && !p.isSpectator() && !p.isDiscrete() && Math.abs(p.getY() - this.getY()) < 3.0
 						&& p.isAlive());
 				if (near != null) {
 					this.wake(near);
+				} else {
+					// (1.25.0) someone sneaking right past it in the dark ("Light feet")
+					for (Player p : this.level().players()) {
+						if (p instanceof net.minecraft.server.level.ServerPlayer sp && sp.isDiscrete() && !sp.isCreative() && !sp.isSpectator()
+							&& sp.distanceToSqr(this) <= 2.25 * 2.25) {
+							nanotechbody.server.Advance.award(sp, "light_feet");
+						}
+					}
 				}
 			}
 			return;
@@ -171,7 +220,7 @@ public class Lurker extends Monster {
 		if (this.getTarget() == null || !this.getTarget().isAlive()) {
 			if (++this.idle >= SETTLES && this.onGround() && this.groundTakes()) {
 				this.settle();
-				this.playSound(SoundEvents.SHULKER_CLOSE, 0.8F, 0.8F);
+				this.playSound(nanotechbody.NanoSounds.LURKER_CLOSE, 0.9F, 1.0F);
 			}
 		} else {
 			this.idle = 0;
@@ -201,6 +250,11 @@ public class Lurker extends Monster {
 		this.idle = 0;
 	}
 
+	/** (1.25.0) Wakes it, and it goes for whoever woke it (a grab of the grapple arm, say). */
+	public void wakeUp(final @Nullable LivingEntity who) {
+		this.wake(who);
+	}
+
 	/** Flips open and goes for whoever woke it. */
 	private void wake(final @Nullable LivingEntity who) {
 		if (!this.hidden()) {
@@ -208,7 +262,7 @@ public class Lurker extends Monster {
 		}
 		this.entityData.set(HIDDEN, false);
 		this.idle = 0;
-		this.playSound(SoundEvents.SHULKER_OPEN, 1.0F, 0.7F);
+		this.playSound(nanotechbody.NanoSounds.LURKER_OPEN, 1.0F, 1.0F);
 		if (who != null && !(who instanceof Player p && (p.isCreative() || p.isSpectator()))) {
 			this.setTarget(who);
 			if (this.onGround()) {
@@ -238,8 +292,11 @@ public class Lurker extends Monster {
 	@Override
 	public boolean doHurtTarget(final ServerLevel level, final Entity target) {
 		final boolean hit = super.doHurtTarget(level, target);
+		if (hit && target instanceof net.minecraft.server.level.ServerPlayer player) {
+			nanotechbody.server.Advance.award(player, "not_moss");
+		}
 		if (hit) {
-			this.playSound(SoundEvents.EVOKER_FANGS_ATTACK, 0.8F, 1.3F);
+			this.playSound(nanotechbody.NanoSounds.LURKER_BITE, 1.0F, 0.9F + this.random.nextFloat() * 0.2F);
 		}
 		return hit;
 	}
@@ -269,17 +326,17 @@ public class Lurker extends Monster {
 
 	@Override
 	protected @Nullable SoundEvent getAmbientSound() {
-		return this.hidden() ? null : SoundEvents.SHULKER_AMBIENT;
+		return this.hidden() ? null : nanotechbody.NanoSounds.LURKER_AMBIENT;
 	}
 
 	@Override
 	protected SoundEvent getHurtSound(final DamageSource source) {
-		return this.hidden() ? SoundEvents.SHULKER_HURT_CLOSED : SoundEvents.SHULKER_HURT;
+		return this.hidden() ? nanotechbody.NanoSounds.LURKER_HURT_CLOSED : nanotechbody.NanoSounds.LURKER_HURT;
 	}
 
 	@Override
 	protected SoundEvent getDeathSound() {
-		return SoundEvents.SHULKER_DEATH;
+		return nanotechbody.NanoSounds.LURKER_DEATH;
 	}
 
 	@Override

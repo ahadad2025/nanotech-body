@@ -139,6 +139,27 @@ public final class NanoSounds {
 	public static final SoundEvent SHARD_HIT = register("shard_hit");
 	public static final SoundEvent SENTRY_HURT = register("sentry_hurt");
 	public static final SoundEvent SENTRY_DEATH = register("sentry_death");
+	// (1.25.0) the Bloomback's and the Lurker's own (before, they borrowed the armadillo's and the shulker's)
+	public static final SoundEvent BLOOMBACK_AMBIENT = register("bloomback_ambient");
+	public static final SoundEvent BLOOMBACK_HURT = register("bloomback_hurt");
+	public static final SoundEvent BLOOMBACK_DEATH = register("bloomback_death");
+	public static final SoundEvent BLOOMBACK_BRUSH = register("bloomback_brush");
+	public static final SoundEvent BLOOMBACK_REGROW = register("bloomback_regrow");
+	public static final SoundEvent LURKER_OPEN = register("lurker_open");
+	public static final SoundEvent LURKER_CLOSE = register("lurker_close");
+	public static final SoundEvent LURKER_BITE = register("lurker_bite");
+	public static final SoundEvent LURKER_AMBIENT = register("lurker_ambient");
+	public static final SoundEvent LURKER_HURT = register("lurker_hurt");
+	public static final SoundEvent LURKER_HURT_CLOSED = register("lurker_hurt_closed");
+	public static final SoundEvent LURKER_DEATH = register("lurker_death");
+	/** (1.25.0) Now and then in the Bloom: soft chimes far off, the moss stirring (the biome's ambient additions). */
+	public static final SoundEvent BLOOM_ADDITIONS = register("ambient.bloom.additions");
+	/** (1.25.0) A Sentry Eye seeing something, and losing sight of it. */
+	public static final SoundEvent SENTRY_EYE_ON = register("sentry_eye_on");
+	public static final SoundEvent SENTRY_EYE_OFF = register("sentry_eye_off");
+	/** (1.25.0) A Moss Trap snapping shut on something, and settling back down (a Lurker's sounds, its own subtitles). */
+	public static final SoundEvent MOSS_TRAP_SNAP = register("moss_trap_snap");
+	public static final SoundEvent MOSS_TRAP_RESET = register("moss_trap_reset");
 
 	public static void init() {
 		// the fields above register themselves when this class loads

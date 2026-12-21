@@ -107,14 +107,31 @@ public class Bloomback extends Animal {
 	}
 
 	@Override
+	public void finalizeSpawnChildFromBreeding(final ServerLevel level, final Animal partner, final @Nullable AgeableMob child) {
+		// (1.25.0) "Green thumb", for whoever fed them (asked first: breeding forgets who it was)
+		final net.minecraft.server.level.ServerPlayer one = this.getLoveCause();
+		final net.minecraft.server.level.ServerPlayer two = partner.getLoveCause();
+		super.finalizeSpawnChildFromBreeding(level, partner, child);
+		for (net.minecraft.server.level.ServerPlayer cause : new net.minecraft.server.level.ServerPlayer[] {one, two}) {
+			if (cause != null) {
+				nanotechbody.server.Advance.award(cause, "green_thumb");
+			}
+		}
+	}
+
+	@Override
 	public InteractionResult mobInteract(final Player player, final InteractionHand hand) {
 		final ItemStack held = player.getItemInHand(hand);
-		if (held.is(Items.BRUSH) && !this.bare() && !this.isBaby()) {
+		// (1.25.0) the Nanite Brush combs a garden as well as a plain brush does
+		if ((held.is(Items.BRUSH) || held.is(nanotechbody.gadget.Gadgets.NANITE_BRUSH)) && !this.bare() && !this.isBaby()) {
 			if (this.level() instanceof ServerLevel server) {
 				this.spawnAtLocation(server, new ItemStack(nanotechbody.gadget.Gadgets.GLOW_NANITES), 1.4F);
 				this.setBare(true);
 				held.hurtAndBreak(16, player, hand);
-				this.level().playSound(null, this, SoundEvents.ARMADILLO_BRUSH, SoundSource.NEUTRAL, 1.0F, 1.3F);
+				if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+					nanotechbody.server.Advance.award(sp, "garden_party");
+				}
+				this.level().playSound(null, this, nanotechbody.NanoSounds.BLOOMBACK_BRUSH, SoundSource.NEUTRAL, 1.0F, 1.0F);
 			}
 			return InteractionResult.SUCCESS;
 		}
@@ -123,7 +140,7 @@ public class Bloomback extends Animal {
 			if (this.level() instanceof ServerLevel) {
 				held.consume(1, player);
 				this.setBare(false);
-				this.level().playSound(null, this, SoundEvents.BONE_MEAL_USE, SoundSource.NEUTRAL, 1.0F, 1.2F);
+				this.level().playSound(null, this, nanotechbody.NanoSounds.BLOOMBACK_REGROW, SoundSource.NEUTRAL, 1.0F, 1.0F);
 				this.level().broadcastEntityEvent(this, (byte) 7);
 			}
 			return InteractionResult.SUCCESS;
@@ -157,6 +174,7 @@ public class Bloomback extends Animal {
 		if (this.bare()) {
 			if (--this.regrow <= 0) {
 				this.setBare(false);
+				this.playSound(nanotechbody.NanoSounds.BLOOMBACK_REGROW, 0.8F, 1.0F);
 			}
 		} else if (!this.isBaby() && this.random.nextInt(PLANTS) == 0) {
 			this.plant();
@@ -165,6 +183,10 @@ public class Bloomback extends Animal {
 
 	/** A Cube Bloom takes root where it stands (on Bloom Moss, and not where two are growing already). */
 	private void plant() {
+		// (1.25.0) like a snow golem's trail: not when mobs may not change the world
+		if (!(this.level() instanceof ServerLevel server) || !server.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING)) {
+			return;
+		}
 		final BlockPos at = this.blockPosition();
 		if (!this.level().getBlockState(at).isAir() || !this.level().getBlockState(at.below()).is(Bloom.BLOOM_MOSS)) {
 			return;
@@ -194,17 +216,17 @@ public class Bloomback extends Animal {
 
 	@Override
 	protected @Nullable SoundEvent getAmbientSound() {
-		return SoundEvents.ARMADILLO_AMBIENT;
+		return nanotechbody.NanoSounds.BLOOMBACK_AMBIENT;
 	}
 
 	@Override
 	protected SoundEvent getHurtSound(final DamageSource source) {
-		return SoundEvents.ARMADILLO_HURT;
+		return nanotechbody.NanoSounds.BLOOMBACK_HURT;
 	}
 
 	@Override
 	protected SoundEvent getDeathSound() {
-		return SoundEvents.ARMADILLO_DEATH;
+		return nanotechbody.NanoSounds.BLOOMBACK_DEATH;
 	}
 
 	@Override
@@ -214,6 +236,7 @@ public class Bloomback extends Animal {
 
 	@Override
 	public float getVoicePitch() {
-		return super.getVoicePitch() * 0.75F;
+		// (its own sounds are pitched for an adult: a little one's higher)
+		return this.isBaby() ? 1.4F : 0.95F + this.random.nextFloat() * 0.1F;
 	}
 }

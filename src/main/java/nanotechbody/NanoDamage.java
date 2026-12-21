@@ -31,6 +31,8 @@ public final class NanoDamage {
 	public static final ResourceKey<DamageType> THROWN_BLOCKS = key("thrown_blocks");
 	/** A Nanite Swarm picking at someone (see mob.NaniteSwarm). */
 	public static final ResourceKey<DamageType> NANITE_SWARM = key("nanite_swarm");
+	/** (1.25.0) A Moss Trap's bite (see bloom.MossTrapBlock). */
+	public static final ResourceKey<DamageType> MOSS_TRAP = key("moss_trap");
 
 	/**
 	 * Each kind once more, for when someone's to blame: its death message names them ("eaten by Alex's nanites"). (The

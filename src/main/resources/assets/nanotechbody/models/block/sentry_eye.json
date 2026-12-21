@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "nanotechbody:block/sentry_eye_side",
+    "north": "nanotechbody:block/sentry_eye_front",
+    "south": "nanotechbody:block/sentry_eye_back",
+    "east": "nanotechbody:block/sentry_eye_side",
+    "west": "nanotechbody:block/sentry_eye_side",
+    "up": "nanotechbody:block/sentry_eye_side",
+    "down": "nanotechbody:block/sentry_eye_side"
+  }
+}

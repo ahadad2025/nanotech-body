@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/not_moss",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:leather_boots"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.light_feet"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.light_feet.desc"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 20
+  }
+}

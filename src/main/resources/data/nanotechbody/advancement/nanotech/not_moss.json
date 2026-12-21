@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/into_the_bloom",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nanotechbody:bloom_moss"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.not_moss"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.not_moss.desc"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 10
+  }
+}

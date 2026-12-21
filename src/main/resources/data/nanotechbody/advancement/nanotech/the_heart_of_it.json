@@ -1,0 +1,35 @@
+{
+  "parent": "nanotechbody:nanotech/into_the_bloom",
+  "criteria": {
+    "got": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "nanotechbody:bloom_core"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nanotechbody:bloom_core"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.the_heart_of_it"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.the_heart_of_it.desc"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "got"
+    ]
+  ],
+  "rewards": {
+    "experience": 30
+  }
+}

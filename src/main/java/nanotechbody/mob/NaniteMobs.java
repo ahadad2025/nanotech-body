@@ -193,13 +193,13 @@ public final class NaniteMobs {
 	}
 
 	/**
-	 * Can this kind of mob be one? (Not bosses, nor the warden: they're meant to be what they are; nor a swarm, nor the
-	 * Nanite Bloom's own creatures: all nanites already.)
+	 * Can this kind of mob be one? (Not bosses, nor the warden: they're meant to be what they are; nor any of the mod's own
+	 * creatures, the swarm and the Nanite Bloom's: all nanites already. (1.25.0: by the mod's name in their id, so a new one
+	 * is never missed, as the Bloomback and the Lurker were in 1.24.0.))
 	 */
 	public static boolean canBe(final Mob mob) {
-		return !(mob instanceof EnderDragon || mob instanceof WitherBoss || mob instanceof Warden || mob instanceof NaniteSwarm
-			|| mob instanceof nanotechbody.bloom.Glimmer || mob instanceof nanotechbody.bloom.Tumbler || mob instanceof nanotechbody.bloom.Shardling
-			|| mob instanceof nanotechbody.bloom.Sentry);
+		return !(mob instanceof EnderDragon || mob instanceof WitherBoss || mob instanceof Warden
+			|| NanotechBody.MOD_ID.equals(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).getNamespace()));
 	}
 
 	/** A mob just came into the world: is it a nanite mob? (Decided once, for mobs that come about on their own.) */

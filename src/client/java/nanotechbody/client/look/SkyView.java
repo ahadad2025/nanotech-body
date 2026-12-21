@@ -175,7 +175,7 @@ public final class SkyView {
 		final double r = reach;
 		final AABB box = new AABB(at.x - r, at.y - height - 48.0, at.z - r, at.x + r, at.y + 24.0, at.z + r);
 		final List<LivingEntity> found = level.getEntitiesOfClass(LivingEntity.class, box, e -> e != player && e.isAlive() && !e.isInvisible()
-			&& !(e instanceof ArmorStand) && !e.isSpectator());
+			&& !(e instanceof ArmorStand) && !e.isSpectator() && !nanotechbody.bloom.Lurker.disguised(e));
 		found.sort(Comparator.comparingDouble(e -> e.distanceToSqr(player)));
 		for (LivingEntity e : found) {
 			final double dx = e.getX() - at.x;

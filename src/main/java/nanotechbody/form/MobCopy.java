@@ -156,6 +156,10 @@ public record MobCopy(EntityType<?> type, boolean baby, float width, float heigh
 		}
 		mob.setNoAi(true);
 		mob.setPersistenceRequired();
+		if (mob instanceof nanotechbody.bloom.Lurker lurker) {
+			// (1.25.0) a copy of a Lurker is one up on its legs, mouth open (not a block of moss: that's what mimic is for)
+			lurker.standUp();
+		}
 		return mob;
 	}
 

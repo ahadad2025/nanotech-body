@@ -258,6 +258,10 @@ public final class SuitHud {
 		if (hit instanceof EntityHitResult entityHit) {
 			final Entity entity = entityHit.getEntity();
 			final double distance = player.getEyePosition(partialTicks).distanceTo(entity.position());
+			if (nanotechbody.bloom.Lurker.disguised(entity)) {
+				// (1.25.0) a sleeping Lurker passes for the block it looks like
+				return new String[] {nanotechbody.bloom.Bloom.BLOOM_MOSS.getName().getString(), String.format("%.1fm", distance)};
+			}
 			if (entity instanceof LivingEntity living) {
 				return new String[] {living.getName().getString(), String.format("%.0f/%.0f HP  %.1fm", living.getHealth(), living.getMaxHealth(), distance)};
 			}

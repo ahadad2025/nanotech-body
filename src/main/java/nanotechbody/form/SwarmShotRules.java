@@ -138,7 +138,7 @@ public final class SwarmShotRules {
 				continue;
 			}
 			final double dot = to.scale(1.0 / distance).dot(look);
-			if (dot < cone) {
+			if (dot < cone || nanotechbody.bloom.Lurker.disguised(entity)) {
 				continue;
 			}
 			// the nearer the crosshair the better (and a mob before something lying on the ground)
@@ -157,7 +157,7 @@ public final class SwarmShotRules {
 		Entity hostile = null;
 		double best = Double.MAX_VALUE;
 		for (Entity entity : player.level().getEntities(player, new AABB(eye, eye.add(look.scale(reach))).inflate(reach * 0.2 + 2.5),
-			e -> Friendly.hostile(e, player) && stings(e, player))) {
+			e -> Friendly.hostile(e, player) && stings(e, player) && !nanotechbody.bloom.Lurker.disguised(e))) {
 			final Vec3 to = entity.getBoundingBox().getCenter().subtract(eye);
 			final double distance = to.length();
 			if (distance < 1.0E-3 || distance > reach + 1.0) {

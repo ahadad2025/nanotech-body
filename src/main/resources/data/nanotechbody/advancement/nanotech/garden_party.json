@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/into_the_bloom",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:brush"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.garden_party"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.garden_party.desc"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 10
+  }
+}

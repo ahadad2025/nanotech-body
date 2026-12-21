@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "nanotechbody:nanite_digger",
-    "nanotechbody:bloom_core"
+    "nanotechbody:bloom_core",
+    "nanotechbody:sentry_eye"
   ]
 }

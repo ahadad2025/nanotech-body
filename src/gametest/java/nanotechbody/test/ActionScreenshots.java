@@ -45,6 +45,11 @@ public class ActionScreenshots implements FabricClientGameTest {
 		// (plain mobs that throw snowballs, picked at random, would make every test's results chance: only the snowball tests turn them on)
 		nanotechbody.mob.NaniteMobTricks.plainThrowers = false;
 		context.getInput().resizeWindow(1280, 720);
+		if (!System.getenv().getOrDefault("NANOTECH_PERSIST", "").isEmpty()) {
+			// (1.25.0) save, quit and come back: a game of its own
+			PersistParts.run(context);
+			return;
+		}
 		if (!System.getenv().getOrDefault("NANOTECH_ON_SERVER", "").isEmpty()) {
 			// the same parts on a real dedicated server, the game joined to it over the network: everything your game
 			// learns about you and the world has to come through the connection, and the server checks how you move
@@ -360,6 +365,39 @@ public class ActionScreenshots implements FabricClientGameTest {
 			}
 			if (only.contains("mobs124")) {
 				Gallery124Parts.mobs(context, server);
+			}
+			if (only.contains("lurker125")) {
+				Gallery125Parts.lurker(context, server);
+			}
+			if (only.contains("bloomback125")) {
+				Gallery125Parts.bloomback(context, server);
+			}
+			if (only.contains("senses125")) {
+				Gallery125Parts.senses(context, server);
+			}
+			if (only.contains("copy125")) {
+				Gallery125Parts.copy(context, server);
+			}
+			if (only.contains("dims125")) {
+				Gallery125Parts.dims(context, server);
+			}
+			if (only.contains("stress125")) {
+				Gallery125Parts.stress(context, server);
+			}
+			if (only.contains("bloomspawn125")) {
+				Gallery125Parts.bloomSpawn(context, server);
+			}
+			if (only.contains("trap125")) {
+				Gallery125Parts.trap(context, server);
+			}
+			if (only.contains("lurkermore125")) {
+				Gallery125Parts.lurkerMore(context, server);
+			}
+			if (only.contains("eye125")) {
+				Gallery125Parts.sentryEye(context, server);
+			}
+			if (only.contains("walk125")) {
+				Gallery125Parts.walk(context, server);
 			}
 			if (only.contains("looks120")) {
 				Gallery120Parts.looks(context, server);
@@ -3181,7 +3219,7 @@ public class ActionScreenshots implements FabricClientGameTest {
 		});
 	}
 
-	private static void doubleCrouch(final ClientGameTestContext context) {
+	static void doubleCrouch(final ClientGameTestContext context) {
 		context.getInput().holdKeyFor(options -> options.keyShift, 2);
 		context.waitTicks(2);
 		context.getInput().holdKeyFor(options -> options.keyShift, 2);
@@ -3424,7 +3462,7 @@ public class ActionScreenshots implements FabricClientGameTest {
 	}
 
 	/** What the world says the body is copying right now (and the box, and health). */
-	private static void logCopy(final TestServerContext server, final String what) {
+	static void logCopy(final TestServerContext server, final String what) {
 		server.runOnServer(s -> s.getPlayerList().getPlayers().forEach(p -> {
 			final nanotechbody.form.NanoState state = NanoAttachments.get(p);
 			System.out.printf("[nanotech-test] mobcopy: %s: form=%s copy=%s baby=%s looks=%s extra=%s, box %.2f x %.2f, eyes at %.2f, health %.1f, at x=%.2f z=%.2f%n",

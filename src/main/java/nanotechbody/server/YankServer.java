@@ -85,6 +85,10 @@ public final class YankServer {
 		if (!NanoServer.spend(player, EnergyRules.GRAPPLE)) {
 			return;
 		}
+		if (target instanceof nanotechbody.bloom.Lurker lurker) {
+			// (1.25.0) grabbed in its sleep, a Lurker wakes (it would have stayed rooted to its block)
+			lurker.wakeUp(player);
+		}
 		final long now = player.level().getGameTime();
 		final Run run = new Run(entityId, now);
 		run.speed = target.getDeltaMovement();

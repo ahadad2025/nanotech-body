@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    "nanotechbody:lurker_jaw",
+    "nanotechbody:bloom_moss"
+  ],
+  "result": {
+    "id": "nanotechbody:moss_trap",
+    "count": 1
+  }
+}

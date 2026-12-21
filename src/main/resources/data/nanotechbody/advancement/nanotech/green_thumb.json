@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/garden_party",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nanotechbody:bloomback_spawn_egg"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.green_thumb"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.green_thumb.desc"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 10
+  }
+}

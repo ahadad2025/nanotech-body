@@ -162,6 +162,9 @@ final class YankParts {
 		server.runCommand("fill " + (X - 1) + " " + GROUND + " 11 " + (X + 1) + " " + (GROUND + 5) + " 13 minecraft:stone");
 		server.runCommand("summon minecraft:cow " + CX + " " + (GROUND + 6) + " 12.5 {Tags:[\"yk\"],PersistenceRequired:1b}");
 		context.waitTicks(10);
+		// (1.25.0: back to the middle of the tower top first: a cow that had wandered to its far side was hidden by the
+		// tower's edge, and the arm rightly took the tower instead)
+		server.runCommand("tp @e[tag=yk] " + CX + " " + (GROUND + 6) + " 12.5");
 		server.runOnServer(s -> {
 			// (looking right at it)
 			final ServerPlayer p = player(s);

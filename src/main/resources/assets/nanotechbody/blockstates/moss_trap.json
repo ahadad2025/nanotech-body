@@ -1,0 +1,24 @@
+{
+  "variants": {
+    "open=false": [
+      {
+        "model": "nanotechbody:block/bloom_moss"
+      },
+      {
+        "model": "nanotechbody:block/bloom_moss",
+        "y": 90
+      },
+      {
+        "model": "nanotechbody:block/bloom_moss",
+        "y": 180
+      },
+      {
+        "model": "nanotechbody:block/bloom_moss",
+        "y": 270
+      }
+    ],
+    "open=true": {
+      "model": "nanotechbody:block/moss_trap_open"
+    }
+  }
+}

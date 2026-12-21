@@ -56,6 +56,12 @@ public final class Bloom {
 		return Registry.register(BuiltInRegistries.BLOCK, key, make.apply(properties.setId(key)));
 	}
 
+	/** (1.25.0) An item that isn't a block. */
+	private static Item plainItem(final String name, final Rarity rarity) {
+		final ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id(name));
+		return Registry.register(BuiltInRegistries.ITEM, key, new Item(new Item.Properties().setId(key).rarity(rarity)));
+	}
+
 	private static Item item(final Block block, final Rarity rarity) {
 		final ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, BuiltInRegistries.BLOCK.getKey(block));
 		return Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties().setId(key).useBlockDescriptionPrefix().rarity(rarity)));
@@ -116,7 +122,22 @@ public final class Bloom {
 		.mapColor(MapColor.DIAMOND).strength(3.0F, 6.0F).requiresCorrectToolForDrops().sound(BlockSoundSets.AMETHYST_BLOCK).lightLevel(state -> 15)
 		.randomTicks().noOcclusion());
 
+	/** (1.25.0) Looks just like Bloom Moss, until something steps on it (see MossTrapBlock). */
+	public static final Block MOSS_TRAP = block("moss_trap", MossTrapBlock::new, BlockBehaviour.Properties.of()
+		.mapColor(MapColor.COLOR_CYAN).strength(0.6F).sound(BlockSoundSets.MOSS));
+
+	/** (1.25.0) Watches the way its lens faces; a redstone signal while it sees something (see SentryEyeBlock). */
+	public static final Block SENTRY_EYE = block("sentry_eye", SentryEyeBlock::new, BlockBehaviour.Properties.of()
+		.mapColor(MapColor.COLOR_GRAY).strength(3.0F, 6.0F).requiresCorrectToolForDrops().sound(BlockSoundSets.METAL)
+		.lightLevel(state -> state.getValue(SentryEyeBlock.POWERED) ? 4 : 0));
+
 	public static final Item BLOOM_MOSS_ITEM = item(BLOOM_MOSS, Rarity.COMMON);
+	public static final Item MOSS_TRAP_ITEM = item(MOSS_TRAP, Rarity.UNCOMMON);
+	/** (1.25.0) What a Lurker leaves: its jaw, teeth and all (a Moss Trap's makings). */
+	public static final Item LURKER_JAW = plainItem("lurker_jaw", Rarity.COMMON);
+	public static final Item SENTRY_EYE_ITEM = item(SENTRY_EYE, Rarity.UNCOMMON);
+	/** (1.25.0) What a Sentry leaves now and then: its lens (a Sentry Eye's makings). */
+	public static final Item SENTRY_LENS = plainItem("sentry_lens", Rarity.COMMON);
 	public static final Item LATTICE_ITEM = item(LATTICE, Rarity.COMMON);
 	public static final Item GLIMLEAF_ITEM = item(GLIMLEAF, Rarity.COMMON);
 	public static final Item LATTICE_SEEDLING_ITEM = item(LATTICE_SEEDLING, Rarity.COMMON);
@@ -126,6 +147,14 @@ public final class Bloom {
 
 	public static void init() {
 		// (the fields above register themselves when this class loads)
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> {
+			output.accept(LURKER_JAW);
+			output.accept(SENTRY_LENS);
+		});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.REDSTONE_BLOCKS).register(output -> {
+			output.accept(SENTRY_EYE_ITEM);
+			output.accept(MOSS_TRAP_ITEM);
+		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS).register(output -> {
 			output.accept(BLOOM_MOSS_ITEM);
 			output.accept(LATTICE_ITEM);
@@ -135,6 +164,7 @@ public final class Bloom {
 			output.accept(BLOOM_CORE_ITEM);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(output -> {
+			output.accept(MOSS_TRAP_ITEM);
 			output.accept(GLIMMER_JAR_ITEM);
 			output.accept(GlimmerJarBlock.jar(GlimmerJarBlock.Color.GOLD));
 			output.accept(GlimmerJarBlock.jar(GlimmerJarBlock.Color.ROSE));

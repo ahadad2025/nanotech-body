@@ -523,16 +523,23 @@ final class Gallery123Parts {
 			client.player.setYRot((float) Math.toDegrees(Math.atan2(-(c.x - eye.x), c.z - eye.z)));
 			client.player.setXRot((float) -Math.toDegrees(Math.atan2(c.y - eye.y, Math.hypot(c.x - eye.x, c.z - eye.z))));
 		});
+		// in survival, so the tag is used up (creative keeps it); sitting is read on the server (the client isn't told it)
+		server.runCommand("gamemode survival @a");
 		context.waitTicks(3);
 		context.getInput().pressKey(options -> options.keyUse);
 		context.waitTicks(10);
-		final String result = context.computeOnClient(client -> {
+		final String seen = context.computeOnClient(client -> {
 			final var t = client.level.getEntity(id[0]);
-			return String.format(Locale.ROOT, "tagged %s, name %s, tag left in hand %d, sitting still %s",
-				nanotechbody.client.gadget.TrackerClient.tagged(t), t.getName().getString(), client.player.getMainHandItem().getCount(),
-				((nanotechbody.bloom.Tumbler) t).isOrderedToSit());
+			return String.format(Locale.ROOT, "tagged %s, name %s", nanotechbody.client.gadget.TrackerClient.tagged(t), t.getName().getString());
 		});
-		log(part, result + " (expect tagged true, name Rollo, 0 left, sitting true)");
+		final String[] held = new String[1];
+		server.runOnServer(s -> {
+			final ServerPlayer p = s.getPlayerList().getPlayers().get(0);
+			final var t = (nanotechbody.bloom.Tumbler) s.overworld().getEntity(id[0]);
+			held[0] = String.format(Locale.ROOT, "tag left in hand %d, sitting still %s", p.getMainHandItem().getCount(), t.isOrderedToSit());
+		});
+		server.runCommand("gamemode creative @a");
+		log(part, seen + ", " + held[0] + " (expect tagged true, name Rollo, 0 left, sitting true)");
 		// a stone wall between: the outline shows through it
 		server.runCommand(String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone", X - 3, GROUND, (int) Math.floor(CZ + 1.2), X + 3, GROUND + 3,
 			(int) Math.floor(CZ + 1.2)));

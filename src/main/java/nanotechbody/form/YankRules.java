@@ -136,7 +136,7 @@ public final class YankRules {
 					bestDistance = distance;
 				}
 			}
-			if (hostile(entity, player)) {
+			if (hostile(entity, player) && !nanotechbody.bloom.Lurker.disguised(entity)) {
 				final Vec3 to = entity.getBoundingBox().getCenter().subtract(eye);
 				final double along = to.dot(look);
 				if (along <= 0.0 || along > range()) {

@@ -160,6 +160,10 @@ public final class DomeGuard {
 	 * none (deep in the ground under the base), gone in a puff of nanites.
 	 */
 	static void pushOut(final ServerLevel level, final Dome dome, final Mob mob, final boolean quiet) {
+		if (mob instanceof nanotechbody.bloom.Lurker lurker && nanotechbody.bloom.Lurker.disguised(lurker)) {
+			// (1.25.0) a Lurker asleep inside a new dome is shoved awake, not carried out as a block of moss
+			lurker.wakeUp(null);
+		}
 		final Vec3 middle = mob.getBoundingBox().getCenter();
 		final double half = mob.getBbWidth() / 2.0 + 0.7;
 		final Vec3 out = dome.outward(middle);

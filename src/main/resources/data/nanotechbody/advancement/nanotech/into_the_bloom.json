@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/root",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nanotechbody:cube_bloom"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.into_the_bloom"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.into_the_bloom.desc"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 10
+  }
+}
