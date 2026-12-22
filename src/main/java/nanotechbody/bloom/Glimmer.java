@@ -64,6 +64,10 @@ public class Glimmer extends AmbientCreature {
 		if (reason == EntitySpawnReason.SPAWNER || reason == EntitySpawnReason.SPAWN_ITEM_USE) {
 			return true;
 		}
+		if (level.getBiome(pos).is(BloomKeys.DEEP)) {
+			// (1.32.0) in the Deep Bloom: anywhere there's room in the air (they were on its list from the start, but this said no)
+			return !level.canSeeSky(pos) && level.getBlockState(pos).isAir() && level.getBlockState(pos.above()).isAir();
+		}
 		final int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ());
 		return level.getBiome(pos).is(Bloom.BIOME) && pos.getY() >= surface - 1 && pos.getY() < surface + 12 && level.getMaxLocalRawBrightness(pos) <= 7
 			&& !level.getBlockState(pos.below()).is(BlockTags.LEAVES);

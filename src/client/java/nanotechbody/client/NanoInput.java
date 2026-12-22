@@ -242,12 +242,43 @@ public final class NanoInput {
 	private static int shotToldAt = -100;
 	/** Has the use button (right-click) been let go since the grapple arm last fired? Holding it down doesn't keep firing. */
 	private static boolean useFresh = true;
-	/** The grapple hold being watched, how close it has got you so far, and for how long it hasn't got you any closer. */
-	private static long grappleSeen = Long.MIN_VALUE;
-	private static double grappleBest;
-	private static int grappleStuck;
-	/** Ticks without getting any closer before the grapple arm gives up (something's in the way). */
-	private static final int GRAPPLE_STUCK = 8;
+	/** (1.32.0) The grapple arm's last shot, and the last click with it (tick numbers): two clicks close together are a double-click. */
+	private static int firedAt = -100;
+	private static int clickedAt = -100;
+	/** (1.32.0) Which press of the button this is (counted up at each), and the one the last click with the arm was: holding it down isn't clicking again. */
+	private static int press;
+	private static int clickedPress = -1;
+	/**
+	 * (1.32.0) The arm has hold of a mob, and it isn't known yet whether that's one click, held (you go onto its strand) or
+	 * the first of two; or it is two ({@code yankPull}: the mob's being pulled to you). Has the world said the arm's out? Has
+	 * the button been let go of since?
+	 */
+	private static boolean yankFired;
+	private static int yankMob = -1;
+	private static boolean yankPull;
+	private static boolean yankSeen;
+	private static boolean yankLet;
+	/** (1.32.0) You'll be on a strand (a block's or a mob's) as soon as the world says so. */
+	private static boolean holdFired;
+	/** (1.32.0) A click at a block that waits a moment, in case it's the first of two at the hostile mob beside it (see grappleClick). */
+	private static @Nullable BlockHitResult waiting;
+	/**
+	 * (1.32.0) It holds on with no button held down: fired from the power wheel, or a screen (your inventory, the chat) opened
+	 * while it held, which lets go of every key. A right-click lets go. And was the button down a tick ago?
+	 */
+	private static boolean latched;
+	private static boolean latchTold = true;
+	private static boolean useWas;
+	/** Let go again this soon after it fired (ticks): a quick tap. The first few say how to hold on. */
+	private static final int TAP = 5;
+	private static final int TAP_NOTES = 3;
+	private static int tapNotes;
+	private static int latchNotes;
+	/** The hold the wall climber was asked to take over from (by its start), so it's asked once. */
+	private static long climbAsked = Long.MIN_VALUE;
+	/** (1.32.0) In the air, aimed at the sky: where the arm would grab (a few glints show it), and when that was worked out. */
+	private static @Nullable BlockHitResult skyGrab;
+	private static int skyGrabAt = -100;
 
 	/** When the nanites last went back in (a tick number; NOT_BACK while they're out), and how long that stays quiet. */
 	private static int backAt;
@@ -306,8 +337,8 @@ public final class NanoInput {
 		}
 
 		while (minecraft.options.keyShift.consumeClick()) {
-			if (powers && grappleLetGo(player, false)) {
-				continue; // crouch lets go of the grapple arm (and does nothing else)
+			if (powers && grappleHolding(player)) {
+				continue; // (1.32.0) holding on with the grapple arm, crouch lets out more strand (and does nothing else)
 			}
 			if (powers) {
 				ballTap(NanoAttachments.get(player));
@@ -382,6 +413,9 @@ public final class NanoInput {
 			}
 		}
 		if (!minecraft.options.keyUse.isDown()) {
+			if (!useFresh || press == clickedPress) {
+				press++;
+			}
 			useFresh = true;
 		}
 		final boolean jumpDown = minecraft.options.keyJump.isDown();
@@ -395,10 +429,9 @@ public final class NanoInput {
 			jumpClicked = true;
 		}
 		if (!jumpWasDown && (jumpDown || jumpClicked)) {
-			if (grappleLetGo(player, true)) {
-				// jump lets go of the grapple arm, with a little hop (and counts as the first of two jumps: jump again
-				// quickly to light the thrusters)
-				lastJumpTap = tick;
+			if (grappleHolding(player)) {
+				// (1.32.0) holding on with the grapple arm, jump reels you in (and does nothing else)
+				lastJumpTap = -100;
 			} else if (rainStart(player)) {
 				// Control + Space in the rain (1.16.1): the rain holds you (not the first of two jumps for the thrusters)
 				lastJumpTap = -100;
@@ -529,7 +562,7 @@ public final class NanoInput {
 				minecraft.gui.hud.setOverlayMessage(shownLabel, false);
 			}
 		}
-		grappleTick(player);
+		grappleTick(minecraft, player, state);
 		final boolean decoyOut = nanotechbody.form.DecoyRules.out(player);
 		while (DECOY_KEY.consumeClick()) {
 			if (decoyOut || state.feature(NanoFeatures.DECOY) && nanotechbody.form.DecoyRules.sendsFrom(state.form())) {
@@ -674,6 +707,27 @@ public final class NanoInput {
 		}
 	}
 
+	/**
+	 * (1.32.0) The use button's just been pressed (called for every press, before the game does anything with it): a press so
+	 * soon after the last that no tick saw the button up between them still counts as a new one (a mouse button's does: a key
+	 * held down on a keyboard repeats). And the arm holding on by itself lets go.
+	 */
+	public static void usePressed(final Minecraft minecraft) {
+		if (minecraft.options.keyUse.saveString().startsWith("key.mouse")) {
+			useFresh = true;
+			press++;
+		}
+		if (latched && minecraft.player != null) {
+			grappleLetGo(minecraft.player);
+			useFresh = false; // (this press let go: it doesn't fire the arm again)
+		}
+	}
+
+	/**
+	 * The grapple arm, on a right-click that does nothing else. (1.32.0) One click moves you: the arm goes for what's right
+	 * under your crosshair, a block or a mob, and holds on for as long as the button's held (see GrappleRules). A double-click
+	 * moves a mob: the one you aim at, or a hostile one near your aim, is pulled to you (see YankRules).
+	 */
 	public static void grappleClick(final Minecraft minecraft) {
 		final LocalPlayer player = minecraft.player;
 		if (player == null || minecraft.level == null || !useFresh || !worldHasMod() || !player.getMainHandItem().isEmpty()) {
@@ -688,29 +742,235 @@ public final class NanoInput {
 			|| form != NanoForm.GRAPPLE && !FormSwitch.byKey(form, NanoForm.GRAPPLE)) {
 			return;
 		}
-		// (1.30.1) in water the arm still grabs a mob and pulls it to you (a squid, a drowned); it just doesn't pull you to a block
-		final boolean inWater = player.isInWater();
-		final BlockHitResult far = grappleAim(player);
-		if (far == null && !inWater && nanotechbody.form.NanoUse.choice(player) == nanotechbody.form.NanoUse.GRAPPLE && tick - grappleToldAt > 40) {
-			// (1.9.0: say why nothing happened, now and then: nothing to grab within reach)
-			grappleToldAt = tick;
-			label(Txt.s("why_not.grapple_far", "Too far to grab: %s blocks at most", (int) GrappleRules.range()));
+		final boolean fresh = press != clickedPress;
+		final boolean second = fresh && tick - clickedAt <= GrappleRules.DOUBLE;
+		if (fresh) {
+			clickedAt = tick;
+			clickedPress = press;
 		}
-		// a far mob in the way: the arm grabs it and reels it in to you instead (see YankRules)
-		if (form != NanoForm.GRAPPLE && ClientPlayNetworking.canSend(NanoPayloads.Yank.TYPE)) {
-			final net.minecraft.world.entity.Entity mob = nanotechbody.form.YankRules.aim(player, player.getEyePosition(), player.getViewVector(1.0F),
-				far != null ? far.getLocation() : null);
-			if (mob != null) {
+		waiting = null;
+		// (1.30.1: in water the arm grabs a mob too; 1.32.0: and a block)
+		BlockHitResult far = grappleAim(player);
+		final net.minecraft.world.phys.Vec3 blocked = far != null ? far.getLocation() : null;
+		final boolean mobs = ClientPlayNetworking.canSend(NanoPayloads.Yank.TYPE) && (nanotechbody.form.YankRules.from(form) || form == NanoForm.GRAPPLE);
+		if (second && mobs) {
+			// two clicks: a mob's pulled to you, the hostile one nearest your aim, or the one the first click has already
+			final net.minecraft.world.entity.Entity mob = mobAim(player, blocked, true, true);
+			if (mob != null || yankFired) {
+				if (mob != null && !(yankFired && mob.getId() == yankMob)) {
+					fireAt(player, mob);
+				}
 				useFresh = false;
-				send(new NanoPayloads.Yank(mob.getId()));
+				clickedAt = -100;
+				yankPull = true;
+				yankLet = false;
+				send(new NanoPayloads.Action(NanoPayloads.Action.YANK_PULL));
 				return;
 			}
 		}
-		if (far == null || inWater) {
+		// one click: what's right under the crosshair (or a hostile mob near it, when there's nothing else there to grab)
+		final net.minecraft.world.entity.Entity mob = mobs ? mobAim(player, blocked, false, far == null) : null;
+		if (mob != null) {
+			useFresh = false;
+			fireAt(player, mob);
+			return;
+		}
+		// in the air, aimed at open sky (or low and a way off, flying on from a swing): the best spot to swing from, if there's one
+		final BlockHitResult swing = swingSpot(player, far);
+		if (swing != null) {
+			far = swing;
+		}
+		if (far == null) {
+			if (nanotechbody.form.NanoUse.choice(player) == nanotechbody.form.NanoUse.GRAPPLE && tick - grappleToldAt > 40
+				&& (player.onGround() || tick - clickedAt > 15)) {
+				// (1.9.0: say why nothing happened, now and then: nothing to grab within reach; 1.32.0: in the air, it keeps
+				// trying for as long as the button's held)
+				grappleToldAt = tick;
+				label(Txt.s("why_not.grapple_far", "Too far to grab: %s blocks at most", (int) GrappleRules.range()));
+			}
 			return;
 		}
 		useFresh = false;
+		firedAt = tick;
+		if (mobs && form != NanoForm.HUMAN && form != NanoForm.GRAPPLE && mobAim(player, blocked, true, true) != null) {
+			// flying (or on a wall) with a hostile mob near your aim: if this is the first of two clicks at it, it shouldn't
+			// take you out of that, so it waits until it's clear it isn't
+			waiting = far;
+			return;
+		}
+		fired(false);
 		send(new NanoPayloads.Grapple(far.getLocation()));
+	}
+
+	/** (1.32.0) The mob the arm would go for where you look: to pull it to you, or to hold you; locking on to hostile ones near your aim, or not. */
+	private static net.minecraft.world.entity.@Nullable Entity mobAim(final LocalPlayer player, final net.minecraft.world.phys.@Nullable Vec3 blocked,
+		final boolean pull, final boolean lock) {
+		return nanotechbody.form.YankRules.aim(player, player.getEyePosition(), player.getViewVector(1.0F), blocked, pull, lock);
+	}
+
+	/** (1.32.0) The mob the power wheel's grapple would go for (right under your crosshair, nearer than any block), or null. */
+	static net.minecraft.world.entity.@Nullable Entity grappleMobAim(final LocalPlayer player) {
+		final BlockHitResult far = grappleAim(player);
+		return ClientPlayNetworking.canSend(NanoPayloads.Yank.TYPE) && nanotechbody.form.YankRules.from(NanoAttachments.get(player).form())
+			? mobAim(player, far != null ? far.getLocation() : null, false, false) : null;
+	}
+
+	/** (1.32.0) The power wheel fires the arm at a mob or a block: no button's held down, so it holds on by itself until you right-click. */
+	public static void grappleFromWheel(final net.minecraft.world.entity.@Nullable Entity mob, final @Nullable BlockHitResult block) {
+		if (mob == null && block == null) {
+			return;
+		}
+		waiting = null;
+		if (mob != null) {
+			fireAt(Minecraft.getInstance().player, mob);
+		} else {
+			fired(false);
+			send(new NanoPayloads.Grapple(block.getLocation()));
+		}
+		latched = true;
+		latchTold = false;
+	}
+
+	/** (1.32.0) Has the arm got hold of anything (a block, a mob)? The power wheel lets go of it. */
+	public static boolean grappleHeld(final LocalPlayer player) {
+		return activeHold(player) != null || yankFired;
+	}
+
+	/** (1.32.0) Holding on with no button held down: a right-click lets go. */
+	public static boolean grappleLatched() {
+		return latched;
+	}
+
+	/** (1.32.0) Pulling a mob to you, or keeping it in your grip, with the button held (or latched): letting go frees it. */
+	public static boolean grappleGrip() {
+		return yankFired && yankPull && !yankLet;
+	}
+
+	/** (1.32.0) The arm goes out to this mob (a hold you're still on, the first click's on the block behind it, say, lets go first). */
+	private static void fireAt(final LocalPlayer player, final net.minecraft.world.entity.Entity mob) {
+		if (activeHold(player) != null || holdFired) {
+			grappleLetGo(player);
+		}
+		fired(true);
+		yankMob = mob.getId();
+		send(new NanoPayloads.Yank(yankMob));
+	}
+
+	/** (1.32.0) The arm's just fired, at a mob or at a block. */
+	private static void fired(final boolean atMob) {
+		firedAt = tick;
+		yankFired = atMob;
+		yankPull = false;
+		yankSeen = false;
+		yankLet = false;
+		holdFired = !atMob;
+		latched = false;
+		latchTold = true;
+	}
+
+	/** (1.32.0) What your arm has hold of, and you haven't let go of (null: nothing, or a mob that isn't holding you). */
+	private static @Nullable GrappleHold activeHold(final LocalPlayer player) {
+		final GrappleHold hold = GrappleRules.hold(player);
+		return hold == null || GrappleRules.releasedStart == hold.start() ? null : hold;
+	}
+
+	/**
+	 * (1.32.0) In the air: the spot the arm picks by itself to swing from, the way Spider-Man does (a treetop, a roof's edge, the
+	 * side of a cliff), or null to take what's under your crosshair ({@code far}, null: nothing). What you aim at is what you get
+	 * when it's well up above you, something to swing from. Open sky, or something level with you or below (you're looking where
+	 * you're going), and it picks the best one ahead, if there is one. With jump held you mean to pull yourself right to what you
+	 * aim at, so it never does.
+	 */
+	private static @Nullable BlockHitResult swingSpot(final LocalPlayer player, final @Nullable BlockHitResult far) {
+		if (player.onGround() || player.isInWater() || Minecraft.getInstance().options.keyJump.isDown()) {
+			return null;
+		}
+		if (far == null) {
+			return pickSpot(player, false);
+		}
+		final double rise = far.getLocation().y - player.getEyeY();
+		return rise < far.getLocation().distanceTo(player.getEyePosition()) * GrappleRules.SWING_SLANT ? pickSpot(player, true) : null;
+	}
+
+	/** How far to each side of where you look it searches for a spot, and how far above the horizon, in steps of this (degrees). */
+	private static final int SPOT_SIDES = 6;
+	private static final int SPOT_UPS = 8;
+	private static final float SPOT_STEP = 5.0F;
+	/** How many of the likeliest spots it tries the swing out on. */
+	private static final int SPOT_TRIES = 10;
+	/** A swing worth having gets you along this fast (blocks a tick: ten a second; see GrappleRules.swingFrom). */
+	private static final double SPOT_GOOD = 0.5;
+	/** The spots it looks for are no further off than this, and at least this far up from the ground under you (blocks). */
+	private static final double SPOT_REACH = 35.0;
+	private static final double SPOT_ROOM = 4.5;
+
+	/**
+	 * Rays out ahead, above the horizon and to either side of where you look: the likeliest spots (above you, out ahead, not
+	 * too far off) are tried out, a swing on each (see GrappleRules.swingFrom), and the one that gets you along quickest without
+	 * running you into anything wins. {@code good}: only one worth having; else the best there is.
+	 */
+	private static @Nullable BlockHitResult pickSpot(final LocalPlayer player, final boolean good) {
+		final long start = System.nanoTime();
+		final BlockHitResult spot = likeliestSpot(player, good);
+		spotNanos += System.nanoTime() - start;
+		spotPicks++;
+		return spot;
+	}
+
+	/** For the tests: how long picking spots has taken in all, and how many times. */
+	public static long spotNanos;
+	public static int spotPicks;
+
+	private static @Nullable BlockHitResult likeliestSpot(final LocalPlayer player, final boolean good) {
+		final net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
+		final double reach = Math.min(SPOT_REACH, GrappleRules.range());
+		final float lowest = Math.clamp(-player.getXRot() - 10.0F, 3.0F, 45.0F);
+		// (with room to hang from it: well up off the ground under you)
+		final BlockHitResult ground = player.level().clip(new net.minecraft.world.level.ClipContext(eye, eye.add(0.0, -60.0, 0.0),
+			net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, player));
+		final double least = ground.getType() == HitResult.Type.BLOCK ? ground.getLocation().y + SPOT_ROOM : Double.NEGATIVE_INFINITY;
+		final java.util.List<BlockHitResult> found = new java.util.ArrayList<>();
+		final java.util.Map<BlockHitResult, Double> likely = new java.util.IdentityHashMap<>();
+		for (int up = 0; up <= SPOT_UPS; up++) {
+			for (int side = -SPOT_SIDES; side <= SPOT_SIDES; side++) {
+				final net.minecraft.world.phys.Vec3 way = net.minecraft.world.phys.Vec3.directionFromRotation(-Math.min(80.0F, lowest + up * SPOT_STEP),
+					player.getYRot() + side * SPOT_STEP);
+				final BlockHitResult hit = player.level().clip(new net.minecraft.world.level.ClipContext(eye, eye.add(way.scale(reach)),
+					net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE,
+					net.minecraft.world.phys.shapes.CollisionContext.empty()));
+				if (hit.getType() != HitResult.Type.BLOCK) {
+					continue;
+				}
+				final net.minecraft.world.phys.Vec3 at = hit.getLocation();
+				final double rise = at.y - eye.y;
+				final double ahead = Math.hypot(at.x - eye.x, at.z - eye.z);
+				if (rise < 0.3 || ahead < 3.0 || rise < at.distanceTo(eye) * 0.05 || at.y < least) {
+					continue; // above you (you'll come down a bit by the time it holds) and out ahead, or it's no good to swing from
+				}
+				final double slant = rise / Math.max(0.1, at.distanceTo(eye));
+				likely.put(hit, Math.min(rise, 16.0) * 0.4 + Math.min(slant, 0.6) * 12.0 - Math.abs(slant - 0.6) * 4.0 - Math.max(0.0, ahead - 20.0) * 0.2
+					- Math.abs(side) * 0.5);
+				found.add(hit);
+			}
+		}
+		found.sort(java.util.Comparator.comparingDouble((BlockHitResult hit) -> -likely.get(hit)));
+		final java.util.List<BlockHitResult> tries = new java.util.ArrayList<>();
+		for (BlockHitResult hit : found) {
+			if (tries.size() < SPOT_TRIES && tries.stream().noneMatch(other -> other.getLocation().distanceToSqr(hit.getLocation()) < 6.0)) {
+				tries.add(hit);
+			}
+		}
+		BlockHitResult best = null;
+		double fastest = good ? SPOT_GOOD : Double.NEGATIVE_INFINITY;
+		final it.unimi.dsi.fastutil.longs.Long2DoubleMap seen = new it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap();
+		for (BlockHitResult hit : tries) {
+			final double takes = GrappleRules.swingFrom(player, hit.getLocation(), seen);
+			if (takes > fastest) {
+				fastest = takes;
+				best = hit;
+			}
+		}
+		return best;
 	}
 
 	/** Where the grapple arm would grab, aiming where you look (within its reach), or null if there's nothing there. */
@@ -725,59 +985,163 @@ public final class NanoInput {
 	}
 
 	/**
-	 * Let go of the grapple arm's hold (jump: with a little hop, keeping the speed you have; crouch: just let go).
-	 * Your own game stops pulling at once. False if the arm has hold of nothing.
+	 * Let go of whatever the arm has: a hold you're on (you keep your speed, and your own game stops holding you at once), a mob
+	 * (one still on its way to you is let go of once it's here), or a hold the world hasn't answered about yet.
 	 */
-	private static boolean grappleLetGo(final LocalPlayer player, final boolean hop) {
-		final GrappleHold hold = GrappleRules.hold(player);
-		if (hold == null || GrappleRules.releasedStart == hold.start()) {
-			return false;
+	public static void grappleLetGo(final LocalPlayer player) {
+		latched = false;
+		final GrappleHold hold = activeHold(player);
+		if (hold != null) {
+			GrappleRules.releasedStart = hold.start();
 		}
-		GrappleRules.releasedStart = hold.start();
-		if (hop) {
-			final net.minecraft.world.phys.Vec3 speed = player.getDeltaMovement();
-			player.setDeltaMovement(speed.x, Math.max(speed.y, 0.0) + 0.32, speed.z);
+		GrappleRules.reelIn = false;
+		GrappleRules.letOut = false;
+		if (hold != null || holdFired) {
+			holdFired = false;
+			send(new NanoPayloads.Action(NanoPayloads.Action.UNGRAPPLE));
 		}
-		send(new NanoPayloads.Action(NanoPayloads.Action.UNGRAPPLE));
-		return true;
+		if (yankFired && !yankLet) {
+			yankLet = true;
+			send(new NanoPayloads.Action(NanoPayloads.Action.UNYANK));
+		}
+	}
+
+	/** (1.32.0) On a strand of the grapple arm (or about to be): jump and crouch reel you in and out, and do nothing else. */
+	private static boolean grappleHolding(final LocalPlayer player) {
+		return activeHold(player) != null || holdFired;
+	}
+
+	/** (1.32.0) A quick tap, let go again: the first few times, what the arm does (it used to pull you there by itself). */
+	private static void tapNote(final boolean mob) {
+		if (tapNotes < TAP_NOTES) {
+			tapNotes++;
+			label(mob ? Txt.s("label.grapple_mob", "Hold right-click to hang on to it, double-click to pull it to you")
+				: Txt.s("label.grapple_hold", "Hold right-click to hang on"));
+		}
 	}
 
 	/**
-	 * While the grapple arm pulls you: notice when you've got there (onto a top or a ledge you just land; up
-	 * against a wall you hang on until the world says whether the wall climber takes hold), and give up if
-	 * something's in the way and you stop getting closer.
+	 * Every tick (1.32.0): the arm holds on for as long as the button's held, then lets go. A click at a mob is one click, held,
+	 * once the button's been down a moment (you go onto its strand), or a quick tap once there's been no second one. On a
+	 * strand, jump reels you in and crouch lets out; reeled all the way up to a wall, the wall climber takes over (if it's on).
+	 * In the air, the glints that show where the arm would grab if you aimed at the sky.
 	 */
-	private static void grappleTick(final LocalPlayer player) {
-		final GrappleHold hold = GrappleRules.hold(player);
-		if (hold == null || GrappleRules.releasedStart == hold.start() || GrappleRules.hangingStart == hold.start()) {
-			return;
+	private static void grappleTick(final Minecraft minecraft, final LocalPlayer player, final NanoState state) {
+		nanotechbody.client.look.SwingCamera.tick(player);
+		final boolean useDown = minecraft.options.keyUse.isDown();
+		final boolean screen = minecraft.gui.screen() != null;
+		if (activeHold(player) == null && !yankFired && !holdFired) {
+			latched = false;
+		} else if (screen && useWas && !useDown) {
+			latched = true; // (the screen let go of the button, not you)
+			latchTold = false;
 		}
-		if (hold.start() != grappleSeen) {
-			grappleSeen = hold.start();
-			grappleBest = Double.MAX_VALUE;
-			grappleStuck = 0;
-		}
-		if (GrappleRules.elapsed(player, hold) < GrappleRules.SHOOT) {
-			return;
-		}
-		if (GrappleRules.arrived(player, hold)) {
-			final net.minecraft.world.phys.Vec3 speed = player.getDeltaMovement();
-			if (GrappleRules.wall(player.level(), hold)) {
-				GrappleRules.hangingStart = hold.start();
-				player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
-			} else {
-				GrappleRules.releasedStart = hold.start();
-				player.setDeltaMovement(speed.x * 0.3, hold.face() == net.minecraft.core.Direction.DOWN ? 0.0 : Math.max(speed.y * 0.3, 0.05), speed.z * 0.3);
+		useWas = useDown;
+		if (latched && !latchTold && !screen) {
+			latchTold = true;
+			if (latchNotes < TAP_NOTES) {
+				latchNotes++;
+				label(Txt.s("label.grapple_latched", "Holding on: right-click to let go"));
 			}
-			send(new NanoPayloads.Action(NanoPayloads.Action.GRAPPLE_ARRIVED));
+		}
+		// in the air with the button held and nothing in reach yet: it keeps trying, and takes hold as soon as there's something
+		// (falling back in among the trees, say; the game itself would only try again four times a second or so)
+		if (useDown && useFresh && !screen && press == clickedPress && tick > clickedAt && (tick & 1) == 0 && waiting == null && !yankFired && !holdFired
+			&& activeHold(player) == null && !player.onGround() && !player.isUsingItem()
+			&& nanotechbody.form.NanoUse.choice(player) == nanotechbody.form.NanoUse.GRAPPLE) {
+			grappleClick(minecraft);
+		}
+		final boolean held = useDown || latched;
+		final int since = tick - firedAt;
+		if (waiting != null) {
+			// a click at a block, a hostile mob near your aim: held, it's for the block after all
+			if (held && since >= GrappleRules.HELD) {
+				final BlockHitResult block = waiting;
+				waiting = null;
+				fired(false);
+				send(new NanoPayloads.Grapple(block.getLocation()));
+			} else if (!held && since > GrappleRules.DOUBLE) {
+				waiting = null;
+				tapNote(false);
+			}
+		}
+		if (yankFired) {
+			final boolean out = nanotechbody.client.look.GrappleLook.yankOf(player.getId()) >= 0;
+			yankSeen |= out;
+			if (yankSeen ? !out : since > 40) {
+				yankFired = false; // (the world's let go of it, or never took it)
+			} else if (yankPull) {
+				if (!held && !yankLet) {
+					grappleLetGo(player);
+				}
+			} else if (held && since >= GrappleRules.HELD) {
+				// one click, held: the mob holds you
+				yankFired = false;
+				holdFired = true;
+				send(new NanoPayloads.Action(NanoPayloads.Action.YANK_HOLD));
+			} else if (!held && since > GrappleRules.DOUBLE && !yankLet) {
+				// a quick tap, and no second one
+				grappleLetGo(player);
+				tapNote(true);
+			}
+		}
+		final GrappleHold hold = activeHold(player);
+		skyGlints(player, state, hold);
+		if (hold == null) {
+			GrappleRules.reelIn = false;
+			GrappleRules.letOut = false;
+			if (holdFired && !held) {
+				grappleLetGo(player); // (before the world's even said the arm's out)
+				tapNote(false);
+			} else if (holdFired && since > 40) {
+				holdFired = false; // (the world never took it)
+			}
 			return;
 		}
-		final double distance = GrappleRules.distance(player, hold);
-		if (distance < grappleBest - 0.05) {
-			grappleBest = distance;
-			grappleStuck = 0;
-		} else if (++grappleStuck > GRAPPLE_STUCK) {
-			grappleLetGo(player, false);
+		holdFired = false;
+		if (!held) {
+			grappleLetGo(player);
+			if (since <= TAP) {
+				tapNote(false);
+			}
+			return;
+		}
+		final boolean energy = !nanotechbody.form.EnergyRules.fair(player) || NanoAttachments.energy(player) >= 1.0F;
+		GrappleRules.strong = energy;
+		GrappleRules.reelIn = minecraft.options.keyJump.isDown() && energy;
+		GrappleRules.letOut = minecraft.options.keyShift.isDown() && !GrappleRules.reelIn;
+		// reeled all the way up to a wall: the wall climber takes over, if it's on and there's a wall to hold
+		if (GrappleRules.reelIn && climbAsked != hold.start() && GrappleRules.elapsed(player, hold) >= GrappleRules.shoot(player) && !hold.onMob()
+			&& GrappleRules.wall(player.level(), hold) && GrappleRules.arrived(player, hold) && state.feature(NanoFeatures.CLIMB)
+			&& nanotechbody.form.ClimbRules.canHold(player) && nanotechbody.form.ClimbRules.wall(player) != null) {
+			climbAsked = hold.start();
+			send(new NanoPayloads.Action(NanoPayloads.Action.GRAPPLE_ARRIVED));
+		}
+	}
+
+	/**
+	 * (1.32.0) In the air with an empty hand: a few glints of nanites where the arm would grab if you right-clicked now, when it
+	 * picks the spot itself (see swingSpot), so you can see what you'd swing from. Worked out every few ticks.
+	 */
+	private static void skyGlints(final LocalPlayer player, final NanoState state, final @Nullable GrappleHold hold) {
+		if (hold != null && GrappleRules.releasedStart != hold.start() || player.onGround() || player.isInWater() || !player.getMainHandItem().isEmpty()
+			|| !state.feature(NanoFeatures.GRAPPLE) || player.isSpectator() || player.isPassenger() || player.getAbilities().flying
+			|| !FormSwitch.byKey(state.form(), NanoForm.GRAPPLE) || nanotechbody.form.NanoUse.choice(player) != nanotechbody.form.NanoUse.GRAPPLE) {
+			skyGrab = null;
+			return;
+		}
+		if (tick - skyGrabAt >= 4) {
+			skyGrabAt = tick;
+			skyGrab = swingSpot(player, grappleAim(player));
+		}
+		if (skyGrab != null) {
+			final net.minecraft.world.phys.Vec3 at = skyGrab.getLocation();
+			final java.util.SplittableRandom random = new java.util.SplittableRandom(tick * 31L);
+			for (int k = 0; k < 2; k++) {
+				nanotechbody.client.look.Dust.nanite(at.x + (random.nextDouble() - 0.5) * 0.4, at.y + (random.nextDouble() - 0.5) * 0.4,
+					at.z + (random.nextDouble() - 0.5) * 0.4, 0.0F, 0.02F, 0.0F, 0.3F, 0xFF56E6F0, 0.6F / 16.0F, 0.0F, 3.0F, nanotechbody.client.look.Dust.NO_FLOOR,
+					-1, 0.0F, true);
+			}
 		}
 	}
 

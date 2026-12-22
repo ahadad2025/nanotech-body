@@ -51,8 +51,8 @@ import org.jspecify.annotations.Nullable;
  * (1.31.0) The bow's enchantments on the suit's blast (or lent by a bow, crossbow or trident inside) work on it too, read
  * when it's thrown: Power (each sting half again as hard a level), Punch (its last sting knocks the target back), Flame (it
  * sets its target on fire), Channeling (in a thunderstorm, lightning on its target out under the sky), Multishot (two more
- * swarms for two more mobs in your aim, for the one throw), Piercing (it goes on to one more mob near the last, a level,
- * before it comes back), Quick Charge (it flies out and stings quicker) and Loyalty (it flies back quicker, picks up from
+ * swarms for two more monsters near your aim, for the one throw), Piercing (it goes on to one more monster near the last, a
+ * level, before it comes back; 1.32.0: neither ever goes for an animal you didn't aim at), Quick Charge (it flies out and stings quicker) and Loyalty (it flies back quicker, picks up from
  * farther round and puts it all straight into your inventory); and the hand's Impaling, more to sea creatures.
  */
 public final class SwarmShotServer {
@@ -97,6 +97,8 @@ public final class SwarmShotServer {
 		int impaling;
 		int flags;
 		boolean lit;
+		/** (1.32.0) Thrown at a player (then it may go on to other players: see SwarmShotRules.picks). */
+		boolean atPlayer;
 		final Set<Integer> stungIds = new HashSet<>();
 
 		Swarm(final int id, final ServerPlayer owner, final int target, final Vec3 point, final Vec3 from, final Vec3 speed) {
@@ -200,9 +202,10 @@ public final class SwarmShotServer {
 			swarm.wall = wall;
 		}
 		enchant(player, swarm);
+		swarm.atPlayer = target instanceof net.minecraft.world.entity.player.Player;
 		SWARMS.add(swarm);
 		tell(level, player, swarm);
-		// Multishot: two more swarms, for the two other mobs nearest your aim (none if there are none: it doesn't gang up)
+		// Multishot: two more swarms, for the two other monsters nearest your aim (none if there are none: it doesn't gang up)
 		if (nanotechbody.form.SuitEnchants.level(player, blast, net.minecraft.world.item.enchantment.Enchantments.MULTISHOT) > 0
 			&& target != null && SwarmShotRules.stings(target, player)) {
 			for (Entity more : moreTargets(player, eye, look, target)) {
@@ -211,6 +214,7 @@ public final class SwarmShotServer {
 				}
 				final Swarm extra = new Swarm(nextId++, player, more.getId(), SwarmShotRules.middle(more), from, speed);
 				enchant(player, extra);
+				extra.atPlayer = swarm.atPlayer;
 				SWARMS.add(extra);
 				tell(level, player, extra);
 				multishots++;
@@ -243,12 +247,12 @@ public final class SwarmShotServer {
 		swarm.flags = SwarmShotRules.flags(swarm.flame, swarm.quick, swarm.loyalty);
 	}
 
-	/** Multishot: up to two more mobs a swarm stings, near your aim (nearest the crosshair first), not the one it's after. */
+	/** Multishot: up to two more it may pick (see SwarmShotRules.picks) near your aim, nearest the crosshair first, not the one it's after. */
 	private static List<Entity> moreTargets(final ServerPlayer player, final Vec3 eye, final Vec3 look, final Entity first) {
 		final double cone = Math.cos(Math.toRadians(SwarmShotRules.MULTISHOT_CONE));
 		final List<Entity> found = new ArrayList<>();
 		for (Entity entity : player.level().getEntities(player, player.getBoundingBox().inflate(SwarmShotRules.RANGE),
-			e -> e != first && SwarmShotRules.stings(e, player))) {
+			e -> e != first && SwarmShotRules.picks(e, player, first instanceof net.minecraft.world.entity.player.Player))) {
 			final Vec3 to = SwarmShotRules.middle(entity).subtract(eye);
 			final double distance = to.length();
 			if (distance > 1.0E-3 && distance <= SwarmShotRules.RANGE && to.scale(1.0 / distance).dot(look) >= cone && player.hasLineOfSight(entity)) {
@@ -259,12 +263,12 @@ public final class SwarmShotServer {
 		return found.size() > 2 ? found.subList(0, 2) : found;
 	}
 
-	/** Piercing: the next mob for it, near where it is (not one it has stung already), or null. */
+	/** Piercing: the next one it may pick (see SwarmShotRules.picks) near where it is, not one it has stung already, or null. */
 	private static @Nullable Entity nextTarget(final ServerLevel level, final ServerPlayer owner, final Swarm swarm) {
 		Entity best = null;
 		double nearest = SwarmShotRules.HOP_REACH * SwarmShotRules.HOP_REACH;
 		for (Entity entity : level.getEntities(owner, AABB.ofSize(swarm.pos, SwarmShotRules.HOP_REACH * 2.0, SwarmShotRules.HOP_REACH * 2.0,
-			SwarmShotRules.HOP_REACH * 2.0), e -> e.isAlive() && !swarm.stungIds.contains(e.getId()) && SwarmShotRules.stings(e, owner))) {
+			SwarmShotRules.HOP_REACH * 2.0), e -> e.isAlive() && !swarm.stungIds.contains(e.getId()) && SwarmShotRules.picks(e, owner, swarm.atPlayer))) {
 			final double far = entity.distanceToSqr(swarm.pos);
 			if (far < nearest) {
 				nearest = far;

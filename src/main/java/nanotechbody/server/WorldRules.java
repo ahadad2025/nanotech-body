@@ -30,6 +30,8 @@ import net.minecraft.server.level.ServerPlayer;
  *   time they join (in survival nobody starts with them: they're crafted); off gives nobody one;
  * - /nanoworld nanitemobs off|on|<percent>: how common nanite mobs are (see mob.NaniteMobs; on is the usual, 100);
  * - /nanoworld chill off|on: off means cold (snowballs, powder snow...) never chills nanites (see ChillRules);
+ * - /nanoworld bloomlight placed|always|never (1.32.0): when the light of the Bloom's glowing blocks keeps monsters away:
+ *   only where someone placed them (the default; in the Bloom, that is), always, or never (see bloom.BloomLight);
  * - /nanoworld nanite <mobs> on|off: makes mobs nanite mobs (or plain ones).
  * The world keeps it all; everyone's game is told.
  */
@@ -75,6 +77,11 @@ public final class WorldRules {
 					.then(Commands.literal("on").executes(context -> naniteRate(context, 100)))
 					.then(Commands.argument("percent", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 400))
 						.executes(context -> naniteRate(context, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(context, "percent")))))
+				.then(Commands.literal("bloomlight")
+					.executes(context -> bloomGlow(context, null))
+					.then(Commands.literal("placed").executes(context -> bloomGlow(context, WorldPowers.BloomGlow.PLACED)))
+					.then(Commands.literal("always").executes(context -> bloomGlow(context, WorldPowers.BloomGlow.ALWAYS)))
+					.then(Commands.literal("never").executes(context -> bloomGlow(context, WorldPowers.BloomGlow.NEVER))))
 				.then(Commands.literal("grapple")
 					.executes(WorldRules::grappleSaid)
 					.then(Commands.argument("blocks", com.mojang.brigadier.arguments.IntegerArgumentType.integer(WorldPowers.GRAPPLE_MIN, WorldPowers.GRAPPLE_MAX))
@@ -126,13 +133,37 @@ public final class WorldRules {
 			: Txt.t("world.nanite_mobs", "Nanite mobs appear %s%% as often as usual here. (/nanoworld nanitemobs off|on|<percent>)", naniteRate))
 			.withStyle(ChatFormatting.AQUA), false);
 		context.getSource().sendSuccess(() -> grappleLine().copy().withStyle(ChatFormatting.AQUA), false);
+		context.getSource().sendSuccess(() -> bloomGlowLine().copy().withStyle(ChatFormatting.AQUA), false);
 		return 1;
 	}
 
-	/** How common nanite mobs are in this world, percent of the usual (0: none). */
+	/** (1.32.0) When the light of the Bloom's blocks keeps monsters away here. */
+	private static Component bloomGlowLine() {
+		return switch (WorldPowers.bloomGlow) {
+			case PLACED -> Txt.t("world.bloomlight_placed", "In the Nanite Bloom, its glowing blocks only keep monsters away where someone placed them. (/nanoworld bloomlight placed|always|never)");
+			case ALWAYS -> Txt.t("world.bloomlight_always", "The Nanite Bloom's glowing blocks always keep monsters away here, like any light. (/nanoworld bloomlight placed|always|never)");
+			case NEVER -> Txt.t("world.bloomlight_never", "The Nanite Bloom's glowing blocks never keep monsters away here. (/nanoworld bloomlight placed|always|never)");
+		};
+	}
+
+	/** Sets it (or, with none given, says what it's set to). */
+	private static int bloomGlow(final CommandContext<CommandSourceStack> context, final WorldPowers.@org.jspecify.annotations.Nullable BloomGlow glow) {
+		if (glow != null) {
+			final MinecraftServer server = context.getSource().getServer();
+			WorldPowers.bloomGlow = glow;
+			server.overworld().setAttached(NanoAttachments.WORLD_FLAGS, WorldPowers.flags());
+			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+				tell(player);
+			}
+			NanotechBody.LOG.info("[nanotech] {}: {}", context.getSource().getTextName(), bloomGlowLine().getString());
+		}
+		context.getSource().sendSuccess(() -> bloomGlowLine().copy().withStyle(ChatFormatting.AQUA), glow != null);
+		return 1;
+	}
+
 	/** How far the grapple arm reaches here (1.16.1). */
 	private static Component grappleLine() {
-		return Txt.t("world.grapple", "The grapple arm reaches %s blocks here. (/nanoworld grapple <blocks> to change it, from %s to %s; 64 is usual)",
+		return Txt.t("world.grapple", "The grapple arm reaches %s blocks here. (/nanoworld grapple <blocks> to change it, from %s to %s; 160 is usual)",
 			WorldPowers.grappleRange, WorldPowers.GRAPPLE_MIN, WorldPowers.GRAPPLE_MAX);
 	}
 

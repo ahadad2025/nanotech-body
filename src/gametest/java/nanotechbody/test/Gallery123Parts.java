@@ -436,7 +436,7 @@ final class Gallery123Parts {
 				final double yaw = Math.atan2(-(target.x - eye.x), target.z - eye.z) + Math.toRadians(off);
 				final double pitch = -Math.atan2(target.y - eye.y, Math.hypot(target.x - eye.x, target.z - eye.z));
 				final net.minecraft.world.phys.Vec3 look = net.minecraft.world.phys.Vec3.directionFromRotation((float) Math.toDegrees(pitch), (float) Math.toDegrees(yaw));
-				final var got = nanotechbody.form.YankRules.aim(player, eye, look, null);
+				final var got = nanotechbody.form.YankRules.aim(player, eye, look, null, true, true);
 				log(part, String.format(Locale.ROOT, "the zombie, %.0f degrees off: %s (expect %s)", off, got == null ? "nothing" : got.getType().getDescription().getString(),
 					off < 10.0F ? "Zombie" : "nothing"));
 			}
@@ -446,7 +446,7 @@ final class Gallery123Parts {
 				final double yaw = Math.atan2(-(target.x - eye.x), target.z - eye.z) + Math.toRadians(off);
 				final double pitch = -Math.atan2(target.y - eye.y, Math.hypot(target.x - eye.x, target.z - eye.z));
 				final net.minecraft.world.phys.Vec3 look = net.minecraft.world.phys.Vec3.directionFromRotation((float) Math.toDegrees(pitch), (float) Math.toDegrees(yaw));
-				final var got = nanotechbody.form.YankRules.aim(player, eye, look, null);
+				final var got = nanotechbody.form.YankRules.aim(player, eye, look, null, true, true);
 				log(part, String.format(Locale.ROOT, "the villager, %.0f degrees off: %s (expect %s)", off, got == null ? "nothing" : got.getType().getDescription().getString(),
 					off < 1.0F ? "Villager" : "nothing"));
 			}
@@ -458,7 +458,7 @@ final class Gallery123Parts {
 			final var player = client.player;
 			final net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
 			final var target = client.level.getEntity(villager[0]).getBoundingBox().getCenter();
-			final var got = nanotechbody.form.YankRules.aim(player, eye, target.subtract(eye).normalize(), null);
+			final var got = nanotechbody.form.YankRules.aim(player, eye, target.subtract(eye).normalize(), null, true, true);
 			log(part, "right at the villager, a zombie beside it: " + (got == null ? "nothing" : got.getType().getDescription().getString()) + " (expect Zombie)");
 		});
 		// for real: the grab 3 degrees off the zombie in front (it can move now, but slowly: so it's the arm that brings it)
@@ -478,9 +478,11 @@ final class Gallery123Parts {
 		context.waitTicks(3);
 		final double before = context.computeOnClient(client -> client.player.distanceTo(client.level.getEntity(zombie[0])));
 		context.runOnClient(client -> {
-			final var got = nanotechbody.form.YankRules.aim(client.player, client.player.getEyePosition(), client.player.getViewVector(1.0F), null);
+			final var got = nanotechbody.form.YankRules.aim(client.player, client.player.getEyePosition(), client.player.getViewVector(1.0F), null, true, true);
 			if (got != null) {
 				nanotechbody.client.NanoInput.send(new nanotechbody.net.NanoPayloads.Yank(got.getId()));
+				nanotechbody.client.NanoInput.send(new nanotechbody.net.NanoPayloads.Action(nanotechbody.net.NanoPayloads.Action.YANK_PULL));
+				nanotechbody.client.NanoInput.send(new nanotechbody.net.NanoPayloads.Action(nanotechbody.net.NanoPayloads.Action.UNYANK));
 			}
 		});
 		context.waitTicks(60);

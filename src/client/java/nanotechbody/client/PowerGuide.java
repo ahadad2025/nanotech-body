@@ -178,12 +178,18 @@ public final class PowerGuide {
 				Txt.s("power.thrust.cost2", "%s (%s boosting, %s cruising). If it runs out in the air, the glider catches you.",
 					energy(nanotechbody.form.EnergyRules.THRUST_START, nanotechbody.form.EnergyRules.THRUST * second),
 					amount(boost() * second), amount(nanotechbody.form.EnergyRules.THRUST_CRUISE * second))),
-			power(NanoFeatures.GRAPPLE, "grapple", "Grapple arm", Txt.s("power.grapple.how", "right-click a far block or mob with an empty hand"),
-				// (how far it reaches: 64 blocks unless the world's op set another reach with /nanoworld grapple)
-				Txt.s("power.grapple.more", "Your arm shoots out as a strand of cubes, grabs on and reels you in (up to %s blocks). At a ledge"
-					+ " you're pulled up over the edge. Jump or crouch lets go. Aim at a mob and it grabs the mob and reels it in to you"
-					+ " instead (big, heavy ones like iron golems don't budge).", (int) nanotechbody.form.GrappleRules.range()), null,
-				Txt.s("power.grapple.cost", "%s energy a shot.", amount(nanotechbody.form.EnergyRules.GRAPPLE))),
+			power(NanoFeatures.GRAPPLE, "grapple", "Grapple arm", Txt.s("power.grapple.how2", "hold right-click at a far block or mob with an empty hand, or"
+					+ " double-click a mob to pull it to you"),
+				// (how far it reaches: 160 blocks unless the world's op set another reach with /nanoworld grapple)
+				Txt.s("power.grapple.more2", "Your arm shoots out as a strand of cubes (up to %s blocks), grabs a block or a mob, and holds on until you let go of"
+					+ " the button. If that's up above you, you swing from it the way you look, and the strand keeps your feet off the ground; if it's"
+					+ " about level with you, it pulls you along to it. Let go early in the upswing to go fast, later to go high: you keep your"
+					+ " speed. Hold jump to pull yourself all the way in (at a ledge you're pulled up over the edge), crouch to let out more strand"
+					+ " or to stay on your feet. A mob that flies carries you along. In the air, aimed at the sky, it grabs the best spot ahead of you, and it works underwater too. Double-click a mob to"
+					+ " pull it to you instead: it locks on to a hostile one near your aim and squeezes it on the way, and if you keep holding, it"
+					+ " stays in your grip. A golem is too heavy for that.", (int) nanotechbody.form.GrappleRules.range()), null,
+				Txt.s("power.grapple.cost2", "%s energy a shot, and a little more while it pulls you in or you keep a mob in your grip. Swinging is free.",
+					amount(nanotechbody.form.EnergyRules.GRAPPLE))),
 			power(NanoFeatures.WALL, "wall", "Shield wall", NanoInput.WALL_KEY.isUnbound() ? wheel() : Txt.s("power.wall.how", "hold %s", wallKey),
 				"Your body spreads into a 3 by 2 wall right in front of you, and you're in it, seeing out through it. It stops arrows,"
 					+ " mobs and players, and hits on it cost energy instead of health (out of energy, it caves in). Walk forward to push"

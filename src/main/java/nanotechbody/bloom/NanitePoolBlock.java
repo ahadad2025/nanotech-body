@@ -64,12 +64,18 @@ public class NanitePoolBlock extends Block implements BucketPickup {
 
 	public NanitePoolBlock(final Properties properties) {
 		super(properties);
-		this.registerDefaultState(this.stateDefinition.any().setValue(FROZEN, false));
+		this.registerDefaultState(this.stateDefinition.any().setValue(FROZEN, false).setValue(Placed.PLACED, false));
 	}
 
 	@Override
 	protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(FROZEN);
+		builder.add(FROZEN, Placed.PLACED);
+	}
+
+	/** (1.32.0) Poured out of a bucket by someone: it remembers (see Placed). */
+	@Override
+	public @org.jspecify.annotations.Nullable BlockState getStateForPlacement(final net.minecraft.world.item.context.BlockPlaceContext context) {
+		return Placed.by(super.getStateForPlacement(context), context);
 	}
 
 	public static boolean frozen(final BlockState state) {

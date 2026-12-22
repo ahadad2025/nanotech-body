@@ -72,10 +72,15 @@ public final class LoopSounds {
 		if (form == NanoForm.GRAPPLE) {
 			// silent while the arm shoots out (it has its own sound), then the strand whirring as it reels you in
 			final nanotechbody.form.GrappleHold hold = nanotechbody.form.GrappleRules.hold(player);
-			if (hold == null || nanotechbody.form.GrappleRules.elapsed(player, hold) < nanotechbody.form.GrappleRules.SHOOT) {
+			if (hold == null || nanotechbody.form.GrappleRules.elapsed(player, hold) < nanotechbody.form.GrappleRules.shoot(player)) {
 				return new float[] {0.0F, 1.0F};
 			}
 			final double fast = Mth.clamp(speedOf(player, true) / nanotechbody.form.GrappleRules.REEL, 0.0, 1.0);
+			if (player == net.minecraft.client.Minecraft.getInstance().player && !nanotechbody.form.GrappleRules.reelIn
+				&& !nanotechbody.form.GrappleRules.hauled) {
+				// (1.32.0) holding on, not reeling: just the strand's hum, louder as you swing faster
+				return new float[] {(float) (0.06 + 0.3 * fast), (float) (0.7 + 0.4 * fast)};
+			}
 			return new float[] {(float) (0.22 + 0.5 * fast), (float) (0.78 + 0.5 * fast)};
 		}
 		return new float[] {0.0F, 1.0F};

@@ -272,7 +272,10 @@ public abstract class LivingEntityMixin {
 		ci.cancel();
 	}
 
-	/** A swarm doesn't jump (jump makes it rise, see SwarmRules), and neither does a player behind a shield wall. */
+	/**
+	 * A swarm doesn't jump (jump makes it rise, see SwarmRules), and neither does a player behind a shield wall, or one
+	 * on the grapple arm (jump reels the strand in).
+	 */
 	@Inject(method = "jumpFromGround", at = @At("HEAD"), cancellable = true)
 	private void nanotech$swarmNoJump(final CallbackInfo ci) {
 		if ((Object) this instanceof Player player && (SwarmRules.flying(player) || ThrustRules.flying(player) || nanotechbody.form.GrappleRules.grappling(player)

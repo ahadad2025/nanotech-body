@@ -73,6 +73,14 @@ public abstract class ClimbCameraMixin {
 				return;
 			}
 		}
+		// swinging on the grapple arm in third person: it follows the way you came instead of snapping in and out (see SwingCamera)
+		if (this.detached && this.entity != null) {
+			final Vec3 swing = nanotechbody.client.look.SwingCamera.view(this.entity, this.position,
+				Vec3.directionFromRotation(this.entity.getViewXRot(partialTicks), this.entity.getViewYRot(partialTicks)));
+			if (swing != null) {
+				this.setPosition(swing);
+			}
+		}
 		// stepping into your shield wall, sliding it on, pulling back out: the view eases over the step
 		if (!this.detached) {
 			final Vec3 eased = nanotechbody.client.look.WallView.ease(this.entity, this.position);

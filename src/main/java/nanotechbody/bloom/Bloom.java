@@ -1,19 +1,16 @@
 package nanotechbody.bloom;
 
 import com.mojang.serialization.MapCodec;
-import java.util.Optional;
 import java.util.function.Function;
 import nanotechbody.NanotechBody;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.random.Weighted;
 import net.minecraft.util.random.WeightedList;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -21,11 +18,9 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.FlowerBlock;
 import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.TransparentBlock;
-import net.minecraft.world.level.block.UntintedParticleLeavesBlock;
 import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -150,9 +145,7 @@ public final class Bloom {
 		.isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos, box) -> false));
 
 	/** Its leaves: clusters of little glowing cubes, a mote now and then drifting down from them. */
-	public static final Block GLIMLEAF = block("glimleaf",
-		p -> new UntintedParticleLeavesBlock(0.03F, new DustParticleOptions(CYAN, 0.7F),
-			new net.minecraft.world.level.block.sounds.AmbientLeavesBlockSoundPlayer(Optional.empty(), 0, Optional.empty(), 0, 0), p),
+	public static final Block GLIMLEAF = block("glimleaf", GlimleafBlock::new,
 		leaves(SoundType.AZALEA_LEAVES).mapColor(MapColor.COLOR_CYAN).lightLevel(state -> 7));
 
 	/** Grows into a lattice tree (see LatticeTreeFeature). */
@@ -166,7 +159,7 @@ public final class Bloom {
 		pot().lightLevel(state -> 3));
 
 	/** Its flower: a little cluster of cubes on a stem (in a stew: night vision). */
-	public static final Block CUBE_BLOOM = block("cube_bloom", p -> new FlowerBlock(MobEffects.NIGHT_VISION, 5.0F, p),
+	public static final Block CUBE_BLOOM = block("cube_bloom", CubeBloomBlock::new,
 		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).noCollision().instabreak().sound(SoundType.GRASS)
 			.lightLevel(state -> 4).offsetType(BlockBehaviour.OffsetType.XZ).pushReaction(PushReaction.POPPED));
 
@@ -215,7 +208,7 @@ public final class Bloom {
 	// ---------------------------------------------------------------- (1.28.0) the Deep Bloom
 
 	/** Stone of the Deep Bloom: grey stone shot through with tiny glowing cubes (light 3). */
-	public static final Block BLOOMSTONE = block("bloomstone", Block::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN)
+	public static final Block BLOOMSTONE = block("bloomstone", BloomstoneBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN)
 		.instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().strength(1.5F, 6.0F)
 		.sound(SoundType.STONE).lightLevel(state -> 3));
 	public static final Item BLOOMSTONE_ITEM = item(BLOOMSTONE, Rarity.COMMON);

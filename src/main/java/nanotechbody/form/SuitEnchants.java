@@ -828,10 +828,10 @@ public final class SuitEnchants {
 		Map.entry(Enchantments.PUNCH, "The kinetic blast throws things farther, the swarm shot's last sting knocks its mob back, and so do blocks you throw, farther."),
 		Map.entry(Enchantments.FLAME, "The kinetic blast, the swarm shot and blocks you throw set what they hit on fire."),
 		Map.entry(Enchantments.CHANNELING, "In a thunderstorm, the kinetic blast and the swarm shot call lightning down on what they hit (out under the sky)."),
-		Map.entry(Enchantments.RIPTIDE, "Water powers: in the rain, sprint in the air to swim through it, your bridge is a faster wave of rain water and your shield wall a curtain of rain that puts out fire and fireballs; underwater you swim much faster and leap out like a dolphin; and you can gather rain or the sea, shape it, stand on it and throw it (on the power wheel)."),
-		Map.entry(Enchantments.QUICK_CHARGE, "Hits you take charge up the kinetic blast faster, and the swarm shot flies and stings faster."),
-		Map.entry(Enchantments.MULTISHOT, "The kinetic blast spreads out wider, and the swarm shot sends two more swarms at two more mobs in your aim."),
-		Map.entry(Enchantments.PIERCING, "The kinetic blast reaches farther, the swarm shot goes on to one more mob near the last (a level) before it comes back, and blocks you throw knock a raised shield aside."),
+		Map.entry(Enchantments.RIPTIDE, "Water powers: in the rain, sprint in the air to swim through it, your bridge is a faster wave of rain water and your shield wall a curtain of rain that puts out fire and fireballs; underwater you swim much faster and leap out like a dolphin; and you can gather rain or the sea, shape it, stand on it and throw it (on the power wheel). The grapple arm reels faster in water and in the rain."),
+		Map.entry(Enchantments.QUICK_CHARGE, "Hits you take charge up the kinetic blast faster, the swarm shot flies and stings faster, and the grapple arm shoots out and reels faster."),
+		Map.entry(Enchantments.MULTISHOT, "The kinetic blast spreads out wider, and the swarm shot sends two more swarms at two more monsters near your aim."),
+		Map.entry(Enchantments.PIERCING, "The kinetic blast reaches farther, the swarm shot goes on to one more monster near the last (a level) before it comes back, and blocks you throw knock a raised shield aside."),
 		Map.entry(Enchantments.INFINITY, "The swarm shot and throwing lifted blocks cost no energy (you still need some in the bar)."),
 		Map.entry(Enchantments.LOYALTY, "The swarm shot flies back faster, picks up what's lying farther round, and puts it straight into your inventory.")
 	);

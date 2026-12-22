@@ -58,7 +58,9 @@ import org.jspecify.annotations.Nullable;
  * <li>at half its health it splits into three, which hunt you on their own and, every so often, try to join up again
  * (each of them a third of the whole: its own boss bar); joined back into one it mends at the pools again, and splits
  * again a while later;</li>
- * <li>hide from it behind blocks and it seeps through them to you, picking the blocks round you apart as it comes.</li>
+ * <li>hide from it behind blocks and it seeps through them to you, picking the blocks round you apart as it comes;</li>
+ * <li>(1.32.0) at three quarters, half and a quarter of its health it calls the Hive's other nanites up out of the pools
+ * that aren't frozen (see HiveHelp).</li>
  * </ul>
  * Beaten (the last piece of it), it leaves a Swarm Heart, and the Hive Vault opens for everyone there.
  */
@@ -182,6 +184,9 @@ public class HiveSwarm extends Monster {
 	private boolean split;
 	private boolean splitOnce;
 	private int noOneNear;
+	/** (1.32.0) How many times it has called for help (all its pieces keep the same count), and how soon it may again (ticks). */
+	private int calls;
+	private int callIn;
 	/** (A piece just split off: it flies apart for this many ticks before it hunts.) */
 	private int burst;
 	private final ServerBossEvent bar;
@@ -280,6 +285,11 @@ public class HiveSwarm extends Monster {
 	public void spearNow() {
 		this.lanceIn = 0;
 		this.diveIn = Math.max(this.diveIn, 80);
+	}
+
+	/** (Tests: how many times it has called for help.) */
+	public int calls() {
+		return this.calls;
 	}
 
 	/** (Tests: no spear for a while.) */
@@ -454,6 +464,12 @@ public class HiveSwarm extends Monster {
 				this.setMode(SEEPING);
 			}
 		}
+		// (1.32.0) the more it's hurt, the more of the Hive's others it calls up
+		if (this.callIn > 0) {
+			this.callIn--;
+		} else if (this.calls < HiveHelp.CALLS && this.tickCount % 10 == 0 && this.mode != RISING && target != null) {
+			this.callHelp(level);
+		}
 		// joined back into one: split again a while later
 		if (this.splitIn > 0 && --this.splitIn == 0 && this.size() >= 2 && this.mode != POURING && this.mode != TO_POOL) {
 			this.splitUp(level);
@@ -464,6 +480,30 @@ public class HiveSwarm extends Monster {
 			this.steer(this.homeAt().add(0.0, CIRCLE_UP, 0.0), 0.6, 0.2);
 		}
 		this.bar.setProgress(this.getHealth() / this.getMaxHealth());
+	}
+
+	/** At three quarters, half and a quarter of its health (all its pieces' together) it calls: once each in a fight, however much it mends. */
+	private void callHelp(final ServerLevel level) {
+		final List<HiveSwarm> others = this.pieces();
+		float left = this.getHealth();
+		for (HiveSwarm other : others) {
+			if (other.getId() < this.getId()) {
+				return; // (one of its pieces does the calling)
+			}
+			left += other.getHealth();
+		}
+		if (left > WHOLE * (1.0F - (this.calls + 1.0F) / (HiveHelp.CALLS + 1.0F))) {
+			return;
+		}
+		this.calls++;
+		this.callIn = HiveHelp.AGAIN;
+		for (HiveSwarm other : others) {
+			other.calls = this.calls;
+			other.callIn = this.callIn;
+		}
+		if (HiveHelp.call(level, this) > 0) {
+			this.playSound(HiveContent.SWARM_ROAR, 4.0F, 1.3F);
+		}
 	}
 
 	private void rising(final ServerLevel level) {
@@ -646,7 +686,7 @@ public class HiveSwarm extends Monster {
 		level.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, end.x, end.y, end.z, 14, 0.25, 0.25, 0.25, 0.25);
 		final AABB along = new AABB(from, end).inflate(LANCE_WIDTH + 1.0);
 		for (LivingEntity hit : level.getEntitiesOfClass(LivingEntity.class, along, e -> e != this && !(e instanceof HiveSwarm) && e.isAlive()
-			&& !(e instanceof Player p && (p.isCreative() || p.isSpectator())))) {
+			&& !HiveHelp.called(e) && !(e instanceof Player p && (p.isCreative() || p.isSpectator())))) {
 			final AABB box = hit.getBoundingBox().inflate(LANCE_WIDTH);
 			if (!box.contains(from) && box.clip(from, end).isEmpty()) {
 				continue;
@@ -672,7 +712,8 @@ public class HiveSwarm extends Monster {
 		this.setDeltaMovement(way.scale(DIVE_SPEED));
 		if (!this.diveHit) {
 			for (LivingEntity hit : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(0.3),
-				e -> e != this && !(e instanceof HiveSwarm) && e.isAlive() && !(e instanceof Player p && (p.isCreative() || p.isSpectator())))) {
+				e -> e != this && !(e instanceof HiveSwarm) && !HiveHelp.called(e) && e.isAlive()
+					&& !(e instanceof Player p && (p.isCreative() || p.isSpectator())))) {
 				// (1.31.0) its touch unbinds nanites: a nanite body it dives into is shaken loose first, so the dive lands with
 				// no suit armor to take it (a softer dive: half of one into a plain player's armor)
 				final boolean nanites = hit instanceof ServerPlayer player && nanotechbody.form.NanoAttachments.get(player).absorbed()
@@ -853,6 +894,8 @@ public class HiveSwarm extends Monster {
 			piece.split = true;
 			piece.splitOnce = true;
 			piece.lastMend = this.lastMend;
+			piece.calls = this.calls;
+			piece.callIn = this.callIn;
 			piece.setSize(1);
 			piece.setHealth(each);
 			piece.snapTo(at.x, at.y - piece.getBbHeight() * 0.5, at.z, this.getYRot(), 0.0F);
@@ -925,6 +968,7 @@ public class HiveSwarm extends Monster {
 				final float health = this.getHealth() + piece.getHealth();
 				this.setSize(this.size() + piece.size());
 				this.setHealth(health);
+				this.calls = Math.max(this.calls, piece.calls);
 				piece.discard();
 				this.playSound(HiveContent.SWARM_JOIN, 3.0F, 1.0F);
 				level.sendParticles(net.minecraft.core.particles.ParticleTypes.GLOW, this.getX(), this.getY() + this.getBbHeight() * 0.5, this.getZ(), 20, 0.6,
@@ -954,7 +998,8 @@ public class HiveSwarm extends Monster {
 			return false;
 		}
 		if (this.mode == RISING || source.is(DamageTypeTags.IS_DROWNING) || source.is(DamageTypeTags.IS_FALL)
-			|| source.getEntity() instanceof HiveSwarm || source.getDirectEntity() instanceof HiveCube) {
+			|| source.getEntity() instanceof HiveSwarm || source.getDirectEntity() instanceof HiveCube
+			|| source.getEntity() != null && HiveHelp.called(source.getEntity())) {
 			return false;
 		}
 		if (source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) {
@@ -1093,6 +1138,7 @@ public class HiveSwarm extends Monster {
 		output.putBoolean("SplitOnce", this.splitOnce);
 		output.putInt("SplitIn", this.splitIn);
 		output.putLong("LastMend", this.lastMend);
+		output.putInt("Calls", this.calls);
 	}
 
 	@Override
@@ -1105,6 +1151,7 @@ public class HiveSwarm extends Monster {
 		this.splitOnce = input.getBooleanOr("SplitOnce", this.split);
 		this.splitIn = input.getIntOr("SplitIn", -1);
 		this.lastMend = input.getLongOr("LastMend", -10000L);
+		this.calls = input.getIntOr("Calls", 0);
 		final int mode = input.getIntOr("Mode", CIRCLING);
 		this.setMode(mode == RISING || mode == SEEPING || mode == CHARGING ? CIRCLING : mode);
 		if (this.hasCustomName()) {

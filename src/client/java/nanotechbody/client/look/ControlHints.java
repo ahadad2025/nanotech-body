@@ -365,11 +365,20 @@ public final class ControlHints {
 			}
 			case GRAPPLE -> {
 				title.append(Txt.s("hint.title.grapple_arm", "Grapple arm"));
-				lines.add(new Line(Txt.s("hint.keys.or", "%s or %s", jump, crouch), Txt.s("hint.does.let_go", "let go")));
+				lines.add(new Line(Txt.s("hint.keys.hold", "Hold %s", jump), Txt.s("hint.does.reel_in", "pull yourself in")));
+				lines.add(new Line(Txt.s("hint.keys.hold", "Hold %s", crouch), Txt.s("hint.does.let_out", "let out more strand")));
+				lines.add(new Line(Txt.s("hint.keys.movement", "Movement keys"), Txt.s("hint.does.swing", "swing")));
+				lines.add(new Line(NanoInput.grappleLatched() ? key(keys.keyUse) : Txt.s("hint.keys.let_go_of", "Let go of %s", key(keys.keyUse)),
+					Txt.s("hint.does.let_go", "let go")));
 			}
 			default -> {
 				// your own body: only what's worth knowing right now
-				if (nanotechbody.form.FormRules.elytraBoostable(player)) {
+				if (NanoInput.grappleGrip()) {
+					// (1.32.0) a mob in the grapple arm's grip
+					title.append(Txt.s("hint.title.grapple_arm", "Grapple arm"));
+					lines.add(new Line(NanoInput.grappleLatched() ? key(keys.keyUse) : Txt.s("hint.keys.let_go_of", "Let go of %s", key(keys.keyUse)),
+						Txt.s("hint.does.let_go", "let go")));
+				} else if (nanotechbody.form.FormRules.elytraBoostable(player)) {
 					// (1.16.1) flying an elytra you wear: your nanites boost it, as they do one inside you
 					title.append(Txt.s("hint.title.elytra", "Elytra"));
 					lines.add(new Line(key(keys.keySprint), nanotechbody.form.EnergyRules.affords(player, nanotechbody.form.EnergyRules.ELYTRA_BOOST)

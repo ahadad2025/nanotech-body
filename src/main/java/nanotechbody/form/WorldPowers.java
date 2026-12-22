@@ -12,8 +12,8 @@ public final class WorldPowers {
 
 	/** The power bits switched off here (on the server: this world's; in a player's game: the world they're playing in). */
 	public static volatile long off = 0L;
-	/** How far the grapple arm reaches (blocks; /nanoworld grapple, 1.16.1): 64 unless set, from 8 to 512. */
-	public static final int GRAPPLE_DEFAULT = 64;
+	/** How far the grapple arm reaches (blocks; /nanoworld grapple, 1.16.1): 160 unless set (64 before 1.32.0), from 8 to 512. */
+	public static final int GRAPPLE_DEFAULT = 160;
 	public static final int GRAPPLE_MIN = 8;
 	public static final int GRAPPLE_MAX = 512;
 	public static volatile int grappleRange = GRAPPLE_DEFAULT;
@@ -26,12 +26,24 @@ public final class WorldPowers {
 	/** A mace smash leaves the ground whole here (/nanoworld craters off; see MaceSmash). */
 	public static volatile boolean noCraters = false;
 
+	/**
+	 * (1.32.0) When the light of the Bloom's own glowing blocks keeps monsters away (/nanoworld bloomlight; see BloomLight):
+	 * placed (the default: in the Bloom, only the ones someone placed), always, or never.
+	 */
+	public enum BloomGlow {
+		PLACED, ALWAYS, NEVER
+	}
+
+	public static volatile BloomGlow bloomGlow = BloomGlow.PLACED;
+
 	/** Flag bits for the world's settings, as kept and sent. */
 	public static final int FREE_PLAY = 1;
 	public static final int NO_STARTER = 2;
 	// (4 is retired: worlds from before 1.8.0 may still have it set, so it stays unused)
 	public static final int NO_CHILL = 8;
 	public static final int NO_CRATERS = 16;
+	public static final int BLOOM_GLOW_ALWAYS = 32;
+	public static final int BLOOM_GLOW_NEVER = 64;
 
 	/** Does this world let anyone use this power (and powers at all)? */
 	public static boolean allows(final long bit) {
@@ -39,7 +51,8 @@ public final class WorldPowers {
 	}
 
 	public static int flags() {
-		return (freePlay ? FREE_PLAY : 0) | (noStarter ? NO_STARTER : 0) | (noChill ? NO_CHILL : 0) | (noCraters ? NO_CRATERS : 0);
+		return (freePlay ? FREE_PLAY : 0) | (noStarter ? NO_STARTER : 0) | (noChill ? NO_CHILL : 0) | (noCraters ? NO_CRATERS : 0)
+			| (bloomGlow == BloomGlow.ALWAYS ? BLOOM_GLOW_ALWAYS : bloomGlow == BloomGlow.NEVER ? BLOOM_GLOW_NEVER : 0);
 	}
 
 	public static void setFlags(final int flags) {
@@ -47,5 +60,6 @@ public final class WorldPowers {
 		noStarter = (flags & NO_STARTER) != 0;
 		noChill = (flags & NO_CHILL) != 0;
 		noCraters = (flags & NO_CRATERS) != 0;
+		bloomGlow = (flags & BLOOM_GLOW_ALWAYS) != 0 ? BloomGlow.ALWAYS : (flags & BLOOM_GLOW_NEVER) != 0 ? BloomGlow.NEVER : BloomGlow.PLACED;
 	}
 }

@@ -389,7 +389,7 @@ final class Gallery125Parts {
 				final Vec3 off = Vec3.directionFromRotation((float) Math.toDegrees(pitch), (float) Math.toDegrees(yaw));
 				final String which = k == 0 ? "the shut one" : "the open one";
 				log(part, String.format(Locale.ROOT, "%s: the arm aimed 6 degrees off finds %s, aimed at it %s; the swarm shot 6 degrees off %s, at it %s (expect nothing and the Lurker for the shut one, the Lurker each time for the open one)",
-					which, name(nanotechbody.form.YankRules.aim(p, eye, off, null)), name(nanotechbody.form.YankRules.aim(p, eye, right, null)),
+					which, name(nanotechbody.form.YankRules.aim(p, eye, off, null, true, true)), name(nanotechbody.form.YankRules.aim(p, eye, right, null, true, true)),
 					name(nanotechbody.form.SwarmShotRules.aim(p, eye, off, null, true)), name(nanotechbody.form.SwarmShotRules.aim(p, eye, right, null, true))));
 			}
 		});
@@ -446,7 +446,11 @@ final class Gallery125Parts {
 			client.player.setXRot((float) -Math.toDegrees(Math.atan2(at.y - eye.y, Math.hypot(at.x - eye.x, at.z - eye.z))));
 		});
 		context.waitTicks(3);
-		context.runOnClient(client -> nanotechbody.client.NanoInput.send(new nanotechbody.net.NanoPayloads.Yank(l[0].getId())));
+		context.runOnClient(client -> {
+			nanotechbody.client.NanoInput.send(new nanotechbody.net.NanoPayloads.Yank(l[0].getId()));
+			nanotechbody.client.NanoInput.send(new nanotechbody.net.NanoPayloads.Action(nanotechbody.net.NanoPayloads.Action.YANK_PULL));
+			nanotechbody.client.NanoInput.send(new nanotechbody.net.NanoPayloads.Action(nanotechbody.net.NanoPayloads.Action.UNYANK));
+		});
 		context.waitTicks(30);
 		server.runOnServer(s -> log(part, "grabbed with the arm while shut: " + (l[0].hidden() ? "still shut" : "awake") + ", now "
 			+ String.format(Locale.ROOT, "%.1f", l[0].distanceTo(player(s))) + " blocks from you (expect awake, pulled in)"));

@@ -102,8 +102,8 @@ public class NaniteSwarm extends Monster {
 	}
 
 	/**
-	 * Where one may come into the world on its own: in the dark (as any monster), and only deep down (below y 0, out of
-	 * sight of the sky), with no more than a couple of others about. None when nanite mobs are off in this world (see
+	 * Where one may come into the world on its own: in the dark (as any monster), and only deep down (below y 0, or in the Deep
+	 * Bloom or a Hive; out of sight of the sky), with no more than a couple of others about. None when nanite mobs are off in this world (see
 	 * WorldRules).
 	 */
 	public static boolean canSpawn(final EntityType<NaniteSwarm> type, final ServerLevelAccessor level, final EntitySpawnReason reason, final BlockPos pos,
@@ -114,7 +114,9 @@ public class NaniteSwarm extends Monster {
 		if (reason != EntitySpawnReason.NATURAL) {
 			return true;
 		}
-		if (pos.getY() >= NaniteMobs.CAVES_BELOW || level.canSeeSky(pos) || NaniteMobs.rate() <= 0) {
+		// (1.32.0) at home in the Deep Bloom and in a Hive, however high up (the Deep Bloom is mostly over y 0, so none ever came there)
+		final boolean home = level.getBiome(pos).is(nanotechbody.bloom.BloomKeys.DEEP) || nanotechbody.hive.HiveRules.inHive(level, pos);
+		if (pos.getY() >= NaniteMobs.CAVES_BELOW && !home || level.canSeeSky(pos) || NaniteMobs.rate() <= 0) {
 			return false;
 		}
 		if (level.getBiome(pos).is(net.minecraft.world.level.biome.Biomes.DEEP_DARK)) {

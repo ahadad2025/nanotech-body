@@ -93,6 +93,7 @@ public final class BloomMobs {
 	}
 
 	static void init() {
+		BloomNights.init();
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(output -> {
 			output.accept(GLIMMER_SPAWN_EGG);
 			output.accept(TUMBLER_SPAWN_EGG);

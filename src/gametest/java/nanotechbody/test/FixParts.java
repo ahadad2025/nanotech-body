@@ -158,8 +158,10 @@ final class FixParts {
 		context.waitTicks(5);
 		ActionScreenshots.lookFrom(X + 4.5, GROUND + 3.0, 4.0, X - 1.5, GROUND + 4.0, 9.0);
 		context.waitTicks(3);
-		context.getInput().pressKey(options -> options.keyUse);
+		ActionScreenshots.reelStart(context);
 		final String[] grabbed = {"nothing"};
+		// (one click, held: from 1.32.0 the arm holds on until the button's let go of)
+		context.getInput().holdKey(options -> options.keyUse);
 		for (int t = 0; t < 40; t++) {
 			context.runOnClient(client -> {
 				final GrappleHold hold = GrappleRules.hold(client.player);
@@ -170,6 +172,8 @@ final class FixParts {
 			});
 			ActionScreenshots.snap(context, String.format("clip-grappleleaves-%02d", t));
 		}
+		context.getInput().releaseKey(options -> options.keyUse);
+		ActionScreenshots.reelStop(context);
 		context.waitTicks(10);
 		context.runOnClient(client -> {
 			final net.minecraft.client.player.LocalPlayer p = client.player;

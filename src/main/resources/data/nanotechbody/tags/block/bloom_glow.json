@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "nanotechbody:lattice",
+    "nanotechbody:glimleaf",
+    "nanotechbody:lattice_seedling",
+    "nanotechbody:cube_bloom",
+    "nanotechbody:bloomstone",
+    "nanotechbody:glimroot",
+    "nanotechbody:nanite_pool",
+    "nanotechbody:bloom_core",
+    "nanotechbody:hive_vault"
+  ]
+}

@@ -64,7 +64,7 @@ public class Lurker extends Monster {
 			.add(Attributes.MOVEMENT_SPEED, 0.28).add(Attributes.FOLLOW_RANGE, 20.0).add(Attributes.KNOCKBACK_RESISTANCE, 0.3);
 	}
 
-	/** Where one may come on its own: on the Bloom's moss, in the dark (as any monster). */
+	/** Where one may come on its own: on the Bloom's moss, in the dark (as any monster). (Most of them: see BloomNights.) */
 	public static boolean canSpawn(final EntityType<Lurker> type, final ServerLevelAccessor level, final EntitySpawnReason reason, final BlockPos pos,
 		final RandomSource random) {
 		return Monster.checkMonsterSpawnRules(type, level, reason, pos, random)
@@ -228,9 +228,11 @@ public class Lurker extends Monster {
 		}
 	}
 
-	/** Dark enough to hunt: the night, or shade. */
+	/** Dark enough to hunt: the night, or shade. (1.32.0: the Bloom's own glow, charged lattice or a core say, is dark enough too.) */
 	private boolean dark() {
-		return this.level().getMaxLocalRawBrightness(this.blockPosition()) <= 9;
+		final BlockPos at = this.blockPosition();
+		return this.level().getMaxLocalRawBrightness(at) <= 9
+			|| this.level() instanceof ServerLevel level && BloomLight.uncounted(level, at) && BloomLight.brightness(level, at) <= 9;
 	}
 
 	/** Would it pass for moss here (moss, grass or dirt under it)? */

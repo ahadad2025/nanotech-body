@@ -53,4 +53,17 @@ public final class Friendly {
 	public static boolean hostile(final Entity entity, final Player by) {
 		return entity instanceof Enemy || entity instanceof Mob mob && mob.getTarget() == by;
 	}
+
+	/**
+	 * (1.32.0) Does this fight you without being asked to: a monster (not a neutral one minding its own business, like an
+	 * enderman, a zombified piglin or a piglin), or any mob that's after you? It's all a swarm may pick for itself.
+	 */
+	public static boolean fights(final Entity entity, final Player by) {
+		if (!hostile(entity, by)) {
+			return false;
+		}
+		final boolean neutral = entity instanceof net.minecraft.world.entity.NeutralMob
+			|| entity instanceof net.minecraft.world.entity.monster.piglin.AbstractPiglin;
+		return !neutral || entity instanceof Mob mob && (mob.getTarget() == by || mob.isAggressive());
+	}
 }
