@@ -57,6 +57,9 @@ public final class ThrustLook {
 		long seenNanos;
 	}
 
+	/** (1.32.0) How far over flying on after a swing leans you (1: flat out). */
+	private static final float FLYING_ON = 0.42F;
+
 	private static final Map<Integer, State> STATES = new HashMap<>();
 	private static long lastCleanup;
 
@@ -116,7 +119,9 @@ public final class ThrustLook {
 		final float yaw = player.getYRot() * Mth.DEG_TO_RAD;
 		final float pitch = player.getXRot() * Mth.DEG_TO_RAD;
 		final double along = vx * -Mth.sin(yaw) * Mth.cos(pitch) + vy * -Mth.sin(pitch) + vz * Mth.cos(yaw) * Mth.cos(pitch);
-		final float wantTilt = on ? (float) NanoMath.clamp(along / ThrustRules.CRUISE, 0.0, 1.0) * 0.92F : 0.0F;
+		// (1.32.0: flying on after a swing on the grapple arm leans you into it the same way, not as far, and without the jets)
+		final float wantTilt = on ? (float) NanoMath.clamp(along / ThrustRules.CRUISE, 0.0, 1.0) * 0.92F
+			: GrappleLook.flyingOn(player) ? (float) NanoMath.clamp(along / ThrustRules.CRUISE, 0.0, 1.0) * FLYING_ON : 0.0F;
 		state.tilt += (wantTilt - state.tilt) * 0.16F;
 		final float wantPower = on ? ThrustRules.power(speed) : 0.0F;
 		state.power += (wantPower - state.power) * 0.3F;

@@ -1343,7 +1343,7 @@ public final class PowerWheel extends Screen {
 			case WALL -> put(slots, FIGHT, new Slot(Txt.s("wheel.pull_wall_in", "Pull the wall in"), Txt.s("wheel.back_into_body", "Back into your body."), null, icon(Items.SHIELD),
 				() -> act(NanoPayloads.Action.UNWALL)).quick(Txt.s("wheel.let_go_of", "let go of %s", key(NanoInput.WALL_KEY))));
 			case GRAPPLE -> put(slots, MOVE + 3, new Slot(Txt.s("wheel.let_go", "Let go"), Txt.s("wheel.let_go_grapple", "Let go of the grapple arm's hold."), null, icon(Items.LEAD),
-				() -> act(NanoPayloads.Action.UNGRAPPLE)).quick(Txt.s("wheel.or", "%s or %s", jump, crouch)));
+				() -> act(NanoPayloads.Action.UNGRAPPLE)).quick(Txt.s("wheel.let_go_of", "let go of %s", key(Minecraft.getInstance().options.keyUse))));
 			case PLATFORM -> put(slots, MOVE + 5, new Slot(Txt.s("wheel.platform_in", "Take the platform in"), Txt.s("wheel.platform_in.does",
 				"Back onto your own legs (in the air, a soft landing catches you)."), null, icon(Items.SCAFFOLDING),
 				() -> act(NanoPayloads.Action.UNPLATFORM)).quick(Txt.s("wheel.twice", "%s twice", jump)));
@@ -1436,17 +1436,18 @@ public final class PowerWheel extends Screen {
 				icon(Items.SHIELD), () -> act(NanoPayloads.Action.WALL))
 				.quick(Txt.s("wheel.hold", "hold %s", key(NanoInput.WALL_KEY))), nanotechbody.form.EnergyRules.WALL_START, nanotechbody.form.EnergyRules.WALL * 20.0F));
 		}
-		if (state.feature(NanoFeatures.GRAPPLE)) {
-			final BlockHitResult aim = NanoInput.grappleAim(player);
-			put(slots, MOVE + 3, priced(player, new Slot(Txt.s("wheel.grapple", "Grapple arm"), Txt.s("wheel.grapple.does", "Shoot an arm at the block you're looking at and reel yourself in."),
+		if (state.feature(NanoFeatures.GRAPPLE) && NanoInput.grappleHeld(player)) {
+			// (1.32.0) the arm has hold of something: the wheel lets go of it
+			put(slots, MOVE + 3, new Slot(Txt.s("wheel.grapple.let_go", "Let go"), Txt.s("wheel.grapple.let_go.does", "The grapple arm lets go of what it's holding on to."),
+				null, icon(Items.LEAD), () -> NanoInput.grappleLetGo(player)).id("grapple"));
+		} else if (state.feature(NanoFeatures.GRAPPLE)) {
+			final boolean aimed = NanoInput.grappleMobAim(player) != null || NanoInput.grappleAim(player) != null;
+			put(slots, MOVE + 3, priced(player, new Slot(Txt.s("wheel.grapple", "Grapple arm"), Txt.s("wheel.grapple.does2", "Shoot an arm at the block or mob you're looking at. It holds on until you right-click: swing from it, or hold jump to pull yourself to it."),
 				first(form == NanoForm.GRAPPLE ? null : switchWhyNot(form, NanoForm.GRAPPLE), busy,
-					aim == null ? Txt.s("wheel.grapple.why_not", "Look at a block up to %s blocks away", (int) nanotechbody.form.GrappleRules.range()) : null), icon(Items.LEAD), () -> {
-					final BlockHitResult target = NanoInput.grappleAim(player);
-					if (target != null) {
-						NanoInput.send(new NanoPayloads.Grapple(target.getLocation()));
-					}
-				}).quick(nanotechbody.form.NanoUse.choice(player) == nanotechbody.form.NanoUse.GRAPPLE
-					? Txt.s("wheel.grapple.gesture", "right-click far away with an empty hand") : null), nanotechbody.form.EnergyRules.GRAPPLE, 0.0F));
+					aimed ? null : Txt.s("wheel.grapple.why_not2", "Look at a block or a mob up to %s blocks away", (int) nanotechbody.form.GrappleRules.range())),
+				icon(Items.LEAD), () -> NanoInput.grappleFromWheel(NanoInput.grappleMobAim(player), NanoInput.grappleAim(player)))
+				.quick(nanotechbody.form.NanoUse.choice(player) == nanotechbody.form.NanoUse.GRAPPLE
+					? Txt.s("wheel.grapple.gesture2", "hold right-click far away with an empty hand") : null).id("grapple"), nanotechbody.form.EnergyRules.GRAPPLE, 0.0F));
 		}
 
 		// powers on top of the form

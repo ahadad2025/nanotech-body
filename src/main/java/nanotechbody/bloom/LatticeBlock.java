@@ -17,7 +17,8 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 /**
  * Lattice: a frame of cubes round a pane of glass, glowing softly, what the Bloom's trees are made of. (1.27.0) Lightning
  * charges it: struck lattice, and the lattice joined to it, blazes for a minute (light 12, sparks crackling over it),
- * gives a full redstone signal all round, and feeds a little energy to anyone with nanites in them beside it.
+ * gives a full redstone signal all round, and feeds a little energy to anyone with nanites in them beside it. (1.32.0) It
+ * remembers whether someone placed it (see Placed).
  */
 public class LatticeBlock extends TransparentBlock {
 	public static final BooleanProperty CHARGED = BooleanProperty.create("charged");
@@ -26,12 +27,17 @@ public class LatticeBlock extends TransparentBlock {
 
 	public LatticeBlock(final Properties properties) {
 		super(properties);
-		this.registerDefaultState(this.stateDefinition.any().setValue(CHARGED, false));
+		this.registerDefaultState(this.stateDefinition.any().setValue(CHARGED, false).setValue(Placed.PLACED, false));
 	}
 
 	@Override
 	protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(CHARGED);
+		builder.add(CHARGED, Placed.PLACED);
+	}
+
+	@Override
+	public @org.jspecify.annotations.Nullable BlockState getStateForPlacement(final net.minecraft.world.item.context.BlockPlaceContext context) {
+		return Placed.by(super.getStateForPlacement(context), context);
 	}
 
 	/** Charged: on, and off again in a minute (or a little more: they don't all go out at once). */

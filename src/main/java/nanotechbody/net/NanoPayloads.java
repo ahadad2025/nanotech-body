@@ -57,9 +57,9 @@ public final class NanoPayloads {
 		public static final int UNTHRUST = 12;
 		/** Go back to your own skin (double-tap crouch while copying someone's). */
 		public static final int UNMIMIC = 13;
-		/** Let go of the grapple arm's hold (jump or crouch while it pulls you, or it got stuck). */
+		/** Let go of the grapple arm's hold. */
 		public static final int UNGRAPPLE = 14;
-		/** The grapple arm has pulled you all the way there. */
+		/** The grapple arm has reeled you up to a wall: the wall climber takes over, if it's on. */
 		public static final int GRAPPLE_ARRIVED = 15;
 		/** Stop copying a mob: back to your own body. */
 		public static final int UNMOB = 16;
@@ -139,6 +139,10 @@ public final class NanoPayloads {
 		public static final int SHARE = 63;
 		/** (1.30.0) Jumped twice while the rain held you: it lets go (until you land), for the thrusters or the glider. */
 		public static final int RAIN_LET_GO = 64;
+		/** (1.32.0) The grapple arm has hold of a mob: a double-click (pull it to you), letting go of the button, one click held (it holds you). */
+		public static final int YANK_PULL = 65;
+		public static final int UNYANK = 66;
+		public static final int YANK_HOLD = 67;
 
 		public static final Type<Action> TYPE = new Type<>(id("action"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Action> CODEC =
@@ -335,7 +339,7 @@ public final class NanoPayloads {
 	}
 
 	/** Right-clicked a far block with an empty hand: the grapple arm grabs this spot (the world checks it can see it). */
-	/** Player to world: the grapple arm at a far mob, to grab it and reel it in (see YankRules). */
+	/** Player to world: the grapple arm at a far mob, to grab it (see YankRules). */
 	public record Yank(int entityId) implements CustomPacketPayload {
 		public static final Type<Yank> TYPE = new Type<>(id("yank"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Yank> CODEC =

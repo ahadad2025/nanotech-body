@@ -27,19 +27,30 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The world's side of the grapple arm on a mob (see {@link YankRules}): it checks the grab (in reach, in plain sight,
- * a mob the arm may take), tells everyone so they see the arm go out, and reels the mob in to just in front of you,
- * quick while it's far and slowing as it gets close, a little up off the ground so it clears bumps on the way. It's
- * set down gently: no fall damage from the trip. A hostile mob takes a little damage the whole time the hand holds it.
+ * a mob the arm may take) and tells everyone so they see the arm go out.
+ * <p>
+ * (1.32.0) The arm has hold of the mob from the first click, and your game says a moment later which it is. One click, held:
+ * the mob holds you, and you're put on its strand as the grapple arm, the way you'd be on a block's (see GrappleRules).
+ * Two: it's pulled to you, quick while it's far and slowing as it gets close, a little up off the ground so it clears bumps
+ * on the way, and let go of there; or, with the second click held, it stays in your grip as you turn and walk (that costs a
+ * little energy). It's set down gently (no fall damage from the trip), and a hostile mob takes a little damage the whole
+ * time the hand has it.
  */
 public final class YankServer {
 	private YankServer() {
 	}
 
-	/** A pull in progress. */
+	/** The arm has hold of a mob. */
 	private static final class Run {
 		final int target;
 		final long start;
 		int ticks;
+		/** (1.32.0) A double-click: it's being pulled in, for this long now (ticks). Until your game says, it's just held. */
+		boolean pull;
+		int pulled;
+		/** Is the button still held (then it isn't let go of once it's here)? And has it got here? */
+		boolean held = true;
+		boolean here;
 		/** How fast it's moving the mob (follows the pull smoothly, so it doesn't jerk). */
 		Vec3 speed = Vec3.ZERO;
 		/** The closest it's been to the spot, and how many ticks since it last got closer (stuck behind something?). */
@@ -61,32 +72,72 @@ public final class YankServer {
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> RUNS.remove(handler.getPlayer().getUUID()));
 	}
 
+	/** (1.32.0) It was a double-click: the mob's pulled to you. */
+	public static void pull(final ServerPlayer player) {
+		final Run run = RUNS.get(player.getUUID());
+		if (run != null) {
+			run.pull = true;
+			run.held = true;
+			NanoServer.grappleRefund(player); // (its first click went for the block behind the mob: a double-click pays once)
+		}
+	}
+
+	/** (1.32.0) It was one click, held: the mob holds you, and you're on its strand the way you'd be on a block's. */
+	public static void hold(final ServerPlayer player) {
+		final Run run = RUNS.get(player.getUUID());
+		final Entity target = run == null ? null : player.level().getEntity(run.target);
+		if (target == null || !target.isAlive()) {
+			return;
+		}
+		final nanotechbody.form.GrappleHold hold = new nanotechbody.form.GrappleHold(target.getBoundingBox().getCenter(), target.blockPosition(),
+			net.minecraft.core.Direction.UP, run.start, target.getId());
+		if (NanoServer.holdMob(player, hold, run.ticks)) {
+			RUNS.remove(player.getUUID());
+			arm(player, -1, player.level().getGameTime());
+		} else {
+			end(player, run, target);
+		}
+	}
+
+	/** (1.32.0) You've let go of the button: the hand lets go of the mob (one still on its way to you, once it's here). */
+	public static void letGo(final ServerPlayer player) {
+		final Run run = RUNS.get(player.getUUID());
+		if (run != null && run.pull && !run.here) {
+			run.held = false;
+		} else if (run != null) {
+			end(player, run, player.level().getEntity(run.target));
+		}
+	}
+
 	/**
 	 * Is this player's arm free to grab a mob (the forms the grapple arm works in, but not while it's reeling you in)? In
 	 * water too (1.30.1): a squid or a drowned is grabbed and pulled to you like anything else.
 	 */
 	private static boolean free(final ServerPlayer player, final NanoState state) {
-		final NanoForm form = state.form();
 		return state.feature(NanoFeatures.GRAPPLE) && !player.isSpectator() && !player.isPassenger() && !player.getAbilities().flying
-			&& player.isAlive()
-			&& (form == NanoForm.HUMAN || form == NanoForm.GLIDER || form == NanoForm.THRUST || form == NanoForm.CLIMB);
+			&& player.isAlive() && YankRules.from(state.form());
 	}
 
 	private static void start(final ServerPlayer player, final int entityId) {
 		final NanoState state = NanoAttachments.get(player);
-		if (!free(player, state) || RUNS.containsKey(player.getUUID())) {
+		if (!free(player, state)) {
 			return;
 		}
 		final Entity target = player.level().getEntity(entityId);
-		if (target == null || !YankRules.grabbable(target, player)) {
+		if (target == null || !YankRules.holdable(target)) {
 			return;
 		}
 		final double distance = player.getEyePosition().distanceTo(target.getBoundingBox().getCenter());
 		if (distance < 2.0 || distance > YankRules.range() + 2.0 || !player.hasLineOfSight(target)) {
 			return;
 		}
-		if (!NanoServer.spend(player, EnergyRules.GRAPPLE)) {
+		// one mob at a time: the last one's let go of (free, when a double-click's second click locks on to another than its first)
+		final Run before = RUNS.get(player.getUUID());
+		if (!(before != null && !before.pull) && !NanoServer.spend(player, EnergyRules.GRAPPLE)) {
 			return;
+		}
+		if (before != null) {
+			end(player, before, player.level().getEntity(before.target));
 		}
 		if (target instanceof nanotechbody.bloom.Lurker lurker) {
 			// (1.25.0) grabbed in its sleep, a Lurker wakes (it would have stayed rooted to its block)
@@ -101,7 +152,7 @@ public final class YankServer {
 		NanotechBody.event("{} grabbed a {} with the grapple arm", player.getName().getString(), target.getType().getDescription().getString());
 	}
 
-	/** Every tick, for every player: a pull in progress goes on (or ends). */
+	/** Every tick, for every player: the hand keeps hold of its mob, and pulls it in if that's what you're doing (or lets go). */
 	public static void tick(final ServerPlayer player) {
 		final Run run = RUNS.get(player.getUUID());
 		if (run == null) {
@@ -109,19 +160,32 @@ public final class YankServer {
 		}
 		run.ticks++;
 		final Entity target = player.level().getEntity(run.target);
-		if (target == null || !target.isAlive() || !free(player, NanoAttachments.get(player)) || !YankRules.grabbable(target, player)
-			|| run.ticks > YankRules.timeout() || player.distanceTo(target) > YankRules.range() + 8.0) {
-			end(player, run, target, false);
+		if (target == null || !free(player, NanoAttachments.get(player)) || !YankRules.holdable(target)
+			|| player.distanceTo(target) > YankRules.range() + 8.0) {
+			end(player, run, target);
 			return;
 		}
-		if (run.ticks < YankRules.SHOOT) {
+		final int shoot = nanotechbody.form.GrappleRules.shoot(player);
+		if (run.ticks < shoot) {
 			return; // the arm is still on its way out
 		}
-		if (run.ticks == YankRules.SHOOT) {
+		if (run.ticks == shoot) {
 			// the hand grabs hold: a clank where it grabbed
 			sound(player, target.getBoundingBox().getCenter(), NanoSounds.GRAPPLE_LATCH, 0.9F);
 		}
-		if (YankRules.squeezes(run.ticks) && target instanceof LivingEntity living && YankRules.hostile(target, player)) {
+		if (!run.pull) {
+			if (run.ticks > YankRules.UNDECIDED) {
+				run.pull = true;
+				run.held = false;
+			}
+			return;
+		}
+		if (!YankRules.grabbable(target, player)) {
+			player.sendOverlayMessage(Txt.t("nano_server.cant_pull", "Can't pull that one: hold right-click to go to it"));
+			end(player, run, target);
+			return;
+		}
+		if (YankRules.squeezes(run.pulled) && target instanceof LivingEntity living && YankRules.hostile(target, player)) {
 			// the hand squeezes: a hostile mob takes a little damage the whole time it's held (no knockback: the hand has it)
 			final Vec3 motion = living.getDeltaMovement();
 			if (living.hurtServer(player.level(), nanotechbody.NanoDamage.of(player.level(), nanotechbody.NanoDamage.GRAPPLE_SQUEEZE, null, player), YankRules.SQUEEZE_DAMAGE)) {
@@ -129,36 +193,45 @@ public final class YankServer {
 				living.setDeltaMovement(motion);
 			}
 			if (!living.isAlive()) {
-				end(player, run, living, false);
+				end(player, run, living);
 				return;
 			}
 		}
+		run.pulled++;
 		final double give = YankRules.give(target);
 		if (give < 0.05) {
 			// too big or too heavy to move: the hand holds on for a moment, then lets go
-			if (run.ticks >= YankRules.SHOOT + YankRules.TUG) {
-				player.sendOverlayMessage(Txt.t("nano_server.too_heavy", "Too heavy to pull"));
-				end(player, run, target, false);
+			if (run.pulled > YankRules.TUG) {
+				player.sendOverlayMessage(Txt.t("nano_server.too_heavy2", "Too heavy to pull: hold right-click to go to it"));
+				end(player, run, target);
 			}
 			return;
 		}
-		final Vec3 spot = YankRules.spot(player);
-		final Vec3 to = spot.subtract(target.position());
+		final Vec3 to = YankRules.spot(player).subtract(target.position());
 		final double distance = to.length();
-		if (distance < YankRules.ARRIVE) {
-			end(player, run, target, true);
-			return;
-		}
-		if (distance < run.best - 0.05) {
-			run.best = distance;
-			run.stuck = 0;
-		} else if (++run.stuck > 10) {
-			end(player, run, target, false); // something's in the way
+		run.here |= distance < YankRules.ARRIVE;
+		if (!run.held) {
+			if (run.here) {
+				end(player, run, target);
+				return;
+			}
+			if (distance < run.best - 0.05) {
+				run.best = distance;
+				run.stuck = 0;
+			} else if (++run.stuck > YankRules.STUCK) {
+				end(player, run, target); // something's in the way
+				return;
+			}
+		} else if (run.here && !NanoServer.drain(player, nanotechbody.form.GrappleRules.REEL_COST)) {
+			// (1.32.0) keeping it in your grip costs a little energy as it goes (fair play), and out of it, it's let go
+			player.sendOverlayMessage(Txt.t("energy.out", "Out of energy"));
+			end(player, run, target);
 			return;
 		}
 		// quick while it's far, slowing for the last few blocks; a little lift while it's still out there clears bumps
-		final double speed = Math.min(YankRules.REEL, 0.12 + distance * 0.18) * give;
-		Vec3 want = to.scale(speed / distance);
+		final double most = YankRules.REEL * nanotechbody.form.GrappleRules.faster(player);
+		final double speed = Math.min(most, run.here ? distance * 0.35 : 0.12 + distance * 0.18) * give;
+		Vec3 want = distance < 1.0E-3 ? Vec3.ZERO : to.scale(speed / distance);
 		if (distance > 2.5) {
 			want = want.add(0.0, 0.1 * give, 0.0);
 		}
@@ -168,16 +241,16 @@ public final class YankServer {
 		target.resetFallDistance();
 	}
 
-	/** The arm lets go (it got the mob here, it gave up, or you can't hold it any more). */
-	private static void end(final ServerPlayer player, final Run run, final Entity target, final boolean arrived) {
+	/** The arm lets go (you did, it's here, it's stuck, or you can't hold it any more). */
+	private static void end(final ServerPlayer player, final Run run, final Entity target) {
 		RUNS.remove(player.getUUID());
 		if (target != null && target.isAlive()) {
 			// set down gently where it is (most of its speed gone, nothing left over to fall from)
-			if (run.ticks > YankRules.SHOOT) {
-				target.setDeltaMovement(target.getDeltaMovement().scale(arrived ? 0.15 : 0.4));
+			if (run.pulled > 0) {
+				target.setDeltaMovement(target.getDeltaMovement().scale(run.here ? 0.15 : 0.4));
 				target.syncVelocity = true;
+				target.resetFallDistance();
 			}
-			target.resetFallDistance();
 		}
 		arm(player, -1, player.level().getGameTime());
 		if (run.ticks > YankRules.SHOOT && player.isAlive()) {
@@ -201,9 +274,14 @@ public final class YankServer {
 		player.level().playSound(null, at.x, at.y, at.z, sound, SoundSource.PLAYERS, volume, 0.95F + player.getRandom().nextFloat() * 0.1F);
 	}
 
-	/** Is this player's arm reeling a mob in right now (tests)? */
+	/** Has this player's arm got hold of a mob right now, to pull it in (or not known yet: see Run) (tests)? This one? */
 	public static boolean pulling(final ServerPlayer player) {
 		return RUNS.containsKey(player.getUUID());
+	}
+
+	public static boolean pulls(final ServerPlayer player, final Entity mob) {
+		final Run run = RUNS.get(player.getUUID());
+		return run != null && mob != null && run.target == mob.getId();
 	}
 
 	/** How many times the hand has hurt the mob it's holding now (tests), or -1 if it isn't holding one. */

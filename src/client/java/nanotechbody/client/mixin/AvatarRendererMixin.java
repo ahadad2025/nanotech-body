@@ -63,6 +63,17 @@ public abstract class AvatarRendererMixin {
 			: rise != 0.0 ? original.add(0.0, rise, 0.0) : original;
 	}
 
+	/** (1.32.0) Hanging from the grapple arm's strand: the whole body leans along it, from its hands (see GrappleLook.lean). */
+	@Inject(method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V", at = @At("HEAD"))
+	private void nanotech$hangFromStrand(final AvatarRenderState state, final PoseStack poseStack, final float bodyRot, final float scale, final CallbackInfo ci) {
+		final org.joml.Vector3f lean = ((FabricRenderState) state).getData(CloudRegistry.LEAN);
+		if (lean != null) {
+			poseStack.translate(0.0F, (float) nanotechbody.form.GrappleRules.HANDS, 0.0F);
+			poseStack.rotate(nanotechbody.client.look.GrappleLook.turn(lean));
+			poseStack.translate(0.0F, (float) -nanotechbody.form.GrappleRules.HANDS, 0.0F);
+		}
+	}
+
 	/** How much of the view's catching up on a step the body does too (all of it would sink its feet into the ledge). */
 	@org.spongepowered.asm.mixin.Unique
 	private static final double FLOW_BODY = 0.0;
@@ -277,6 +288,7 @@ public abstract class AvatarRendererMixin {
 		}
 		// the grapple arm: reaching out to the spot it grabbed
 		((FabricRenderState) state).setData(CloudRegistry.GRAPPLE, nanotechbody.client.look.GrappleLook.update(player, partialTicks));
+		((FabricRenderState) state).setData(CloudRegistry.LEAN, nanotechbody.client.look.GrappleLook.lean(player, partialTicks));
 		// the nano tool's other hand: darting out for what a dug block dropped
 		final nanotechbody.client.look.GrabLook.Pose grab = nanotechbody.client.look.GrabLook.update(player, partialTicks);
 		// (only a body with arms reaches out: anything else has the drop fly to it, see GrabStrand)

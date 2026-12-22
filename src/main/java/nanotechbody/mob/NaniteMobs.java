@@ -36,7 +36,7 @@ import org.jspecify.annotations.Nullable;
  * it is loose cubes (with a few cyan glints), its name says so ("Nanite Cow"), it has a trick or two of its own (see
  * NaniteMobTricks), and it may drop Seed Nanites. (1.19.5, Adam's numbers) A third of the animals out in the open and a
  * fifth of everything else (monsters in the open, in caves, in the Nether and the End); a quarter in the deep dark; seven in
- * ten in the Nanite Bloom (whose own creatures are nanites already, and never become nanite mobs). An animal's nanites
+ * ten in the Nanite Bloom and the Deep Bloom, and all of them in a Hive (the Bloom's own creatures are nanites already, and never become nanite mobs). An animal's nanites
  * more often leave iron nuggets than Seed Nanites. Whoever runs the world can change how common they are, or switch them off
  * (/nanoworld nanitemobs). Whether a mob is one is saved with it, and copied to what it turns into (a cured zombie
  * villager, a zombie that drowns...). When one dies (1.19.0), a third of the time its nanites leave it and fly into
@@ -62,7 +62,7 @@ public final class NaniteMobs {
 
 	/**
 	 * The usual chances: under the sky (animals and the like, monsters), under cover (shallow, deep), the deep dark, the
-	 * Nether, the End, and the Nanite Bloom. (Till 1.19.5: 0.03, 0.05, 0.07, 0.12, 0.25, 0.06 and 0.08, no Bloom.)
+	 * Nether, the End, the Nanite Bloom (1.32.0: and the Deep Bloom), and a Hive. (Till 1.19.5: 0.03, 0.05, 0.07, 0.12, 0.25, 0.06 and 0.08, no Bloom.)
 	 */
 	public static final double SURFACE_CREATURE = 1.0 / 3.0;
 	public static final double SURFACE_MONSTER = 0.2;
@@ -72,6 +72,7 @@ public final class NaniteMobs {
 	public static final double NETHER = 0.2;
 	public static final double END = 0.2;
 	public static final double BLOOM = 0.7;
+	public static final double HIVE = 1.0;
 	/** Under cover below this height (overworld), it counts as caves; under cover above it, shallow caves. */
 	public static final int CAVES_BELOW = 0;
 	/**
@@ -235,7 +236,12 @@ public final class NaniteMobs {
 		if (level.getBiome(pos).is(Biomes.DEEP_DARK)) {
 			return DEEP_DARK;
 		}
-		if (level.getBiome(pos).is(nanotechbody.bloom.BloomKeys.BIOME)) {
+		// (1.32.0) all of them in a Hive; and the Deep Bloom's as many as the Bloom's. (The accessor, not the level: while land is
+		// being made, on a thread of its own, asking the level for a block would wait for ever.)
+		if (nanotechbody.hive.HiveRules.inHive(accessor, pos)) {
+			return HIVE;
+		}
+		if (nanotechbody.bloom.BloomLight.blooms(level.getBiome(pos))) {
 			return BLOOM;
 		}
 		if (!level.canSeeSky(pos)) {

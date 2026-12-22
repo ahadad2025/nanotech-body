@@ -67,6 +67,19 @@ public final class HiveRules {
 		return Optional.empty();
 	}
 
+	/**
+	 * (1.32.0) Is this spot on the floor of a Hive's halls or arena? (Asked for each spot a monster might come to, so the
+	 * cheap look first: is it a floor a Hive has at all?)
+	 */
+	public static boolean inHive(final net.minecraft.world.level.ServerLevelAccessor accessor, final BlockPos pos) {
+		if (!(accessor instanceof ServerLevel level)) {
+			return false;
+		}
+		final BlockState floor = level.getBlockState(pos.below());
+		return (floor.is(Blocks.DEEPSLATE_TILES) || floor.is(Blocks.CRACKED_DEEPSLATE_TILES) || floor.is(Blocks.POLISHED_DEEPSLATE)
+			|| floor.is(Bloom.BLOOMSTONE)) && hiveAt(level, pos).isPresent();
+	}
+
 	private static void check(final ServerLevel level, final ServerPlayer player) {
 		if (player.isSpectator() || !player.isAlive() || level.getDifficulty() == Difficulty.PEACEFUL) {
 			return;
@@ -76,6 +89,10 @@ public final class HiveRules {
 			return;
 		}
 		nanotechbody.server.Advance.award(player, "into_the_hive");
+		// (1.32.0) its guards keep coming while its jars stand
+		if (level.getServer().getTickCount() / 20 % HiveHelp.GUARD_EVERY == 0 && jarsSet(level, hive.get())) {
+			HiveHelp.guard(level, hive.get(), player);
+		}
 		if (HivePiece.inArena(hive.get(), player.position())) {
 			rise(level, hive.get());
 		}
@@ -168,6 +185,7 @@ public final class HiveRules {
 		if (home == null) {
 			return;
 		}
+		HiveHelp.fallApart(level, home);
 		final BlockPos vault = home.offset(0, 0, -HivePiece.VAULT_OUT);
 		final HiveVaultBlockEntity entity = level.getBlockEntity(vault) instanceof HiveVaultBlockEntity found ? found : null;
 		for (ServerPlayer player : level.players()) {

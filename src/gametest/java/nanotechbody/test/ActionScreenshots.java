@@ -471,6 +471,30 @@ public class ActionScreenshots implements FabricClientGameTest {
 			if (only.contains("pics1301")) {
 				Gallery1301Parts.pictures(context, server);
 			}
+			if (only.contains("grapple132")) {
+				Grapple132Parts.grapple(context, server);
+			}
+			if (only.contains("far132")) {
+				Grapple132Parts.farOff(context, server);
+			}
+			if (only.contains("wild132")) {
+				Grapple132Parts.wild(context, server);
+			}
+			if (only.contains("swing132")) {
+				Grapple132Parts.swingChain(context, server);
+			}
+			if (only.contains("bloomnight")) {
+				Bloom132Parts.night(context, server);
+			}
+			if (only.contains("hivenight")) {
+				Bloom132Parts.hive(context, server);
+			}
+			if (only.contains("glow132")) {
+				Bloom132Parts.glow(context, server);
+			}
+			if (only.contains("swarm132")) {
+				Gallery131Parts.picks(context, server);
+			}
 			if (only.contains("swarm131")) {
 				Gallery131Parts.swarm(context, server);
 			}
@@ -2792,6 +2816,25 @@ public class ActionScreenshots implements FabricClientGameTest {
 		});
 	}
 
+	/** (1.32.0) The grapple arm out and reeling you in: right-click held, then jump held too ({@link #reelStop} lets go). */
+	static void reelStart(final ClientGameTestContext context) {
+		context.getInput().holdKey(options -> options.keyUse);
+		context.waitTicks(4);
+		context.getInput().holdKey(options -> options.keyJump);
+	}
+
+	static void reelStop(final ClientGameTestContext context) {
+		context.getInput().releaseKey(options -> options.keyJump);
+		context.getInput().releaseKey(options -> options.keyUse);
+	}
+
+	/** (1.32.0) Two quick right-clicks: the grapple arm pulls a mob all the way in. */
+	static void doubleClick(final ClientGameTestContext context) {
+		context.getInput().holdKeyFor(options -> options.keyUse, 1);
+		context.waitTicks(1);
+		context.getInput().holdKeyFor(options -> options.keyUse, 1);
+	}
+
 	/** Stands the player at a spot, empty-handed, looking straight at a point (so the crosshair is on it). */
 	private static void standLookingAt(final ClientGameTestContext context, final TestServerContext server, final double x, final double y, final double z,
 		final double tx, final double ty, final double tz) {
@@ -2809,7 +2852,7 @@ public class ActionScreenshots implements FabricClientGameTest {
 	/**
 	 * The grapple arm: an empty hand right-clicked at the top of a cliff 15 blocks away (reeled up and over the
 	 * edge), at the middle of the wall (pulled up against it, and the wall climber takes hold), let go of half
-	 * way (with a jump), a right-click with a shield in the other hand (the shield goes up, no grapple), at
+	 * way, a right-click with a shield in the other hand (the shield goes up, no grapple), at
 	 * nothing (nothing happens), in first person, and at night.
 	 */
 	private static void grapple(final ClientGameTestContext context, final TestServerContext server) {
@@ -2853,7 +2896,7 @@ public class ActionScreenshots implements FabricClientGameTest {
 				far.getType(), far.getBlockPos(), far.getLocation().distanceTo(eye));
 		});
 		snap(context, "grapple-before");
-		context.getInput().pressKey(options -> options.keyUse);
+		reelStart(context);
 		final int[] arrivedAt = {-1};
 		final double[] top = {0.0};
 		for (int frame = 0; frame < 40; frame++) {
@@ -2869,6 +2912,7 @@ public class ActionScreenshots implements FabricClientGameTest {
 			});
 			snap(context, String.format("clip-grapple-cliff-%02d", frame));
 		}
+		reelStop(context);
 		context.runOnClient(client -> System.out.printf("[nanotech-test] up the cliff: top speed %.1f blocks/s, the arm let go after %d ticks%n", top[0],
 			arrivedAt[0]));
 		logGrapple(context, "after grappling the top of the cliff");
@@ -2882,7 +2926,7 @@ public class ActionScreenshots implements FabricClientGameTest {
 			FixedCamera.set(client.player.getX() + 2.2, client.player.getY() + 2.0, client.player.getZ() - 1.6, 120.0F, 12.0F);
 			aimAt(client.player.getX(), client.player.getY() + 2.5, client.player.getZ() + 4.0, 1.0F);
 		});
-		context.getInput().pressKey(options -> options.keyUse);
+		reelStart(context);
 		for (int frame = 0; frame < 10; frame++) {
 			context.runOnClient(client -> {
 				final LocalPlayer p = client.player;
@@ -2893,13 +2937,14 @@ public class ActionScreenshots implements FabricClientGameTest {
 			});
 			snap(context, String.format("clip-grapple-close-%02d", frame));
 		}
+		reelStop(context);
 		context.waitTicks(30);
 
 		// the middle of the wall: pulled up against it, and the wall climber takes hold; crouch lets go
 		standLookingAt(context, server, sx + 2.0, GROUND, 0.5, sx + 2.0, GROUND + 4.5, CLIFF_Z);
 		FixedCamera.set(sx + 10.0, GROUND + 3.5, 6.0, 90.0F, 4.0F);
 		context.runOnClient(client -> aimAt(sx + 2.0, GROUND + 3.0, 7.0, 1.0F));
-		context.getInput().pressKey(options -> options.keyUse);
+		reelStart(context);
 		for (int frame = 0; frame < 30; frame++) {
 			context.runOnClient(client -> {
 				final LocalPlayer p = client.player;
@@ -2907,21 +2952,22 @@ public class ActionScreenshots implements FabricClientGameTest {
 			});
 			snap(context, String.format("clip-grapple-wall-%02d", frame));
 		}
+		reelStop(context);
 		logGrapple(context, "after grappling the middle of the wall");
 		context.getInput().holdKeyFor(options -> options.keyShift, 2);
 		context.waitTicks(40);
 		logGrapple(context, "after crouching to let go of the wall");
 
-		// let go half way with a jump: you keep going, up and on
+		// let go half way: you keep going, up and on
 		standLookingAt(context, server, sx - 2.0, GROUND, 0.5, sx - 2.0, CLIFF_TOP - 0.4, CLIFF_Z);
 		FixedCamera.set(sx + 9.0, GROUND + 4.0, 7.0, 90.0F, 4.0F);
-		context.getInput().pressKey(options -> options.keyUse);
+		reelStart(context);
 		for (int frame = 0; frame < 34; frame++) {
 			if (frame == 9) {
-				context.getInput().holdKeyFor(options -> options.keyJump, 2);
+				reelStop(context);
 			}
 			if (frame == 11) {
-				logGrapple(context, "just after jumping to let go");
+				logGrapple(context, "just after letting go");
 			}
 			context.runOnClient(client -> {
 				final LocalPlayer p = client.player;
@@ -2956,10 +3002,11 @@ public class ActionScreenshots implements FabricClientGameTest {
 		FixedCamera.active = false;
 		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
 		context.waitTicks(5);
-		context.getInput().pressKey(options -> options.keyUse);
+		reelStart(context);
 		for (int frame = 0; frame < 16; frame++) {
 			snap(context, String.format("clip-grapple-first-%02d", frame));
 		}
+		reelStop(context);
 		context.waitTicks(30);
 
 		// at night, from the side, partway up: the strand's light
@@ -2968,10 +3015,11 @@ public class ActionScreenshots implements FabricClientGameTest {
 		standLookingAt(context, server, sx, GROUND, 0.5, sx, CLIFF_TOP - 0.4, CLIFF_Z);
 		FixedCamera.set(sx + 7.5, GROUND + 3.4, 5.0, 90.0F, 2.0F);
 		context.runOnClient(client -> aimAt(sx, GROUND + 4.0, 7.0, 1.0F));
-		context.getInput().pressKey(options -> options.keyUse);
+		reelStart(context);
 		for (int frame = 0; frame < 8; frame++) {
 			snap(context, String.format("clip-grapple-night-%02d", frame));
 		}
+		reelStop(context);
 		context.waitTicks(30);
 		server.runCommand("time set noon");
 		setFormEverywhere(server, NanoForm.HUMAN);
@@ -6812,7 +6860,7 @@ public class ActionScreenshots implements FabricClientGameTest {
 		context.waitTicks(10);
 		context.runOnClient(client -> ClientPlayNetworking.send(new NanoPayloads.Grapple(new Vec3(x, GROUND + 6.0, 14.0))));
 		context.waitTicks(3);
-		line.accept(String.format("grapple shot: form %s, energy %.1f (99)", formNow(server), energyNow(server)));
+		line.accept(String.format("grapple shot: energy %.1f (99)", energyNow(server)));
 		waitOutOf(context, server, NanoForm.GRAPPLE, 120, null);
 		setFormEverywhere(server, NanoForm.HUMAN);
 		server.runCommand("fill " + (bx - 1) + " " + GROUND + " 14 " + (bx + 1) + " " + (GROUND + 8) + " 14 minecraft:air");

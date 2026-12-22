@@ -826,7 +826,7 @@ public final class NaniteMass extends Entity {
 		for (int i = 0; i < spots.size(); i++) {
 			final BlockPos spot = spots.get(i);
 			final boolean wet = spot != null && level.getFluidState(spot).isSourceOfType(net.minecraft.world.level.material.Fluids.WATER);
-			states.add(SeedRules.settled(blocks.state(i).rotate(rotation), wet));
+			states.add(nanotechbody.bloom.Placed.set(SeedRules.settled(blocks.state(i).rotate(rotation), wet)));
 		}
 		final SeedData seeds = SeedData.of(level);
 		if (this.owner != null) {

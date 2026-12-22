@@ -43,7 +43,8 @@ final class GrappleFarParts {
 		final float pitch = (float) -Math.toDegrees(Math.atan2(5.5 - 1.62, at - 0.5));
 		server.runCommand(String.format(Locale.ROOT, "tp @a %.2f %d %.2f -90 %.2f", X + 0.5, GROUND, Z + 0.5, pitch));
 		context.waitTicks(30);
-		context.getInput().holdKeyFor(options -> options.keyUse, 3);
+		// (1.32.0: held, and jump held to reel in; let go of once it's got you as far as it will)
+		ActionScreenshots.reelStart(context);
 		int ticks = 0;
 		boolean grabbed = false;
 		while (ticks < 260) {
@@ -55,7 +56,11 @@ final class GrappleFarParts {
 			} else if (grabbed || ticks > 40) {
 				break;
 			}
+			if (grabbed && context.computeOnClient(client -> client.player.getDeltaMovement().length()) < 0.05 && ticks > 20) {
+				break; // (there, still holding on)
+			}
 		}
+		ActionScreenshots.reelStop(context);
 		final boolean took = grabbed;
 		final int waited = ticks;
 		context.runOnClient(client -> {

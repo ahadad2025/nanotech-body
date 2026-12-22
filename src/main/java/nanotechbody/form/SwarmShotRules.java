@@ -90,6 +90,16 @@ public final class SwarmShotRules {
 		return true;
 	}
 
+	/**
+	 * (1.32.0) May a swarm pick this one for itself: Multishot's two more, the next one with Piercing, a monster near your aim
+	 * rather than the animal in it? Only what fights you: an animal is only ever stung if it's the one you aimed at. (Thrown at
+	 * a player, a swarm's others may go for other players you can hurt.) Nor does it see through a Lurker's disguise.
+	 */
+	public static boolean picks(final Entity entity, final Player by, final boolean atPlayer) {
+		return stings(entity, by) && !nanotechbody.bloom.Lurker.disguised(entity)
+			&& (Friendly.fights(entity, by) || atPlayer && entity instanceof Player);
+	}
+
 	/** Would the swarm pick this up and bring it back (something lying on the ground, or experience)? */
 	public static boolean fetches(final Entity entity) {
 		return (entity instanceof ItemEntity || entity instanceof ExperienceOrb) && entity.isAlive() && !entity.isRemoved();
@@ -157,7 +167,7 @@ public final class SwarmShotRules {
 		Entity hostile = null;
 		double best = Double.MAX_VALUE;
 		for (Entity entity : player.level().getEntities(player, new AABB(eye, eye.add(look.scale(reach))).inflate(reach * 0.2 + 2.5),
-			e -> Friendly.hostile(e, player) && stings(e, player) && !nanotechbody.bloom.Lurker.disguised(e))) {
+			e -> picks(e, player, false))) {
 			final Vec3 to = entity.getBoundingBox().getCenter().subtract(eye);
 			final double distance = to.length();
 			if (distance < 1.0E-3 || distance > reach + 1.0) {
@@ -269,9 +279,9 @@ public final class SwarmShotRules {
 		return FETCH_RADIUS + 1.5 * Math.clamp(loyalty, 0, 3);
 	}
 
-	/** Piercing: it looks this far round the last target for the next (blocks). */
+	/** Piercing: it looks this far round the last target for the next monster (blocks). */
 	public static final double HOP_REACH = 8.0;
-	/** Multishot: the two more swarms go for other mobs within this many degrees of your aim. */
+	/** Multishot: the two more swarms go for other monsters within this many degrees of your aim. */
 	public static final double MULTISHOT_CONE = 25.0;
 
 	/** What a swarm's flags carry to the games that draw it: Flame, and its Quick Charge and Loyalty (they fly it as fast). */

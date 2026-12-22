@@ -21,6 +21,18 @@ public class BloomCoreBlock extends Block {
 
 	public BloomCoreBlock(final Properties properties) {
 		super(properties);
+		this.registerDefaultState(this.stateDefinition.any().setValue(Placed.PLACED, false));
+	}
+
+	@Override
+	protected void createBlockStateDefinition(final net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
+		builder.add(Placed.PLACED);
+	}
+
+	/** (1.32.0) Set down by someone: it remembers (see Placed). What blooms round it grew there. */
+	@Override
+	public @org.jspecify.annotations.Nullable BlockState getStateForPlacement(final net.minecraft.world.item.context.BlockPlaceContext context) {
+		return Placed.by(super.getStateForPlacement(context), context);
 	}
 
 	@Override

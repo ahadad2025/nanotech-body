@@ -98,23 +98,38 @@ public abstract class PlayerMixin {
 	}
 
 	/**
-	 * The grapple arm reels you in its own way (see GrappleRules): straight toward the spot it grabbed, quick
-	 * and then easing off at the end. Nothing pulls you down while it does, so there's no fall damage from it.
+	 * The grapple arm moves you its own way (see GrappleRules): reeling you in straight toward the spot it grabbed, quick
+	 * and then easing off at the end, or (1.32.0) holding you on its strand as you swing, and letting you fly on with your
+	 * speed when you let go. It catches you while it holds, so there's no fall damage from it (a fall counts from where you
+	 * let go).
 	 */
 	@Inject(method = "travel", at = @At("HEAD"), cancellable = true)
 	private void nanotech$grappleReel(final Vec3 input, final CallbackInfo ci) {
 		final Player player = (Player) (Object) this;
-		final Vec3 motion = GrappleRules.travel(player);
+		if (GrappleRules.grappling(player)) {
+			player.resetFallDistance();
+		}
+		final Vec3 motion = GrappleRules.travel(player, input);
 		if (motion == null) {
 			return;
 		}
 		player.setDeltaMovement(motion);
 		player.move(MoverType.SELF, motion);
-		player.resetFallDistance();
+		if (GrappleRules.grappling(player)) {
+			player.resetFallDistance(); // (let go of, and flying on with the swing's speed, it counts)
+		}
 		ci.cancel();
 	}
 
-	/** Crouch sinks you on thrusters: it shouldn't also crouch you down (that's the game's sneaking pose and smaller box). */
+	/** (1.32.0) The strand catches you while it holds, even on a tick you moved the normal way (standing, or just grabbed). */
+	@Inject(method = "travel", at = @At("TAIL"))
+	private void nanotech$grappleCatches(final Vec3 input, final CallbackInfo ci) {
+		final Player player = (Player) (Object) this;
+		if (GrappleRules.grappling(player)) {
+			player.resetFallDistance();
+		}
+	}
+
 	/** Riptide: swimming through the rain, or leaping out of the water like a dolphin, you're posed swimming. */
 	@Inject(method = "getDesiredPose", at = @At("HEAD"), cancellable = true)
 	private void nanotech$riptidePose(final CallbackInfoReturnable<net.minecraft.world.entity.Pose> cir) {
@@ -123,9 +138,13 @@ public abstract class PlayerMixin {
 		}
 	}
 
+	/**
+	 * Crouch sinks you on thrusters, and (1.32.0) lets out strand as you hang from the grapple arm: it shouldn't also crouch
+	 * you down (that's the game's sneaking pose and smaller box).
+	 */
 	@WrapOperation(method = "getDesiredPose", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;isShiftKeyDown()Z"))
 	private boolean nanotech$thrustNoCrouch(final Player self, final Operation<Boolean> original) {
-		return original.call(self) && !ThrustRules.flying(self);
+		return original.call(self) && !ThrustRules.flying(self) && !(GrappleRules.grappling(self) && !self.onGround());
 	}
 
 	/**

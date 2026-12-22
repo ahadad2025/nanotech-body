@@ -8,6 +8,7 @@ import nanotechbody.form.NanoAttachments;
 import nanotechbody.form.NanoFeatures;
 import nanotechbody.form.NanoForm;
 import nanotechbody.form.SuitEnchants;
+import nanotechbody.form.SwarmShotRules;
 import nanotechbody.server.NanoServer;
 import nanotechbody.server.SwarmShotServer;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -137,6 +138,87 @@ final class Gallery131Parts {
 			}
 		}
 		return t;
+	}
+
+	/**
+	 * (NANOTECH_ONLY=swarm132; 1.32.0) What a swarm picks for itself: with Multishot or Piercing, a throw at a monster among cows
+	 * (and an enderman minding its own business) never touches them; other monsters it does go for; a cow only when it's the one
+	 * you aimed at, and then only that one.
+	 */
+	static void picks(final ClientGameTestContext context, final TestServerContext server) {
+		final String part = "swarm132";
+		final double px = X + 600.5;
+		final double pz = 0.5;
+		setup(context, server, X + 600);
+		final Object[][] runs = {
+			// name, enchantment, level, aimed at the husk (or the cow), another husk about, swarms and hops expected
+			{"Multishot at a husk between two cows and an enderman", Enchantments.MULTISHOT, 1, true, false, 1, 0},
+			{"Multishot at a husk, another husk about", Enchantments.MULTISHOT, 1, true, true, 2, 0},
+			{"Piercing III at a husk between two cows", Enchantments.PIERCING, 3, true, false, 1, 0},
+			{"Piercing III at a husk, another husk about", Enchantments.PIERCING, 3, true, true, 1, 1},
+			{"Multishot at a cow, another cow about", Enchantments.MULTISHOT, 1, false, false, 1, 0},
+			{"Piercing III at a cow, another cow about", Enchantments.PIERCING, 3, false, false, 1, 0}};
+		for (Object[] run : runs) {
+			enchant(server, run[1], run[2]);
+			final int[] id = new int[5];
+			final int hops = SwarmShotServer.hops;
+			final int[] out = new int[1];
+			server.runOnServer(s -> {
+				id[0] = still(s, EntityTypes.HUSK, px, pz + 12.0, 100.0F, false);
+				id[1] = still(s, EntityTypes.COW, px - 2.5, pz + 11.5, 100.0F, false);
+				id[2] = still(s, EntityTypes.COW, px + 2.5, pz + 11.5, 100.0F, false);
+				id[3] = still(s, EntityTypes.ENDERMAN, px + 4.5, pz + 13.0, 100.0F, false);
+				id[4] = (Boolean) run[4] ? still(s, EntityTypes.HUSK, px - 5.0, pz + 13.0, 100.0F, false) : -1;
+				if (!((Boolean) run[3])) {
+					s.overworld().getEntity(id[0]).discard();
+				}
+			});
+			context.waitTicks(5);
+			final int aim = (Boolean) run[3] ? 0 : 1;
+			server.runOnServer(s -> {
+				final ServerPlayer p = player(s);
+				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, s.overworld().getEntity(id[aim]).getBoundingBox().getCenter());
+				SwarmShotServer.throwAt(p, id[aim]);
+				out[0] = SwarmShotServer.out(p);
+			});
+			context.waitTicks(110);
+			server.runOnServer(s -> {
+				final StringBuilder took = new StringBuilder();
+				final String[] who = {"husk", "cow", "cow", "enderman", "other husk"};
+				boolean ok = out[0] == (Integer) run[5] && SwarmShotServer.hops - hops == (Integer) run[6];
+				for (int i = 0; i < 5; i++) {
+					if (id[i] < 0 || i == 0 && !((Boolean) run[3])) {
+						continue;
+					}
+					final float lost = 100.0F - health(s, id[i]);
+					took.append(String.format(Locale.ROOT, "%s %.1f, ", who[i], lost));
+					ok &= (lost > 0.0F) == (i == aim || i == 4);
+				}
+				log(part, (ok ? "PASS " : "FAIL ") + run[0] + ": " + out[0] + " swarms out, went on " + (SwarmShotServer.hops - hops) + " times; hurt: " + took);
+			});
+			server.runCommand("kill @e[type=!player]");
+			context.waitTicks(25);
+		}
+		// what it locks on to: a cow, though an enderman stands near your aim; but the husk near it, as before
+		final int[] id = new int[3];
+		server.runOnServer(s -> {
+			id[0] = still(s, EntityTypes.COW, px, pz + 12.0, 100.0F, false);
+			id[1] = still(s, EntityTypes.ENDERMAN, px + 1.5, pz + 12.0, 100.0F, false);
+		});
+		context.waitTicks(5);
+		server.runOnServer(s -> {
+			final ServerPlayer p = player(s);
+			final net.minecraft.world.phys.Vec3 eye = p.getEyePosition();
+			final net.minecraft.world.phys.Vec3 look = s.overworld().getEntity(id[0]).getBoundingBox().getCenter().subtract(eye).normalize();
+			final var first = SwarmShotRules.aim(p, eye, look, null, false);
+			id[2] = still(s, EntityTypes.HUSK, px - 1.6, pz + 12.0, 100.0F, false);
+			final var second = SwarmShotRules.aim(p, eye, look, null, false);
+			log(part, (first != null && first.getId() == id[0] && second != null && second.getId() == id[2] ? "PASS" : "FAIL") + " aimed at a cow beside an enderman: "
+				+ (first == null ? "nothing" : first.getType().getDescription().getString()) + "; with a husk there too: "
+				+ (second == null ? "nothing" : second.getType().getDescription().getString()) + " (expect Cow, Husk)");
+		});
+		server.runCommand("kill @e[type=!player]");
+		log(part, "done");
 	}
 
 	/**

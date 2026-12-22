@@ -50,7 +50,7 @@ public class HiveCube extends ThrowableProjectile {
 
 	@Override
 	protected boolean canHitEntity(final Entity entity) {
-		return !(entity instanceof HiveSwarm) && super.canHitEntity(entity);
+		return !(entity instanceof HiveSwarm) && !HiveHelp.called(entity) && super.canHitEntity(entity);
 	}
 
 	@Override

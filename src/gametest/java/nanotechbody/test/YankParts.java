@@ -69,8 +69,9 @@ final class YankParts {
 		context.waitTicks(15);
 	}
 
+	/** (1.32.0) A double-click pulls a mob all the way in, the way one click used to. */
 	private static void rightClick(final ClientGameTestContext context) {
-		context.getInput().pressKey(options -> options.keyUse);
+		ActionScreenshots.doubleClick(context);
 	}
 
 	static void yank(final ClientGameTestContext context, final TestServerContext server) {

@@ -51,6 +51,8 @@ public final class CloudRegistry {
 	public static final RenderStateDataKey<nanotechbody.client.look.ThrustLook.Pose> THRUST = RenderStateDataKey.create(() -> "nanotechbody thrust");
 	/** The grapple arm: how far out it is and what it's reaching for. */
 	public static final RenderStateDataKey<nanotechbody.client.look.GrappleLook.Pose> GRAPPLE = RenderStateDataKey.create(() -> "nanotechbody grapple");
+	/** (1.32.0) Hanging from the grapple arm's strand: how the whole body leans along it (see GrappleLook.lean). */
+	public static final RenderStateDataKey<org.joml.Vector3f> LEAN = RenderStateDataKey.create(() -> "nanotechbody lean");
 	/** The nano tool's other hand: the arm darting out for what a dug block dropped, and the drop it's carrying back. */
 	public static final RenderStateDataKey<nanotechbody.client.look.GrabLook.Pose> GRAB = RenderStateDataKey.create(() -> "nanotechbody grab");
 	/** A mob copy: the copied mob, gathered to be drawn in the player's place once the change has finished. */
