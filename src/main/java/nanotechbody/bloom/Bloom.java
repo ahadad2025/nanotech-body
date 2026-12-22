@@ -64,10 +64,10 @@ public final class Bloom {
 			net.minecraft.sounds.SoundEvents.BUCKET_EMPTY_POWDER_SNOW, new Item.Properties().setId(key).stacksTo(1)));
 	}
 
-	private static Item musicDisc() {
-		final ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id("music_disc_nightbloom"));
+	private static Item musicDisc(final ResourceKey<net.minecraft.world.item.JukeboxSong> song) {
+		final ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id("music_disc_" + song.identifier().getPath()));
 		return Registry.register(BuiltInRegistries.ITEM, key, new Item(new Item.Properties().setId(key).stacksTo(1).rarity(Rarity.UNCOMMON)
-			.jukeboxPlayable(NIGHTBLOOM)));
+			.jukeboxPlayable(song)));
 	}
 
 	private static Item cubeCacheItem() {
@@ -214,7 +214,19 @@ public final class Bloom {
 	public static final Item NANITE_POOL_BUCKET = poolBucket();
 	/** (1.28.0) Nightbloom, the Bloom's music disc: an original track, in one Bloom Heart chest in four. */
 	public static final ResourceKey<net.minecraft.world.item.JukeboxSong> NIGHTBLOOM = ResourceKey.create(Registries.JUKEBOX_SONG, id("nightbloom"));
-	public static final Item MUSIC_DISC_NIGHTBLOOM = musicDisc();
+	public static final Item MUSIC_DISC_NIGHTBLOOM = musicDisc(NIGHTBLOOM);
+	/** (1.32.1) Bloomback, an original track: a brush finds it now and then in a Bloomback's garden (see Bloomback). */
+	public static final ResourceKey<net.minecraft.world.item.JukeboxSong> BLOOMBACK = ResourceKey.create(Registries.JUKEBOX_SONG, id("bloomback"));
+	public static final Item MUSIC_DISC_BLOOMBACK = musicDisc(BLOOMBACK);
+	/** (1.32.1) Daybloom, Nightbloom's daytime twin: in one Bloom Heart chest in five, as Nightbloom is. */
+	public static final ResourceKey<net.minecraft.world.item.JukeboxSong> DAYBLOOM = ResourceKey.create(Registries.JUKEBOX_SONG, id("daybloom"));
+	public static final Item MUSIC_DISC_DAYBLOOM = musicDisc(DAYBLOOM);
+	/** (1.32.1) Deep Bloom, the song of the caves: in one of the Hive's chests in five. */
+	public static final ResourceKey<net.minecraft.world.item.JukeboxSong> DEEP_BLOOM_SONG = ResourceKey.create(Registries.JUKEBOX_SONG, id("deep_bloom"));
+	public static final Item MUSIC_DISC_DEEP_BLOOM = musicDisc(DEEP_BLOOM_SONG);
+	/** (1.32.1) Overcharge, an original track, in the Hive's vault. */
+	public static final ResourceKey<net.minecraft.world.item.JukeboxSong> OVERCHARGE = ResourceKey.create(Registries.JUKEBOX_SONG, id("overcharge"));
+	public static final Item MUSIC_DISC_OVERCHARGE = musicDisc(OVERCHARGE);
 	/** (1.26.0) Steers a saddled Bloomback, as a carrot on a stick steers a pig; right-click for a trot. */
 	public static final Item CUBE_BLOOM_ON_A_STICK = cubeBloomOnAStick();
 	public static final Item SHARD_GLASS_ITEM = item(SHARD_GLASS, Rarity.COMMON);
@@ -254,6 +266,10 @@ public final class Bloom {
 			output.accept(CUBE_BLOOM_ON_A_STICK);
 			output.accept(NANITE_POOL_BUCKET);
 			output.accept(MUSIC_DISC_NIGHTBLOOM);
+			output.accept(MUSIC_DISC_DAYBLOOM);
+			output.accept(MUSIC_DISC_BLOOMBACK);
+			output.accept(MUSIC_DISC_DEEP_BLOOM);
+			output.accept(MUSIC_DISC_OVERCHARGE);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.REDSTONE_BLOCKS).register(output -> {
 			output.accept(SENTRY_EYE_ITEM);

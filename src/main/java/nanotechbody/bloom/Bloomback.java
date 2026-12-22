@@ -91,6 +91,9 @@ public class Bloomback extends Animal implements net.minecraft.world.entity.Item
 		builder.define(STORM, false);
 	}
 
+	/** (1.32.1) One brushed garden in so many has the Bloomback music disc in it. */
+	public static final int DISC_IN = 24;
+	public static final int DISC_IN_STORM = 8;
 	/** Brushed bare: its garden not grown back yet. */
 	public boolean bare() {
 		return this.entityData.get(BARE);
@@ -308,6 +311,10 @@ public class Bloomback extends Animal implements net.minecraft.world.entity.Item
 			if (this.level() instanceof ServerLevel server) {
 				// (1.27.0: three from a garden in storm bloom)
 				this.spawnAtLocation(server, new ItemStack(nanotechbody.gadget.Gadgets.GLOW_NANITES, this.storm() ? STORM_NANITES : 1), 1.4F);
+				// (1.32.1) something somebody lost in there: its own song (a garden in storm bloom shows it more often)
+				if (this.random.nextInt(this.storm() ? DISC_IN_STORM : DISC_IN) == 0) {
+					this.spawnAtLocation(server, new ItemStack(Bloom.MUSIC_DISC_BLOOMBACK), 1.4F);
+				}
 				this.setStorm(false);
 				this.setBare(true);
 				held.hurtAndBreak(16, player, hand);

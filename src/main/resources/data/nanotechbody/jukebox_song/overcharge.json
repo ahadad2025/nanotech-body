@@ -1,0 +1,8 @@
+{
+  "comparator_output": 15,
+  "description": {
+    "translate": "jukebox_song.nanotechbody.overcharge"
+  },
+  "length_in_seconds": 147.0,
+  "sound_event": "nanotechbody:music_disc.overcharge"
+}

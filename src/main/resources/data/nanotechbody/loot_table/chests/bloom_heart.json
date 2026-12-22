@@ -161,6 +161,11 @@
           "weight": 1
         },
         {
+          "type": "minecraft:item",
+          "name": "nanotechbody:music_disc_daybloom",
+          "weight": 1
+        },
+        {
           "type": "minecraft:empty",
           "weight": 3
         }
