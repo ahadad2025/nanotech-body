@@ -379,7 +379,13 @@ From 1.19.5. The nanites that got away from the camps kept building, and in plac
 ## The Deep Bloom
 From 1.28.0. Under and around the Nanite Bloom, its caves: floors of Bloom Moss with Cube Blooms on them, ceilings of **Bloomstone** (stone shot through with tiny glowing cubes) hung with glowing **Glimroots**, columns of Lattice, and Nanite Pools in the floor, in a blue-green haze. Lurkers lie in wait on its floors, Nanite Swarms make their home there and Glimmers drift through it, and it holds more redstone and more large copper veins than other caves. On the surface, a lattice tree whose roots of Lattice reach all the way down marks one, as an azalea tree marks lush caves (as a swarm, you can ride those roots down). `/locate biome nanotechbody:deep_bloom` finds the nearest.
 - **Nanite Pools:** knee-deep pools of loose, glowing nanites. You wade through them slower; standing in one, the nanites in you refill twice as fast, and the Bloom's creatures and nanite mobs mend in them. Scoop one up with an empty bucket (a **Bucket of Nanites**) and pour it out wherever you like
-- **Nightbloom,** a music disc (its label: CLDE — Nightbloom): an original, slow and moody track (2:24), made for the Bloom: strings, piano, a slow beat and the Bloom's own chimes. One Bloom Heart chest in four has it
+- **Nightbloom,** a music disc (its label: CLDE — Nightbloom): an original, slow and moody track (2:24), made for the Bloom: strings, piano, a slow beat and the Bloom's own chimes (see Music)
+
+## Music
+From 1.32.1. Five original songs, all of them made for this mod.
+
+- **In the Nanite Bloom:** *Daybloom* plays while the sun is up, *Nightbloom* after dark (they open with the same four notes), and *Deep Bloom* in the caves underneath. They come every ten to twenty minutes, as the game's own music does, and follow your Music slider
+- **Five music discs:** *Nightbloom* (one Bloom Heart chest in five, or the Hive's vault), *Daybloom* (one Bloom Heart chest in five), *Bloomback* (brush a Bloomback's garden: about one in 24 has it, one in eight in storm bloom), *Deep Bloom* (one of the Hive's chests in five) and *Overcharge* (the Hive's vault). A comparator next to the jukebox reads 9, 8, 10, 11 and 15
 
 ## The Hive
 From 1.29.0. In about one Deep Bloom in four, the nanites have built their own nest deep in the rock, about 50 blocks down: **halls of cells like a honeycomb**, their seams lit by Lattice, round a **domed arena** with four Nanite Pools at its edge and a Glimmer Jar on a pedestal by each. Nanite Swarms and Sentries keep its halls, and from 1.32.0 new guards keep coming, out of your sight, for as long as the four jars stand: Shardlings, Nanite Swarms, Sentries, and nanite zombies, skeletons and spiders. Two chests wait in the halls, and three tunnels run out through the rock. `/locate structure nanotechbody:hive` finds the nearest.
@@ -399,7 +405,7 @@ From 1.29.0. In about one Deep Bloom in four, the nanites have built their own n
   - one level's worth of one upgrade's food (diamonds, gold blocks, amethyst shards, blaze rods or netherite scrap)
   - one or two of the mod's own gadgets (Mending Nanites, Recall Tonics, Nanite Foam, Shard Arrows, a Glimmer Jar, a Nanite Digger or a Cube Cache)
   - a treasure: an enchanted book your suit can soak, an enchanted diamond chestplate or pickaxe, golden apples or emeralds
-  - and one special reward: the **Hive Armor Trim** (about half the time), the music disc Nightbloom, or an enchanted golden apple
+  - and one special reward: the **Hive Armor Trim** (about half the time), one of the music discs Nightbloom and Overcharge, or an enchanted golden apple
 - **The Hive Armor Trim** (from 1.30.0): a smithing template, as the game's own trims are, from the Hive Vault (and now and then the Hive's chests). At a smithing table it puts a honeycomb of cells on your armor, with The Unbound's glowing core on the chest, in whatever trim material you use. Copy it with 7 diamonds and a Bloomstone
 - **Calling it again:** set four Glimmer Jars on the pedestals by the pools, the way the End's crystals bring back the dragon, and walk into the arena. Each time it's beaten it leaves another Swarm Heart, so five fights take every track to IV
 ![A snowball freezes the pool The Unbound mends in, and throws it out](https://raw.githubusercontent.com/ahadad2025/nanotech-body/main/media/unbound-frozen-pool.jpg)
@@ -497,14 +503,18 @@ You need Java 25. In this folder, run `./gradlew build` (on Windows, `gradlew bu
 Every word the mod shows lives in `src/main/resources/assets/nanotechbody/lang/`, one file per language (`en_us.json` is the English). If a line reads wrong in your language, open an issue with the "A translation reads wrong" form, or send a pull request that fixes the file.
 
 ## License
-Nanotech Body is open source under the MIT license (see the LICENSE file): you're free to use, change and share the code, as long as the copyright notice and license stay with it. Its pictures, sounds and music were all made for this mod. The music disc Nightbloom's strings, piano, harp and choir are played by the FluidR3_GM sound font, by Frank Wen, under the MIT license.
+Nanotech Body is open source under the MIT license (see the LICENSE file): you're free to use, change and share the code, as long as the copyright notice and license stay with it. Its pictures, sounds and music were all made for this mod. The songs' orchestra (strings, winds, piano, harp, choir, and one drum kit) is played by the FluidR3_GM sound font, by Frank Wen, under the MIT license; the guitars, organ, voices, beats and bells are made in code.
 
 NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 
 ## How it was made
-The idea and design are the author's own. The code, pictures, sounds and music were made with the help of Claude, an AI assistant (Claude composed the music disc Nightbloom: CLDE on its label is Claude).
+The idea and design are the author's own. The code, pictures, sounds and music were made with the help of Claude, an AI assistant (Claude composed the songs: CLDE on their labels is Claude).
 
 ## Version history
+### 1.32.1: the music update
+- **Four new music discs:** *Bloomback* (brush a Bloomback's garden to find it), *Overcharge* (the Hive's vault), *Daybloom* (Bloom Heart chests) and *Deep Bloom* (the Hive's chests)
+- **The Nanite Bloom has its own music:** *Daybloom* by day, *Nightbloom* after dark, and *Deep Bloom* in the caves underneath
+
 ### 1.32.0: the grapple arm holds on: swing, hang and pull yourself in; the Bloom's nights; more in the Hive
 ![Swinging from a cherry grove out over an autumn forest on the grapple arm](https://raw.githubusercontent.com/ahadad2025/nanotech-body/main/media/swinging.gif)
 
