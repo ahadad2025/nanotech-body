@@ -160,6 +160,15 @@ public final class NanoSounds {
 	public static final SoundEvent MOSS_TRAP_RESET = register("moss_trap_reset");
 	/** (1.28.0) Nightbloom, the Bloom's music disc (its jukebox song: data/nanotechbody/jukebox_song/nightbloom.json). */
 	public static final SoundEvent MUSIC_DISC_NIGHTBLOOM = register("music_disc.nightbloom");
+	/** (1.32.1) Four more music discs. */
+	public static final SoundEvent MUSIC_DISC_DAYBLOOM = register("music_disc.daybloom");
+	public static final SoundEvent MUSIC_DISC_DEEP_BLOOM = register("music_disc.deep_bloom");
+	public static final SoundEvent MUSIC_DISC_BLOOMBACK = register("music_disc.bloomback");
+	public static final SoundEvent MUSIC_DISC_OVERCHARGE = register("music_disc.overcharge");
+	/** (1.32.1) The Bloom's own music: Daybloom, Nightbloom after dark (see the client's BloomMusic), and Deep Bloom in the caves. */
+	public static final SoundEvent MUSIC_BLOOM = register("music.nanite_bloom");
+	public static final SoundEvent MUSIC_BLOOM_NIGHT = register("music.nanite_bloom.night");
+	public static final SoundEvent MUSIC_DEEP_BLOOM = register("music.deep_bloom");
 
 	public static void init() {
 		// the fields above register themselves when this class loads

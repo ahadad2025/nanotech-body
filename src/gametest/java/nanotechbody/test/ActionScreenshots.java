@@ -471,6 +471,9 @@ public class ActionScreenshots implements FabricClientGameTest {
 			if (only.contains("pics1301")) {
 				Gallery1301Parts.pictures(context, server);
 			}
+			if (only.contains("music1321")) {
+				Music1321Parts.music(context, server);
+			}
 			if (only.contains("grapple132")) {
 				Grapple132Parts.grapple(context, server);
 			}

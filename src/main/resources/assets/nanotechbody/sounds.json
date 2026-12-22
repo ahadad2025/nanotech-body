@@ -778,5 +778,64 @@
       }
     ],
     "subtitle": "subtitles.nanotechbody.shaken_loose"
+  },
+  "music_disc.bloomback": {
+    "sounds": [
+      {
+        "name": "nanotechbody:records/bloomback",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.overcharge": {
+    "sounds": [
+      {
+        "name": "nanotechbody:records/overcharge",
+        "stream": true
+      }
+    ]
+  },
+  "music.nanite_bloom": {
+    "sounds": [
+      {
+        "name": "nanotechbody:music/daybloom",
+        "stream": true,
+        "volume": 0.35
+      }
+    ]
+  },
+  "music.nanite_bloom.night": {
+    "sounds": [
+      {
+        "name": "nanotechbody:music/nightbloom",
+        "stream": true,
+        "volume": 0.35
+      }
+    ]
+  },
+  "music.deep_bloom": {
+    "sounds": [
+      {
+        "name": "nanotechbody:music/deep_bloom",
+        "stream": true,
+        "volume": 0.35
+      }
+    ]
+  },
+  "music_disc.daybloom": {
+    "sounds": [
+      {
+        "name": "nanotechbody:records/daybloom",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.deep_bloom": {
+    "sounds": [
+      {
+        "name": "nanotechbody:records/deep_bloom",
+        "stream": true
+      }
+    ]
   }
 }

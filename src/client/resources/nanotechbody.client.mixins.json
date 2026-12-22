@@ -3,6 +3,7 @@
 	"package": "nanotechbody.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"BloomMusicMixin",
 		"KineticPunchMixin",
 		"TakeHandsMixin",
 		"ModelPartAccessor",

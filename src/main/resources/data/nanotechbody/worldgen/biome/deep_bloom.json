@@ -4,7 +4,7 @@
       "default": {
         "max_delay": 24000,
         "min_delay": 12000,
-        "sound": "minecraft:music.overworld.lush_caves"
+        "sound": "nanotechbody:music.deep_bloom"
       }
     },
     "minecraft:audio/ambient_sounds": {
