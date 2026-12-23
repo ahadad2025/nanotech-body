@@ -102,8 +102,8 @@ public final class SayShape implements LiveShape {
 		final String text = frame.nano.text();
 		Identifier skin = null;
 		for (Layer layer : frame.layers) {
-			if (layer.model instanceof PlayerModel) {
-				skin = layer.texture;
+			if (skin == null && layer.model instanceof PlayerModel) {
+				skin = layer.texture; // (the body comes first; armor over it is a player's model too)
 			}
 		}
 		BodyFont.Picture picture = BodyText.picture(text) ? BodyFont.picture(text.substring(1), skin) : null;

@@ -57,12 +57,7 @@ public final class FormClock {
 		for (AbstractClientPlayer player : minecraft.level.players()) {
 			present.add(player.getId());
 			observe(player.getId(), NanoAttachments.get(player).form());
-			final boolean cubes = NanoLook.cubes(player);
-			final Boolean before = LOOK.put(player.getId(), cubes);
-			if (before != null && before != cubes) {
-				LOOK_CHANGED.put(player.getId(), System.nanoTime());
-				LOOK_CHANGED_AGE.put(player.getId(), player.tickCount);
-			}
+			look(player);
 			// The hitbox size comes from the form; if it doesn't match yet, resize it now.
 			final EntityDimensions expected = player.getDimensions(player.getPose());
 			if (Math.abs(expected.width() - player.getBbWidth()) > 1.0E-4F || Math.abs(expected.height() - player.getBbHeight()) > 1.0E-4F) {
@@ -73,6 +68,19 @@ public final class FormClock {
 		LOOK.keySet().retainAll(present);
 		LOOK_CHANGED.keySet().retainAll(present);
 		LOOK_CHANGED_AGE.keySet().retainAll(present);
+	}
+
+	/**
+	 * Notes whether this player is nanites right now. Asked every tick, and each time they're about to be drawn: the world's word can come
+	 * between two ticks, and the cubes have to fly in from the very first picture (they used to be just there, most of the time).
+	 */
+	public static void look(final AbstractClientPlayer player) {
+		final boolean cubes = NanoLook.cubes(player);
+		final Boolean before = LOOK.put(player.getId(), cubes);
+		if (before != null && before != cubes) {
+			LOOK_CHANGED.put(player.getId(), System.nanoTime());
+			LOOK_CHANGED_AGE.put(player.getId(), player.tickCount);
+		}
 	}
 
 	/** Seconds since this player switched to (or from) the nanite body, as seen on your screen. */
