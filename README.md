@@ -511,6 +511,9 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures, sounds and music were made with the help of Claude, an AI assistant (Claude composed the songs: CLDE on their labels is Claude).
 
 ## Version history
+### 1.32.3
+- **Choosing what your nanites pick up works with the mouse again** (Nanites tab, What your nanites pick up...): click or drag with a brush to leave things alone or turn them into energy, right-click to change one back. Since 1.19.5 those clicks did nothing
+
 ### 1.32.2
 - **The nanites always fly in now.** When you take nanites in, their cubes stream out of your hand and over your body. That was often skipped, and you were cubes at once
 - `/nano emote face` shows your own face with a helmet on, too
