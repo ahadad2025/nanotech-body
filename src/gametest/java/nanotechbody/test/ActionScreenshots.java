@@ -7420,7 +7420,7 @@ public class ActionScreenshots implements FabricClientGameTest {
 		context.waitTicks(12);
 		System.out.println("[nanotech-test] wheel: after a quick tap of the key: " + wheelNow(context));
 		if (pointAt(context, "Scout swarm")) {
-			context.getInput().pressMouse(1); // (in 26.x the left mouse button is button 1)
+			context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
 		}
 		context.waitTicks(10);
 		System.out.println("[nanotech-test] wheel: clicked the scout swarm: " + formNow(server) + ", wheel " + wheelNow(context));
@@ -7622,8 +7622,7 @@ public class ActionScreenshots implements FabricClientGameTest {
 		}
 		context.getInput().setCursorPos(at[0], at[1]);
 		context.waitTicks(2);
-		// (in 26.x the left mouse button is button 1)
-		context.getInput().pressMouse(1);
+		context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
 	}
 

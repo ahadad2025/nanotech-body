@@ -113,19 +113,19 @@ final class PickupParts {
 			+ " (expect cobblestone, cobbled_deepslate, dirt)");
 		// the Leave brush, then a click on the first
 		cursor(context, screen.brushCenter(PickupFilter.LEAVE));
-		context.getInput().pressMouse(0);
+		context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
 		cursor(context, screen.slotCenter(0));
-		context.getInput().pressMouse(0);
+		context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
 		log("clicked cobblestone with Leave: " + screen.filterForTest().mode(Items.COBBLESTONE) + " (expect 1)");
 		// a drag across the next three
 		cursor(context, screen.slotCenter(1));
-		context.getInput().holdMouse(0);
+		context.getInput().holdMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(1);
 		for (int i = 2; i <= 3; i++) {
 			cursor(context, screen.slotCenter(i));
 		}
-		context.getInput().releaseMouse(0);
+		context.getInput().releaseMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
 		final List<Item> shown = screen.shownForTest();
 		log("dragged over 1-3: " + screen.filterForTest().mode(shown.get(1)) + screen.filterForTest().mode(shown.get(2))
@@ -134,7 +134,7 @@ final class PickupParts {
 		context.getInput().holdShift();
 		context.waitTicks(1);
 		cursor(context, screen.slotCenter(8));
-		context.getInput().pressMouse(0);
+		context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
 		context.getInput().releaseShift();
 		context.waitTicks(2);
 		int painted = 0;
@@ -144,7 +144,7 @@ final class PickupParts {
 		log("shift-clicked the 9th: " + painted + " of the first 9 left alone (expect 9)");
 		// right-click flips the first back
 		cursor(context, screen.slotCenter(0));
-		context.getInput().pressMouse(1);
+		context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
 		context.waitTicks(2);
 		log("right-clicked cobblestone: " + screen.filterForTest().mode(Items.COBBLESTONE) + " (expect 0)");
 		cursor(context, new int[] {2, 2});
@@ -152,10 +152,10 @@ final class PickupParts {
 		ActionScreenshots.snap(context, "pickup-2-junk-painted");
 		// the Eat brush on gravel
 		cursor(context, screen.brushCenter(PickupFilter.EAT));
-		context.getInput().pressMouse(0);
+		context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
 		final int gravel = screen.shownForTest().indexOf(Items.GRAVEL);
 		cursor(context, screen.slotCenter(gravel));
-		context.getInput().pressMouse(0);
+		context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
 		log("gravel painted Eat: " + screen.filterForTest().mode(Items.GRAVEL) + " (expect 2)");
 		// the search, in Everything
