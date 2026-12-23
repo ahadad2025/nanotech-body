@@ -1,9 +1,10 @@
 # Nanotech Body
 
-A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.3), and for **NeoForge** on 26.3. Your body becomes a cloud of tiny cubes, one for every pixel of your skin, and they reshape into whatever you need: wings, jets, a ball, a wall, a bridge, armor, a copy of a mob or a block, and more. And with **Seed Nanites**, the blocks and water around you can be nanite too: lift them, carry them, throw them, walk through your own walls and across your own ponds. It's inspired by the "nanotech body" edits on TikTok.
+A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4**, 26.3 and 1.21.1, and for **NeoForge** on 26.3 and 1.21.1. Your body becomes a cloud of tiny cubes, one for every pixel of your skin, and they reshape into whatever you need: wings, jets, a ball, a wall, a bridge, armor, a copy of a mob or a block, and more. And with **Seed Nanites**, the blocks and water around you can be nanite too: lift them, carry them, throw them, walk through your own walls and across your own ponds. It's inspired by the "nanotech body" edits on TikTok.
 
-- **Download:** [Nanotech Body on CurseForge](https://www.curseforge.com/minecraft/mc-mods/nanotech-body), or [the latest release here on GitHub](https://github.com/ahadad2025/nanotech-body/releases/latest). Pick the file for your Minecraft version and loader (Fabric for 26.4 or 26.3, or NeoForge for 26.3) and put it in your `mods` folder.
-- **Needs:** for Minecraft 26.4, Fabric Loader 0.20.1 or newer and Fabric API 0.169.2 or newer; for 26.3, Fabric Loader 0.19.3 or newer and Fabric API 0.166.2 or newer; on NeoForge (26.3), NeoForge 26.3.0.119 or newer (no Fabric API). Java 25 (the game's own)
+- **Download:** [Nanotech Body on CurseForge](https://www.curseforge.com/minecraft/mc-mods/nanotech-body), or [the latest release here on GitHub](https://github.com/ahadad2025/nanotech-body/releases/latest). Pick the file for your Minecraft version and loader (Fabric for 26.4, 26.3 or 1.21.1, or NeoForge for 26.3 or 1.21.1) and put it in your `mods` folder.
+- **Needs:** for Minecraft 26.4, Fabric Loader 0.20.1 or newer and Fabric API 0.169.2 or newer; for 26.3, Fabric Loader 0.19.3 or newer and Fabric API 0.166.2 or newer; for 1.21.1, Fabric Loader 0.19.3 or newer and Fabric API 0.116.0 or newer; on NeoForge, NeoForge 26.3.0.119 or newer for 26.3, or 21.1.268 or newer for 1.21.1 (no Fabric API). The game brings its own Java (25, or 21 for 1.21.1)
+- **On 1.21.1** it's the same mod with everything in it, except what that version of the game doesn't have: spears (and Lunge), copper tools and armor, creakings, happy ghasts, copper golems and nautiluses
 - **Install it on:** the computer you play on, and on the server too if you play on one (the powers are worked out by the world: on a server without the mod you get the cube look but no powers)
 - **Optional:** Mod Menu on Fabric (its Configure button opens the powers screen; on NeoForge, the Config button in the Mods list does)
 - **Languages:** English, Spanish, Portuguese, German, French, Russian and Simplified Chinese (it follows the game's language setting)
@@ -462,19 +463,19 @@ Everything is on the powers screen's Look tab (I).
 - **The look settings** only change what you see: the cube body, form names, shimmer, glow, close-up detail, the climbing view, the bridge wave view, the flight time left, the swarm shot's aiming mark, the ball's trail, the sky view, the threat arrows and their ping, the visor's clock, cube hands, cube armor, cube size, quality (Lowest, Low, Normal or High: fewer cubes on slower computers) and cube mannequins. "Tap the wheel key" switches off the quick tap that repeats your last power. "Wheel keeps your pick" (from 1.16.1, off unless you switch it on) keeps the last power you pointed at picked when the pointer leaves it. Control hints in the top-left corner list what your keys do in the form you're in.
 
 ## Coming later
-Nanotech Body for **Bedrock Edition**, and for **older Java versions** (planned for 2.0.0).
+Nanotech Body for **Bedrock Edition**, and for more **older Java versions** (1.20.1 is next).
 
 ## Compatibility
-- Tested with Sodium, Iris (with shaders) and Mod Menu on both game versions, on both of the game's graphics modes (OpenGL and Vulkan): on 26.4, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 22.0.0 (a release candidate), all out the same week as 26.4; on 26.3, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 21.0.2
-- **NeoForge:** from 1.6.0 there's a NeoForge file for Minecraft 26.3 (tested with NeoForge 26.3.0.119), with the same powers
+- Tested with Sodium, Iris (with shaders) and Mod Menu, on both of the graphics modes 26.4 and 26.3 have (OpenGL and Vulkan): on 26.4, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 22.0.0 (a release candidate), all out the same week as 26.4; on 26.3, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 21.0.2; on 1.21.1, Sodium 0.6.13 and 0.8.15 with Iris 1.8.8 and 1.8.14
+- **NeoForge:** there's a file for Minecraft 26.3 (tested with NeoForge 26.3.0.119) and one for 1.21.1 (tested with NeoForge 21.1.268), with the same powers
 - If one of its keys is also another mod's key (a voice chat or map mod, say), the first world you join says so in chat (once), with a link to change keys
 - On a server, the server and everyone who joins need the mod (it adds an item and a block). Everyone sees everyone's cubes and forms
 
 ## Won't start?
-- **Pick the file for your game:** `+mc26.4` for Minecraft 26.4 with Fabric, `+mc26.3` for 26.3 with Fabric, `+mc26.3-neoforge` for 26.3 with NeoForge. A file for another Minecraft version or loader won't load
-- **On Fabric, add Fabric API** (the version for your Minecraft) to the `mods` folder too. On NeoForge, don't: it needs NeoForge 26.3.0.119 or newer and nothing else
+- **Pick the file for your game:** `+mc26.4` for Minecraft 26.4 with Fabric, `+mc26.3` for 26.3 with Fabric, `+mc26.3-neoforge` for 26.3 with NeoForge, `+mc1.21.1` for 1.21.1 with Fabric, `+mc1.21.1-neoforge` for 1.21.1 with NeoForge. A file for another Minecraft version or loader won't load
+- **On Fabric, add Fabric API** (the version for your Minecraft) to the `mods` folder too. On NeoForge, don't: it needs NeoForge itself (26.3.0.119 or newer for 26.3, 21.1.268 or newer for 1.21.1) and nothing else
 - **Only one Nanotech Body file** in the `mods` folder: take out older versions
-- **Java 25:** the game's own launcher already uses it; if you use another launcher, set it to Java 25
+- **Java:** the game's own launcher already uses the right one; if you use another launcher, set it to Java 25 (Java 21 for Minecraft 1.21.1)
 - Still stuck? Open an issue here with the file `logs/latest.log` (or the crash report from `crash-reports`), and which files are in your `mods` folder
 
 ## Commands (`/nano`, only on your screen)
@@ -513,6 +514,7 @@ The idea and design are the author's own. The code, pictures, sounds and music w
 ## Version history
 ### 1.32.3
 - **Choosing what your nanites pick up works with the mouse again** (Nanites tab, What your nanites pick up...): click or drag with a brush to leave things alone or turn them into energy, right-click to change one back. Since 1.19.5 those clicks did nothing
+- **Files for Minecraft 1.21.1,** on Fabric and on NeoForge: the same mod with everything in it, except what that version of the game doesn't have (spears, copper tools and armor, creakings, happy ghasts, copper golems and nautiluses)
 
 ### 1.32.2
 - **The nanites always fly in now.** When you take nanites in, their cubes stream out of your hand and over your body. That was often skipped, and you were cubes at once
