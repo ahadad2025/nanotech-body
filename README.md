@@ -511,6 +511,10 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures, sounds and music were made with the help of Claude, an AI assistant (Claude composed the songs: CLDE on their labels is Claude).
 
 ## Version history
+### 1.32.2
+- **The nanites always fly in now.** When you take nanites in, their cubes stream out of your hand and over your body. That was often skipped, and you were cubes at once
+- `/nano emote face` shows your own face with a helmet on, too
+
 ### 1.32.1: the music update
 - **Four new music discs:** *Bloomback* (brush a Bloomback's garden to find it), *Overcharge* (the Hive's vault), *Daybloom* (Bloom Heart chests) and *Deep Bloom* (the Hive's chests)
 - **The Nanite Bloom has its own music:** *Daybloom* by day, *Nightbloom* after dark, and *Deep Bloom* in the caves underneath
