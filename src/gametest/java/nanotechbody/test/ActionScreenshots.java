@@ -474,6 +474,15 @@ public class ActionScreenshots implements FabricClientGameTest {
 			if (only.contains("music1321")) {
 				Music1321Parts.music(context, server);
 			}
+			if (only.contains("race1322")) {
+				Race1322Parts.race(context, server);
+			}
+			if (only.contains("toolarmor1322")) {
+				Race1322Parts.toolArmor(context, server);
+			}
+			if (only.contains("face1322")) {
+				Race1322Parts.face(context, server);
+			}
 			if (only.contains("grapple132")) {
 				Grapple132Parts.grapple(context, server);
 			}
@@ -2152,7 +2161,7 @@ public class ActionScreenshots implements FabricClientGameTest {
 	private static final int SAY_X = -160;
 
 	/** Types a chat command the way a player would. */
-	private static void typeCommand(final ClientGameTestContext context, final String command) {
+	static void typeCommand(final ClientGameTestContext context, final String command) {
 		context.getInput().pressKey(options -> options.keyChat);
 		context.waitTicks(3);
 		context.getInput().typeChars(command);

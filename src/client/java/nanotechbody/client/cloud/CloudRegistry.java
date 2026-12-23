@@ -96,6 +96,10 @@ public final class CloudRegistry {
 		}
 		final NanoState nano = nanoStateOf(state);
 		FormClock.observe(state.id, nano.form());
+		final net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+		if (level != null && level.getEntity(state.id) instanceof net.minecraft.client.player.AbstractClientPlayer player) {
+			FormClock.look(player);
+		}
 		final PlayerFrame frame = FRAMES.computeIfAbsent(state.id, PlayerFrame::new);
 		frame.begin(state, rootPose, nano);
 		return frame;
