@@ -487,23 +487,25 @@ public final class PickupScreen extends Screen {
 			return false;
 		}
 		final Item item = this.shown.get(index);
-		if (event.button() == 2 || event.button() == 0 && (event.hasAltDown() || held(com.mojang.blaze3d.platform.InputConstants.KEY_LALT))) {
+		// (the buttons by name: their numbers aren't the same in every version of the game)
+		final boolean leftButton = event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
+		if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_MIDDLE || leftButton && (event.hasAltDown() || held(com.mojang.blaze3d.platform.InputConstants.KEY_LALT))) {
 			// take the brush it has
 			this.brush = this.filter.mode(item);
 			this.click(this.brush);
 			return true;
 		}
 		final int mode;
-		if (event.button() == 1) {
+		if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT) {
 			mode = this.filter.mode(item) == PickupFilter.PICK_UP ? PickupFilter.LEAVE : PickupFilter.PICK_UP;
-		} else if (event.button() == 0) {
+		} else if (leftButton) {
 			mode = this.brush;
 		} else {
 			return false;
 		}
 		final boolean shift = event.hasShiftDown() || held(com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT)
 			|| held(com.mojang.blaze3d.platform.InputConstants.KEY_RSHIFT);
-		if (event.button() == 0 && shift && this.anchor >= 0 && this.anchor < this.shown.size()) {
+		if (leftButton && shift && this.anchor >= 0 && this.anchor < this.shown.size()) {
 			final int from = Math.min(this.anchor, index);
 			final int to = Math.max(this.anchor, index);
 			this.filter = this.filter.with(this.shown.subList(from, to + 1), mode);
