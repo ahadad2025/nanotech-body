@@ -1,0 +1,740 @@
+{
+  "variants": {
+    "facing=north,kind=0,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb"
+    },
+    "facing=north,kind=0,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_powered"
+    },
+    "facing=north,kind=0,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit"
+    },
+    "facing=north,kind=0,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit_powered"
+    },
+    "facing=north,kind=1,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb"
+    },
+    "facing=north,kind=1,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_powered"
+    },
+    "facing=north,kind=1,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit"
+    },
+    "facing=north,kind=1,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit_powered"
+    },
+    "facing=north,kind=2,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb"
+    },
+    "facing=north,kind=2,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_powered"
+    },
+    "facing=north,kind=2,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit"
+    },
+    "facing=north,kind=2,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit_powered"
+    },
+    "facing=north,kind=3,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb"
+    },
+    "facing=north,kind=3,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_powered"
+    },
+    "facing=north,kind=3,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit"
+    },
+    "facing=north,kind=3,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit_powered"
+    },
+    "facing=north,kind=4,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb"
+    },
+    "facing=north,kind=4,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_powered"
+    },
+    "facing=north,kind=4,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit"
+    },
+    "facing=north,kind=4,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit_powered"
+    },
+    "facing=north,kind=5,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb"
+    },
+    "facing=north,kind=5,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_powered"
+    },
+    "facing=north,kind=5,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit"
+    },
+    "facing=north,kind=5,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit_powered"
+    },
+    "facing=north,kind=6,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb"
+    },
+    "facing=north,kind=6,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_powered"
+    },
+    "facing=north,kind=6,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit"
+    },
+    "facing=north,kind=6,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit_powered"
+    },
+    "facing=north,kind=7,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb"
+    },
+    "facing=north,kind=7,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_powered"
+    },
+    "facing=north,kind=7,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit"
+    },
+    "facing=north,kind=7,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit_powered"
+    },
+    "facing=south,kind=0,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb",
+      "y": 180
+    },
+    "facing=south,kind=0,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_powered",
+      "y": 180
+    },
+    "facing=south,kind=0,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit",
+      "y": 180
+    },
+    "facing=south,kind=0,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit_powered",
+      "y": 180
+    },
+    "facing=south,kind=1,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb",
+      "y": 180
+    },
+    "facing=south,kind=1,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_powered",
+      "y": 180
+    },
+    "facing=south,kind=1,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit",
+      "y": 180
+    },
+    "facing=south,kind=1,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit_powered",
+      "y": 180
+    },
+    "facing=south,kind=2,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb",
+      "y": 180
+    },
+    "facing=south,kind=2,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_powered",
+      "y": 180
+    },
+    "facing=south,kind=2,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit",
+      "y": 180
+    },
+    "facing=south,kind=2,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit_powered",
+      "y": 180
+    },
+    "facing=south,kind=3,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb",
+      "y": 180
+    },
+    "facing=south,kind=3,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_powered",
+      "y": 180
+    },
+    "facing=south,kind=3,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit",
+      "y": 180
+    },
+    "facing=south,kind=3,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit_powered",
+      "y": 180
+    },
+    "facing=south,kind=4,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb",
+      "y": 180
+    },
+    "facing=south,kind=4,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_powered",
+      "y": 180
+    },
+    "facing=south,kind=4,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit",
+      "y": 180
+    },
+    "facing=south,kind=4,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit_powered",
+      "y": 180
+    },
+    "facing=south,kind=5,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb",
+      "y": 180
+    },
+    "facing=south,kind=5,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_powered",
+      "y": 180
+    },
+    "facing=south,kind=5,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit",
+      "y": 180
+    },
+    "facing=south,kind=5,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit_powered",
+      "y": 180
+    },
+    "facing=south,kind=6,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb",
+      "y": 180
+    },
+    "facing=south,kind=6,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_powered",
+      "y": 180
+    },
+    "facing=south,kind=6,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit",
+      "y": 180
+    },
+    "facing=south,kind=6,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit_powered",
+      "y": 180
+    },
+    "facing=south,kind=7,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb",
+      "y": 180
+    },
+    "facing=south,kind=7,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_powered",
+      "y": 180
+    },
+    "facing=south,kind=7,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit",
+      "y": 180
+    },
+    "facing=south,kind=7,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit_powered",
+      "y": 180
+    },
+    "facing=west,kind=0,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb",
+      "y": 270
+    },
+    "facing=west,kind=0,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_powered",
+      "y": 270
+    },
+    "facing=west,kind=0,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit",
+      "y": 270
+    },
+    "facing=west,kind=0,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit_powered",
+      "y": 270
+    },
+    "facing=west,kind=1,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb",
+      "y": 270
+    },
+    "facing=west,kind=1,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_powered",
+      "y": 270
+    },
+    "facing=west,kind=1,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit",
+      "y": 270
+    },
+    "facing=west,kind=1,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit_powered",
+      "y": 270
+    },
+    "facing=west,kind=2,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb",
+      "y": 270
+    },
+    "facing=west,kind=2,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_powered",
+      "y": 270
+    },
+    "facing=west,kind=2,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit",
+      "y": 270
+    },
+    "facing=west,kind=2,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit_powered",
+      "y": 270
+    },
+    "facing=west,kind=3,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb",
+      "y": 270
+    },
+    "facing=west,kind=3,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_powered",
+      "y": 270
+    },
+    "facing=west,kind=3,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit",
+      "y": 270
+    },
+    "facing=west,kind=3,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit_powered",
+      "y": 270
+    },
+    "facing=west,kind=4,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb",
+      "y": 270
+    },
+    "facing=west,kind=4,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_powered",
+      "y": 270
+    },
+    "facing=west,kind=4,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit",
+      "y": 270
+    },
+    "facing=west,kind=4,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit_powered",
+      "y": 270
+    },
+    "facing=west,kind=5,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb",
+      "y": 270
+    },
+    "facing=west,kind=5,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_powered",
+      "y": 270
+    },
+    "facing=west,kind=5,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit",
+      "y": 270
+    },
+    "facing=west,kind=5,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit_powered",
+      "y": 270
+    },
+    "facing=west,kind=6,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb",
+      "y": 270
+    },
+    "facing=west,kind=6,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_powered",
+      "y": 270
+    },
+    "facing=west,kind=6,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit",
+      "y": 270
+    },
+    "facing=west,kind=6,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit_powered",
+      "y": 270
+    },
+    "facing=west,kind=7,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb",
+      "y": 270
+    },
+    "facing=west,kind=7,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_powered",
+      "y": 270
+    },
+    "facing=west,kind=7,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit",
+      "y": 270
+    },
+    "facing=west,kind=7,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit_powered",
+      "y": 270
+    },
+    "facing=east,kind=0,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb",
+      "y": 90
+    },
+    "facing=east,kind=0,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_powered",
+      "y": 90
+    },
+    "facing=east,kind=0,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit",
+      "y": 90
+    },
+    "facing=east,kind=0,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit_powered",
+      "y": 90
+    },
+    "facing=east,kind=1,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb",
+      "y": 90
+    },
+    "facing=east,kind=1,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_powered",
+      "y": 90
+    },
+    "facing=east,kind=1,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit",
+      "y": 90
+    },
+    "facing=east,kind=1,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit_powered",
+      "y": 90
+    },
+    "facing=east,kind=2,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb",
+      "y": 90
+    },
+    "facing=east,kind=2,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_powered",
+      "y": 90
+    },
+    "facing=east,kind=2,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit",
+      "y": 90
+    },
+    "facing=east,kind=2,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit_powered",
+      "y": 90
+    },
+    "facing=east,kind=3,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb",
+      "y": 90
+    },
+    "facing=east,kind=3,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_powered",
+      "y": 90
+    },
+    "facing=east,kind=3,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit",
+      "y": 90
+    },
+    "facing=east,kind=3,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit_powered",
+      "y": 90
+    },
+    "facing=east,kind=4,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb",
+      "y": 90
+    },
+    "facing=east,kind=4,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_powered",
+      "y": 90
+    },
+    "facing=east,kind=4,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit",
+      "y": 90
+    },
+    "facing=east,kind=4,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit_powered",
+      "y": 90
+    },
+    "facing=east,kind=5,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb",
+      "y": 90
+    },
+    "facing=east,kind=5,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_powered",
+      "y": 90
+    },
+    "facing=east,kind=5,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit",
+      "y": 90
+    },
+    "facing=east,kind=5,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit_powered",
+      "y": 90
+    },
+    "facing=east,kind=6,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb",
+      "y": 90
+    },
+    "facing=east,kind=6,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_powered",
+      "y": 90
+    },
+    "facing=east,kind=6,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit",
+      "y": 90
+    },
+    "facing=east,kind=6,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit_powered",
+      "y": 90
+    },
+    "facing=east,kind=7,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb",
+      "y": 90
+    },
+    "facing=east,kind=7,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_powered",
+      "y": 90
+    },
+    "facing=east,kind=7,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit",
+      "y": 90
+    },
+    "facing=east,kind=7,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit_powered",
+      "y": 90
+    },
+    "facing=up,kind=0,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb",
+      "x": 270
+    },
+    "facing=up,kind=0,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_powered",
+      "x": 270
+    },
+    "facing=up,kind=0,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit",
+      "x": 270
+    },
+    "facing=up,kind=0,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit_powered",
+      "x": 270
+    },
+    "facing=up,kind=1,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb",
+      "x": 270
+    },
+    "facing=up,kind=1,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_powered",
+      "x": 270
+    },
+    "facing=up,kind=1,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit",
+      "x": 270
+    },
+    "facing=up,kind=1,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit_powered",
+      "x": 270
+    },
+    "facing=up,kind=2,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb",
+      "x": 270
+    },
+    "facing=up,kind=2,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_powered",
+      "x": 270
+    },
+    "facing=up,kind=2,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit",
+      "x": 270
+    },
+    "facing=up,kind=2,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit_powered",
+      "x": 270
+    },
+    "facing=up,kind=3,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb",
+      "x": 270
+    },
+    "facing=up,kind=3,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_powered",
+      "x": 270
+    },
+    "facing=up,kind=3,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit",
+      "x": 270
+    },
+    "facing=up,kind=3,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit_powered",
+      "x": 270
+    },
+    "facing=up,kind=4,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb",
+      "x": 270
+    },
+    "facing=up,kind=4,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_powered",
+      "x": 270
+    },
+    "facing=up,kind=4,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit",
+      "x": 270
+    },
+    "facing=up,kind=4,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit_powered",
+      "x": 270
+    },
+    "facing=up,kind=5,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb",
+      "x": 270
+    },
+    "facing=up,kind=5,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_powered",
+      "x": 270
+    },
+    "facing=up,kind=5,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit",
+      "x": 270
+    },
+    "facing=up,kind=5,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit_powered",
+      "x": 270
+    },
+    "facing=up,kind=6,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb",
+      "x": 270
+    },
+    "facing=up,kind=6,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_powered",
+      "x": 270
+    },
+    "facing=up,kind=6,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit",
+      "x": 270
+    },
+    "facing=up,kind=6,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit_powered",
+      "x": 270
+    },
+    "facing=up,kind=7,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb",
+      "x": 270
+    },
+    "facing=up,kind=7,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_powered",
+      "x": 270
+    },
+    "facing=up,kind=7,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit",
+      "x": 270
+    },
+    "facing=up,kind=7,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit_powered",
+      "x": 270
+    },
+    "facing=down,kind=0,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb",
+      "x": 90
+    },
+    "facing=down,kind=0,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_powered",
+      "x": 90
+    },
+    "facing=down,kind=0,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit",
+      "x": 90
+    },
+    "facing=down,kind=0,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit_powered",
+      "x": 90
+    },
+    "facing=down,kind=1,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb",
+      "x": 90
+    },
+    "facing=down,kind=1,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_powered",
+      "x": 90
+    },
+    "facing=down,kind=1,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit",
+      "x": 90
+    },
+    "facing=down,kind=1,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit_powered",
+      "x": 90
+    },
+    "facing=down,kind=2,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb",
+      "x": 90
+    },
+    "facing=down,kind=2,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_powered",
+      "x": 90
+    },
+    "facing=down,kind=2,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit",
+      "x": 90
+    },
+    "facing=down,kind=2,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit_powered",
+      "x": 90
+    },
+    "facing=down,kind=3,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb",
+      "x": 90
+    },
+    "facing=down,kind=3,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_powered",
+      "x": 90
+    },
+    "facing=down,kind=3,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit",
+      "x": 90
+    },
+    "facing=down,kind=3,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit_powered",
+      "x": 90
+    },
+    "facing=down,kind=4,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb",
+      "x": 90
+    },
+    "facing=down,kind=4,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_powered",
+      "x": 90
+    },
+    "facing=down,kind=4,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit",
+      "x": 90
+    },
+    "facing=down,kind=4,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_copper_bulb_lit_powered",
+      "x": 90
+    },
+    "facing=down,kind=5,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb",
+      "x": 90
+    },
+    "facing=down,kind=5,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_powered",
+      "x": 90
+    },
+    "facing=down,kind=5,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit",
+      "x": 90
+    },
+    "facing=down,kind=5,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_exposed_copper_bulb_lit_powered",
+      "x": 90
+    },
+    "facing=down,kind=6,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb",
+      "x": 90
+    },
+    "facing=down,kind=6,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_powered",
+      "x": 90
+    },
+    "facing=down,kind=6,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit",
+      "x": 90
+    },
+    "facing=down,kind=6,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_weathered_copper_bulb_lit_powered",
+      "x": 90
+    },
+    "facing=down,kind=7,lit=false,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb",
+      "x": 90
+    },
+    "facing=down,kind=7,lit=false,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_powered",
+      "x": 90
+    },
+    "facing=down,kind=7,lit=true,powered=false": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit",
+      "x": 90
+    },
+    "facing=down,kind=7,lit=true,powered=true": {
+      "model": "nanotechbody:block/lattice_oxidized_copper_bulb_lit_powered",
+      "x": 90
+    }
+  }
+}

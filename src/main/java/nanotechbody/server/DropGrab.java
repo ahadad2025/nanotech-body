@@ -4,10 +4,13 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import nanotechbody.burnt.HeatHand;
 import nanotechbody.form.NanoTools;
 import nanotechbody.net.NanoPayloads;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -86,32 +89,46 @@ public final class DropGrab {
 	 * never appears in the world); otherwise the rest falls out as usual.
 	 */
 	public static boolean take(final Level level, final ItemEntity item) {
-		final ServerPlayer player = digging;
-		if (player == null || player.level() != level || player.isRemoved() || !player.isAlive()) {
+		ServerPlayer player = digging;
+		if (player != null && player.level() == level && !player.isRemoved() && player.isAlive()) {
+			ItemStack stack = item.getItem();
+			Vec3 dug = block;
+			if (!stack.isEmpty() && dug != null && !(item.position().distanceToSqr(dug) > 6.25)) {
+				if (level instanceof ServerLevel server) {
+					ItemStack hot = HeatHand.smelt(player, server, stack, item.position());
+					if (hot != stack) {
+						item.setItem(hot);
+						stack = item.getItem();
+					}
+				}
+
+				ItemStack before = stack.copy();
+				player.getInventory().add(stack);
+				int taken = before.getCount() - stack.getCount();
+				if (taken <= 0) {
+					return false;
+				}
+
+				player.awardStat(Stats.ITEM_PICKED_UP.get(before.getItem()), taken);
+				if (spot == null) {
+					spot = item.position();
+				}
+
+				if (TAKEN.size() < 3) {
+					TAKEN.add(before.copyWithCount(taken));
+				}
+
+				if (stack.isEmpty()) {
+					return true;
+				}
+
+				item.setItem(stack.copy());
+				return false;
+			} else {
+				return false;
+			}
+		} else {
 			return false;
 		}
-		final ItemStack stack = item.getItem();
-		final Vec3 dug = block;
-		if (stack.isEmpty() || dug == null || item.position().distanceToSqr(dug) > 2.5 * 2.5) {
-			return false;
-		}
-		final ItemStack before = stack.copy();
-		player.getInventory().add(stack);
-		final int taken = before.getCount() - stack.getCount();
-		if (taken <= 0) {
-			return false; // no room: it falls out like any drop
-		}
-		player.awardStat(Stats.ITEM_PICKED_UP.get(before.getItem()), taken);
-		if (spot == null) {
-			spot = item.position();
-		}
-		if (TAKEN.size() < 3) {
-			TAKEN.add(before.copyWithCount(taken));
-		}
-		if (stack.isEmpty()) {
-			return true;
-		}
-		item.setItem(stack.copy());
-		return false;
 	}
 }

@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/nobody_home",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nanotechbody:stray_memory"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.deja_vu"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.deja_vu.desc"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 10
+  }
+}

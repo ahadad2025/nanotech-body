@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ThunderHitMixin {
 	@Inject(method = "thunderHit", at = @At("HEAD"), cancellable = true)
 	private void nanotech$grounded(final ServerLevel level, final LightningBolt bolt, final CallbackInfo ci) {
-		if ((Object) this instanceof ServerPlayer player && nanotechbody.server.LightningRodServer.grounds(player)) {
+		if ((Object) ((Object) this) instanceof ServerPlayer player && nanotechbody.server.LightningRodServer.grounds(player)) {
 			nanotechbody.server.LightningRodServer.grounded(player);
 			// a bolt hits whatever's near it every tick of its flash: only the first one overcharges you
 			if (bolt.getHitEntities().noneMatch(hit -> hit == player)) {

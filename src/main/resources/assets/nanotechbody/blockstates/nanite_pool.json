@@ -1,10 +1,130 @@
 {
   "variants": {
-    "frozen=false": {
+    "flow=0,frozen=false": {
       "model": "nanotechbody:block/nanite_pool"
     },
-    "frozen=true": {
+    "facing=south,flow=1,frozen=false": {
+      "model": "nanotechbody:block/nanite_pool_flow1"
+    },
+    "facing=west,flow=1,frozen=false": {
+      "model": "nanotechbody:block/nanite_pool_flow1",
+      "y": 90
+    },
+    "facing=north,flow=1,frozen=false": {
+      "model": "nanotechbody:block/nanite_pool_flow1",
+      "y": 180
+    },
+    "facing=east,flow=1,frozen=false": {
+      "model": "nanotechbody:block/nanite_pool_flow1",
+      "y": 270
+    },
+    "facing=south,flow=2,frozen=false": {
+      "model": "nanotechbody:block/nanite_pool_flow2"
+    },
+    "facing=west,flow=2,frozen=false": {
+      "model": "nanotechbody:block/nanite_pool_flow2",
+      "y": 90
+    },
+    "facing=north,flow=2,frozen=false": {
+      "model": "nanotechbody:block/nanite_pool_flow2",
+      "y": 180
+    },
+    "facing=east,flow=2,frozen=false": {
+      "model": "nanotechbody:block/nanite_pool_flow2",
+      "y": 270
+    },
+    "facing=south,flow=3,frozen=false": {
+      "model": "nanotechbody:block/nanite_pool_flow3"
+    },
+    "facing=west,flow=3,frozen=false": {
+      "model": "nanotechbody:block/nanite_pool_flow3",
+      "y": 90
+    },
+    "facing=north,flow=3,frozen=false": {
+      "model": "nanotechbody:block/nanite_pool_flow3",
+      "y": 180
+    },
+    "facing=east,flow=3,frozen=false": {
+      "model": "nanotechbody:block/nanite_pool_flow3",
+      "y": 270
+    },
+    "facing=south,flow=4,frozen=false": {
+      "model": "nanotechbody:block/nanite_pool_flow4"
+    },
+    "facing=west,flow=4,frozen=false": {
+      "model": "nanotechbody:block/nanite_pool_flow4",
+      "y": 90
+    },
+    "facing=north,flow=4,frozen=false": {
+      "model": "nanotechbody:block/nanite_pool_flow4",
+      "y": 180
+    },
+    "facing=east,flow=4,frozen=false": {
+      "model": "nanotechbody:block/nanite_pool_flow4",
+      "y": 270
+    },
+    "flow=0,frozen=true": {
       "model": "nanotechbody:block/nanite_pool_frozen"
+    },
+    "facing=south,flow=1,frozen=true": {
+      "model": "nanotechbody:block/nanite_pool_flow1_frozen"
+    },
+    "facing=west,flow=1,frozen=true": {
+      "model": "nanotechbody:block/nanite_pool_flow1_frozen",
+      "y": 90
+    },
+    "facing=north,flow=1,frozen=true": {
+      "model": "nanotechbody:block/nanite_pool_flow1_frozen",
+      "y": 180
+    },
+    "facing=east,flow=1,frozen=true": {
+      "model": "nanotechbody:block/nanite_pool_flow1_frozen",
+      "y": 270
+    },
+    "facing=south,flow=2,frozen=true": {
+      "model": "nanotechbody:block/nanite_pool_flow2_frozen"
+    },
+    "facing=west,flow=2,frozen=true": {
+      "model": "nanotechbody:block/nanite_pool_flow2_frozen",
+      "y": 90
+    },
+    "facing=north,flow=2,frozen=true": {
+      "model": "nanotechbody:block/nanite_pool_flow2_frozen",
+      "y": 180
+    },
+    "facing=east,flow=2,frozen=true": {
+      "model": "nanotechbody:block/nanite_pool_flow2_frozen",
+      "y": 270
+    },
+    "facing=south,flow=3,frozen=true": {
+      "model": "nanotechbody:block/nanite_pool_flow3_frozen"
+    },
+    "facing=west,flow=3,frozen=true": {
+      "model": "nanotechbody:block/nanite_pool_flow3_frozen",
+      "y": 90
+    },
+    "facing=north,flow=3,frozen=true": {
+      "model": "nanotechbody:block/nanite_pool_flow3_frozen",
+      "y": 180
+    },
+    "facing=east,flow=3,frozen=true": {
+      "model": "nanotechbody:block/nanite_pool_flow3_frozen",
+      "y": 270
+    },
+    "facing=south,flow=4,frozen=true": {
+      "model": "nanotechbody:block/nanite_pool_flow4_frozen"
+    },
+    "facing=west,flow=4,frozen=true": {
+      "model": "nanotechbody:block/nanite_pool_flow4_frozen",
+      "y": 90
+    },
+    "facing=north,flow=4,frozen=true": {
+      "model": "nanotechbody:block/nanite_pool_flow4_frozen",
+      "y": 180
+    },
+    "facing=east,flow=4,frozen=true": {
+      "model": "nanotechbody:block/nanite_pool_flow4_frozen",
+      "y": 270
     }
   }
 }

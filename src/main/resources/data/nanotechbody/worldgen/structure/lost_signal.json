@@ -1,0 +1,7 @@
+{
+  "type": "nanotechbody:lost_signal",
+  "biomes": "#nanotechbody:has_structure/lost_signal",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

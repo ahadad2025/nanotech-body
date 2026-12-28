@@ -1,14 +1,20 @@
 package nanotechbody.water;
 
 import nanotechbody.form.EnergyRules;
+import nanotechbody.form.RiptideRules;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Gathering water with Riptide (see RiptideRules, HeldWater): from the rain falling on you, or from the sea (water you're
@@ -26,6 +32,7 @@ public final class WaterRules {
 	public static final float FARTHEST = 8.0F;
 	/** What it costs: gathering, throwing, and setting (each block). */
 	public static final float GATHER_COST = 2.0F;
+	public static final float MORE_COST = 0.04F;
 	public static final float THROW_COST = 2.0F;
 	public static final float SET_COST_EACH = 0.2F;
 	/** Swimming through the rain: a trickle, like the scout swarm (energy each tick). */
@@ -43,16 +50,32 @@ public final class WaterRules {
 
 	/** The sea to gather: water this player is in, or looks at close by (none where water boils away). */
 	public static boolean seaHere(final Player player) {
+		return seaAt(player) != null;
+	}
+
+	public static @Nullable BlockPos seaAt(final Player player) {
 		if (boilsAway(player.level(), player.blockPosition())) {
-			return false;
+			return null;
 		}
+
 		if (player.isInWater()) {
-			return true;
+			return player.blockPosition();
 		}
-		final Vec3 eye = player.getEyePosition();
-		final BlockHitResult hit = player.level().clip(new ClipContext(eye, eye.add(player.getViewVector(1.0F).scale(SEA_REACH)),
-			ClipContext.Block.OUTLINE, ClipContext.Fluid.ANY, player));
-		return hit.getType() != HitResult.Type.MISS && player.level().getFluidState(hit.getBlockPos()).is(FluidTags.WATER);
+
+		Vec3 eye = player.getEyePosition();
+		BlockHitResult hit = player.level().clip(new ClipContext(eye, eye.add(player.getViewVector(1.0F).scale(6.0)), Block.OUTLINE, Fluid.ANY, player));
+		return hit.getType() != Type.MISS && player.level().getFluidState(hit.getBlockPos()).is(FluidTags.WATER) ? hit.getBlockPos() : null;
+	}
+
+	public static boolean pulling(final Player player) {
+		if (!player.isShiftKeyDown()) {
+			return false;
+		} else if (player instanceof ServerPlayer serverPlayer) {
+			return WaterServer.held(serverPlayer) != null;
+		} else {
+			HeldWater water = HeldWater.SEEN.get(player.getId());
+			return water != null && !water.isRemoved() && water.level() == player.level();
+		}
 	}
 
 	/** Can this player gather water now (Riptide on, and rain or the sea here)? */

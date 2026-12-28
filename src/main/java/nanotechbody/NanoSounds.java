@@ -42,6 +42,9 @@ public final class NanoSounds {
 	public static final SoundEvent GATHER = register("gather");
 	/** The swarm buzzing (a loop; louder and higher the faster it flies). */
 	public static final SoundEvent SWARM = register("swarm");
+	public static final SoundEvent NANITES_EATING = register("nanites_eating");
+	public static final SoundEvent TOOL_SHIFT = register("tool_shift");
+	public static final SoundEvent ABSORB_SMALL = register("absorb_small");
 	/** The shield wall spreading out and locking into place. */
 	public static final SoundEvent WALL_UP = register("wall_up");
 	/** Something hitting the shield wall (an arrow, a fist). */
@@ -139,6 +142,26 @@ public final class NanoSounds {
 	public static final SoundEvent BLOOMBACK_BRUSH = register("bloomback_brush");
 	public static final SoundEvent BLOOMBACK_REGROW = register("bloomback_regrow");
 	public static final SoundEvent LURKER_OPEN = register("lurker_open");
+	public static final SoundEvent CINDER_OPEN = register("cinder_open");
+	public static final SoundEvent CINDER_CLOSE = register("cinder_close");
+	public static final SoundEvent CINDER_AIM = register("cinder_aim");
+	public static final SoundEvent CINDER_THROW = register("cinder_throw");
+	public static final SoundEvent CINDER_CRACK = register("cinder_crack");
+	public static final SoundEvent CINDER_AMBIENT = register("cinder_ambient");
+	public static final SoundEvent CINDER_HURT = register("cinder_hurt");
+	public static final SoundEvent CINDER_DEATH = register("cinder_death");
+	public static final SoundEvent SLAG_SPLAT = register("slag_splat");
+	public static final SoundEvent SIGNAL_CALL = register("signal_call");
+	public static final SoundEvent PALE_SET = register("pale_set");
+	public static final SoundEvent PALE_FALL = register("pale_fall");
+	public static final SoundEvent ECHO_RISE = register("echo_rise");
+	public static final SoundEvent ECHO_SWING = register("echo_swing");
+	public static final SoundEvent ECHO_SHOT = register("echo_shot");
+	public static final SoundEvent ECHO_FADE = register("echo_fade");
+	public static final SoundEvent ECHO_AMBIENT = register("echo_ambient");
+	public static final SoundEvent ECHO_HURT = register("echo_hurt");
+	public static final SoundEvent ECHO_DEATH = register("echo_death");
+	public static final SoundEvent STEP_BACK = register("step_back");
 	public static final SoundEvent LURKER_CLOSE = register("lurker_close");
 	public static final SoundEvent LURKER_BITE = register("lurker_bite");
 	public static final SoundEvent LURKER_AMBIENT = register("lurker_ambient");

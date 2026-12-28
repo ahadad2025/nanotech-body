@@ -1,0 +1,8 @@
+{
+  "type": "nanotechbody:trail",
+  "biomes": "#nanotechbody:has_structure/nether_trail",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none",
+  "kind": "burnt_camp"
+}

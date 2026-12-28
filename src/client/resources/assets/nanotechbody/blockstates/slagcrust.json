@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "nanotechbody:block/slagcrust"
+      },
+      {
+        "model": "nanotechbody:block/slagcrust",
+        "y": 90
+      },
+      {
+        "model": "nanotechbody:block/slagcrust",
+        "y": 180
+      },
+      {
+        "model": "nanotechbody:block/slagcrust",
+        "y": 270
+      }
+    ]
+  }
+}

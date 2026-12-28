@@ -1,20 +1,43 @@
 package nanotechbody.client.cloud;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.SplittableRandom;
+import nanotechbody.NanotechBody;
 import nanotechbody.client.NanoSettings;
+import nanotechbody.client.cloud.TextureAlpha.Sampler;
+import nanotechbody.client.look.BlendTiles;
 import nanotechbody.client.look.BodyGlow;
+import nanotechbody.client.look.ChameleonLook;
+import nanotechbody.client.look.ChameleonLook.View;
+import nanotechbody.client.look.DecoyStream;
 import nanotechbody.client.look.Glow;
+import nanotechbody.client.look.KineticLook.Charge;
+import nanotechbody.client.look.LandingLook;
 import nanotechbody.client.mixin.ModelPartAccessor;
 import nanotechbody.client.voxel.VoxelCube;
+import nanotechbody.client.world.FlowEvents.Step;
+import nanotechbody.client.world.GapMap;
+import nanotechbody.client.world.NaniteWorld;
+import nanotechbody.form.ChameleonRules;
+import nanotechbody.form.Looks;
 import nanotechbody.form.MobCopy;
 import nanotechbody.form.NanoForm;
+import nanotechbody.form.SuitColors;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.ModelPart.Cube;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Matrix3f;
@@ -80,6 +103,17 @@ public final class CubeCloud {
 	private int suitTint;
 	/** The suit's colors (packed, see SuitColors) while it's suited: its forms' light shines in its lights' color (1.20.0). */
 	private int suitColors;
+	/**
+	 * (1.33.0) Suited, in your own shape: which cubes are the suit's plates (their color; 0: they keep their picture), which of
+	 * its lights each carries (see SuitRenderer.Loose), and which way each faces, out of the body (for the lights' soft glow).
+	 */
+	private final int[] plate;
+	private final byte[] lamp;
+	private final float[] outward;
+	private boolean anyPlates;
+	private boolean anyLamps;
+	private int looksNow;
+	private int colorsNow;
 	/** (1.20.0) What the glider leaves behind (Looks.TRAIL_...), as picked on the Look page. */
 	private int trail;
 	private final int[] spotOf;
@@ -230,6 +264,7 @@ public final class CubeCloud {
 	private final float[] splitAt;
 	/** How see-through you are (0 to 1: half your cubes away). */
 	private float thin;
+	private float thinShare = 0.5F;
 	/** Cubes hidden right now: those whose split place is below the first or at or above the second. */
 	private float hideBelow;
 	private float hideAbove = 1.0F;
@@ -305,6 +340,9 @@ public final class CubeCloud {
 		this.targetSize = new float[n * 3];
 		this.uv = new float[n * 12];
 		this.layerOf = new int[n];
+		this.plate = new int[n];
+		this.lamp = new byte[n];
+		this.outward = new float[n * 3];
 		this.phase = new float[n];
 		this.tallestFirst = new int[n];
 		this.priority = new byte[n];
@@ -381,6 +419,11 @@ public final class CubeCloud {
 		private final Quaternionf turn = new Quaternionf();
 		private TextureAlpha.Sampler alpha = TextureAlpha.UNKNOWN;
 		private int coreIndex;
+		/** What the suit makes of the layer being walked (null: nothing), and what the part being walked does in it. */
+		private nanotechbody.client.voxel.SuitRenderer.@Nullable Loose suit;
+		private int role;
+		private int arm;
+		private final float[] shaped = new float[7];
 
 		/** A giant's cubes spread out instead of growing (see NanoLook.spread). */
 		private final float spread;
@@ -399,7 +442,12 @@ public final class CubeCloud {
 				poseStack.last().pose().set(rootInverse).mul(layer.pose.pose());
 				layer.model.setupAnim(layer.state);
 				this.alpha = firstFill ? TextureAlpha.of(layer.texture) : TextureAlpha.UNKNOWN;
+				this.suit = cloud == null || layer.uvMapping != null ? null
+					: nanotechbody.client.voxel.SuitRenderer.Loose.of(layer.model, layer.state, layer.texture, layerIndex == 0);
+				// (in the suit, what you wear lies close over you: see SuitFit.press)
+				nanotechbody.client.voxel.VoxelRenderer.press = layer.press;
 				this.walk(layer.model.root(), poseStack, layerIndex);
+				nanotechbody.client.voxel.VoxelRenderer.press = 1.0F;
 			}
 		}
 
@@ -416,6 +464,8 @@ public final class CubeCloud {
 			poseStack.pushPose();
 			part.translateAndRotate(poseStack);
 			if (!part.skipDraw) {
+				this.role = this.suit != null ? this.suit.role(part) : 0;
+				this.arm = this.suit != null ? this.suit.arm(part) : 0;
 				for (ModelPart.Cube cube : cubes) {
 					this.cube(VoxelCube.of(cube), poseStack.last().pose(), layerIndex);
 				}
@@ -465,9 +515,36 @@ public final class CubeCloud {
 			for (int v = 0; v < voxels.count && this.count < c.n; v++) {
 				final int o = v * VoxelCube.STRIDE;
 				final int i = this.count++;
-				final float cx = d[o] / 16.0F;
-				final float cy = d[o + 1] / 16.0F;
-				final float cz = d[o + 2] / 16.0F;
+				float cx = d[o] / 16.0F;
+				float cy = d[o + 1] / 16.0F;
+				float cz = d[o + 2] / 16.0F;
+				float sx = this.spread;
+				float sy = this.spread;
+				float sz = this.spread;
+				if (this.suit != null) {
+					// the suit, the same as the direct renderer has it (see SuitRenderer.Loose)
+					final byte lamp = this.suit.lamp(this.role, voxels, v);
+					c.lamp[i] = lamp;
+					c.plate[i] = this.suit.plate(this.role, voxels, v, lamp);
+					c.anyLamps |= lamp != 0;
+					c.anyPlates |= c.plate[i] != 0;
+					float size = this.suit.folded(this.role) ? 0.0F : this.suit.size * this.spread;
+					if (this.suit.shape(this.arm, voxels, o, this.shaped)) {
+						cx = this.shaped[0] / 16.0F;
+						cy = this.shaped[1] / 16.0F;
+						cz = this.shaped[2] / 16.0F;
+						sx = this.shaped[3] * size;
+						sy = this.shaped[4] * size;
+						sz = this.shaped[5] * size;
+					} else {
+						sx = size;
+						sy = size;
+						sz = size;
+					}
+				} else {
+					c.lamp[i] = 0;
+					c.plate[i] = 0;
+				}
 				c.targetPos[i * 3] = m.m00() * cx + m.m10() * cy + m.m20() * cz + m.m30();
 				c.targetPos[i * 3 + 1] = m.m01() * cx + m.m11() * cy + m.m21() * cz + m.m31();
 				c.targetPos[i * 3 + 2] = m.m02() * cx + m.m12() * cy + m.m22() * cz + m.m32();
@@ -475,11 +552,12 @@ public final class CubeCloud {
 				c.targetRot[i * 4 + 1] = this.turn.y;
 				c.targetRot[i * 4 + 2] = this.turn.z;
 				c.targetRot[i * 4 + 3] = this.turn.w;
-				c.targetSize[i * 3] = d[o + VoxelCube.HALF] * lx * this.spread;
-				c.targetSize[i * 3 + 1] = d[o + VoxelCube.HALF + 1] * ly * this.spread;
-				c.targetSize[i * 3 + 2] = d[o + VoxelCube.HALF + 2] * lz * this.spread;
+				c.targetSize[i * 3] = d[o + VoxelCube.HALF] * lx * sx;
+				c.targetSize[i * 3 + 1] = d[o + VoxelCube.HALF + 1] * ly * sy;
+				c.targetSize[i * 3 + 2] = d[o + VoxelCube.HALF + 2] * lz * sz;
 				if (this.firstFill) {
 					System.arraycopy(d, o + VoxelCube.UV, c.uv, i * 12, 12);
+					System.arraycopy(d, o + VoxelCube.OUTWARD, c.outward, i * 3, 3);
 					c.layerOf[i] = layerIndex;
 					c.phase[i] = d[o + VoxelCube.PHASE];
 					c.priority[i] = (byte) priority(d, o, layerIndex, voxels.core != null);
@@ -540,6 +618,8 @@ public final class CubeCloud {
 	private void updateTimed(final PlayerFrame frame, final float dt, final float moveX, final float moveY, final float moveZ) {
 		this.time += dt;
 		this.suitedNow = frame.suited;
+		this.looksNow = frame.looks;
+		this.colorsNow = frame.suitColors;
 		this.lightRgb = frame.suited ? nanotechbody.form.SuitColors.lightColor(nanotechbody.form.SuitColors.lights(frame.suitColors))
 			: nanotechbody.form.SuitColors.OWN_LIGHTS;
 		this.ringLift = this.rings.any() ? nanotechbody.client.look.LandingLook.sink(nanotechbody.client.look.LandingLook.of(frame.entityId, false)) : 0.0F;
@@ -601,6 +681,8 @@ public final class CubeCloud {
 					this.finished = true; // armor changed mid-change: just switch back to the normal body
 					return;
 				}
+				this.anyPlates = false;
+				this.anyLamps = false;
 				new Walk(frame, this, false);
 			} else {
 				this.placeTargets(frame);
@@ -619,12 +701,13 @@ public final class CubeCloud {
 			this.refilled = true;
 			this.coreFlare = Math.max(this.coreFlare, 0.9F);
 			for (int i = 0; i < this.n; i++) {
-				if (this.splitAt[i] < 0.5F) {
+				if (this.splitAt[i] < this.thinShare) {
 					this.heat[i] = Math.max(this.heat[i], 0.7F);
 				}
 			}
 		}
-		this.hideBelow = 0.5F * smooth(this.thin);
+		this.thinShare = frame.thinned ? frame.thinShare : this.thinShare;
+			this.hideBelow = this.thinShare * smooth(this.thin);
 		this.hideAbove = frame.decoySeconds >= 0.0F ? 0.5F + 0.5F * smooth(frame.decoySeconds / DECOY_FILL) : 1.0F;
 
 		this.shrink = this.dying ? 1.0F - smooth((frame.deathTime - 10.0F) / 9.5F) : 1.0F;
@@ -2560,6 +2643,7 @@ public final class CubeCloud {
 	// ------------------------------------------------------------------ drawing
 
 	private static final int ONLY_FORM_COLORS = -1;
+	private static final int ONLY_PLATES = -3;
 	private static final int EVERY_CUBE = -2;
 	/** How dark the body's insides are next to the skin color they borrow (same as the normal body). */
 	private static final float CORE_SHADE = 0.2F;
@@ -2753,6 +2837,67 @@ public final class CubeCloud {
 		this.drawCores(layerIndex, root, buffer, light, overlay, color, hideBlended);
 	}
 
+	/** (1.33.0) Is this cube one of the suit's right now (in your own shape, or on its way out of it)? */
+	private boolean suits(final int i) {
+		return this.form == NanoForm.HUMAN || this.time < this.switchAt[i];
+	}
+
+	/** Any of the suit's plates to draw (its mask, its gauntlets, its lines of light)? */
+	public boolean anyPlates() {
+		return this.anyPlates;
+	}
+
+	/** Any of the suit's lights to draw? */
+	public boolean anyLamps() {
+		return this.anyLamps;
+	}
+
+	/** (1.33.0) Draws the cubes that are the suit's plates, each in its own color, on the suit's plain tiles. */
+	public void drawPlates(final PoseStack.Pose root, final VertexConsumer buffer, final int light, final int overlay, final float ticks, final boolean tiled,
+		final boolean hideBlended) {
+		this.draw(root, buffer, light, overlay, -1, ticks, ONLY_PLATES, tiled ? 0.5F : 0.0F, tiled ? 0.5F : 0.0F, hideBlended);
+	}
+
+	/** (1.33.0) The suit's lights on loose cubes: the lights themselves, or ({@code soft}) the soft glow round each. */
+	public void drawLamps(final PoseStack.Pose root, final VertexConsumer buffer, final float ticks, final boolean hideBlended, final boolean soft) {
+		if (!this.anyLamps) {
+			return;
+		}
+		final Matrix4f m = root.pose();
+		final int style = nanotechbody.form.Looks.style(this.looksNow);
+		final int rgb = nanotechbody.client.voxel.SuitRenderer.lampColor(this.colorsNow, style);
+		final float[] now = new float[2];
+		final Quaternionf q = new Quaternionf();
+		final Vector3f ax = new Vector3f();
+		final Vector3f ay = new Vector3f();
+		final Vector3f az = new Vector3f();
+		final Vector3f center = new Vector3f();
+		final Vector3f way = new Vector3f();
+		final float[] axes = new float[9];
+		final float whole = 1.0F / Math.max(0.05F, NanoSettings.cubeFill);
+		for (int i = 0; i < this.n; i++) {
+			if (this.lamp[i] == 0 || !this.suits(i) || hideBlended && this.blended[i] || !this.place(i, m, soft ? whole : 1.06F, q, center, ax, ay, az)) {
+				continue;
+			}
+			nanotechbody.client.voxel.SuitRenderer.lamp(this.lamp[i], style, ticks, now);
+			final float strength = now[0] * this.dim;
+			if (!soft) {
+				axes[0] = ax.x; axes[1] = ax.y; axes[2] = ax.z;
+				axes[3] = ay.x; axes[4] = ay.y; axes[5] = ay.z;
+				axes[6] = az.x; axes[7] = az.y; axes[8] = az.z;
+				Glow.box(buffer, center.x, center.y, center.z, axes, Glow.color(strength, now[1], 0.0F, rgb));
+				continue;
+			}
+			q.transform(this.outward[i * 3], this.outward[i * 3 + 1], this.outward[i * 3 + 2], way);
+			m.transformDirection(way);
+			final float length = way.length() * center.length();
+			if (length > 1.0E-6F) {
+				nanotechbody.client.voxel.SuitRenderer.lampHalo(buffer, center.x, center.y, center.z, (ax.length() + ay.length() + az.length()) * (2.0F / 3.0F),
+					-way.dot(center) / length, this.lamp[i], strength, now[1], rgb);
+			}
+		}
+	}
+
 	/** Draws the cubes that have taken on the form's own colors (a block disguise), on a plain white (or plain tile) texture. */
 	public void drawFormColors(final PoseStack.Pose root, final VertexConsumer buffer, final int light, final int overlay, final float ticks, final boolean tiled) {
 		this.draw(root, buffer, light, overlay, -1, ticks, ONLY_FORM_COLORS, tiled ? 0.5F : 0.0F, tiled ? 0.5F : 0.0F, false);
@@ -2812,11 +2957,16 @@ public final class CubeCloud {
 		final float[] normals = new float[18];
 
 		for (int i = 0; i < this.n; i++) {
+			final boolean plated = this.plate[i] != 0 && !this.usesFormColor[i] && this.suits(i);
 			if (which == ONLY_FORM_COLORS) {
 				if (!this.usesFormColor[i]) {
 					continue;
 				}
-			} else if (which != EVERY_CUBE && (this.usesFormColor[i] || this.layerOf[i] != which)) {
+			} else if (which == ONLY_PLATES) {
+				if (!plated) {
+					continue;
+				}
+			} else if (which != EVERY_CUBE && (this.usesFormColor[i] || plated || this.layerOf[i] != which)) {
 				continue;
 			}
 			if (hideBlended && this.blended[i]) {
@@ -2845,10 +2995,13 @@ public final class CubeCloud {
 
 			final float bright = (shimmer ? 0.9F + 0.1F * Mth.sin(ticks * 0.071F + this.phase[i] * 2.3F) : 1.0F) * this.dim;
 			final boolean formPass = which == ONLY_FORM_COLORS;
+			final boolean platePass = which == ONLY_PLATES;
 			for (int face = 0; face < 6; face++) {
-				final int faceColor = formPass ? shade(this.formColor[i * 6 + face], bright) : shade(color, which == EVERY_CUBE ? 1.0F : bright);
-				final float u = formPass || which == EVERY_CUBE ? 0.5F : this.uv[i * 12 + face * 2];
-				final float v = formPass || which == EVERY_CUBE ? 0.5F : this.uv[i * 12 + face * 2 + 1];
+				final int faceColor = formPass ? shade(this.formColor[i * 6 + face], bright) : platePass ? shade(this.plate[i], bright)
+					: shade(color, which == EVERY_CUBE ? 1.0F : bright);
+				final boolean plain = formPass || platePass || which == EVERY_CUBE;
+				final float u = plain ? 0.5F : this.uv[i * 12 + face * 2];
+				final float v = plain ? 0.5F : this.uv[i * 12 + face * 2 + 1];
 				final float fnx = normals[face * 3];
 				final float fny = normals[face * 3 + 1];
 				final float fnz = normals[face * 3 + 2];

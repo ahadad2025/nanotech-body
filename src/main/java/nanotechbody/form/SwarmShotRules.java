@@ -7,8 +7,13 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -23,8 +28,12 @@ public final class SwarmShotRules {
 	private SwarmShotRules() {
 	}
 
-	/** How far you can throw it, and how far it locks on (blocks). */
-	public static final double RANGE = 32.0;
+	/**
+	 * How far it goes, and how far it locks on (blocks; 1.33.0: 32 before, and that was far too short). Up to CLOSE everything
+	 * round the line you look along is looked through; farther off only what's right on it.
+	 */
+	public static final double RANGE = 192.0;
+	public static final double CLOSE = 40.0;
 	/** The ball's speed on the way out (blocks a tick: 30 a second, a fast snowball). */
 	public static final double FLY_SPEED = 1.5;
 	/** The swarm's speed on the way back (blocks a tick). */
@@ -37,8 +46,8 @@ public final class SwarmShotRules {
 	public static final int STINGS = 4;
 	public static final float STING_DAMAGE = 1.0F;
 	/** It gives up flying out after this long (ticks), and flying back after this long. */
-	public static final int FLY_TIMEOUT = 40;
-	public static final int BACK_TIMEOUT = 100;
+	public static final int FLY_TIMEOUT = 160;
+	public static final int BACK_TIMEOUT = 220;
 	/** How many swarms one player can have out at once. */
 	public static final int MAX_OUT = 5;
 	/** This close to where it's going (blocks), it's there. */
@@ -110,14 +119,69 @@ public final class SwarmShotRules {
 	 * shulker bullet, a ghast's fireball, a wind charge: see ShotHits), or something lying around it brings back.
 	 */
 	public static boolean target(final Entity entity, final Player by) {
-		return stings(entity, by) || ShotHits.hittable(entity) || fetches(entity);
+		return punched(entity, by) || fetches(entity);
+	}
+
+	/** (1.33.0) What a punch far off sends one at: a creature it stings, or something it hits the way an arrow would. */
+	public static boolean punched(final Entity entity, final Player by) {
+		return stings(entity, by) || ShotHits.hittable(entity) && !sentBy(entity, by);
+	}
+
+	/** Is this one yours (a fireball you've sent back)? */
+	private static boolean sentBy(final Entity entity, final Player by) {
+		return entity instanceof net.minecraft.world.entity.projectile.Projectile projectile && projectile.getOwner() == by;
+	}
+
+	/**
+	 * (1.33.0) The first block in the way from here to there, or null. It looks between bars, as the swarm goes between them:
+	 * two of the crystals in the End stand in cages. (And never into chunks that aren't there: that would load them.)
+	 */
+	public static @Nullable BlockHitResult inTheWay(final Level level, final Vec3 from, final Vec3 to, final CollisionContext context) {
+		return BlockGetter.traverseBlocks(from, to, context, (c, pos) -> {
+			if (!level.isLoaded(pos)) {
+				return null;
+			}
+			final BlockState state = level.getBlockState(pos);
+			return state.isAir() || nanotechbody.Versions.bars(state) ? null
+				: level.clipWithInteractionOverride(from, to, pos, state.getCollisionShape(level, pos, c), state);
+		}, c -> null);
+	}
+
+	/** (1.33.0) Can this player see it: its eyes or its middle, as far as the shot goes, between bars too? */
+	public static boolean sees(final Player player, final Entity entity) {
+		final CollisionContext context = CollisionContext.of(player);
+		final Vec3 eye = player.getEyePosition();
+		return inTheWay(player.level(), eye, entity.getEyePosition(), context) == null || inTheWay(player.level(), eye, middle(entity), context) == null;
+	}
+
+	/**
+	 * (1.33.0) What somebody lets fly at you (a shulker's bullet, a fireball, a wind charge): the one nearest the crosshair, the
+	 * close ones first, a little beside it too.
+	 */
+	private static @Nullable Entity flying(final Player player, final Vec3 eye, final Vec3 look) {
+		final double wide = Math.cos(Math.toRadians(HOSTILE_CONE));
+		Entity best = null;
+		double least = Double.MAX_VALUE;
+		for (Entity entity : player.level().getEntities(player, new AABB(eye, eye.add(look.scale(CLOSE))).inflate(CLOSE * 0.2 + 2.5),
+			e -> !(e instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal) && ShotHits.hittable(e) && !sentBy(e, player))) {
+			final Vec3 to = middle(entity).subtract(eye);
+			final double distance = Math.max(1.0E-3, to.length());
+			final double dot = to.scale(1.0 / distance).dot(look);
+			final double score = distance + (1.0 - dot) * 250.0;
+			if (dot >= wide && score < least && sees(player, entity)) {
+				best = entity;
+				least = score;
+			}
+		}
+		return best;
 	}
 
 	/**
 	 * What it locks on to, aiming from {@code eye} along {@code look} (within range, and nearer than {@code blocked}, the
 	 * first block in the way, if there is one): whatever's under the crosshair first, else the thing closest to it within
 	 * a few degrees. A mob wins over something lying on the ground. Null if there's nothing. (1.19.5) Something that
-	 * doesn't fight (an animal) gives way to a monster near the crosshair (HOSTILE_CONE) that it can see.
+	 * doesn't fight (an animal) gives way to a monster near the crosshair (HOSTILE_CONE) that it can see. (1.33.0) What's
+	 * flying at you comes before whoever's farther off behind it.
 	 */
 	public static @Nullable Entity aim(final Player player, final Vec3 eye, final Vec3 look, final @Nullable Vec3 blocked, final boolean mobsOnly) {
 		final Vec3 end = blocked != null ? blocked : eye.add(look.scale(RANGE));
@@ -128,7 +192,8 @@ public final class SwarmShotRules {
 		Entity near = null;
 		double nearScore = Double.MAX_VALUE;
 		final double cone = Math.cos(Math.toRadians(AIM_CONE));
-		for (Entity entity : player.level().getEntities(player, area, e -> mobsOnly ? stings(e, player) : target(e, player))) {
+		for (Entity entity : player.level().getEntities(player, area, e -> (e.distanceToSqr(eye) < (CLOSE + 8.0) * (CLOSE + 8.0)
+			|| e.getBoundingBox().inflate(AIM_SLACK).clip(eye, end).isPresent()) && (mobsOnly ? punched(e, player) : target(e, player)))) {
 			final AABB box = entity.getBoundingBox().inflate(AIM_SLACK);
 			final Optional<Vec3> hit = box.clip(eye, end);
 			// (things lying on the ground count as a little farther: a mob in front of them wins; an end crystal or a
@@ -144,7 +209,7 @@ public final class SwarmShotRules {
 			}
 			final Vec3 to = box.getCenter().subtract(eye);
 			final double distance = to.length();
-			if (distance < 1.0E-3 || distance > reach + 1.0) {
+			if (distance < 1.0E-3 || distance > Math.min(reach, CLOSE) + 1.0) {
 				continue;
 			}
 			final double dot = to.scale(1.0 / distance).dot(look);
@@ -153,10 +218,14 @@ public final class SwarmShotRules {
 			}
 			// the nearer the crosshair the better (and a mob before something lying on the ground)
 			final double score = (1.0 - dot) * 1000.0 + rank;
-			if (score < nearScore && player.hasLineOfSight(entity)) {
+			if (score < nearScore && sees(player, entity)) {
 				near = entity;
 				nearScore = score;
 			}
+		}
+		final Entity comes = flying(player, eye, look);
+		if (comes != null && (under == null || middle(comes).distanceTo(eye) < underDistance + 1.0)) {
+			return comes;
 		}
 		final Entity picked = under != null ? under : near;
 		if (picked != null && !(picked instanceof LivingEntity) || picked != null && Friendly.hostile(picked, player)) {
@@ -164,17 +233,18 @@ public final class SwarmShotRules {
 		}
 		// an animal, or nothing: a monster near where you aim, if there is one (the nearest the crosshair)
 		final double wide = Math.cos(Math.toRadians(HOSTILE_CONE));
+		final double close = Math.min(reach, CLOSE);
 		Entity hostile = null;
 		double best = Double.MAX_VALUE;
-		for (Entity entity : player.level().getEntities(player, new AABB(eye, eye.add(look.scale(reach))).inflate(reach * 0.2 + 2.5),
+		for (Entity entity : player.level().getEntities(player, new AABB(eye, eye.add(look.scale(close))).inflate(close * 0.2 + 2.5),
 			e -> picks(e, player, false))) {
 			final Vec3 to = entity.getBoundingBox().getCenter().subtract(eye);
 			final double distance = to.length();
-			if (distance < 1.0E-3 || distance > reach + 1.0) {
+			if (distance < 1.0E-3 || distance > close + 1.0) {
 				continue;
 			}
 			final double dot = to.scale(1.0 / distance).dot(look);
-			if (dot >= wide && 1.0 - dot < best && player.hasLineOfSight(entity)) {
+			if (dot >= wide && 1.0 - dot < best && sees(player, entity)) {
 				hostile = entity;
 				best = 1.0 - dot;
 			}

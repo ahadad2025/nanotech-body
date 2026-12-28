@@ -33,12 +33,14 @@ public final class Layer {
 	public final @Nullable Identifier texture;
 	/** The tiled copy of that picture ({@code drawType} already uses it), or null. */
 	public final TileTextures.@Nullable Tiles tiles;
+	/** (1.33.0) How much of the game's puff a worn piece keeps, in the suit (see SuitFit.press; 1: all of it). */
+	public final float press;
 
 	public Layer(
 		final Model model, final Object state, final RenderType drawType, final int light, final int overlay, final int color,
 		final @Nullable UvMapping uvMapping, final float sizeMultiplier, final PoseStack.Pose pose,
 		final OrderedSubmitNodeCollector collector, final int outlineColor, final @Nullable Identifier texture,
-		final TileTextures.@Nullable Tiles tiles
+		final TileTextures.@Nullable Tiles tiles, final float press
 	) {
 		this.model = model;
 		this.state = state;
@@ -53,6 +55,7 @@ public final class Layer {
 		this.outlineColor = outlineColor;
 		this.texture = texture;
 		this.tiles = tiles;
+		this.press = press;
 	}
 
 	/** Armor trims sit on top of armor; they stay out of the flying cubes so cubes aren't doubled. */

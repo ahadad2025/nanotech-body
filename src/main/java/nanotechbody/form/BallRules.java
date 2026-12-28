@@ -1,9 +1,14 @@
 package nanotechbody.form;
 
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
 import nanotechbody.NanoSounds;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The ball: how it rolls and bounces. These rules run wherever the player's movement is worked out
@@ -15,6 +20,62 @@ import net.minecraft.world.entity.player.Player;
  */
 public final class BallRules {
 	private BallRules() {
+	}
+
+	private static BallRules.Roll roll(final Player player) {
+		return (player.level().isClientSide() ? ROLLS : WORLDS).computeIfAbsent(player, p -> new BallRules.Roll());
+	}
+
+	public static BallRules.Going going(final Player player, final double wishX, final double wishZ) {
+		BallRules.Roll roll = roll(player);
+		Vec3 motion = player.getDeltaMovement();
+		if (player.onGround()) {
+			roll.from = player.getY();
+			roll.flung = false;
+			roll.air = 0;
+		} else if (++roll.air == 1 && motion.y > 0.25) {
+			roll.flung = true;
+		}
+
+		double speed = Math.hypot(motion.x, motion.z);
+		double wish = Math.hypot(wishX, wishZ);
+		double along = motion.x * wishX + motion.z * wishZ;
+		if (wish > 0.05 && along < 0.0 && player.tickCount - roll.wallAt < 14) {
+			return BallRules.Going.FREE;
+		} else {
+			return player.onGround() && wish > 0.05 && along >= 0.2 * speed * wish && speed > 0.065 / (1.0 - rollKeep(0.6F)) * Math.min(1.0, wish) * 1.02
+				? BallRules.Going.FAST
+				: BallRules.Going.KEYS;
+		}
+	}
+
+	public static double offWall(final Player player, final double speed) {
+		double fast = Math.abs(speed);
+		Input keys = ClimbRules.input(player);
+		boolean push = keys.forward() || keys.backward() || keys.left() || keys.right() || keys.jump();
+		double after = push ? Math.min(Math.max(fast, 1.6), fast + 0.11) : fast * 0.85;
+		return speed > 0.0 ? -after : after;
+	}
+
+	public static double hitWall(final Player player, final double wall, final double up) {
+		roll(player).wallAt = player.tickCount;
+		roll(player).spedAt = player.tickCount;
+		return pumping(player) ? Math.max(up, 0.46 + wall * 0.12) : up;
+	}
+
+	public static boolean rolledDown(final Player player) {
+		BallRules.Roll roll = roll(player);
+		double drop = roll.from - player.getY();
+		return roll.air > 0 && !roll.flung && !pumping(player) && drop > 0.05 && drop <= 1.3;
+	}
+
+	public static double downhill(final Player player, final double speed) {
+		roll(player).spedAt = player.tickCount;
+		return speed <= 0.15 ? 1.0 : Math.max(1.0, Math.min(1.3, Math.sqrt(speed * speed + 0.05 * (roll(player).from - player.getY()))) / speed);
+	}
+
+	public static boolean sped(final Player player) {
+		return roll(player).spedAt == player.tickCount;
 	}
 
 	/** Push from the keys on ordinary ground (blocks per tick, each tick). With {@link #rollKeep} it tops out near 13 blocks a second. */
@@ -40,10 +101,20 @@ public final class BallRules {
 	/** The fastest a pumped bounce leaves the ground (blocks per tick): about 22 blocks high. */
 	public static final double PUMP_TOP = 2.0;
 	/** Bounce off a wall, and how fast you have to hit it for that (slower and it just stops). */
-	public static final double WALL_BOUNCE = 0.55;
+	public static final double WALL_BOUNCE = 0.85;
+	public static final double WALL_MORE = 0.11;
+	public static final double WALL_TOP = 1.6;
+	public static final double WALL_KICK = 0.46;
 	public static final double WALL_MIN = 0.18;
 	/** Bounce off a ceiling. */
 	public static final double CEILING_BOUNCE = 0.4;
+	public static final double FAST_KEEP = 0.993;
+	public static final int OFF_WALL = 14;
+	public static final double DOWN = 1.3;
+	private static final double DOWNHILL = 0.05;
+	private static final double DOWNHILL_TOP = 1.3;
+	private static final Map<Player, BallRules.Roll> ROLLS = Collections.synchronizedMap(new WeakHashMap<>());
+	private static final Map<Player, BallRules.Roll> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
 
 	/** Is this player a ball right now (and not flying, riding or gliding)? */
 	public static boolean rolling(final Player player) {
@@ -110,5 +181,19 @@ public final class BallRules {
 	/** The world's copy of a ground bounce, for everyone near the ball except its player (who already heard it). */
 	public static float landingVolume(final double fallDistance) {
 		return (float) Mth.clamp(fallDistance / 5.0, 0.18, 0.9);
+	}
+
+	public enum Going {
+		KEYS,
+		FAST,
+		FREE;
+	}
+
+	private static final class Roll {
+		private int wallAt = -100;
+		private double from;
+		private boolean flung;
+		private int air;
+		private int spedAt = -100;
 	}
 }

@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/deja_vu",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:clock"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.let_me_try_that_again"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.let_me_try_that_again.desc"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 10
+  }
+}

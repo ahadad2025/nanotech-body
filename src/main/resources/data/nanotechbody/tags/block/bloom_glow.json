@@ -9,6 +9,11 @@
     "nanotechbody:glimroot",
     "nanotechbody:nanite_pool",
     "nanotechbody:bloom_core",
-    "nanotechbody:hive_vault"
+    "nanotechbody:hive_vault",
+    "nanotechbody:lattice_repeater",
+    "nanotechbody:lattice_comparator",
+    "nanotechbody:lattice_torch",
+    "nanotechbody:lattice_observer",
+    "nanotechbody:lattice_bulb"
   ]
 }

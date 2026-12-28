@@ -3,6 +3,7 @@ package nanotechbody.server;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
 import java.util.UUID;
 import nanotechbody.Txt;
@@ -12,6 +13,7 @@ import nanotechbody.form.NanoForm;
 import nanotechbody.form.NanoState;
 import nanotechbody.mixin.ItemEntityAccess;
 import nanotechbody.net.NanoPayloads;
+import nanotechbody.pickup.PickupFilter;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -25,8 +27,11 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -59,6 +64,8 @@ public final class PullServer {
 	private static final Map<Integer, Pull> PULLS = new HashMap<>();
 	/** Players told their inventory is full, and when: once, then again only after a while (or once something is pulled again). */
 	private static final Map<UUID, Long> TOLD_FULL = new HashMap<>();
+	private static final Map<Integer, Boolean> THREW = new HashMap<>();
+	private static final int CAME_BACK = 60;
 
 	private record Pull(UUID player, long since) {
 	}
@@ -103,8 +110,34 @@ public final class PullServer {
 		PULLS.keySet().removeAll(done);
 	}
 
+	private static boolean leftAlone(final ServerPlayer player, final ItemEntity item) {
+		return item.getOwner() != player ? false : !THREW.computeIfAbsent(item.getId(), id -> item.getAge() > 60);
+	}
+
+	private static void walkedOff(final ServerLevel level) {
+		THREW.entrySet()
+			.removeIf(
+				entry -> {
+					if (level.getEntity(entry.getKey()) instanceof ItemEntity item && item.isAlive() && item.getOwner() instanceof ServerPlayer by) {
+						if (!entry.getValue() && item.getAge() > 30 && (by.level() != level || by.distanceToSqr(item) > 36.0)) {
+							entry.setValue(true);
+						}
+
+						return false;
+					} else {
+						return level.getServer()
+							.getPlayerList()
+							.getPlayers()
+							.stream()
+							.noneMatch(player -> player.level().getEntity((Integer)entry.getKey()) instanceof ItemEntity);
+					}
+				}
+			);
+	}
+
 	/** Starts pulling whatever this player can pull that isn't being pulled already. */
 	private static void look(final ServerLevel level, final ServerPlayer player) {
+		walkedOff(level);
 		final AABB body = player.getBoundingBox();
 		boolean full = false;
 		for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, body.inflate(REACH, REACH, REACH), item -> !PULLS.containsKey(item.getId()))) {
@@ -130,19 +163,20 @@ public final class PullServer {
 
 	/** Could this player pick this up (in time), and is it theirs to pull? */
 	private static boolean mayPull(final ServerPlayer player, final ItemEntity item) {
-		if (!item.isAlive() || item.getItem().isEmpty() || item.hasPickUpDelay()) {
+		if (item.isAlive() && leftAlone(player, item)) {
 			return false;
 		}
-		final UUID only = ((ItemEntityAccess) item).nanotech$target();
-		if (only != null && !only.equals(player.getUUID())) {
-			return false; // (only someone else may pick it up)
-		}
-		// (1.19.5) what you've told your nanites to leave alone
-		if (nanotechbody.pickup.PickupFilter.of(player).leaves(item.getItem().getItem())) {
+
+		if (item.isAlive() && !item.getItem().isEmpty() && !item.hasPickUpDelay()) {
+			UUID only = ((ItemEntityAccess)item).nanotech$target();
+			if (only != null && !only.equals(player.getUUID())) {
+				return false;
+			} else {
+				return PickupFilter.of(player).leaves(item.getItem().getItem()) ? false : !(item.getOwner() instanceof Player) || item.getAge() >= 100;
+			}
+		} else {
 			return false;
 		}
-		// just thrown by a player (yours or a friend's): left alone for a few seconds, so nobody's throw is snatched
-		return !(item.getOwner() instanceof Player) || item.getAge() >= THROWN;
 	}
 
 	/** Can they see it (from their eyes, or from down by their feet: a drop in a little dip)? Never through a wall. */

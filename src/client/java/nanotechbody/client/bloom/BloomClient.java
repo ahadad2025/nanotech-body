@@ -1,7 +1,18 @@
 package nanotechbody.client.bloom;
 
+import nanotechbody.bloom.Bloom;
 import nanotechbody.bloom.BloomMobs;
+import nanotechbody.bloom.LatticeStrand;
+import nanotechbody.bloom.Storms;
+import nanotechbody.burnt.Burnt;
+import nanotechbody.client.look.SentryView;
+import nanotechbody.lost.Lost;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.Player;
 
 /** The Nanite Bloom on the game's side (1.19.5): how its life is drawn. */
 public final class BloomClient {
@@ -10,14 +21,20 @@ public final class BloomClient {
 
 	public static void init() {
 		BloomModels.init();
+		SentryView.init();
 		EntityRendererRegistry.register(BloomMobs.GLIMMER, GlimmerRenderer::new);
 		EntityRendererRegistry.register(BloomMobs.TUMBLER, TumblerRenderer::new);
 		EntityRendererRegistry.register(BloomMobs.SHARDLING, ShardlingRenderer::new);
 		EntityRendererRegistry.register(BloomMobs.SHARD, ShardRenderer::new);
 		EntityRendererRegistry.register(nanotechbody.bloom.Bloom.SHARD_ARROW_ENTITY, ShardArrowRenderer::new);
 		EntityRendererRegistry.register(BloomMobs.SENTRY, SentryRenderer::new);
+		EntityRendererRegistry.register(BloomMobs.TAME_SENTRY, SentryRenderer::new);
 		EntityRendererRegistry.register(BloomMobs.BLOOMBACK, BloombackRenderer::new);
 		EntityRendererRegistry.register(BloomMobs.LURKER, LurkerRenderer::new);
+		EntityRendererRegistry.register(Burnt.CINDER, CinderRenderer::new);
+		EntityRendererRegistry.register(Burnt.SLAG, SlagRenderer::new);
+		EntityRendererRegistry.register(Lost.ECHO, EchoRenderer::new);
+		EntityRendererRegistry.register(LatticeStrand.TYPE, LatticeStrandRenderer::new);
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(BloomClient::sparks);
 	}
 

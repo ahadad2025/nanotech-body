@@ -1,0 +1,7 @@
+{
+  "type": "nanotechbody:broken_smelter",
+  "biomes": "#nanotechbody:has_structure/broken_smelter",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

@@ -6,24 +6,28 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import java.util.List;
 import nanotechbody.form.BallRules;
-import nanotechbody.form.SwarmRules;
-import nanotechbody.form.ThrustRules;
 import nanotechbody.form.ClimbRules;
+import nanotechbody.form.EnergyRules;
+import nanotechbody.form.FlowRules;
 import nanotechbody.form.FormRules;
+import nanotechbody.form.GapRules;
+import nanotechbody.form.GrappleRules;
 import nanotechbody.form.NanoAttachments;
 import nanotechbody.form.NanoFeatures;
 import nanotechbody.form.NanoForm;
+import nanotechbody.form.RiptideRules;
+import nanotechbody.form.SlipRules;
+import nanotechbody.form.SwarmRules;
+import nanotechbody.form.ThrustRules;
 import nanotechbody.server.NanoServer;
-import net.minecraft.server.level.ServerPlayer;
-import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.Unique;
+import nanotechbody.water.WaterRules;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
-import net.minecraft.world.phys.Vec3;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -32,8 +36,16 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.Weapon;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Lets a player glide with no elytra when the nanite glider is on, using the game's own
@@ -47,7 +59,7 @@ public abstract class LivingEntityMixin {
 	 */
 	@com.llamalad7.mixinextras.injector.ModifyReturnValue(method = "getSecondsToDisableBlocking", at = @At("RETURN"))
 	private float nanotech$bladeKnocksShields(final float original) {
-		if (original > 0.0F || !((Object) this instanceof net.minecraft.world.entity.player.Player player) || !player.getMainHandItem().isEmpty()) {
+		if (original > 0.0F || !((Object) ((Object) this) instanceof net.minecraft.world.entity.player.Player player) || !player.getMainHandItem().isEmpty()) {
 			return original;
 		}
 		final net.minecraft.world.item.component.Weapon weapon = player.getWeaponItem().get(net.minecraft.core.component.DataComponents.WEAPON);
@@ -66,38 +78,51 @@ public abstract class LivingEntityMixin {
 	 */
 	@Inject(method = "travelInAir", at = @At("HEAD"), cancellable = true)
 	private void nanotech$ballRoll(final Vec3 input, final CallbackInfo ci) {
-		if (!((Object) this instanceof Player player) || !BallRules.rolling(player)) {
-			return;
+		if (((Object) this) instanceof Player player && BallRules.rolling(player)) {
+			boolean ground = player.onGround();
+			BlockPos below = player.getBlockPosBelowThatAffectsMyMovement();
+			float blockFriction = ground ? player.level().getBlockState(below).getBlock().getFriction() : 0.6F;
+			float yaw = player.getYRot() * (float) (Math.PI / 180.0);
+			double wishX = input.x * Mth.cos(yaw) - input.z * Mth.sin(yaw);
+			double wishZ = input.z * Mth.cos(yaw) + input.x * Mth.sin(yaw);
+			BallRules.Going going = BallRules.going(player, wishX, wishZ);
+			if (going != BallRules.Going.FREE) {
+				player.setDeltaMovement(
+					BallRules.steer(player.getDeltaMovement(), wishX, wishZ, ground ? 0.12 * Math.min(1.0, BallRules.grip(blockFriction)) : 0.05)
+				);
+			}
+
+			if (going == BallRules.Going.KEYS) {
+				player.moveRelative((float)(ground ? 0.065 * BallRules.grip(blockFriction) : 0.02), input);
+			}
+
+			player.move(MoverType.SELF, player.getDeltaMovement());
+			Vec3 moved = player.getDeltaMovement();
+			double fall = moved.y;
+			if (!player.level().isClientSide() || player.level().hasChunkAt(below)) {
+				fall -= this.getEffectiveGravity();
+			} else if (player.getY() > player.level().getMinY()) {
+				fall = -0.1;
+			} else {
+				fall = 0.0;
+			}
+
+			double keep = !ground
+				? 0.99
+				: (
+					going == BallRules.Going.KEYS && !BallRules.sped(player)
+						? BallRules.rollKeep(blockFriction)
+						: Math.max(0.993, BallRules.rollKeep(blockFriction))
+				);
+			player.setDeltaMovement(moved.x * keep, fall * 0.99, moved.z * keep);
+			ci.cancel();
 		}
-		final boolean ground = player.onGround();
-		final BlockPos below = player.getBlockPosBelowThatAffectsMyMovement();
-		final float blockFriction = ground ? player.level().getBlockState(below).getBlock().getFriction() : 0.6F;
-		// steering: the keys turn the roll (less on ice, and less in the air)
-		final float yaw = player.getYRot() * Mth.DEG_TO_RAD;
-		final double wishX = input.x * Mth.cos(yaw) - input.z * Mth.sin(yaw);
-		final double wishZ = input.z * Mth.cos(yaw) + input.x * Mth.sin(yaw);
-		player.setDeltaMovement(BallRules.steer(player.getDeltaMovement(), wishX, wishZ,
-			ground ? BallRules.TURN * Math.min(1.0, BallRules.grip(blockFriction)) : BallRules.AIR_TURN));
-		player.moveRelative((float) (ground ? BallRules.ROLL_PUSH * BallRules.grip(blockFriction) : BallRules.AIR_PUSH), input);
-		player.move(MoverType.SELF, player.getDeltaMovement());
-		final Vec3 moved = player.getDeltaMovement();
-		double fall = moved.y;
-		if (!player.level().isClientSide() || player.level().hasChunkAt(below)) {
-			fall -= this.getEffectiveGravity();
-		} else if (player.getY() > player.level().getMinY()) {
-			fall = -0.1;
-		} else {
-			fall = 0.0;
-		}
-		final double keep = ground ? BallRules.rollKeep(blockFriction) : BallRules.AIR_KEEP;
-		player.setDeltaMovement(moved.x * keep, fall * BallRules.AIR_FALL_KEEP, moved.z * keep);
-		ci.cancel();
 	}
 
 	/** Riptide: swimming through the rain, the way you swim underwater (see RiptideRules). */
 	@Inject(method = "travelInAir", at = @At("HEAD"), cancellable = true)
 	private void nanotech$rainSwim(final Vec3 input, final CallbackInfo ci) {
-		if (!((Object) this instanceof Player player) || !nanotechbody.form.RiptideRules.airSwimming(player)) {
+		if (!((Object) ((Object) this) instanceof Player player) || !nanotechbody.form.RiptideRules.airSwimming(player)) {
 			return;
 		}
 		player.setDeltaMovement(nanotechbody.form.RiptideRules.airSwim(player, input, player.getDeltaMovement(), this.jumping, player.isShiftKeyDown()));
@@ -109,7 +134,7 @@ public abstract class LivingEntityMixin {
 	/** A nanite body flows up steps and ledges instead of stopping at them (see FlowRules). */
 	@ModifyReturnValue(method = "maxUpStep", at = @At("RETURN"))
 	private float nanotech$flowStep(final float original) {
-		return (Object) this instanceof Player player ? nanotechbody.form.FlowRules.step(player, original) : original;
+		return (Object) ((Object) this) instanceof Player player ? nanotechbody.form.FlowRules.step(player, original) : original;
 	}
 
 	/**
@@ -118,15 +143,28 @@ public abstract class LivingEntityMixin {
 	 */
 	@Inject(method = "travel", at = @At("HEAD"))
 	private void nanotech$slipCheck(final Vec3 travelInput, final CallbackInfo ci) {
-		if ((Object) this instanceof Player player && player.isLocalPlayer()) {
+		if ((Object) ((Object) this) instanceof Player player && player.isLocalPlayer()) {
 			nanotechbody.form.SlipRules.clientTick(player, travelInput);
 			nanotechbody.form.FlowRules.clientTick(player, travelInput);
 		}
 	}
 
+	@Inject(method = "travel", at = @At("HEAD"), cancellable = true)
+	private void nanotech$pour(final Vec3 travelInput, final CallbackInfo ci) {
+		if (((Object) this) instanceof Player player && player.isLocalPlayer()) {
+			Vec3 motion = GapRules.clientTick(player);
+			if (motion != null) {
+				player.setDeltaMovement(motion);
+				player.move(MoverType.SELF, motion);
+				player.resetFallDistance();
+				ci.cancel();
+			}
+		}
+	}
+
 	@ModifyReturnValue(method = "canGlide", at = @At("RETURN"))
 	private boolean nanotech$nanoGlider(final boolean original) {
-		if ((Object) this instanceof Player player) {
+		if ((Object) ((Object) this) instanceof Player player) {
 			if (BallRules.rolling(player) || SwarmRules.flying(player) || ThrustRules.flying(player) || nanotechbody.form.GrappleRules.grappling(player)) {
 				return false; // a ball, a swarm or a flyer on thrusters can't open a wing, not even a real elytra (change back first)
 			}
@@ -147,7 +185,7 @@ public abstract class LivingEntityMixin {
 	 */
 	@Inject(method = "travelInWater", at = @At("TAIL"))
 	private void nanotech$riptideSwim(final Vec3 input, final double baseGravity, final boolean isFalling, final double oldY, final CallbackInfo ci) {
-		if (!((Object) this instanceof Player player) || !nanotechbody.form.RiptideRules.fastSwim(player)) {
+		if (!((Object) ((Object) this) instanceof Player player) || !nanotechbody.form.RiptideRules.fastSwim(player)) {
 			return;
 		}
 		Vec3 now = nanotechbody.form.RiptideRules.waterSwim(player, player.getDeltaMovement());
@@ -161,7 +199,7 @@ public abstract class LivingEntityMixin {
 
 	@Inject(method = "travelInWater", at = @At("TAIL"))
 	private void nanotech$boatFloats(final Vec3 input, final double baseGravity, final boolean isFalling, final double oldY, final CallbackInfo ci) {
-		if (!((Object) this instanceof Player player) || NanoAttachments.get(player).form() != NanoForm.BOAT) {
+		if (!((Object) ((Object) this) instanceof Player player) || NanoAttachments.get(player).form() != NanoForm.BOAT) {
 			return;
 		}
 		final Vec3 movement = player.getDeltaMovement();
@@ -184,7 +222,7 @@ public abstract class LivingEntityMixin {
 	@Inject(method = "updateFallFlyingMovement", at = @At("HEAD"), cancellable = true)
 	private void nanotech$gliderFlight(final Vec3 movement, final CallbackInfoReturnable<Vec3> cir) {
 		this.nanotech$lastFlight = movement;
-		if ((Object) this instanceof Player player && !FormRules.hasRealGlider(player) && FormRules.elytraInside(player).isEmpty()) {
+		if ((Object) ((Object) this) instanceof Player player && !FormRules.hasRealGlider(player) && FormRules.elytraInside(player).isEmpty()) {
 			cir.setReturnValue(FormRules.glide(player, movement));
 		}
 	}
@@ -195,7 +233,7 @@ public abstract class LivingEntityMixin {
 	 */
 	@Inject(method = "handleFallFlyingCollisions", at = @At("HEAD"), cancellable = true)
 	private void nanotech$cushionWallCrash(final double speedBefore, final double speedAfter, final CallbackInfo ci) {
-		if (!((Object) this instanceof ServerPlayer player) || !player.horizontalCollision) {
+		if (!((Object) ((Object) this) instanceof ServerPlayer player) || !player.horizontalCollision) {
 			return;
 		}
 		final double lost = speedBefore - speedAfter; // blocks per tick
@@ -210,7 +248,7 @@ public abstract class LivingEntityMixin {
 	/** Where powers cost energy, the cushion pays for a crash into a wall: 2 energy a point of damage (see NanoServer.soften). */
 	@org.spongepowered.asm.mixin.injection.ModifyVariable(method = "handleFallFlyingCollisions", at = @At("STORE"), ordinal = 0)
 	private float nanotech$payForCrash(final float damage) {
-		if ((Object) this instanceof ServerPlayer player && damage > 0.0F) {
+		if ((Object) ((Object) this) instanceof ServerPlayer player && damage > 0.0F) {
 			return NanoServer.soften(player, damage, true);
 		}
 		return damage;
@@ -219,7 +257,7 @@ public abstract class LivingEntityMixin {
 	/** ...and for a fall (the landing marks itself first: see NanoServer.onLanding). */
 	@ModifyReturnValue(method = "calculateFallDamage", at = @At("RETURN"))
 	private int nanotech$payForFall(final int damage) {
-		if ((Object) this instanceof ServerPlayer player && damage > 0) {
+		if ((Object) ((Object) this) instanceof ServerPlayer player && damage > 0) {
 			return Math.round(NanoServer.soften(player, damage, false));
 		}
 		return damage;
@@ -238,38 +276,37 @@ public abstract class LivingEntityMixin {
 	 */
 	@Inject(method = "travel", at = @At("HEAD"), cancellable = true)
 	private void nanotech$climb(final Vec3 travelInput, final CallbackInfo ci) {
-		if (!((Object) this instanceof Player player)) {
-			return;
+		if (((Object) this) instanceof Player player) {
+			Input input = ClimbRules.input(player);
+			boolean jumpPressed = input.jump() && !this.nanotech$jumpWasDown;
+			this.nanotech$jumpWasDown = input.jump();
+			if (this.nanotech$climbRest > 0) {
+				this.nanotech$climbRest--;
+			} else if (ClimbRules.climbing(player)) {
+				ClimbRules.Wall wall = ClimbRules.wall(player);
+				if (input.shift()) {
+					this.nanotech$climbRest = 8;
+				} else {
+					ClimbRules.Wall off = jumpPressed ? ClimbRules.leapFrom(player, wall) : null;
+					Vec3 motion = off != null ? ClimbRules.leap(off) : ClimbRules.step(player, wall, input);
+					if (motion != null) {
+						if (off != null) {
+							this.nanotech$climbRest = 8;
+						}
+
+						player.setDeltaMovement(motion);
+						player.move(MoverType.SELF, motion);
+						player.resetFallDistance();
+						ci.cancel();
+					}
+				}
+			}
 		}
-		final Input input = ClimbRules.input(player);
-		final boolean jumpPressed = input.jump() && !this.nanotech$jumpWasDown;
-		this.nanotech$jumpWasDown = input.jump();
-		if (this.nanotech$climbRest > 0) {
-			this.nanotech$climbRest--;
-			return;
-		}
-		if (!ClimbRules.climbing(player)) {
-			return;
-		}
-		final ClimbRules.Wall wall = ClimbRules.wall(player);
-		if (wall == null) {
-			return; // nothing to hold: fall (the world switches the form back soon)
-		}
-		if (input.shift()) {
-			this.nanotech$climbRest = 8; // let go
-			return;
-		}
-		final Vec3 motion;
-		if (jumpPressed) {
-			motion = ClimbRules.leap(wall);
-			this.nanotech$climbRest = 8;
-		} else {
-			motion = ClimbRules.climbMotion(player, wall, input);
-		}
-		player.setDeltaMovement(motion);
-		player.move(MoverType.SELF, motion);
-		player.resetFallDistance();
-		ci.cancel();
+	}
+
+	@ModifyVariable(method = "travel", at = @At("HEAD"), argsOnly = true)
+	private Vec3 nanotech$pullWater(final Vec3 travelInput) {
+		return ((Object) this) instanceof Player player && travelInput.lengthSqr() > 0.0 && WaterRules.pulling(player) ? Vec3.ZERO : travelInput;
 	}
 
 	/**
@@ -278,10 +315,16 @@ public abstract class LivingEntityMixin {
 	 */
 	@Inject(method = "jumpFromGround", at = @At("HEAD"), cancellable = true)
 	private void nanotech$swarmNoJump(final CallbackInfo ci) {
-		if ((Object) this instanceof Player player && (SwarmRules.flying(player) || ThrustRules.flying(player) || nanotechbody.form.GrappleRules.grappling(player)
-			|| NanoAttachments.get(player).form() == NanoForm.WALL
-			|| NanoAttachments.get(player).form() == NanoForm.PLATFORM
-			|| NanoAttachments.get(player).form() == NanoForm.SAY)) {
+		if (((Object) this) instanceof Player player
+			&& (
+				SwarmRules.flying(player)
+					|| ThrustRules.flying(player)
+					|| GrappleRules.grappling(player)
+					|| NanoAttachments.get(player).form() == NanoForm.WALL
+					|| NanoAttachments.get(player).form() == NanoForm.PLATFORM
+					|| NanoAttachments.get(player).form() == NanoForm.SAY
+					|| WaterRules.pulling(player)
+			)) {
 			ci.cancel();
 		}
 	}
@@ -319,6 +362,6 @@ public abstract class LivingEntityMixin {
 		target = "Lnet/minecraft/server/level/ServerLevel;sendParticles(Lnet/minecraft/core/particles/ParticleOptions;DDDIDDDD)I"))
 	private boolean nanotech$noLandingSpecks(final net.minecraft.server.level.ServerLevel level, final net.minecraft.core.particles.ParticleOptions options,
 		final double x, final double y, final double z, final int count, final double dx, final double dy, final double dz, final double speed) {
-		return !((Object) this instanceof ServerPlayer player && NanoAttachments.get(player).absorbed());
+		return !((Object) ((Object) this) instanceof ServerPlayer player && NanoAttachments.get(player).absorbed());
 	}
 }

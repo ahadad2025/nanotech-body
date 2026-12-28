@@ -1,8 +1,9 @@
 package nanotechbody.seed;
 
-import nanotechbody.Txt;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap.Entry;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -14,9 +15,13 @@ import java.util.Set;
 import java.util.UUID;
 import nanotechbody.NanoSounds;
 import nanotechbody.NanotechBody;
+import nanotechbody.Txt;
+import nanotechbody.bloom.LatticeBlock;
 import nanotechbody.form.EnergyRules;
 import nanotechbody.form.NanoAttachments;
 import nanotechbody.form.SlipRules;
+import nanotechbody.item.NanoItems;
+import nanotechbody.seed.SeedData.Seed;
 import nanotechbody.server.NanoServer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
@@ -30,19 +35,25 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -63,6 +74,9 @@ public final class SeedServer {
 	private static final int SINK_AFTER = 8;
 	/** A spot that opened stays open at least this long (ticks). */
 	private static final int OPEN_AT_LEAST = 10;
+	private static final double SEE_FAR = 4.0;
+	private static final double SEE_WIDE = 0.34;
+	private static final int SEE_MOST = 8;
 
 	/** Who's carrying what (player to the mass's id in their world). */
 	private static final Map<UUID, Integer> CARRYING = new HashMap<>();
@@ -75,7 +89,10 @@ public final class SeedServer {
 	private static final Map<UUID, int[]> PUSHING = new HashMap<>();
 	/** When each open spot opened (game time). */
 	private static final Map<Long, Long> OPENED_AT = new HashMap<>();
+	private static final LongOpenHashSet LEFT_OPEN = new LongOpenHashSet();
 	private static int sweep;
+	private static final int MOST_GATE = 512;
+	private static final int SHUTS_AFTER = 8;
 
 	public static void init() {
 		SeedPayloads.register();
@@ -117,7 +134,7 @@ public final class SeedServer {
 		}
 		seeds.put(level, pos.asLong(), new SeedData.Seed(player.getUUID(), false, Optional.empty()));
 		stack.consume(1, player);
-		level.playSound(null, pos, NanoSounds.ABSORB, SoundSource.PLAYERS, 0.45F, 1.6F + player.getRandom().nextFloat() * 0.2F);
+		level.playSound(null, pos, NanoSounds.ABSORB_SMALL, SoundSource.PLAYERS, 0.45F, 0.9F + player.getRandom().nextFloat() * 0.2F);
 		effect(level, pos, SeedPayloads.Effect.SEEDED, Block.getId(state));
 		if (!NanoAttachments.get(player).absorbed()) {
 			player.sendOverlayMessage(Txt.t("seed_server.in_it_nanites_like_these", "In it. (Nanites like these only answer to someone with nanites of their own)"));
@@ -158,7 +175,7 @@ public final class SeedServer {
 			seeds.put(level, at.asLong(), new SeedData.Seed(player.getUUID(), true, Optional.empty()));
 		}
 		stack.consume(1, player);
-		level.playSound(null, pos, NanoSounds.ABSORB, SoundSource.PLAYERS, 0.5F, 1.4F);
+		level.playSound(null, pos, NanoSounds.ABSORB_SMALL, SoundSource.PLAYERS, 0.5F, 0.9F + level.getRandom().nextFloat() * 0.2F);
 		level.playSound(null, pos, net.minecraft.sounds.SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT, SoundSource.BLOCKS, 0.8F, 1.2F);
 		effect(level, pos, SeedPayloads.Effect.SEEDED, Block.getId(level.getBlockState(pos)));
 		player.sendOverlayMessage((NanoAttachments.get(player).absorbed() ? Txt.t("seed.water_spread", "Nanites spread through %s blocks of water", body.size())
@@ -438,49 +455,98 @@ public final class SeedServer {
 	 * through it, or jump up into your own seeded ceiling.
 	 */
 	private static void openForOwner(final ServerPlayer player, final SeedData seeds) {
-		final int[] pushing = PUSHING.computeIfAbsent(player.getUUID(), k -> new int[3]);
-		if (!SeedRules.canControl(player) || !SlipRules.slipForm(NanoAttachments.get(player).form()) || player.isPassenger()) {
+		int[] pushing = PUSHING.computeIfAbsent(player.getUUID(), k -> new int[3]);
+		if (SeedRules.canControl(player) && SlipRules.slipForm(NanoAttachments.get(player).form()) && !player.isPassenger()) {
+			seeOut(player, seeds);
+			ServerLevel level = player.level();
+			Input input = player.getLastClientInput();
+			AABB box = player.getBoundingBox();
+			double forward = (input.forward() ? 1 : 0) - (input.backward() ? 1 : 0);
+			double strafe = (input.left() ? 1 : 0) - (input.right() ? 1 : 0);
+			float yaw = player.getYRot() * (float) (Math.PI / 180.0);
+			double wishX = strafe * Mth.cos(yaw) - forward * Mth.sin(yaw);
+			double wishZ = forward * Mth.cos(yaw) + strafe * Mth.sin(yaw);
+			double wish = Math.sqrt(wishX * wishX + wishZ * wishZ);
+			List<BlockPos> wall = List.of();
+			if (wish > 0.1) {
+				wishX /= wish;
+				wishZ /= wish;
+				wall = ownSolid(player, seeds, box.deflate(0.0, 0.05, 0.0).move(wishX * 0.3, 0.05, wishZ * 0.3));
+			}
+
+			pushing[0] = wall.isEmpty() ? 0 : pushing[0] + 1;
+			if (pushing[0] >= 4) {
+				open(level, seeds, wall);
+			}
+
+			List<BlockPos> floor = List.of();
+			if (input.shift() && wish < 0.1 && player.onGround()) {
+				floor = ownSolid(player, seeds, new AABB(box.minX + 0.05, box.minY - 0.3, box.minZ + 0.05, box.maxX - 0.05, box.minY - 0.01, box.maxZ - 0.05));
+			}
+
+			pushing[1] = floor.isEmpty() ? 0 : pushing[1] + 1;
+			if (pushing[1] >= 8) {
+				open(level, seeds, floor);
+			}
+
+			List<BlockPos> ceiling = List.of();
+			if (input.jump()) {
+				ceiling = ownSolid(player, seeds, new AABB(box.minX + 0.05, box.maxY + 0.01, box.minZ + 0.05, box.maxX - 0.05, box.maxY + 0.35, box.maxZ - 0.05));
+			}
+
+			pushing[2] = ceiling.isEmpty() ? 0 : pushing[2] + 1;
+			if (pushing[2] >= 2) {
+				open(level, seeds, ceiling);
+			}
+		} else {
 			pushing[0] = pushing[1] = pushing[2] = 0;
-			return;
 		}
-		final ServerLevel level = player.level();
-		final Input input = player.getLastClientInput();
-		final AABB box = player.getBoundingBox();
-		// through a wall: pushing straight into it with the keys
-		final double forward = (input.forward() ? 1 : 0) - (input.backward() ? 1 : 0);
-		final double strafe = (input.left() ? 1 : 0) - (input.right() ? 1 : 0);
-		final float yaw = player.getYRot() * Mth.DEG_TO_RAD;
-		double wishX = strafe * Mth.cos(yaw) - forward * Mth.sin(yaw);
-		double wishZ = forward * Mth.cos(yaw) + strafe * Mth.sin(yaw);
-		final double wish = Math.sqrt(wishX * wishX + wishZ * wishZ);
-		List<BlockPos> wall = List.of();
-		if (wish > 0.1) {
-			wishX /= wish;
-			wishZ /= wish;
-			wall = ownSolid(player, seeds, box.deflate(0.0, 0.05, 0.0).move(wishX * 0.3, 0.05, wishZ * 0.3));
+	}
+
+	private static void seeOut(final ServerPlayer player, final SeedData seeds) {
+		Vec3 eye = player.getEyePosition();
+		Seed here = seeds.get(BlockPos.containing(eye).asLong());
+		if (here != null && !here.water() && !here.open().isEmpty()) {
+			ServerLevel level = player.level();
+			Vec3 way = player.getLookAngle();
+			Vec3 side = Math.abs(way.y) > 0.95 ? new Vec3(1.0, 0.0, 0.0) : new Vec3(-way.z, 0.0, way.x).normalize();
+			Vec3 up = side.cross(way);
+			int feet = Mth.floor(player.getY() + 0.01);
+			Set<Long> seen = new HashSet<>();
+
+			for (double far = 0.25; far <= 4.0; far += 0.25) {
+				Vec3 middle = eye.add(way.scale(far));
+				Seed ahead = seeds.get(BlockPos.containing(middle).asLong());
+				if (ahead == null || ahead.water() || !ahead.owner().equals(player.getUUID())) {
+					return;
+				}
+
+				for (int k = 0; k < 5; k++) {
+					Vec3 off = side.scale(k == 1 ? 0.34 : (k == 2 ? -0.34 : 0.0)).add(up.scale(k == 3 ? 0.34 : (k == 4 ? -0.34 : 0.0)));
+					BlockPos pos = BlockPos.containing(middle.add(off));
+					Seed seed = seeds.get(pos.asLong());
+					if (pos.getY() >= feet && seen.add(pos.asLong()) && seen.size() <= 16 && seed != null && !seed.water() && seed.owner().equals(player.getUUID())) {
+						if (seed.open().isPresent()) {
+							OPENED_AT.put(pos.asLong(), level.getGameTime());
+						} else if (besideOpen(level, seeds, pos)) {
+							open(level, seeds, List.of(pos), 0.12F);
+						}
+					}
+				}
+			}
 		}
-		pushing[0] = wall.isEmpty() ? 0 : pushing[0] + 1;
-		if (pushing[0] >= OPEN_AFTER) {
-			open(level, seeds, wall);
+	}
+
+	private static boolean besideOpen(final ServerLevel level, final SeedData seeds, final BlockPos pos) {
+		for (Direction dir : Direction.values()) {
+			BlockPos to = pos.relative(dir);
+			Seed seed = seeds.get(to.asLong());
+			if (seed != null && seed.open().isPresent() || level.getBlockState(to).isAir()) {
+				return true;
+			}
 		}
-		// down through a floor: crouched and still on it
-		List<BlockPos> floor = List.of();
-		if (input.shift() && wish < 0.1 && player.onGround()) {
-			floor = ownSolid(player, seeds, new AABB(box.minX + 0.05, box.minY - 0.3, box.minZ + 0.05, box.maxX - 0.05, box.minY - 0.01, box.maxZ - 0.05));
-		}
-		pushing[1] = floor.isEmpty() ? 0 : pushing[1] + 1;
-		if (pushing[1] >= SINK_AFTER) {
-			open(level, seeds, floor);
-		}
-		// up through a ceiling: jumping into it
-		List<BlockPos> ceiling = List.of();
-		if (input.jump()) {
-			ceiling = ownSolid(player, seeds, new AABB(box.minX + 0.05, box.maxY + 0.01, box.minZ + 0.05, box.maxX - 0.05, box.maxY + 0.35, box.maxZ - 0.05));
-		}
-		pushing[2] = ceiling.isEmpty() ? 0 : pushing[2] + 1;
-		if (pushing[2] >= 2) {
-			open(level, seeds, ceiling);
-		}
+
+		return false;
 	}
 
 	/** The player's own seeded blocks (not water, not already open) touching this box. */
@@ -500,57 +566,230 @@ public final class SeedServer {
 	}
 
 	private static void open(final ServerLevel level, final SeedData seeds, final List<BlockPos> spots) {
-		for (BlockPos pos : spots) {
-			final SeedData.Seed seed = seeds.get(pos.asLong());
-			final BlockState state = level.getBlockState(pos);
-			if (seed == null || seed.open().isPresent() || state.isAir()) {
-				continue;
+		open(level, seeds, spots, 0.35F);
+	}
+
+	public static void byLattice(final ServerLevel level, final List<BlockPos> line, final boolean on) {
+		SeedData seeds = (SeedData)level.getAttached(SeedData.SEEDS);
+		if (seeds != null && !seeds.isEmpty()) {
+			LongOpenHashSet done = new LongOpenHashSet();
+
+			for (BlockPos p : line) {
+				for (Direction side : Direction.values()) {
+					BlockPos at = p.relative(side);
+					Seed seed = seeds.get(at.asLong());
+					if (seed != null && !seed.water() && !done.contains(at.asLong())) {
+						List<BlockPos> gate = gate(seeds, at);
+						gate.forEach(g -> done.add(g.asLong()));
+						if (on) {
+							swing(level, seeds, gate, true);
+						} else if (!heldByLattice(level, gate)) {
+							swing(level, seeds, gate, false);
+						}
+					}
+				}
 			}
-			seeds.put(level, pos.asLong(), seed.withOpen(state));
-			// (quietly: nothing around it is told, so nothing falls or pops off while it's away)
-			level.setBlock(pos, SeedRules.leftBehind(state), Block.UPDATE_CLIENTS);
-			OPENED_AT.put(pos.asLong(), level.getGameTime());
-			effect(level, pos, SeedPayloads.Effect.OPENED, Block.getId(state));
-			level.playSound(null, pos, NanoSounds.SCATTER, SoundSource.BLOCKS, 0.35F, 1.4F + level.getRandom().nextFloat() * 0.2F);
+		}
+	}
+
+	private static void swing(final ServerLevel level, final SeedData seeds, final List<BlockPos> gate, final boolean open) {
+		Map<BlockPos, BlockPos> into = new HashMap<>();
+		Map<BlockPos, Integer> steps = new HashMap<>();
+		ArrayDeque<BlockPos> next = new ArrayDeque<>();
+		Set<BlockPos> all = new HashSet<>(gate);
+
+		for (BlockPos p : gate) {
+			for (Direction side : Direction.values()) {
+				if (!into.containsKey(p) && level.isLoaded(p.relative(side)) && level.getBlockState(p.relative(side)).getBlock() instanceof LatticeBlock) {
+					into.put(p, p.relative(side));
+					steps.put(p, 0);
+					next.add(p);
+				}
+			}
+		}
+
+		while (!next.isEmpty()) {
+			BlockPos p = next.poll();
+
+			for (Direction side : Direction.values()) {
+				BlockPos q = p.relative(side);
+				if (all.contains(q) && !into.containsKey(q)) {
+					into.put(q, into.get(p));
+					steps.put(q, steps.get(p) + 1);
+					next.add(q);
+				}
+			}
+		}
+
+		long now = level.getGameTime();
+		List<BlockPos> moved = new ArrayList<>();
+		List<Integer> states = new ArrayList<>();
+
+		for (BlockPos p : gate) {
+			Seed seed = seeds.get(p.asLong());
+			if (seed != null && into.containsKey(p) && level.isLoaded(p) && seed.open().isPresent() != open) {
+				BlockState state = open ? level.getBlockState(p) : (BlockState)seed.open().get();
+				if (!state.isAir()) {
+					if (open) {
+						seeds.put(level, p.asLong(), seed.withOpen(state));
+						level.setBlock(p, SeedRules.leftBehind(state), 2);
+						OPENED_AT.put(p.asLong(), now);
+					} else {
+						OPENED_AT.put(p.asLong(), now - 10L + 8L + Math.min(16, steps.get(p) * 3 / 4));
+					}
+
+					moved.add(p);
+					states.add(Block.getId(state));
+				}
+			} else if (open && seed != null && seed.open().isPresent()) {
+				OPENED_AT.put(p.asLong(), now);
+			}
+		}
+
+		if (!moved.isEmpty()) {
+			long[] spots = new long[moved.size()];
+			long[] to = new long[spots.length];
+			int[] was = new int[spots.length];
+			byte[] step = new byte[spots.length];
+			double x = 0.0;
+			double y = 0.0;
+			double z = 0.0;
+
+			for (int k = 0; k < spots.length; k++) {
+				BlockPos p = moved.get(k);
+				spots[k] = p.asLong();
+				to[k] = into.get(p).asLong();
+				was[k] = states.get(k);
+				step[k] = (byte)Math.min(21, steps.get(p));
+				x += p.getX() + 0.5;
+				y += p.getY() + 0.5;
+				z += p.getZ() + 0.5;
+			}
+
+			Vec3 middle = new Vec3(x / spots.length, y / spots.length, z / spots.length);
+			SeedPayloads.Gate news = new SeedPayloads.Gate(open, spots, was, to, step);
+
+			for (ServerPlayer player : PlayerLookup.around(level, middle, 80.0)) {
+				if (ServerPlayNetworking.canSend(player, SeedPayloads.Gate.TYPE)) {
+					ServerPlayNetworking.send(player, news);
+				}
+			}
+
+			level.playSound(
+				null,
+				middle.x,
+				middle.y,
+				middle.z,
+				open ? NanoSounds.SCATTER : NanoSounds.GATHER,
+				SoundSource.BLOCKS,
+				Math.min(0.9F, 0.35F + spots.length * 0.01F),
+				open ? 1.25F : 1.15F
+			);
+		}
+	}
+
+	private static List<BlockPos> gate(final SeedData seeds, final BlockPos from) {
+		List<BlockPos> gate = new ArrayList<>();
+		LongOpenHashSet seen = new LongOpenHashSet();
+		seen.add(from.asLong());
+		gate.add(from.immutable());
+
+		for (int k = 0; k < gate.size() && gate.size() < 512; k++) {
+			for (Direction side : Direction.values()) {
+				BlockPos next = gate.get(k).relative(side);
+				Seed seed = seeds.get(next.asLong());
+				if (seed != null && !seed.water() && seen.add(next.asLong())) {
+					gate.add(next);
+				}
+			}
+		}
+
+		return gate;
+	}
+
+	private static boolean heldByLattice(final ServerLevel level, final List<BlockPos> gate) {
+		for (BlockPos p : gate) {
+			for (Direction side : Direction.values()) {
+				BlockPos at = p.relative(side);
+				if (level.isLoaded(at)) {
+					BlockState state = level.getBlockState(at);
+					if (state.getBlock() instanceof LatticeBlock && state.getValue(LatticeBlock.POWER) > 0) {
+						return true;
+					}
+				}
+			}
+		}
+
+		return false;
+	}
+
+	private static void open(final ServerLevel level, final SeedData seeds, final List<BlockPos> spots, final float loud) {
+		for (BlockPos pos : spots) {
+			Seed seed = seeds.get(pos.asLong());
+			BlockState state = level.getBlockState(pos);
+			if (seed != null && !seed.open().isPresent() && !state.isAir()) {
+				seeds.put(level, pos.asLong(), seed.withOpen(state));
+				level.setBlock(pos, SeedRules.leftBehind(state), 2);
+				OPENED_AT.put(pos.asLong(), level.getGameTime());
+				LEFT_OPEN.add(pos.asLong());
+				effect(level, pos, 1, Block.getId(state));
+				level.playSound(null, pos, NanoSounds.SCATTER, SoundSource.BLOCKS, loud, 1.4F + level.getRandom().nextFloat() * 0.2F);
+			}
 		}
 	}
 
 	/** Open spots close again once nothing's in them (after a moment). */
 	private static void closeWhenClear(final ServerLevel level, final SeedData seeds) {
-		if (seeds.open.isEmpty()) {
-			return;
-		}
-		final long now = level.getGameTime();
-		for (long pos : seeds.open.toLongArray()) {
-			final BlockPos at = BlockPos.of(pos);
-			if (!level.isLoaded(at)) {
-				continue;
+		if (!seeds.open.isEmpty()) {
+			long now = level.getGameTime();
+			LongOpenHashSet free = new LongOpenHashSet();
+
+			for (long pos : seeds.open.toLongArray()) {
+				BlockPos at = BlockPos.of(pos);
+				if (level.isLoaded(at)) {
+					Long openedAt = OPENED_AT.get(pos);
+					if (openedAt == null || now - openedAt >= 10L) {
+						if (!free.contains(pos)) {
+							List<BlockPos> gate = gate(seeds, at);
+							if (heldByLattice(level, gate)) {
+								gate.forEach(g -> {
+									if (seeds.open.contains(g.asLong())) {
+										OPENED_AT.put(g.asLong(), now);
+									}
+								});
+								continue;
+							}
+
+							gate.forEach(g -> free.add(g.asLong()));
+						}
+
+						if (!level.getEntitiesOfClass(LivingEntity.class, new AABB(at).inflate(0.05), e -> e.isAlive() && !e.isSpectator()).isEmpty()) {
+							if (LEFT_OPEN.add(pos) && seeds.get(pos) != null && seeds.get(pos).open().isPresent()) {
+								effect(level, at, 1, Block.getId((BlockState)seeds.get(pos).open().get()));
+							}
+						} else {
+							Seed seed = seeds.get(pos);
+							if (seed != null && !seed.open().isEmpty()) {
+								BlockState stored = (BlockState)seed.open().get();
+								if (SeedRules.roomAt(level, at)) {
+									level.setBlock(at, SeedRules.settled(stored, level.getFluidState(at).isSourceOfType(Fluids.WATER)), 2);
+									seeds.put(level, pos, seed.withOpen(null));
+									effect(level, at, 2, Block.getId(stored));
+								} else {
+									Block.dropResources(stored, level, at);
+									Block.popResource(level, at, new ItemStack(NanoItems.SEED_NANITES));
+									seeds.remove(level, pos);
+								}
+
+								OPENED_AT.remove(pos);
+								LEFT_OPEN.remove(pos);
+							} else {
+								seeds.open.remove(pos);
+							}
+						}
+					}
+				}
 			}
-			final Long openedAt = OPENED_AT.get(pos);
-			if (openedAt != null && now - openedAt < OPEN_AT_LEAST) {
-				continue;
-			}
-			if (!level.getEntitiesOfClass(LivingEntity.class, new AABB(at).inflate(0.05), e -> e.isAlive() && !e.isSpectator()).isEmpty()) {
-				continue;
-			}
-			final SeedData.Seed seed = seeds.get(pos);
-			if (seed == null || seed.open().isEmpty()) {
-				seeds.open.remove(pos);
-				continue;
-			}
-			final BlockState stored = seed.open().get();
-			if (SeedRules.roomAt(level, at)) {
-				level.setBlock(at, SeedRules.settled(stored, level.getFluidState(at).isSourceOfType(net.minecraft.world.level.material.Fluids.WATER)),
-					Block.UPDATE_CLIENTS);
-				seeds.put(level, pos, seed.withOpen(null));
-				effect(level, at, SeedPayloads.Effect.CLOSED, Block.getId(stored));
-			} else {
-				// something else took its place: the block (and its seed) drop out
-				Block.dropResources(stored, level, at);
-				Block.popResource(level, at, new ItemStack(nanotechbody.item.NanoItems.SEED_NANITES));
-				seeds.remove(level, pos);
-			}
-			OPENED_AT.remove(pos);
 		}
 	}
 

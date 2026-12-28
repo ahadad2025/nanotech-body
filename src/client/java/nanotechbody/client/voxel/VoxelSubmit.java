@@ -2,20 +2,31 @@ package nanotechbody.client.voxel;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import nanotechbody.client.look.BodyGlow;
-import nanotechbody.client.look.TileTextures;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import nanotechbody.client.NanoSettings;
+import nanotechbody.client.cloud.CloudDraw;
 import nanotechbody.client.cloud.CloudRegistry;
+import nanotechbody.client.look.BodyGlow;
+import nanotechbody.client.look.Glow;
+import nanotechbody.client.look.ThrustLook.Pose;
+import nanotechbody.client.look.TileTextures;
+import nanotechbody.client.look.TileTextures.Tiles;
 import nanotechbody.client.look.ToolLook;
+import nanotechbody.client.voxel.VoxelLevels.Detail;
+import nanotechbody.client.voxel.VoxelRenderer.Tool;
 import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.Model;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
-import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.UvMapping;
+import net.minecraft.world.entity.HumanoidArm;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -28,6 +39,8 @@ public final class VoxelSubmit {
 	}
 
 	private static final int FULL_BRIGHT = 15728880;
+	public static final int LIGHTS = 8;
+	public static @Nullable OrderedSubmitNodeCollector lights;
 
 	/**
 	 * @param tiles the tiled copy of the texture {@code drawType} uses, if it uses one (null: a plain texture)
@@ -89,35 +102,13 @@ public final class VoxelSubmit {
 	 * @param fillAtRest how much of its slot each cube fills (0: the look setting's size; near 1: closed up into plates)
 	 * @param fillBlend  how far from the look setting's size to fillAtRest (0 to 1: the cubes close up smoothly)
 	 */
-	@SuppressWarnings({"unchecked", "rawtypes"})
-	public static void submitModel(
-		final OrderedSubmitNodeCollector collector,
-		final Model model,
-		final Object state,
-		final PoseStack poseStack,
-		final RenderType vanillaType,
-		final RenderType drawType,
-		final int light,
-		final int overlay,
-		final int color,
-		final @Nullable UvMapping uvMapping,
-		final int outlineColor,
-		final float time,
-		final float sizeMultiplier,
-		final TileTextures.@Nullable Tiles tiles,
-		final BodyGlow glow,
-		final boolean cores,
-		final VoxelLevels.Detail detail,
-		final @Nullable MimicSweep sweep,
-		final float press,
-		final float fillAtRest,
-		final float fillBlend
-	) {
-		final float halfU = tiles != null ? tiles.halfU() : 0.0F;
-		final float halfV = tiles != null ? tiles.halfV() : 0.0F;
-		final VoxelRenderer.Tool tool = tool(model, state);
-		final SuitRenderer.Frame suit = vanillaType.isOutline() ? null : SuitRenderer.frame(model, state, detail.texture(), cores);
-		final java.util.Set<net.minecraft.client.model.geom.ModelPart> nozzles = nozzles(model, state);
+	public static void submitModel(final OrderedSubmitNodeCollector collector, final Model model, final Object state, final PoseStack poseStack, final RenderType vanillaType, final RenderType drawType, final int light, final int overlay, final int color, @Nullable final UvMapping uvMapping, final int outlineColor, final float time, final float sizeMultiplier, @Nullable final Tiles tiles, final BodyGlow glow, final boolean cores, final Detail detail, @Nullable final MimicSweep sweep, final float press, final float fillAtRest, final float fillBlend) {
+		OrderedSubmitNodeCollector over = lights != null ? lights : collector;
+		float halfU = tiles != null ? tiles.halfU() : 0.0F;
+		float halfV = tiles != null ? tiles.halfV() : 0.0F;
+		Tool tool = tool(model, state);
+		SuitRenderer.Frame suit = vanillaType.isOutline() ? null : SuitRenderer.frame(model, state, detail.texture(), cores);
+		Set<ModelPart> nozzles = nozzles(model, state);
 		if (!vanillaType.isOutline()) {
 			collector.submitCustomGeometry(poseStack, drawType, (pose, buffer) -> {
 				model.setupAnim(state);
@@ -127,6 +118,7 @@ public final class VoxelSubmit {
 				if (sweep != null) {
 					sweep.place(pose);
 				}
+
 				MimicSweep.active = sweep;
 				SlipView.active = SlipView.of(state, pose);
 				VoxelRenderer.press = press;
@@ -143,7 +135,6 @@ public final class VoxelSubmit {
 				VoxelStretch.end();
 			});
 			if (sweep != null && sweep.newSide) {
-				// the band of light along the line the change has reached
 				collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
 					model.setupAnim(state);
 					VoxelStretch.begin(model, state);
@@ -151,10 +142,10 @@ public final class VoxelSubmit {
 					VoxelStretch.end();
 				});
 			}
+
 			if (suit != null && suit.armor) {
-				// a nanite armor piece: its lines of light
-				if (nanotechbody.client.NanoSettings.glow) {
-					collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+				if (NanoSettings.glow) {
+					over.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
 						model.setupAnim(state);
 						VoxelStretch.begin(model, state);
 						VoxelRenderer.press = press;
@@ -165,17 +156,15 @@ public final class VoxelSubmit {
 					halos(collector, poseStack, model, state, suit, detail, time, press);
 				}
 			} else if (suit != null) {
-				// suited up: the mask and gauntlets (plain tiles, given their colors), then their light
-				final TileTextures.Tiles plain = TileTextures.white(suit.plateTiles());
-				collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(plain != null ? plain.id() : nanotechbody.client.cloud.CloudDraw.WHITE),
-					(pose, buffer) -> {
-						model.setupAnim(state);
-						VoxelStretch.begin(model, state);
-						SuitRenderer.renderPlates(model.root(), pose, buffer, light, overlay, suit, detail, plain != null);
-						VoxelStretch.end();
-					});
-				if (nanotechbody.client.NanoSettings.glow) {
-					collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+				Tiles plain = TileTextures.white(suit.plateTiles());
+				collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(plain != null ? plain.id() : CloudDraw.WHITE), (pose, buffer) -> {
+					model.setupAnim(state);
+					VoxelStretch.begin(model, state);
+					SuitRenderer.renderPlates(model.root(), pose, buffer, light, overlay, suit, detail, plain != null);
+					VoxelStretch.end();
+				});
+				if (NanoSettings.glow) {
+					over.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
 						model.setupAnim(state);
 						VoxelStretch.begin(model, state);
 						SuitRenderer.renderGlow(model.root(), pose, buffer, suit, detail, time);
@@ -184,6 +173,7 @@ public final class VoxelSubmit {
 					halos(collector, poseStack, model, state, suit, detail, time, 1.0F);
 				}
 			}
+
 			if (glow.any()) {
 				collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
 					model.setupAnim(state);
@@ -195,17 +185,31 @@ public final class VoxelSubmit {
 		}
 
 		if (outlineColor != 0) {
-			final RenderType outlineType = vanillaType.isOutline() ? vanillaType : drawType.outline().orElse(null);
+			RenderType outlineType = vanillaType.isOutline() ? vanillaType : drawType.outline().orElse(null);
 			if (outlineType != null) {
-				collector.submitCustomGeometry(poseStack, outlineType, (pose, buffer) -> {
-					model.setupAnim(state);
-					VoxelStretch.begin(model, state);
-					VoxelRenderer.renderModel(
-						model.root(), pose, wrap(buffer, uvMapping), FULL_BRIGHT, OverlayTexture.NO_OVERLAY, outlineColor, time, sizeMultiplier,
-						halfU, halfV, detail, tool
-					);
-					VoxelStretch.end();
-				});
+				collector.submitCustomGeometry(
+					poseStack,
+					outlineType,
+					(pose, buffer) -> {
+						model.setupAnim(state);
+						VoxelStretch.begin(model, state);
+						VoxelRenderer.renderModel(
+							model.root(),
+							pose,
+							wrap(buffer, uvMapping),
+							15728880,
+							OverlayTexture.NO_OVERLAY,
+							outlineColor,
+							time,
+							sizeMultiplier,
+							halfU,
+							halfV,
+							detail,
+							tool
+						);
+						VoxelStretch.end();
+					}
+				);
 			}
 		}
 	}

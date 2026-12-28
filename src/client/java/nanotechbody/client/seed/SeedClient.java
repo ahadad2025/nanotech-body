@@ -1,22 +1,33 @@
 package nanotechbody.client.seed;
 
-import nanotechbody.Txt;
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.lang.reflect.Method;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import nanotechbody.Txt;
 import nanotechbody.client.NanoInput;
 import nanotechbody.seed.NaniteMass;
 import nanotechbody.seed.SeedPayloads;
 import nanotechbody.seed.SeedRules;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -58,6 +69,7 @@ public final class SeedClient {
 		});
 		ClientPlayNetworking.registerGlobalReceiver(SeedPayloads.Effect.TYPE, (payload, context) ->
 			SeedLook.effect(payload.kind(), payload.pos(), payload.state()));
+		ClientPlayNetworking.registerGlobalReceiver(SeedPayloads.Gate.TYPE, (payload, context) -> GateLook.gate(payload));
 		// walking on your own seeded water: the water holds you up (see BlockStateSlipMixin)
 		SeedRules.mineWater = (player, pos) -> player.isLocalPlayer() && isMine(pos, true);
 		net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(NaniteMass.TYPE, NaniteMassRenderer::new);
@@ -252,7 +264,7 @@ public final class SeedClient {
 	}
 
 	/** Does right-clicking this block do something of its own (open it, flip it)? */
-	private static boolean opens(final Minecraft minecraft, final BlockPos pos) {
+	public static boolean opens(Minecraft minecraft, BlockPos pos) {
 		final BlockState state = minecraft.level.getBlockState(pos);
 		return OPENS.computeIfAbsent(state.getBlock().getClass(), SeedClient::overridesUse);
 	}

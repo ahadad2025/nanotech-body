@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "nanotechbody:nanite_cocoon"
+    "nanotechbody:nanite_cocoon",
+    "nanotechbody:signal_core"
   ]
 }

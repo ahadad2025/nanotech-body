@@ -1,8 +1,20 @@
 package nanotechbody.form;
 
+import nanotechbody.burnt.Burnt;
+import nanotechbody.lost.Lost;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.MaceItem;
+import net.minecraft.world.item.ShearsItem;
+import net.minecraft.world.item.ShieldItem;
+import net.minecraft.world.item.TridentItem;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -24,8 +36,9 @@ public enum InsideKind {
 	SHIELD("shield", "Shield"),
 	SHULKER_BOX("shulker_box", "Shulker box"),
 	ELYTRA("elytra", "Elytra"),
-	/** 1.14.0: a lightning rod (any of its copper looks): in a storm it draws lightning to you, and grounds it. */
-	LIGHTNING_ROD("lightning_rod", "Lightning rod");
+	LIGHTNING_ROD("lightning_rod", "Lightning rod"),
+	HEAT("heat", "Heat Coil"),
+	ECHO("echo", "Stray Memory");
 
 	public static final int COUNT = values().length;
 
@@ -61,53 +74,70 @@ public enum InsideKind {
 		if (stack.isEmpty()) {
 			return null;
 		}
+
 		if (stack.is(ItemTags.PICKAXES)) {
 			return PICKAXE;
 		}
+
 		if (stack.is(ItemTags.AXES)) {
 			return AXE;
 		}
+
 		if (stack.is(ItemTags.SHOVELS)) {
 			return SHOVEL;
 		}
+
 		if (stack.is(ItemTags.HOES)) {
 			return HOE;
 		}
-		if (stack.is(Items.SHEARS) || stack.getItem() instanceof net.minecraft.world.item.ShearsItem) {
+
+		if (stack.is(Items.SHEARS) || stack.getItem() instanceof ShearsItem) {
 			return SHEARS;
 		}
+
 		if (stack.is(ItemTags.SWORDS)) {
 			return SWORD;
 		}
-		if (stack.is(Items.MACE) || stack.getItem() instanceof net.minecraft.world.item.MaceItem) {
+
+		if (stack.is(Items.MACE) || stack.getItem() instanceof MaceItem) {
 			return MACE;
 		}
+
 		if (stack.is(ItemTags.SPEARS)) {
 			return SPEAR;
 		}
-		if (stack.is(Items.TRIDENT) || stack.getItem() instanceof net.minecraft.world.item.TridentItem) {
+
+		if (stack.is(Items.TRIDENT) || stack.getItem() instanceof TridentItem) {
 			return TRIDENT;
 		}
-		if (stack.is(Items.BOW) || stack.getItem() instanceof net.minecraft.world.item.BowItem) {
+
+		if (stack.is(Items.BOW) || stack.getItem() instanceof BowItem) {
 			return BOW;
 		}
-		if (stack.is(Items.CROSSBOW) || stack.getItem() instanceof net.minecraft.world.item.CrossbowItem) {
+
+		if (stack.is(Items.CROSSBOW) || stack.getItem() instanceof CrossbowItem) {
 			return CROSSBOW;
 		}
-		if (stack.is(Items.SHIELD) || stack.getItem() instanceof net.minecraft.world.item.ShieldItem) {
+
+		if (stack.is(Items.SHIELD) || stack.getItem() instanceof ShieldItem) {
 			return SHIELD;
 		}
-		if (stack.is(ItemTags.SHULKER_BOXES)
-			|| net.minecraft.world.level.block.Block.byItem(stack.getItem()) instanceof net.minecraft.world.level.block.ShulkerBoxBlock) {
+
+		if (stack.is(ItemTags.SHULKER_BOXES) || Block.byItem(stack.getItem()) instanceof ShulkerBoxBlock) {
 			return SHULKER_BOX;
 		}
-		if (stack.is(Items.ELYTRA) || stack.has(net.minecraft.core.component.DataComponents.GLIDER)) {
+
+		if (!stack.is(Items.ELYTRA) && !stack.has(DataComponents.GLIDER)) {
+			if (Block.byItem(stack.getItem()).defaultBlockState().is(BlockTags.LIGHTNING_RODS)) {
+				return LIGHTNING_ROD;
+			} else if (stack.is(Burnt.HEAT_COIL)) {
+				return HEAT;
+			} else {
+				return stack.is(Lost.STRAY_MEMORY) ? ECHO : null;
+			}
+		} else {
 			return ELYTRA;
 		}
-		if (net.minecraft.world.level.block.Block.byItem(stack.getItem()).defaultBlockState().is(net.minecraft.tags.BlockTags.LIGHTNING_RODS)) {
-			return LIGHTNING_ROD;
-		}
-		return null;
 	}
 
 	/** Is this the kind of thing that digs (the hand's tools)? */

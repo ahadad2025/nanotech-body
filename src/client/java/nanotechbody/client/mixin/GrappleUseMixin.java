@@ -20,9 +20,14 @@ public abstract class GrappleUseMixin {
 		NanoInput.usePressed((Minecraft) (Object) this);
 	}
 
+	@Inject(method = "startUseItem", at = @At("HEAD"))
+	private void nanotech$useBegins(final CallbackInfo ci) {
+		NanoInput.useBegins();
+	}
+
 	@Inject(method = "startUseItem", at = @At("TAIL"))
 	private void nanotech$grapple(final CallbackInfo ci) {
-		// (or, with something inside picked for it, the hand uses that: the bow, the crossbow, the shield)
+		NanoInput.useDidNothing();
 		if (!NanoInput.handUseClick((Minecraft) (Object) this)) {
 			NanoInput.grappleClick((Minecraft) (Object) this);
 		}

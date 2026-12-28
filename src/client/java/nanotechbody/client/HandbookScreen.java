@@ -3,19 +3,32 @@ package nanotechbody.client;
 import java.util.ArrayList;
 import java.util.List;
 import nanotechbody.Txt;
+import nanotechbody.base.BaseItems;
+import nanotechbody.bloom.Bloom;
+import nanotechbody.burnt.Burnt;
+import nanotechbody.client.MenuTab.Inside;
+import nanotechbody.form.NanoAttachments;
+import nanotechbody.form.Upgrades.Track;
 import nanotechbody.gadget.Gadgets;
 import nanotechbody.item.NanoItems;
+import nanotechbody.lost.Lost;
+import nanotechbody.server.UpgradeServer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.TooltipContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.TooltipFlag.Default;
 
 /**
  * The Nanotech Handbook (1.11.0, design 7): a tab for each chapter (1.19.0: they were buttons down a narrow left column,
@@ -33,10 +46,32 @@ public final class HandbookScreen extends Screen {
 
 	/** The gadgets in the book, in the order they're usually found. */
 	private static List<Item> gadgets() {
-		return List.of(NanoItems.SEED_NANITES, Gadgets.GLOW_NANITES, NanoItems.NANITE_FOAM, Gadgets.RECALL_TONIC, Gadgets.RECALL_VIAL_AND_HUB,
-			Gadgets.NANITE_DIGGER, Gadgets.TRACKER_DART, Gadgets.TRACKER_ARROW, Gadgets.NANITE_TAG, Gadgets.NANITE_BRUSH, Gadgets.NANITEBALL,
-			Gadgets.NANITE_ARROW, NanoItems.MENDING_NANITES, NanoItems.MEDICAL_NANITES, NanoItems.NANITE_MAGNET, nanotechbody.base.BaseItems.ITEM,
-			nanotechbody.bloom.Bloom.CUBE_CACHE_ITEM);
+		return List.of(
+			NanoItems.SEED_NANITES,
+			Gadgets.GLOW_NANITES,
+			NanoItems.NANITE_FOAM,
+			Gadgets.RECALL_TONIC,
+			Gadgets.RECALL_VIAL_AND_HUB,
+			Gadgets.NANITE_DIGGER,
+			Gadgets.TRACKER_DART,
+			Gadgets.TRACKER_ARROW,
+			Gadgets.NANITE_TAG,
+			Gadgets.NANITE_BRUSH,
+			Gadgets.NANITEBALL,
+			Gadgets.NANITE_ARROW,
+			NanoItems.MENDING_NANITES,
+			NanoItems.MEDICAL_NANITES,
+			NanoItems.NANITE_MAGNET,
+			BaseItems.ITEM,
+			Bloom.CUBE_CACHE_ITEM,
+			Bloom.LATTICE_ITEM,
+			Bloom.SENTRY_EYE_ITEM,
+			Bloom.MOSS_TRAP_ITEM,
+			Bloom.BURNT_SENTRY_ITEM,
+			Burnt.HOT_SLAG,
+			Burnt.HEAT_COIL,
+			Lost.STRAY_MEMORY
+		);
 	}
 
 	private int chapter;

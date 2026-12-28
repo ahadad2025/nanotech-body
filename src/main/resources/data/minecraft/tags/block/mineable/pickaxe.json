@@ -5,6 +5,12 @@
     "nanotechbody:bloom_core",
     "nanotechbody:sentry_eye",
     "nanotechbody:cube_cache",
-    "nanotechbody:bloomstone"
+    "nanotechbody:bloomstone",
+    "nanotechbody:burnt_sentry",
+    "nanotechbody:slagcrust",
+    "nanotechbody:glowing_slagcrust",
+    "nanotechbody:slag_lump",
+    "nanotechbody:pale_plating",
+    "nanotechbody:lit_pale_plating"
   ]
 }

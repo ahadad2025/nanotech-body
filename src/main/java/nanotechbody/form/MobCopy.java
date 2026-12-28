@@ -4,20 +4,28 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.util.ProblemReporter;
-import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraft.world.level.storage.TagValueOutput;
+import java.util.concurrent.atomic.AtomicInteger;
+import nanotechbody.bloom.Lurker;
+import nanotechbody.burnt.Cinder;
+import nanotechbody.hive.HiveSwarm;
+import nanotechbody.lost.Echo;
+import nanotechbody.mob.NaniteAbilities;
+import nanotechbody.mob.NaniteMobs;
 import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponentPatch.Builder;
+import net.minecraft.core.component.DataComponentPatch.SplitResult;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -27,6 +35,8 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -45,6 +55,8 @@ import org.jspecify.annotations.Nullable;
 public record MobCopy(EntityType<?> type, boolean baby, float width, float height, float eye, DataComponentPatch looks, CompoundTag extra) {
 	/** Numbers for stand-ins (see {@link #makeStandIn}): negative, so never a real entity's. */
 	private static final java.util.concurrent.atomic.AtomicInteger STAND_IN_IDS = new java.util.concurrent.atomic.AtomicInteger(-1000);
+	private static final String NANITE = "nanotechbody_nanite";
+	private static final String DYED = "nanotechbody_dyed";
 
 	/** The biggest mob the body can copy (the iron golem and the warden fit; ghasts, ravagers and bosses don't). */
 	public static final float MAX_WIDTH = 1.5F;
@@ -86,12 +98,17 @@ public record MobCopy(EntityType<?> type, boolean baby, float width, float heigh
 	 * than an iron golem. Bosses never.
 	 */
 	public static boolean copyable(final Entity entity) {
-		if (!(entity instanceof Mob mob) || !mob.isAlive() || entity instanceof EnderDragon || entity instanceof WitherBoss
-			|| entity instanceof nanotechbody.hive.HiveSwarm) {
+		if (entity instanceof Mob mob
+			&& mob.isAlive()
+			&& !(entity instanceof EnderDragon)
+			&& !(entity instanceof WitherBoss)
+			&& !(entity instanceof HiveSwarm)
+			&& !(entity instanceof Echo)) {
+			EntityDimensions size = mob.getDimensions(Pose.STANDING);
+			return size.width() <= 1.5F && size.height() <= 3.0F && size.width() > 0.05F && size.height() > 0.05F;
+		} else {
 			return false;
 		}
-		final EntityDimensions size = mob.getDimensions(Pose.STANDING);
-		return size.width() <= MAX_WIDTH && size.height() <= MAX_HEIGHT && size.width() > 0.05F && size.height() > 0.05F;
 	}
 
 	/** A copy of this mob as it looks right now. */
@@ -121,6 +138,13 @@ public record MobCopy(EntityType<?> type, boolean baby, float width, float heigh
 			}
 		} catch (RuntimeException e) {
 			// a mob that won't save: it just gets its kind's usual look
+		}
+
+		if (NaniteMobs.is(mob)) {
+			extra.putBoolean("nanotechbody_nanite", true);
+			if (Boolean.TRUE.equals(mob.getAttached(NaniteAbilities.OWN_COLOR))) {
+				extra.putBoolean("nanotechbody_dyed", true);
+			}
 		}
 		return extra;
 	}
@@ -157,9 +181,17 @@ public record MobCopy(EntityType<?> type, boolean baby, float width, float heigh
 		}
 		mob.setNoAi(true);
 		mob.setPersistenceRequired();
+			if (this.extra.contains("nanotechbody_nanite")) {
+				mob.setAttached(NaniteMobs.NANITE, true);
+				if (this.extra.contains("nanotechbody_dyed")) {
+					mob.setAttached(NaniteAbilities.OWN_COLOR, true);
+				}
+			}
 		if (mob instanceof nanotechbody.bloom.Lurker lurker) {
 			// (1.25.0) a copy of a Lurker is one up on its legs, mouth open (not a block of moss: that's what mimic is for)
 			lurker.standUp();
+			} else if (mob instanceof Cinder cinder) {
+				cinder.standUp();
 		}
 		return mob;
 	}

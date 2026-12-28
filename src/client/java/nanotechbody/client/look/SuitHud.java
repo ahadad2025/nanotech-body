@@ -1,10 +1,19 @@
 package nanotechbody.client.look;
 
+import java.util.Locale;
 import nanotechbody.NanotechBody;
+import nanotechbody.Txt;
+import nanotechbody.bloom.Bloom;
+import nanotechbody.bloom.Lurker;
+import nanotechbody.burnt.Burnt;
+import nanotechbody.burnt.Cinder;
 import nanotechbody.client.NanoSettings;
+import nanotechbody.client.look.SuitLook.Pose;
 import nanotechbody.form.NanoAttachments;
 import nanotechbody.form.NanoForm;
 import nanotechbody.form.NanoState;
+import nanotechbody.form.SuitColors;
+import nanotechbody.form.ThrustRules;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.DeltaTracker;
@@ -12,15 +21,24 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
+import net.minecraft.util.Util;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The suit's heads-up display, drawn over your view while you're suited up: corner brackets like the edge
@@ -30,6 +48,11 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class SuitHud {
 	private SuitHud() {
+	}
+
+	public static float underCompass(final int bossBars) {
+		bars = bossBars;
+		return 29.0F * room;
 	}
 
 	private static final int OWN = 0x7FE8FF;
@@ -42,158 +65,156 @@ public final class SuitHud {
 	private static Vec3 lastPos = Vec3.ZERO;
 	private static long lastNanos;
 	private static double speed;
+	private static float room;
+	private static int bars;
 
 	public static void register() {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "suit_hud"), SuitHud::draw);
 	}
 
 	private static void draw(final GuiGraphicsExtractor graphics, final DeltaTracker delta) {
-		final Minecraft minecraft = Minecraft.getInstance();
-		final LocalPlayer player = minecraft.player;
-		if (player == null || !NanoSettings.enabled) {
-			return;
-		}
-		final NanoState state = NanoAttachments.get(player);
-		final SuitLook.Pose pose = SuitLook.update(player);
-		if (!state.suited() || !pose.on()) {
-			biomeKey = null; // (so the suit coming on shows where you are)
-			return;
-		}
-		// boots up once the helmet has sealed
-		final float shown = smooth((pose.seconds() - 0.85F) / 0.5F);
-		if (shown <= 0.0F) {
-			return;
-		}
-		CYAN = hudColor(nanotechbody.form.SuitColors.of(player));
-		final Font font = minecraft.font;
-		final int w = graphics.guiWidth();
-		final int h = graphics.guiHeight();
-		final int line = alpha(CYAN, 0.75F * shown);
-		final int text = alpha(CYAN, 0.95F * shown);
-		final int dim = alpha(CYAN, 0.55F * shown);
+		room = 0.0F;
+		Minecraft minecraft = Minecraft.getInstance();
+		LocalPlayer player = minecraft.player;
+		if (player != null && NanoSettings.enabled && !SentryView.on()) {
+			NanoState state = NanoAttachments.get(player);
+			Pose pose = SuitLook.update(player);
+			if (state.suited() && pose.on()) {
+				float shown = smooth((pose.seconds() - 0.85F) / 0.5F);
+				if (!(shown <= 0.0F)) {
+					room = shown;
+					CYAN = hudColor(SuitColors.of(player));
+					Font font = minecraft.font;
+					int w = graphics.guiWidth();
+					int h = graphics.guiHeight();
+					int line = alpha(CYAN, 0.75F * shown);
+					int text = alpha(CYAN, 0.95F * shown);
+					int dim = alpha(CYAN, 0.55F * shown);
+					graphics.fillGradient(0, 0, w, 18, alpha(CYAN, 0.1F * shown), alpha(CYAN, 0.0F));
+					graphics.fillGradient(0, h - 18, w, h, alpha(CYAN, 0.0F), alpha(CYAN, 0.1F * shown));
+					int m = 8;
+					int arm = 16;
+					graphics.horizontalLine(8, 24, 8, line);
+					graphics.verticalLine(8, 8, 24, line);
+					graphics.horizontalLine(w - 8 - 16, w - 8, 8, line);
+					graphics.verticalLine(w - 8, 8, 24, line);
+					graphics.horizontalLine(8, 24, h - 8, line);
+					graphics.verticalLine(8, h - 8 - 16, h - 8, line);
+					graphics.horizontalLine(w - 8 - 16, w - 8, h - 8, line);
+					graphics.verticalLine(w - 8, h - 8 - 16, h - 8, line);
+					float heading = Mth.wrapDegrees(player.getYRot(delta.getGameTimeDeltaPartialTick(false)) + 180.0F + 360.0F) % 360.0F;
+					float headingPositive = heading < 0.0F ? heading + 360.0F : heading;
+					int cx = w / 2;
+					int top = 6;
+					int half = 70;
+					float sky = SkyView.shown();
+					boolean edge = sky > 0.3F;
+					if (sky > 0.01F) {
+						for (int k = 0; k < 8; k++) {
+							graphics.fill(cx - 70 - 4 - k * 2, 0, cx + 70 + 5 + k * 2, 30 - k, alpha(529440, 0.022F * sky * shown));
+						}
+					}
 
-		// the visor's edge: corner brackets and a faint tint along the top and bottom
-		graphics.fillGradient(0, 0, w, 18, alpha(CYAN, 0.10F * shown), alpha(CYAN, 0.0F));
-		graphics.fillGradient(0, h - 18, w, h, alpha(CYAN, 0.0F), alpha(CYAN, 0.10F * shown));
-		final int m = 8;
-		final int arm = 16;
-		graphics.horizontalLine(m, m + arm, m, line);
-		graphics.verticalLine(m, m, m + arm, line);
-		graphics.horizontalLine(w - m - arm, w - m, m, line);
-		graphics.verticalLine(w - m, m, m + arm, line);
-		graphics.horizontalLine(m, m + arm, h - m, line);
-		graphics.verticalLine(m, h - m - arm, h - m, line);
-		graphics.horizontalLine(w - m - arm, w - m, h - m, line);
-		graphics.verticalLine(w - m, h - m - arm, h - m, line);
+					graphics.horizontalLine(cx - 70, cx + 70, 15, dim);
 
-		// the compass along the top: which way you're facing (0 = north)
-		final float heading = Mth.wrapDegrees(player.getYRot(delta.getGameTimeDeltaPartialTick(false)) + 180.0F + 360.0F) % 360.0F;
-		final float headingPositive = heading < 0.0F ? heading + 360.0F : heading;
-		final int cx = w / 2;
-		final int top = 6;
-		final int half = 70;
-		// (1.20.0) in the sky view the text gets a dark edge, and the compass a soft dark band, to read against a bright sky
-		final float sky = SkyView.shown();
-		final boolean edge = sky > 0.3F;
-		if (sky > 0.01F) {
-			for (int k = 0; k < 8; k++) {
-				graphics.fill(cx - half - 4 - k * 2, top - 6, cx + half + 5 + k * 2, top + 24 - k, alpha(0x081420, 0.022F * sky * shown));
+					for (int deg = 0; deg < 360; deg += 15) {
+						float d = deg - headingPositive;
+						d = (d + 540.0F) % 360.0F - 180.0F;
+						int x = cx + Math.round(d * 1.4F);
+						if (Math.abs(x - cx) <= 70) {
+							boolean point = deg % 45 == 0;
+							graphics.verticalLine(x, 6 + (point ? 5 : 7), 15, point ? line : dim);
+							if (point) {
+								String label = POINTS[deg / 45];
+								graphics.text(font, label, x - font.width(label) / 2, 2, deg % 90 == 0 ? text : dim, edge);
+							}
+						}
+					}
+
+					graphics.verticalLine(cx, 15, 20, text);
+					String degrees = Math.round(headingPositive) % 360 + "°";
+					graphics.text(font, degrees, cx - font.width(degrees) / 2, 21, text, edge);
+					long now = System.nanoTime();
+					Vec3 pos = player.position();
+					if (lastNanos != 0L) {
+						double dt = Math.max(0.001, (now - lastNanos) / 1.0E9);
+						double moved = Math.sqrt(Math.pow(pos.x - lastPos.x, 2.0) + Math.pow(pos.y - lastPos.y, 2.0) + Math.pow(pos.z - lastPos.z, 2.0));
+						speed = speed + (Math.min(moved / dt, 200.0) - speed) * Math.min(1.0, dt * 4.0);
+					}
+
+					lastPos = pos;
+					lastNanos = now;
+					int left = 14;
+					int mid = h / 2 - 16;
+					graphics.text(font, "ALT " + Mth.floor(pos.y), 14, mid, text, edge);
+					int more = sky > 0.01F ? 11 : 0;
+					if (more > 0) {
+						graphics.text(font, "GND " + SkyView.ground(), 14, mid + 11, alpha(CYAN, 0.95F * shown * sky), edge);
+					}
+
+					graphics.text(font, String.format("SPD %.1f", speed), 14, mid + 11 + more, text, edge);
+					graphics.text(font, "ARM " + player.getArmorValue(), 14, mid + 22 + more, dim, edge);
+					int next = mid + 33 + more;
+					String clock = clock(minecraft);
+					if (clock != null) {
+						graphics.text(font, "TIME " + clock, 14, next, dim, edge);
+						next += 11;
+					}
+
+					if (state.form() == NanoForm.THRUST) {
+						float power = ThrustRules.power(speed / 20.0) / 2.0F;
+						int bar = 44;
+						graphics.text(font, "THR", 14, next, text, edge);
+						int bx = 14 + font.width("THR ") + 1;
+						graphics.fill(bx, next + 1, bx + 44, next + 7, alpha(CYAN, 0.18F * shown));
+						graphics.fill(
+							bx,
+							next + 1,
+							bx + Math.max(2, Math.round(44.0F * Mth.clamp(0.08F + power * 0.92F, 0.0F, 1.0F))),
+							next + 7,
+							alpha(power > 0.55F ? 16760896 : CYAN, 0.85F * shown)
+						);
+					}
+
+					float biome = biomeShown(minecraft, player);
+					if (biome > 0.02F && biomeName != null) {
+						graphics.text(font, biomeName, cx - font.width(biomeName) / 2, 33 + Math.min(3, bars) * 19, alpha(CYAN, 0.95F * shown * biome), edge);
+					}
+
+					String[] target = target(minecraft, player, delta.getGameTimeDeltaPartialTick(false));
+					if (target != null) {
+						for (int i = 0; i < target.length; i++) {
+							graphics.text(font, target[i], w - 14 - font.width(target[i]), mid + i * 11, i == 0 ? text : dim, edge);
+						}
+					}
+
+					SkyView.draw(graphics, delta.getGameTimeDeltaPartialTick(false), cx, 6, headingPositive, CYAN, shown);
+					VisorZoom.draw(graphics, CYAN, shown);
+					ThreatArrows.draw(graphics, delta.getGameTimeDeltaPartialTick(false), shown);
+					boolean flash = now / 250000000L % 2L == 0L;
+					String warning = null;
+					int color = 16728128;
+					if (diving(minecraft, player, state)) {
+						warning = Txt.s("hud.pull_up", "PULL UP", new Object[0]);
+					} else if (player.getHealth() <= 6.0F && !player.isCreative() && !player.isSpectator()) {
+						warning = Txt.s("hud.low_health", "LOW HEALTH", new Object[0]);
+						color = 16760896;
+					}
+
+					if (warning != null && flash) {
+						graphics.text(font, warning, cx - font.width(warning) / 2, h / 2 + 14, alpha(color, shown), true);
+					}
+
+					float boot = pose.seconds() - 0.85F;
+					if (boot < 1.6F) {
+						String online = Txt.s("hud.online", "NANOSUIT ONLINE", new Object[0]);
+						float a = smooth(boot / 0.2F) * (1.0F - smooth((boot - 1.1F) / 0.5F));
+						graphics.text(font, online, cx - font.width(online) / 2, h / 2 - 30, alpha(CYAN, a), false);
+					}
+				}
+			} else {
+				biomeKey = null;
 			}
-		}
-		graphics.horizontalLine(cx - half, cx + half, top + 9, dim);
-		for (int deg = 0; deg < 360; deg += 15) {
-			float d = deg - headingPositive;
-			d = (d + 540.0F) % 360.0F - 180.0F;
-			final int x = cx + Math.round(d * 1.4F);
-			if (Math.abs(x - cx) > half) {
-				continue;
-			}
-			final boolean point = deg % 45 == 0;
-			graphics.verticalLine(x, top + (point ? 5 : 7), top + 9, point ? line : dim);
-			if (point) {
-				final String label = POINTS[deg / 45];
-				graphics.text(font, label, x - font.width(label) / 2, top - 4, deg % 90 == 0 ? text : dim, edge);
-			}
-		}
-		graphics.verticalLine(cx, top + 9, top + 14, text);
-		final String degrees = Math.round(headingPositive) % 360 + "°";
-		graphics.text(font, degrees, cx - font.width(degrees) / 2, top + 15, text, edge);
-
-		// height and speed on the left
-		final long now = System.nanoTime();
-		final Vec3 pos = player.position();
-		if (lastNanos != 0L) {
-			final double dt = Math.max(1.0E-3, (now - lastNanos) / 1.0E9);
-			final double moved = Math.sqrt(Math.pow(pos.x - lastPos.x, 2) + Math.pow(pos.y - lastPos.y, 2) + Math.pow(pos.z - lastPos.z, 2));
-			speed += (Math.min(moved / dt, 200.0) - speed) * Math.min(1.0, dt * 4.0);
-		}
-		lastPos = pos;
-		lastNanos = now;
-		final int left = 14;
-		final int mid = h / 2 - 16;
-		graphics.text(font, "ALT " + Mth.floor(pos.y), left, mid, text, edge);
-		// (1.20.0) in the sky view: GND, your height over the ground under you
-		final int more = sky > 0.01F ? 11 : 0;
-		if (more > 0) {
-			graphics.text(font, "GND " + SkyView.ground(), left, mid + 11, alpha(CYAN, 0.95F * shown * sky), edge);
-		}
-		graphics.text(font, String.format("SPD %.1f", speed), left, mid + 11 + more, text, edge);
-		graphics.text(font, "ARM " + player.getArmorValue(), left, mid + 22 + more, dim, edge);
-		int next = mid + 33 + more;
-		// (1.23.0) the time of day, where there is one (a 24-hour clock, the day starting at 6:00 like the game's)
-		final String clock = clock(minecraft);
-		if (clock != null) {
-			graphics.text(font, "TIME " + clock, left, next, dim, edge);
-			next += 11;
-		}
-		if (state.form() == NanoForm.THRUST) {
-			// the thrust gauge: how hard the jets are pushing (the boosters fill the last third)
-			final float power = nanotechbody.form.ThrustRules.power(speed / 20.0) / 2.0F;
-			final int bar = 44;
-			graphics.text(font, "THR", left, next, text, edge);
-			final int bx = left + font.width("THR ") + 1;
-			graphics.fill(bx, next + 1, bx + bar, next + 7, alpha(CYAN, 0.18F * shown));
-			graphics.fill(bx, next + 1, bx + Math.max(2, Math.round(bar * Mth.clamp(0.08F + power * 0.92F, 0.0F, 1.0F))), next + 7,
-				alpha(power > 0.55F ? AMBER : CYAN, 0.85F * shown));
-		}
-		// (1.23.0) the name of a biome you've just come into, under the compass for a few seconds
-		final float biome = biomeShown(minecraft, player);
-		if (biome > 0.02F && biomeName != null) {
-			graphics.text(font, biomeName, cx - font.width(biomeName) / 2, top + 27, alpha(CYAN, 0.95F * shown * biome), edge);
-		}
-
-		// what you're looking at, on the right
-		final String[] target = target(minecraft, player, delta.getGameTimeDeltaPartialTick(false));
-		if (target != null) {
-			for (int i = 0; i < target.length; i++) {
-				graphics.text(font, target[i], w - 14 - font.width(target[i]), mid + i * 11, i == 0 ? text : dim, edge);
-			}
-		}
-
-		// (1.20.0) the sky view: what's below, out in the open
-		SkyView.draw(graphics, delta.getGameTimeDeltaPartialTick(false), cx, top, headingPositive, CYAN, shown);
-		VisorZoom.draw(graphics, CYAN, shown);
-		ThreatArrows.draw(graphics, delta.getGameTimeDeltaPartialTick(false), shown);
-
-		// warnings, below the crosshair
-		final boolean flash = (now / 250_000_000L) % 2 == 0;
-		String warning = null;
-		int color = RED;
-		if (diving(minecraft, player, state)) {
-			warning = nanotechbody.Txt.s("hud.pull_up", "PULL UP");
-		} else if (player.getHealth() <= 6.0F) {
-			warning = nanotechbody.Txt.s("hud.low_health", "LOW HEALTH");
-			color = AMBER;
-		}
-		if (warning != null && flash) {
-			graphics.text(font, warning, cx - font.width(warning) / 2, h / 2 + 14, alpha(color, shown), true);
-		}
-		// booting up
-		final float boot = pose.seconds() - 0.85F;
-		if (boot < 1.6F) {
-			final String online = nanotechbody.Txt.s("hud.online", "NANOSUIT ONLINE");
-			final float a = smooth(boot / 0.2F) * (1.0F - smooth((boot - 1.1F) / 0.5F));
-			graphics.text(font, online, cx - font.width(online) / 2, h / 2 - 30, alpha(CYAN, a), false);
 		}
 	}
 
@@ -259,7 +280,7 @@ public final class SuitHud {
 			final double distance = player.getEyePosition(partialTicks).distanceTo(entity.position());
 			if (nanotechbody.bloom.Lurker.disguised(entity)) {
 				// (1.25.0) a sleeping Lurker passes for the block it looks like
-				return new String[] {nanotechbody.bloom.Bloom.BLOOM_MOSS.getName().getString(), String.format("%.1fm", distance)};
+				return new String[] {(entity instanceof Cinder ? Burnt.SLAG_LUMP : Bloom.BLOOM_MOSS).getName().getString(), String.format("%.1fm", distance)};
 			}
 			if (entity instanceof LivingEntity living) {
 				return new String[] {living.getName().getString(), String.format("%.0f/%.0f HP  %.1fm", living.getHealth(), living.getMaxHealth(), distance)};

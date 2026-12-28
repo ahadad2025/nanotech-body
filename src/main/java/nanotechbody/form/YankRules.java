@@ -1,5 +1,9 @@
 package nanotechbody.form;
 
+import java.util.Optional;
+import nanotechbody.bloom.Lurker;
+import nanotechbody.hive.HiveSwarm;
+import nanotechbody.lost.Echo;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.LivingEntity;
@@ -81,25 +85,33 @@ public final class YankRules {
 	 * it's you that moves, not it. (Not The Unbound: a swarm has nothing to hold on to.)
 	 */
 	public static boolean holdable(final Entity entity) {
-		return entity instanceof Mob mob && mob.isAlive() && !mob.isRemoved() && !(entity instanceof nanotechbody.hive.HiveSwarm);
+		return entity instanceof Mob mob && mob.isAlive() && !mob.isRemoved() && !(entity instanceof HiveSwarm) && !(entity instanceof Echo);
 	}
 
 	/** Can this player's arm pull this to them (a double-click)? */
 	public static boolean grabbable(final Entity entity, final Player by) {
-		if (!(entity instanceof Mob mob) || !mob.isAlive() || mob.isRemoved() || entity instanceof EnderDragon || entity instanceof WitherBoss
-			|| entity instanceof nanotechbody.hive.HiveSwarm) {
+		if (!(
+			entity instanceof Mob mob
+				&& mob.isAlive()
+				&& !mob.isRemoved()
+				&& !(entity instanceof EnderDragon)
+				&& !(entity instanceof WitherBoss)
+				&& !(entity instanceof HiveSwarm)
+				&& !(entity instanceof Echo)
+		)) {
 			return false;
-		}
-		if (mob.isPassenger() || mob.hasPassenger(rider -> rider instanceof Player) || mob.isLeashed()) {
-			return false;
-		}
-		if (mob instanceof OwnableEntity pet) {
-			final EntityReference<LivingEntity> owner = pet.getOwnerReference();
-			if (owner != null && !owner.getUUID().equals(by.getUUID())) {
-				return false;
+		} else if (!mob.isPassenger() && !mob.hasPassenger(rider -> rider instanceof Player) && !mob.isLeashed()) {
+			if (mob instanceof OwnableEntity pet) {
+				EntityReference<LivingEntity> owner = pet.getOwnerReference();
+				if (owner != null && !owner.getUUID().equals(by.getUUID())) {
+					return false;
+				}
 			}
+
+			return true;
+		} else {
+			return false;
 		}
-		return true;
 	}
 
 	/**

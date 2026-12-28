@@ -3,10 +3,10 @@ package nanotechbody.form;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
+import java.util.Optional;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import java.util.Optional;
 import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -36,35 +36,65 @@ public record NanoState(
 	NanoForm form, BlockState block, boolean snapped, boolean hidden, long features, boolean absorbed, boolean starterGiven, String text,
 	boolean suited, Optional<ResolvableProfile> mimic, Optional<GrappleHold> grapple, Optional<MobCopy> mob, boolean blending, long chillEnds
 ) {
-	public static final NanoState DEFAULT = new NanoState(NanoForm.HUMAN, Blocks.AIR.defaultBlockState(), false, false, NanoFeatures.ALL, false, false, "", false,
-		Optional.empty(), Optional.empty(), Optional.empty(), false, 0L);
+	public static final NanoState DEFAULT = new NanoState(
+		NanoForm.HUMAN,
+		Blocks.AIR.defaultBlockState(),
+		false,
+		false,
+		17386027614207L,
+		false,
+		false,
+		"",
+		false,
+		Optional.empty(),
+		Optional.empty(),
+		Optional.empty(),
+		false,
+		0L
+	);
 
 	private static final Codec<NanoForm> FORM_CODEC = Codec.INT.xmap(NanoForm::byId, NanoForm::ordinal);
 
-	public static final Codec<NanoState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-		FORM_CODEC.optionalFieldOf("form", NanoForm.HUMAN).forGetter(NanoState::form),
-		BlockState.CODEC.optionalFieldOf("block", Blocks.AIR.defaultBlockState()).forGetter(NanoState::block),
-		Codec.BOOL.optionalFieldOf("snapped", false).forGetter(NanoState::snapped),
-		Codec.BOOL.optionalFieldOf("hidden", false).forGetter(NanoState::hidden),
-		// (the switches: the low half as before 1.12.0, the high half beside it; without it, an older save: see upgrade)
-		Codec.INT.optionalFieldOf("features", (int) NanoFeatures.ALL).forGetter(state -> (int) state.features()),
-		Codec.INT.optionalFieldOf("features2").forGetter(state -> Optional.of((int) (state.features() >>> 32))),
-		// (which switches the saving version knew: a newer one turns on the ones added since, see NanoFeatures.load)
-		Codec.LONG.optionalFieldOf("features_seen").forGetter(state -> Optional.of(NanoFeatures.KNOWN)),
-		Codec.BOOL.optionalFieldOf("absorbed", false).forGetter(NanoState::absorbed),
-		Codec.BOOL.optionalFieldOf("starter_given", false).forGetter(NanoState::starterGiven),
-		Codec.STRING.optionalFieldOf("text", "").forGetter(NanoState::text),
-		Codec.BOOL.optionalFieldOf("suited", false).forGetter(NanoState::suited),
-		ResolvableProfile.CODEC.optionalFieldOf("mimic").forGetter(NanoState::mimic),
-		MobCopy.CODEC.optionalFieldOf("mob").forGetter(NanoState::mob)
-	).apply(instance, (form, block, snapped, hidden, low, high, seen, absorbed, starterGiven, text, suited, mimic, mob) -> {
-		final long features = NanoFeatures.load(low, high, seen);
-		// a grapple in progress isn't saved: you come back standing (GRAPPLE without a hold turns back into the normal body);
-		// the same for a mob copy whose mob can't be read any more
-		final NanoForm loaded = form == NanoForm.GRAPPLE || form == NanoForm.MOB && mob.isEmpty() ? NanoForm.HUMAN : form;
-		return new NanoState(loaded, block, snapped, hidden, features, absorbed, starterGiven, text, suited, mimic, Optional.empty(),
-			loaded == NanoForm.MOB ? mob : Optional.empty(), false, 0L);
-	}));
+	public static final Codec<NanoState> CODEC = RecordCodecBuilder.create(
+		instance -> instance.group(
+				FORM_CODEC.optionalFieldOf("form", NanoForm.HUMAN).forGetter(NanoState::form),
+				BlockState.CODEC.optionalFieldOf("block", Blocks.AIR.defaultBlockState()).forGetter(NanoState::block),
+				Codec.BOOL.optionalFieldOf("snapped", false).forGetter(NanoState::snapped),
+				Codec.BOOL.optionalFieldOf("hidden", false).forGetter(NanoState::hidden),
+				Codec.INT.optionalFieldOf("features", -1).forGetter(state -> (int)state.features()),
+				Codec.INT.optionalFieldOf("features2").forGetter(state -> Optional.of((int)(state.features() >>> 32))),
+				Codec.LONG.optionalFieldOf("features_seen").forGetter(state -> Optional.of(17592186044415L)),
+				Codec.BOOL.optionalFieldOf("absorbed", false).forGetter(NanoState::absorbed),
+				Codec.BOOL.optionalFieldOf("starter_given", false).forGetter(NanoState::starterGiven),
+				Codec.STRING.optionalFieldOf("text", "").forGetter(NanoState::text),
+				Codec.BOOL.optionalFieldOf("suited", false).forGetter(NanoState::suited),
+				ResolvableProfile.CODEC.optionalFieldOf("mimic").forGetter(NanoState::mimic),
+				MobCopy.CODEC.optionalFieldOf("mob").forGetter(NanoState::mob)
+			)
+			.apply(
+				instance,
+				(form, block, snapped, hidden, low, high, seen, absorbed, starterGiven, text, suited, mimic, mob) -> {
+					long features = NanoFeatures.load(low, high, seen);
+					NanoForm loaded = form != NanoForm.GRAPPLE && (form != NanoForm.MOB || !mob.isEmpty()) ? form : NanoForm.HUMAN;
+					return new NanoState(
+						loaded,
+						block,
+						snapped,
+						hidden,
+						features,
+						absorbed,
+						starterGiven,
+						text,
+						suited,
+						mimic,
+						Optional.empty(),
+						loaded == NanoForm.MOB ? mob : Optional.empty(),
+						false,
+						0L
+					);
+				}
+			)
+	);
 
 	private static final StreamCodec<ByteBuf, NanoForm> FORM_STREAM = ByteBufCodecs.VAR_INT.map(NanoForm::byId, NanoForm::ordinal);
 	private static final StreamCodec<ByteBuf, BlockState> BLOCK_STREAM = ByteBufCodecs.idMapper(Block.BLOCK_STATE_REGISTRY);

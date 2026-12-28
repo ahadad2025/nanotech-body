@@ -7,21 +7,30 @@ import nanotechbody.form.ChameleonRules;
 import nanotechbody.form.FormRules;
 import nanotechbody.form.NanoAttachments;
 import nanotechbody.form.NanoForm;
+import nanotechbody.server.DecoyPower;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
@@ -29,12 +38,20 @@ import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -50,7 +67,7 @@ import org.jspecify.annotations.Nullable;
  * stood a second before (2 hearts and fire, if you're still there): a crackle and sparks on the ground warn you. It
  * always drops a Sentry Lens.
  */
-public class Sentry extends Monster {
+public class Sentry extends Monster implements Searchlight {
 	/** Its light: how far it reaches, how wide (half the cone, degrees), how far down it looks, and how far it sweeps. */
 	public static final double REACH = 16.0;
 	public static final float WIDE = 17.0F;
@@ -73,6 +90,8 @@ public class Sentry extends Monster {
 
 	private int quiet;
 	private @Nullable BlockPos home;
+	private static final long BRINGS_AGAIN = 1200L;
+	private long brought = -1200L;
 
 	public Sentry(final EntityType<? extends Sentry> type, final Level level) {
 		super(type, level);
@@ -108,6 +127,7 @@ public class Sentry extends Monster {
 	}
 
 	/** (1.27.0) A Storm Sentry? */
+	@Override
 	public boolean storm() {
 		return this.entityData.get(STORM);
 	}
@@ -160,7 +180,18 @@ public class Sentry extends Monster {
 		this.setStorm(input.getBooleanOr("Storm", false));
 	}
 
+	@Override
+	public boolean tame() {
+		return false;
+	}
+
+	@Override
+	public Vec3 lensWay(final float partial) {
+		return lens(Mth.rotLerp(partial, this.yRotO, this.getYRot()), this.level().getGameTime(), this.getId(), partial);
+	}
+
 	/** Ticks of alarm left (0: calm). */
+	@Override
 	public int alarmed() {
 		return this.entityData.get(ALARMED);
 	}
@@ -297,20 +328,67 @@ public class Sentry extends Monster {
 
 	/** Caught: the alarm, the glow, and every Shardling near comes. */
 	private void alarm(final ServerLevel level, final LivingEntity caught) {
-		this.entityData.set(ALARMED, ALARM);
-		this.quiet = BETWEEN;
+		this.entityData.set(ALARMED, 60);
+		this.quiet = 140;
 		this.playSound(NanoSounds.SENTRY_ALARM, 2.5F, 1.0F);
 		if (this.storm() && this.boltAt == null && !(caught instanceof Sentry)) {
-			// (1.27.0) its bolt: where they stand now, a second from now
 			this.boltAt = new Vec3(caught.getX(), caught.getY(), caught.getZ());
-			this.boltIn = BOLT_WARNING;
-			level.playSound(null, caught.getX(), caught.getY(), caught.getZ(), NanoSounds.STORM_SENTRY_CHARGE, net.minecraft.sounds.SoundSource.HOSTILE, 1.2F, 1.0F);
+			this.boltIn = 20;
+			level.playSound(null, caught.getX(), caught.getY(), caught.getZ(), NanoSounds.STORM_SENTRY_CHARGE, SoundSource.HOSTILE, 1.2F, 1.0F);
 		}
+
 		if (caught instanceof Player) {
-			caught.addEffect(new MobEffectInstance(MobEffects.GLOWING, GLOW, 0, false, false, true), this);
+			caught.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0, false, false, true), this);
 		}
-		for (Shardling shardling : level.getEntitiesOfClass(Shardling.class, this.getBoundingBox().inflate(CALLS), Shardling::isAlive)) {
+
+		List<Shardling> near = level.getEntitiesOfClass(Shardling.class, this.getBoundingBox().inflate(32.0), LivingEntity::isAlive);
+
+		for (Shardling shardling : near) {
 			shardling.setTarget(caught);
+		}
+
+		if (near.isEmpty() && !(caught instanceof Sentry) && this.brought + 1200L <= level.getGameTime()) {
+			this.bring(level, caught);
+		}
+	}
+
+	private void bring(final ServerLevel level, final LivingEntity caught) {
+		int many = 1 + this.random.nextInt(2);
+		int came = 0;
+
+		for (int tries = 0; tries < 16 && came < many; tries++) {
+			double turn = this.random.nextDouble() * Math.PI * 2.0;
+			double far = 9.0 + this.random.nextDouble() * 4.0;
+			BlockPos at = BlockPos.containing(
+				caught.getX() + Math.cos(turn) * far, caught.getY() + 2.0 + this.random.nextInt(3), caught.getZ() + Math.sin(turn) * far
+			);
+			if (level.getBlockState(at).isAir()
+				&& level.getBlockState(at.above()).isAir()
+				&& level.clip(new ClipContext(Vec3.atCenterOf(at), caught.getEyePosition(), Block.COLLIDER, Fluid.NONE, this)).getType() == Type.MISS) {
+				Shardling shardling = (Shardling)BloomMobs.SHARDLING.create(level, EntitySpawnReason.REINFORCEMENT);
+				if (shardling == null) {
+					return;
+				}
+
+				shardling.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, this.random.nextFloat() * 360.0F, 0.0F);
+				if (level.addFreshEntity(shardling)) {
+					shardling.setTarget(caught);
+					came++;
+					Vec3 from = this.lensAt(1.0F);
+					Vec3 to = Vec3.atCenterOf(at);
+
+					for (int k = 0; k <= 12; k++) {
+						Vec3 p = from.lerp(to, k / 12.0);
+						level.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 1, 0.04, 0.04, 0.04, 0.0);
+					}
+
+					level.sendParticles(ParticleTypes.END_ROD, to.x, to.y, to.z, 14, 0.25, 0.25, 0.25, 0.05);
+				}
+			}
+		}
+
+		if (came > 0) {
+			this.brought = level.getGameTime();
 		}
 	}
 

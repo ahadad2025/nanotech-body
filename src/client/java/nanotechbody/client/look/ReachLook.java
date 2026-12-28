@@ -8,8 +8,8 @@ import nanotechbody.client.seed.CubeBatch;
 import nanotechbody.client.seed.SeedLook;
 import nanotechbody.form.NanoAttachments;
 import nanotechbody.form.NanoFeatures;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
@@ -23,6 +23,7 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -97,116 +98,124 @@ public final class ReachLook {
 	}
 
 	private static void draw(final LevelRenderContext context) {
-		final Minecraft minecraft = Minecraft.getInstance();
-		final LocalPlayer player = minecraft.player;
-		if (player == null || minecraft.level == null || !reaching(player)) {
+		Minecraft minecraft = Minecraft.getInstance();
+		LocalPlayer player = minecraft.player;
+		if (player != null && minecraft.level != null && !SentryView.on() && reaching(player)) {
+			double t = SeedLook.now();
+			float partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+			Vec3 eye = minecraft.gameRenderer.mainCamera().position();
+			BlockPos far = null;
+			Vec3 farAt = null;
+			if (minecraft.hitResult instanceof BlockHitResult hit
+				&& hit.getType() == Type.BLOCK
+				&& player.getEyePosition(partial).distanceTo(hit.getLocation()) > 4.5) {
+				far = hit.getBlockPos();
+				farAt = hit.getLocation();
+			}
+
+			boolean digging = far != null && minecraft.gameMode != null && minecraft.gameMode.isDestroying() && minecraft.options.keyAttack.isDown();
+			tether = Math.clamp(tether + (digging ? 0.2 : -0.25), 0.0, 1.0);
+			double out = 0.0;
+			Vec3 to = null;
+			double since = t - flickAt;
+			if (since >= 0.0 && since < 0.37) {
+				out = since < 0.11 ? since / 0.11 : (since < 0.22999999999999998 ? 1.0 : 1.0 - (since - 0.11 - 0.12) / 0.14);
+				to = flickTo;
+			}
+
+			if (tether > 0.0 && farAt != null && tether >= out) {
+				out = tether;
+				to = farAt;
+			}
+
+			List<ReachLook.Bead> beads = new ArrayList<>();
+			if (to != null && out > 0.0) {
+				Vec3 from = hand(minecraft, player, partial);
+				Vec3 tip = from.add(to.subtract(from).scale(Math.sqrt(out)));
+				double length = tip.distanceTo(from);
+				int count = Math.max(2, (int)Math.ceil(length / 0.13));
+
+				for (int i = 0; i <= count; i++) {
+					double f = (double)i / count;
+					double wiggle = 0.015 * Math.sin(t * 30.0 + i * 1.1) * (1.0 - f * 0.5);
+					Vec3 at = from.add(tip.subtract(from).scale(f)).add(wiggle, wiggle - 0.06 * Math.sin(Math.PI * f) * (1.0 - out * 0.6), -wiggle);
+					boolean lit = (i + (int)(t * 24.0)) % 6 == 0 || i == count;
+					float half = (float)((lit ? 0.02 : 0.026) * (0.55 + 0.45 * Math.min(1.0, f * 4.0)));
+					beads.add(
+						new ReachLook.Bead((float)(at.x - eye.x), (float)(at.y - eye.y), (float)(at.z - eye.z), half, SeedLook.GOO[i * 7 % SeedLook.GOO.length], lit)
+					);
+				}
+			}
+
+			BlockPos outlined = far;
+			if (!beads.isEmpty() || outlined != null) {
+				PoseStack poseStack = context.poseStack();
+				int light = 15728880;
+				if (!beads.isEmpty()) {
+					context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(CloudDraw.WHITE), (pose, buffer) -> {
+						CubeBatch batch = CubeBatch.of(pose);
+
+						for (ReachLook.Bead bead : beads) {
+							if (!bead.lit()) {
+								batch.cube(buffer, bead.x(), bead.y(), bead.z(), bead.half(), bead.color(), 15728880, OverlayTexture.NO_OVERLAY, true);
+							}
+						}
+					});
+				}
+
+				context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+					Matrix4f m = pose.pose();
+					Vector3f p = new Vector3f();
+					Vector3f axis = new Vector3f();
+					float[] axes = new float[9];
+
+					for (ReachLook.Bead bead : beads) {
+						if (bead.lit()) {
+							for (int j = 0; j < 3; j++) {
+								m.transformDirection(j == 0 ? bead.half() : 0.0F, j == 1 ? bead.half() : 0.0F, j == 2 ? bead.half() : 0.0F, axis);
+								axes[j * 3] = axis.x;
+								axes[j * 3 + 1] = axis.y;
+								axes[j * 3 + 2] = axis.z;
+							}
+
+							m.transformPosition(bead.x(), bead.y(), bead.z(), p);
+							Glow.box(buffer, p.x, p.y, p.z, axes, Glow.color(0.9F, 0.55F));
+						}
+					}
+
+					if (outlined != null) {
+						float pulse = (float)(0.55 + 0.25 * Math.sin(t * 5.0));
+						int color = Glow.color(pulse, 0.35F);
+						double ox = outlined.getX() - eye.x;
+						double oy = outlined.getY() - eye.y;
+						double oz = outlined.getZ() - eye.z;
+						float thin = 0.012F;
+						float grow = 0.004F;
+
+						for (int k = 0; k < 12; k++) {
+							int along = k / 4;
+							int a = k % 2;
+							int b = k / 2 % 2;
+							double cx = ox + (along == 0 ? 0.5 : (a == 0 ? -0.004F : 1.0040000001899898));
+							double cy = oy + (along == 1 ? 0.5 : ((along == 0 ? a : b) == 0 ? -0.004F : 1.0040000001899898));
+							double cz = oz + (along == 2 ? 0.5 : (b == 0 ? -0.004F : 1.0040000001899898));
+
+							for (int j = 0; j < 3; j++) {
+								float h = j == along ? 0.504F : 0.012F;
+								m.transformDirection(j == 0 ? h : 0.0F, j == 1 ? h : 0.0F, j == 2 ? h : 0.0F, axis);
+								axes[j * 3] = axis.x;
+								axes[j * 3 + 1] = axis.y;
+								axes[j * 3 + 2] = axis.z;
+							}
+
+							m.transformPosition((float)cx, (float)cy, (float)cz, p);
+							Glow.box(buffer, p.x, p.y, p.z, axes, color);
+						}
+					}
+				});
+			}
+		} else {
 			tether = 0.0;
-			return;
 		}
-		final double t = SeedLook.now();
-		final float partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-		final Vec3 eye = minecraft.gameRenderer.mainCamera().position();
-		// the block past your usual reach
-		BlockPos far = null;
-		Vec3 farAt = null;
-		if (minecraft.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
-			&& player.getEyePosition(partial).distanceTo(hit.getLocation()) > USUAL) {
-			far = hit.getBlockPos();
-			farAt = hit.getLocation();
-		}
-		// the strand: a flick, or held out while digging something far off
-		final boolean digging = far != null && minecraft.gameMode != null && minecraft.gameMode.isDestroying() && minecraft.options.keyAttack.isDown();
-		tether = Math.clamp(tether + (digging ? 0.2 : -0.25), 0.0, 1.0);
-		double out = 0.0;
-		Vec3 to = null;
-		final double since = t - flickAt;
-		if (since >= 0.0 && since < OUT + STAY + BACK) {
-			out = since < OUT ? since / OUT : since < OUT + STAY ? 1.0 : 1.0 - (since - OUT - STAY) / BACK;
-			to = flickTo;
-		}
-		if (tether > 0.0 && farAt != null && tether >= out) {
-			out = tether;
-			to = farAt;
-		}
-		final List<Bead> beads = new ArrayList<>();
-		if (to != null && out > 0.0) {
-			final Vec3 from = hand(minecraft, player, partial);
-			final Vec3 tip = from.add(to.subtract(from).scale(Math.sqrt(out)));
-			final double length = tip.distanceTo(from);
-			final int count = Math.max(2, (int) Math.ceil(length / SPACING));
-			for (int i = 0; i <= count; i++) {
-				final double f = i / (double) count;
-				final double wiggle = 0.015 * Math.sin(t * 30.0 + i * 1.1) * (1.0 - f * 0.5);
-				final Vec3 at = from.add(tip.subtract(from).scale(f)).add(wiggle, wiggle - 0.06 * Math.sin(Math.PI * f) * (1.0 - out * 0.6), -wiggle);
-				// (light running out along it)
-				final boolean lit = (i + (int) (t * 24.0)) % 6 == 0 || i == count;
-				final float half = (float) ((lit ? 0.02 : 0.026) * (0.55 + 0.45 * Math.min(1.0, f * 4.0)));
-				beads.add(new Bead((float) (at.x - eye.x), (float) (at.y - eye.y), (float) (at.z - eye.z), half,
-					SeedLook.GOO[(i * 7) % SeedLook.GOO.length], lit));
-			}
-		}
-		final BlockPos outlined = far;
-		if (beads.isEmpty() && outlined == null) {
-			return;
-		}
-		final PoseStack poseStack = context.poseStack();
-		final int light = 15728880;
-		if (!beads.isEmpty()) {
-			context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(CloudDraw.WHITE), (pose, buffer) -> {
-				final CubeBatch batch = CubeBatch.of(pose);
-				for (Bead bead : beads) {
-					if (!bead.lit()) {
-						batch.cube(buffer, bead.x(), bead.y(), bead.z(), bead.half(), bead.color(), light, OverlayTexture.NO_OVERLAY, true);
-					}
-				}
-			});
-		}
-		context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
-			final Matrix4f m = pose.pose();
-			final Vector3f p = new Vector3f();
-			final Vector3f axis = new Vector3f();
-			final float[] axes = new float[9];
-			for (Bead bead : beads) {
-				if (!bead.lit()) {
-					continue;
-				}
-				for (int j = 0; j < 3; j++) {
-					m.transformDirection(j == 0 ? bead.half() : 0.0F, j == 1 ? bead.half() : 0.0F, j == 2 ? bead.half() : 0.0F, axis);
-					axes[j * 3] = axis.x;
-					axes[j * 3 + 1] = axis.y;
-					axes[j * 3 + 2] = axis.z;
-				}
-				m.transformPosition(bead.x(), bead.y(), bead.z(), p);
-				Glow.box(buffer, p.x, p.y, p.z, axes, Glow.color(0.9F, 0.55F));
-			}
-			if (outlined != null) {
-				// its outline: the block's twelve edges as thin lines of cyan light, breathing
-				final float pulse = (float) (0.55 + 0.25 * Math.sin(t * 5.0));
-				final int color = Glow.color(pulse, 0.35F);
-				final double ox = outlined.getX() - eye.x;
-				final double oy = outlined.getY() - eye.y;
-				final double oz = outlined.getZ() - eye.z;
-				final float thin = 0.012F;
-				final float grow = 0.004F;
-				for (int k = 0; k < 12; k++) {
-					// edges along x (4), along y (4), along z (4)
-					final int along = k / 4;
-					final int a = k % 2;
-					final int b = k / 2 % 2;
-					final double cx = ox + (along == 0 ? 0.5 : a == 0 ? -grow : 1.0 + grow);
-					final double cy = oy + (along == 1 ? 0.5 : (along == 0 ? a : b) == 0 ? -grow : 1.0 + grow);
-					final double cz = oz + (along == 2 ? 0.5 : b == 0 ? -grow : 1.0 + grow);
-					for (int j = 0; j < 3; j++) {
-						final float h = j == along ? 0.5F + grow : thin;
-						m.transformDirection(j == 0 ? h : 0.0F, j == 1 ? h : 0.0F, j == 2 ? h : 0.0F, axis);
-						axes[j * 3] = axis.x;
-						axes[j * 3 + 1] = axis.y;
-						axes[j * 3 + 2] = axis.z;
-					}
-					m.transformPosition((float) cx, (float) cy, (float) cz, p);
-					Glow.box(buffer, p.x, p.y, p.z, axes, color);
-				}
-			}
-		});
 	}
 }

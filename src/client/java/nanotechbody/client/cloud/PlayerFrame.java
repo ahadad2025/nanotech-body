@@ -1,21 +1,33 @@
 package nanotechbody.client.cloud;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import nanotechbody.client.look.ClimbLook;
+import nanotechbody.client.NanoLook;
 import nanotechbody.client.look.BodyGlow;
+import nanotechbody.client.look.ClimbLook;
+import nanotechbody.client.look.KineticLook.Charge;
+import nanotechbody.client.look.TileTextures;
+import nanotechbody.client.world.FlowEvents.Step;
+import nanotechbody.client.world.GapMap;
+import nanotechbody.form.ChameleonRules;
+import nanotechbody.form.Looks;
 import nanotechbody.form.NanoForm;
 import nanotechbody.form.NanoState;
+import nanotechbody.form.SuitColors;
 import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.BlockPos.MutableBlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -124,6 +136,7 @@ public final class PlayerFrame {
 	public float scale = 1.0F;
 	/** See-through: this player's decoy is out (half their cubes are away). */
 	public boolean thinned;
+	public float thinShare = 0.5F;
 	/** This is a decoy: how long it's been out (seconds), or -1 for a player. */
 	public float decoySeconds = -1.0F;
 	/** A decoy's cubes coming back from where it was (from the world), and this pass's, once taken up. */
@@ -159,6 +172,11 @@ public final class PlayerFrame {
 	/** The tiles this player's own nanites are drawn with: cut to their shape (see Looks.shape). */
 	public int skinTiles() {
 		return nanotechbody.client.look.TileTextures.variant(nanotechbody.form.Looks.shape(this.looks), nanotechbody.form.Looks.SLEEK, false);
+	}
+
+	/** (1.33.0) The tiles the suit's plates are drawn with (the same as SuitRenderer.Frame.plateTiles). */
+	public int plateTiles() {
+		return nanotechbody.client.look.TileTextures.variant(nanotechbody.form.Looks.shape(this.looks), nanotechbody.form.Looks.style(this.looks), false);
 	}
 
 	void begin(final AvatarRenderState state, final PoseStack.Pose root, final NanoState nanoState) {
@@ -246,6 +264,7 @@ public final class PlayerFrame {
 		// The decoy: see-through while it's out; a decoy itself fills in as it sets off; its cubes coming back.
 		final DecoyLook decoy = ((FabricRenderState) state).getData(CloudRegistry.DECOY);
 		this.thinned = decoy != null && decoy.thin() && nanoState.form() == nanotechbody.form.NanoForm.HUMAN;
+			this.thinShare = decoy != null && decoy.thin() && decoy.seconds() > 0.0F ? decoy.seconds() : 0.5F;
 		this.decoySeconds = decoy != null && decoy.decoy() ? decoy.seconds() : -1.0F;
 		final Back back = this.pendingBack;
 		if (back != null) {

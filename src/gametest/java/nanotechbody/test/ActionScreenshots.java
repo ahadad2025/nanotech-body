@@ -45,6 +45,10 @@ public class ActionScreenshots implements FabricClientGameTest {
 		// (plain mobs that throw snowballs, picked at random, would make every test's results chance: only the snowball tests turn them on)
 		nanotechbody.mob.NaniteMobTricks.plainThrowers = false;
 		context.getInput().resizeWindow(1280, 720);
+		if ("133".equals(System.getenv("NANOTECH_PERSIST"))) {
+			Persist133.run(context);
+			return;
+		}
 		if (!System.getenv().getOrDefault("NANOTECH_PERSIST", "").isEmpty()) {
 			// (1.25.0) save, quit and come back: a game of its own
 			PersistParts.run(context);
@@ -323,6 +327,12 @@ public class ActionScreenshots implements FabricClientGameTest {
 			}
 			if (wants.test("raid")) {
 				RaidParts.raid(context, server);
+			}
+			if (only.contains("bridgeside")) {
+				Side133.bridge(context, server);
+			}
+			if (only.contains("side133")) {
+				Side133.looksAndMore(context, server);
 			}
 			if (only.contains("lookfit120")) {
 				Gallery120Parts.lookFit(context, server);
@@ -844,6 +854,35 @@ public class ActionScreenshots implements FabricClientGameTest {
 			if (wants.test("hurt")) {
 				playerHurt(context, server);
 			}
+			// (1.33.0)
+			if (only.contains("audit133")) {
+				V133Parts.audit();
+			}
+			if (only.contains("masks133")) {
+				V133Parts.masks(context, server);
+			}
+			if (only.contains("shot133")) {
+				V133Parts.shot(context, server);
+			}
+			if (only.contains("echo133")) {
+				V133Parts.echo(context, server);
+			}
+			if (only.contains("intake133")) {
+				V133Parts.intake(context, server);
+			}
+			if (only.contains("gate133")) {
+				V133Parts.gate(context, server);
+			}
+			if (only.contains("places133")) {
+				Places133.run(context, server);
+			}
+			if (only.contains("trail133")) {
+				V133Parts.trail(context, server);
+			}
+			if (only.contains("hold133")) {
+				V133Parts.hold(context, server);
+			}
+			V133Parts.done();
 			if (wants.test("perf")) {
 				performance(context, server);
 			}
@@ -6558,6 +6597,7 @@ public class ActionScreenshots implements FabricClientGameTest {
 		context.getInput().resizeWindow(1920, 1080);
 		final double x = GX + 0.5;
 		galleryScene(context, server);
+		context.runOnClient(client -> NanoSettings.firstSteps |= nanotechbody.client.look.FirstSteps.FINISHED);
 
 		// 1. you, in cubes
 		server.runCommand("tp @a " + x + " " + GROUND + " 2.5 155 0");
@@ -6730,11 +6770,11 @@ public class ActionScreenshots implements FabricClientGameTest {
 		server.runCommand("tp @a " + x + " " + (GROUND + 5) + " -8.5 0 8");
 		context.waitTicks(3);
 		context.runOnClient(client -> ClientPlayNetworking.send(new NanoPayloads.Action(NanoPayloads.Action.THRUST)));
+		context.waitTicks(60);
 		context.runOnClient(client -> {
-			NanoSettings.hints = false;
+			NanoSettings.hints = !"no".equals(System.getenv("NANOTECH_HINTS"));
 			client.gui.hud.getChat().clearMessages(false);
 		});
-		context.waitTicks(60);
 		still(context, "14-energy");
 		context.runOnClient(client -> NanoSettings.hints = true);
 		context.runOnClient(client -> ClientPlayNetworking.send(new NanoPayloads.Action(NanoPayloads.Action.UNTHRUST)));

@@ -18,8 +18,10 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
@@ -111,15 +113,17 @@ public class NaniteDiggerBlock extends BaseEntityBlock {
 
 	/** A redstone signal coming on starts it too. */
 	@Override
-	protected void neighborChanged(final BlockState state, final Level level, final BlockPos pos, final Block block, final @Nullable Orientation orientation,
-		final boolean movedByPiston) {
-		final boolean powered = level.hasNeighborSignal(pos);
-		if (powered == state.getValue(TRIGGERED)) {
-			return;
-		}
-		level.setBlock(pos, state.setValue(TRIGGERED, powered), Block.UPDATE_CLIENTS);
-		if (powered && level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof NaniteDiggerBlockEntity digger) {
-			digger.start(server, null);
+	protected void neighborChanged(final BlockState state, final Level level, final BlockPos pos, final Block block, @Nullable final Orientation orientation, final boolean movedByPiston) {
+		boolean powered = level.hasNeighborSignal(pos);
+		if (powered != state.getValue(TRIGGERED)) {
+			level.setBlock(pos, state.setValue(TRIGGERED, powered), 2);
+			if (level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof NaniteDiggerBlockEntity digger) {
+				if (powered) {
+					digger.start(server, null);
+				} else {
+					digger.signalOver(server);
+				}
+			}
 		}
 	}
 }

@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class BridgeRideMixin {
 	@Inject(method = "travel", at = @At("HEAD"), cancellable = true)
 	private void nanotech$rideTheWave(final Vec3 input, final CallbackInfo ci) {
-		if ((Object) this instanceof LocalPlayer player && BridgeRide.riding(player) && BridgeRide.travel(player)) {
+		if ((Object) ((Object) this) instanceof LocalPlayer player && BridgeRide.riding(player) && BridgeRide.travel(player)) {
 			ci.cancel();
 		}
 	}

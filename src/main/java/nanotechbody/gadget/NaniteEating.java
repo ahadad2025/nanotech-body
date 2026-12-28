@@ -5,9 +5,10 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.UUID;
+import nanotechbody.NanoDamage;
 import nanotechbody.NanoSounds;
-import nanotechbody.NanotechBody;
 import nanotechbody.seed.SeedPayloads;
 import nanotechbody.seed.SeedServer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -16,17 +17,15 @@ import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -252,7 +251,7 @@ public final class NaniteEating {
 				fallback(level, Vec3.atCenterOf(eat.pos), 0.5, 0.5, 2, null);
 			}
 			if (eat.ticks % 20 == 10) {
-				level.playSound(null, eat.pos, NanoSounds.SWARM, SoundSource.BLOCKS, 0.12F, 1.5F + level.getRandom().nextFloat() * 0.3F);
+				level.playSound(null, eat.pos, NanoSounds.NANITES_EATING, SoundSource.BLOCKS, 0.25F, 0.9F + level.getRandom().nextFloat() * 0.2F);
 			}
 			if (eat.ticks >= eat.total) {
 				// eaten through: it turns to churning nanites and dissolves, the way a Nanite Digger's blocks do

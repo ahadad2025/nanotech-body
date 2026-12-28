@@ -1,25 +1,45 @@
 package nanotechbody.client.seed;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import nanotechbody.client.NanoSettings;
 import nanotechbody.client.cloud.CloudDraw;
+import nanotechbody.client.cloud.CloudRegistry;
+import nanotechbody.client.gadget.NaniteCoatLook;
+import nanotechbody.client.look.Dust;
 import nanotechbody.client.look.Glow;
+import nanotechbody.item.NanoItems;
 import nanotechbody.seed.SeedPayloads;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Seeded things as they look in the world: a tiny glint of nanite light on them now and then (more on your own, and a
@@ -259,8 +279,12 @@ public final class SeedLook {
 						0.028F + RANDOM.nextFloat() * 0.018F, true, 0.0F));
 				}
 			}
+			case SeedPayloads.Effect.TAKEN_IN -> LatticeTakeIn.begin(pos, state);
 			case SeedPayloads.Effect.OPENED -> WallParting.opened(pos, state);
-			case SeedPayloads.Effect.CLOSED -> WallParting.closed(pos);
+			case SeedPayloads.Effect.CLOSED -> {
+				WallParting.closed(pos);
+				GateLook.closed(pos);
+			}
 			case SeedPayloads.Effect.SPLASH -> {
 				final int water = net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(minecraft.level, pos) | 0xC8000000;
 				for (int i = 0; i < 40; i++) {
@@ -651,6 +675,8 @@ public final class SeedLook {
 			return;
 		}
 		WallParting.draw(context);
+		GateLook.draw(context);
+		LatticeTakeIn.draw(context);
 		final List<Glint> glints;
 		synchronized (GLINTS) {
 			glints = GLINTS.isEmpty() ? List.of() : new ArrayList<>(GLINTS);
@@ -736,6 +762,8 @@ public final class SeedLook {
 	/** Gone with the world. */
 	public static void clear() {
 		WallParting.clear();
+		GateLook.clear();
+		LatticeTakeIn.clear();
 		synchronized (GLINTS) {
 			GLINTS.clear();
 		}

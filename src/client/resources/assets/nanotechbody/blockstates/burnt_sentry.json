@@ -1,0 +1,184 @@
+{
+  "variants": {
+    "facing=north,warm=0": {
+      "model": "nanotechbody:block/burnt_sentry_0"
+    },
+    "facing=north,warm=1": {
+      "model": "nanotechbody:block/burnt_sentry_1"
+    },
+    "facing=north,warm=2": {
+      "model": "nanotechbody:block/burnt_sentry_1"
+    },
+    "facing=north,warm=3": {
+      "model": "nanotechbody:block/burnt_sentry_1"
+    },
+    "facing=north,warm=4": {
+      "model": "nanotechbody:block/burnt_sentry_2"
+    },
+    "facing=north,warm=5": {
+      "model": "nanotechbody:block/burnt_sentry_2"
+    },
+    "facing=north,warm=6": {
+      "model": "nanotechbody:block/burnt_sentry_2"
+    },
+    "facing=north,warm=7": {
+      "model": "nanotechbody:block/burnt_sentry_2"
+    },
+    "facing=north,warm=8": {
+      "model": "nanotechbody:block/burnt_sentry_3"
+    },
+    "facing=north,warm=9": {
+      "model": "nanotechbody:block/burnt_sentry_3"
+    },
+    "facing=north,warm=10": {
+      "model": "nanotechbody:block/burnt_sentry_3"
+    },
+    "facing=north,warm=11": {
+      "model": "nanotechbody:block/burnt_sentry_3"
+    },
+    "facing=east,warm=0": {
+      "model": "nanotechbody:block/burnt_sentry_0",
+      "y": 90
+    },
+    "facing=east,warm=1": {
+      "model": "nanotechbody:block/burnt_sentry_1",
+      "y": 90
+    },
+    "facing=east,warm=2": {
+      "model": "nanotechbody:block/burnt_sentry_1",
+      "y": 90
+    },
+    "facing=east,warm=3": {
+      "model": "nanotechbody:block/burnt_sentry_1",
+      "y": 90
+    },
+    "facing=east,warm=4": {
+      "model": "nanotechbody:block/burnt_sentry_2",
+      "y": 90
+    },
+    "facing=east,warm=5": {
+      "model": "nanotechbody:block/burnt_sentry_2",
+      "y": 90
+    },
+    "facing=east,warm=6": {
+      "model": "nanotechbody:block/burnt_sentry_2",
+      "y": 90
+    },
+    "facing=east,warm=7": {
+      "model": "nanotechbody:block/burnt_sentry_2",
+      "y": 90
+    },
+    "facing=east,warm=8": {
+      "model": "nanotechbody:block/burnt_sentry_3",
+      "y": 90
+    },
+    "facing=east,warm=9": {
+      "model": "nanotechbody:block/burnt_sentry_3",
+      "y": 90
+    },
+    "facing=east,warm=10": {
+      "model": "nanotechbody:block/burnt_sentry_3",
+      "y": 90
+    },
+    "facing=east,warm=11": {
+      "model": "nanotechbody:block/burnt_sentry_3",
+      "y": 90
+    },
+    "facing=south,warm=0": {
+      "model": "nanotechbody:block/burnt_sentry_0",
+      "y": 180
+    },
+    "facing=south,warm=1": {
+      "model": "nanotechbody:block/burnt_sentry_1",
+      "y": 180
+    },
+    "facing=south,warm=2": {
+      "model": "nanotechbody:block/burnt_sentry_1",
+      "y": 180
+    },
+    "facing=south,warm=3": {
+      "model": "nanotechbody:block/burnt_sentry_1",
+      "y": 180
+    },
+    "facing=south,warm=4": {
+      "model": "nanotechbody:block/burnt_sentry_2",
+      "y": 180
+    },
+    "facing=south,warm=5": {
+      "model": "nanotechbody:block/burnt_sentry_2",
+      "y": 180
+    },
+    "facing=south,warm=6": {
+      "model": "nanotechbody:block/burnt_sentry_2",
+      "y": 180
+    },
+    "facing=south,warm=7": {
+      "model": "nanotechbody:block/burnt_sentry_2",
+      "y": 180
+    },
+    "facing=south,warm=8": {
+      "model": "nanotechbody:block/burnt_sentry_3",
+      "y": 180
+    },
+    "facing=south,warm=9": {
+      "model": "nanotechbody:block/burnt_sentry_3",
+      "y": 180
+    },
+    "facing=south,warm=10": {
+      "model": "nanotechbody:block/burnt_sentry_3",
+      "y": 180
+    },
+    "facing=south,warm=11": {
+      "model": "nanotechbody:block/burnt_sentry_3",
+      "y": 180
+    },
+    "facing=west,warm=0": {
+      "model": "nanotechbody:block/burnt_sentry_0",
+      "y": 270
+    },
+    "facing=west,warm=1": {
+      "model": "nanotechbody:block/burnt_sentry_1",
+      "y": 270
+    },
+    "facing=west,warm=2": {
+      "model": "nanotechbody:block/burnt_sentry_1",
+      "y": 270
+    },
+    "facing=west,warm=3": {
+      "model": "nanotechbody:block/burnt_sentry_1",
+      "y": 270
+    },
+    "facing=west,warm=4": {
+      "model": "nanotechbody:block/burnt_sentry_2",
+      "y": 270
+    },
+    "facing=west,warm=5": {
+      "model": "nanotechbody:block/burnt_sentry_2",
+      "y": 270
+    },
+    "facing=west,warm=6": {
+      "model": "nanotechbody:block/burnt_sentry_2",
+      "y": 270
+    },
+    "facing=west,warm=7": {
+      "model": "nanotechbody:block/burnt_sentry_2",
+      "y": 270
+    },
+    "facing=west,warm=8": {
+      "model": "nanotechbody:block/burnt_sentry_3",
+      "y": 270
+    },
+    "facing=west,warm=9": {
+      "model": "nanotechbody:block/burnt_sentry_3",
+      "y": 270
+    },
+    "facing=west,warm=10": {
+      "model": "nanotechbody:block/burnt_sentry_3",
+      "y": 270
+    },
+    "facing=west,warm=11": {
+      "model": "nanotechbody:block/burnt_sentry_3",
+      "y": 270
+    }
+  }
+}

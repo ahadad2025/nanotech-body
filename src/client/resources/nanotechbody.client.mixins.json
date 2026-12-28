@@ -3,6 +3,7 @@
 	"package": "nanotechbody.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"TakenInMixin",
 		"BloomMusicMixin",
 		"KineticPunchMixin",
 		"TakeHandsMixin",
@@ -15,6 +16,7 @@
 		"FieldOfViewMixin",
 		"SwarmHandsMixin",
 		"WallHandsMixin",
+		"LensHudMixin",
 		"HudAccessor",
 		"ScanGlowMixin",
 		"ScanColorMixin",
@@ -27,6 +29,7 @@
 		"RenderSetupAccessor",
 		"LivingAnimationAccessor",
 		"SeedInputMixin",
+    "SentryViewMixin",
 		"SeedScrollMixin",
 		"ZoomMouseMixin",
 		"SprintDustMixin",
@@ -46,6 +49,7 @@
 		"ContainerScreenAccessor",
 		"BridgeRideMixin",
 		"ChatUnderWheelMixin",
+		"BossUnderCompassMixin",
 		"DomeLightMixin",
 		"DomeSkyMixin"
 	],

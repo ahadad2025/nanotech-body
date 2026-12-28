@@ -1,49 +1,72 @@
 {
   "shift": {
     "sounds": [
-      "nanotechbody:shift"
+      "nanotechbody:shift",
+      "nanotechbody:shift2",
+      "nanotechbody:shift3",
+      "nanotechbody:shift4",
+      "nanotechbody:shift5",
+      "nanotechbody:shift6"
     ],
     "subtitle": "subtitles.nanotechbody.shift"
   },
   "glide": {
     "sounds": [
-      "nanotechbody:glide"
+      "nanotechbody:glide",
+      "nanotechbody:glide2",
+      "nanotechbody:glide3"
     ],
     "subtitle": "subtitles.nanotechbody.glide"
   },
   "grab": {
     "sounds": [
-      "nanotechbody:grab"
+      "nanotechbody:grab",
+      "nanotechbody:grab2",
+      "nanotechbody:grab3"
     ],
     "subtitle": "subtitles.nanotechbody.grab"
   },
   "strand": {
     "sounds": [
-      "nanotechbody:strand"
+      "nanotechbody:strand",
+      "nanotechbody:strand2",
+      "nanotechbody:strand3",
+      "nanotechbody:strand4",
+      "nanotechbody:strand5",
+      "nanotechbody:strand6"
     ],
     "subtitle": "subtitles.nanotechbody.strand"
   },
   "hit": {
     "sounds": [
-      "nanotechbody:hit"
+      "nanotechbody:hit",
+      "nanotechbody:hit2",
+      "nanotechbody:hit3",
+      "nanotechbody:hit4",
+      "nanotechbody:hit5"
     ],
     "subtitle": "subtitles.nanotechbody.hit"
   },
   "splat": {
     "sounds": [
-      "nanotechbody:splat"
+      "nanotechbody:splat",
+      "nanotechbody:splat2",
+      "nanotechbody:splat3"
     ],
     "subtitle": "subtitles.nanotechbody.splat"
   },
   "absorb": {
     "sounds": [
-      "nanotechbody:absorb"
+      "nanotechbody:absorb",
+      "nanotechbody:absorb2"
     ],
     "subtitle": "subtitles.nanotechbody.absorb"
   },
   "expel": {
     "sounds": [
-      "nanotechbody:expel"
+      "nanotechbody:expel",
+      "nanotechbody:expel2",
+      "nanotechbody:expel3"
     ],
     "subtitle": "subtitles.nanotechbody.expel"
   },
@@ -55,7 +78,10 @@
   },
   "bounce": {
     "sounds": [
-      "nanotechbody:bounce"
+      "nanotechbody:bounce",
+      "nanotechbody:bounce2",
+      "nanotechbody:bounce3",
+      "nanotechbody:bounce4"
     ],
     "subtitle": "subtitles.nanotechbody.bounce"
   },
@@ -70,13 +96,20 @@
   },
   "scatter": {
     "sounds": [
-      "nanotechbody:scatter"
+      "nanotechbody:scatter",
+      "nanotechbody:scatter2",
+      "nanotechbody:scatter3",
+      "nanotechbody:scatter4",
+      "nanotechbody:scatter5"
     ],
     "subtitle": "subtitles.nanotechbody.scatter"
   },
   "gather": {
     "sounds": [
-      "nanotechbody:gather"
+      "nanotechbody:gather",
+      "nanotechbody:gather2",
+      "nanotechbody:gather3",
+      "nanotechbody:gather4"
     ],
     "subtitle": "subtitles.nanotechbody.gather"
   },
@@ -91,13 +124,18 @@
   },
   "wall_up": {
     "sounds": [
-      "nanotechbody:wall_up"
+      "nanotechbody:wall_up",
+      "nanotechbody:wall_up2",
+      "nanotechbody:wall_up3"
     ],
     "subtitle": "subtitles.nanotechbody.wall_up"
   },
   "wall_hit": {
     "sounds": [
-      "nanotechbody:wall_hit"
+      "nanotechbody:wall_hit",
+      "nanotechbody:wall_hit2",
+      "nanotechbody:wall_hit3",
+      "nanotechbody:wall_hit4"
     ],
     "subtitle": "subtitles.nanotechbody.wall_hit"
   },
@@ -109,31 +147,38 @@
   },
   "suit_up": {
     "sounds": [
-      "nanotechbody:suit_up"
+      "nanotechbody:suit_up",
+      "nanotechbody:suit_up2"
     ],
     "subtitle": "subtitles.nanotechbody.suit_up"
   },
   "suit_down": {
     "sounds": [
-      "nanotechbody:suit_down"
+      "nanotechbody:suit_down",
+      "nanotechbody:suit_down2"
     ],
     "subtitle": "subtitles.nanotechbody.suit_down"
   },
   "thrust_start": {
     "sounds": [
-      "nanotechbody:thrust_start"
+      "nanotechbody:thrust_start",
+      "nanotechbody:thrust_start2",
+      "nanotechbody:thrust_start3"
     ],
     "subtitle": "subtitles.nanotechbody.thrust_start"
   },
   "thrust_loop": {
     "sounds": [
-      "nanotechbody:thrust_loop"
+      "nanotechbody:thrust_loop",
+      "nanotechbody:thrust_loop2"
     ],
     "subtitle": "subtitles.nanotechbody.thrust_loop"
   },
   "thrust_stop": {
     "sounds": [
-      "nanotechbody:thrust_stop"
+      "nanotechbody:thrust_stop",
+      "nanotechbody:thrust_stop2",
+      "nanotechbody:thrust_stop3"
     ],
     "subtitle": "subtitles.nanotechbody.thrust_stop"
   },
@@ -151,13 +196,18 @@
   },
   "grapple_shoot": {
     "sounds": [
-      "nanotechbody:grapple_shoot"
+      "nanotechbody:grapple_shoot",
+      "nanotechbody:grapple_shoot2",
+      "nanotechbody:grapple_shoot3"
     ],
     "subtitle": "subtitles.nanotechbody.grapple_shoot"
   },
   "grapple_latch": {
     "sounds": [
-      "nanotechbody:grapple_latch"
+      "nanotechbody:grapple_latch",
+      "nanotechbody:grapple_latch2",
+      "nanotechbody:grapple_latch3",
+      "nanotechbody:grapple_latch4"
     ],
     "subtitle": "subtitles.nanotechbody.grapple_latch"
   },
@@ -169,31 +219,39 @@
   },
   "grapple_release": {
     "sounds": [
-      "nanotechbody:grapple_release"
+      "nanotechbody:grapple_release",
+      "nanotechbody:grapple_release2",
+      "nanotechbody:grapple_release3"
     ],
     "subtitle": "subtitles.nanotechbody.grapple_release"
   },
   "chameleon_on": {
     "sounds": [
-      "nanotechbody:chameleon_on"
+      "nanotechbody:chameleon_on",
+      "nanotechbody:chameleon_on2"
     ],
     "subtitle": "subtitles.nanotechbody.chameleon_on"
   },
   "chameleon_off": {
     "sounds": [
-      "nanotechbody:chameleon_off"
+      "nanotechbody:chameleon_off",
+      "nanotechbody:chameleon_off2"
     ],
     "subtitle": "subtitles.nanotechbody.chameleon_off"
   },
   "landing_slam": {
     "sounds": [
-      "nanotechbody:landing_slam"
+      "nanotechbody:landing_slam",
+      "nanotechbody:landing_slam2",
+      "nanotechbody:landing_slam3"
     ],
     "subtitle": "subtitles.nanotechbody.landing_slam"
   },
   "kinetic_charge": {
     "sounds": [
-      "nanotechbody:kinetic_charge"
+      "nanotechbody:kinetic_charge",
+      "nanotechbody:kinetic_charge2",
+      "nanotechbody:kinetic_charge3"
     ],
     "subtitle": "subtitles.nanotechbody.kinetic_charge"
   },
@@ -205,19 +263,23 @@
   },
   "kinetic_blast": {
     "sounds": [
-      "nanotechbody:kinetic_blast"
+      "nanotechbody:kinetic_blast",
+      "nanotechbody:kinetic_blast2",
+      "nanotechbody:kinetic_blast3"
     ],
     "subtitle": "subtitles.nanotechbody.kinetic_blast"
   },
   "decoy_split": {
     "sounds": [
-      "nanotechbody:decoy_split"
+      "nanotechbody:decoy_split",
+      "nanotechbody:decoy_split2"
     ],
     "subtitle": "subtitles.nanotechbody.decoy_split"
   },
   "decoy_return": {
     "sounds": [
-      "nanotechbody:decoy_return"
+      "nanotechbody:decoy_return",
+      "nanotechbody:decoy_return2"
     ],
     "subtitle": "subtitles.nanotechbody.decoy_return"
   },
@@ -235,27 +297,34 @@
   },
   "energy_low": {
     "sounds": [
-      "nanotechbody:energy_low"
+      "nanotechbody:energy_low",
+      "nanotechbody:energy_low2"
     ],
     "subtitle": "subtitles.nanotechbody.energy_low"
   },
   "energy_out": {
     "sounds": [
-      "nanotechbody:energy_out"
+      "nanotechbody:energy_out",
+      "nanotechbody:energy_out2"
     ],
     "subtitle": "subtitles.nanotechbody.energy_out"
   },
   "nanite_swarm.ambient": {
     "sounds": [
       {
-        "name": "nanotechbody:swarm",
+        "name": "nanotechbody:swarm_idle1",
         "volume": 0.55,
-        "pitch": 0.8
+        "pitch": 0.85
       },
       {
-        "name": "nanotechbody:swarm",
-        "volume": 0.5,
+        "name": "nanotechbody:swarm_idle2",
+        "volume": 0.55,
         "pitch": 0.9
+      },
+      {
+        "name": "nanotechbody:swarm_idle3",
+        "volume": 0.5,
+        "pitch": 0.95
       }
     ],
     "subtitle": "subtitles.nanotechbody.nanite_swarm.ambient"
@@ -264,6 +333,16 @@
     "sounds": [
       {
         "name": "nanotechbody:scatter",
+        "volume": 0.8,
+        "pitch": 1.25
+      },
+      {
+        "name": "nanotechbody:scatter2",
+        "volume": 0.8,
+        "pitch": 1.25
+      },
+      {
+        "name": "nanotechbody:scatter3",
         "volume": 0.8,
         "pitch": 1.25
       }
@@ -276,6 +355,16 @@
         "name": "nanotechbody:scatter",
         "volume": 1.0,
         "pitch": 0.7
+      },
+      {
+        "name": "nanotechbody:scatter2",
+        "volume": 1.0,
+        "pitch": 0.7
+      },
+      {
+        "name": "nanotechbody:scatter3",
+        "volume": 1.0,
+        "pitch": 0.7
       }
     ],
     "subtitle": "subtitles.nanotechbody.nanite_swarm.death"
@@ -286,19 +375,43 @@
         "name": "nanotechbody:hit",
         "volume": 0.5,
         "pitch": 1.6
+      },
+      {
+        "name": "nanotechbody:hit2",
+        "volume": 0.5,
+        "pitch": 1.6
+      },
+      {
+        "name": "nanotechbody:hit3",
+        "volume": 0.5,
+        "pitch": 1.6
+      },
+      {
+        "name": "nanotechbody:hit4",
+        "volume": 0.5,
+        "pitch": 1.6
+      },
+      {
+        "name": "nanotechbody:hit5",
+        "volume": 0.5,
+        "pitch": 1.6
       }
     ],
     "subtitle": "subtitles.nanotechbody.nanite_swarm.sting"
   },
   "inside_in": {
     "sounds": [
-      "nanotechbody:inside_in"
+      "nanotechbody:inside_in",
+      "nanotechbody:inside_in2",
+      "nanotechbody:inside_in3"
     ],
     "subtitle": "subtitles.nanotechbody.inside_in"
   },
   "inside_out": {
     "sounds": [
-      "nanotechbody:inside_out"
+      "nanotechbody:inside_out",
+      "nanotechbody:inside_out2",
+      "nanotechbody:inside_out3"
     ],
     "subtitle": "subtitles.nanotechbody.inside_out"
   },
@@ -322,7 +435,10 @@
   },
   "beacon_hum": {
     "sounds": [
-      "nanotechbody:beacon_hum"
+      {
+        "name": "nanotechbody:beacon_hum",
+        "attenuation_distance": 10
+      }
     ],
     "subtitle": "subtitles.nanotechbody.beacon_hum"
   },
@@ -340,7 +456,8 @@
   },
   "beacon_set": {
     "sounds": [
-      "nanotechbody:beacon_set"
+      "nanotechbody:beacon_set",
+      "nanotechbody:beacon_set2"
     ],
     "subtitle": "subtitles.nanotechbody.beacon_set"
   },
@@ -358,7 +475,8 @@
   },
   "sentry_hum": {
     "sounds": [
-      "nanotechbody:sentry_hum"
+      "nanotechbody:sentry_hum",
+      "nanotechbody:sentry_hum2"
     ],
     "subtitle": "subtitles.nanotechbody.sentry_hum"
   },
@@ -370,7 +488,9 @@
   },
   "shardling_volley": {
     "sounds": [
-      "nanotechbody:shardling_volley"
+      "nanotechbody:shardling_volley",
+      "nanotechbody:shardling_volley2",
+      "nanotechbody:shardling_volley3"
     ],
     "subtitle": "subtitles.nanotechbody.shardling_volley"
   },
@@ -378,7 +498,9 @@
     "sounds": [
       "nanotechbody:glimmer_chime1",
       "nanotechbody:glimmer_chime2",
-      "nanotechbody:glimmer_chime3"
+      "nanotechbody:glimmer_chime3",
+      "nanotechbody:glimmer_chime4",
+      "nanotechbody:glimmer_chime5"
     ],
     "subtitle": "subtitles.nanotechbody.glimmer_chime"
   },
@@ -386,7 +508,10 @@
     "sounds": [
       "nanotechbody:tumbler_clack1",
       "nanotechbody:tumbler_clack2",
-      "nanotechbody:tumbler_clack3"
+      "nanotechbody:tumbler_clack3",
+      "nanotechbody:tumbler_clack4",
+      "nanotechbody:tumbler_clack5",
+      "nanotechbody:tumbler_clack6"
     ],
     "subtitle": "subtitles.nanotechbody.tumbler_clack"
   },
@@ -406,7 +531,8 @@
   "tumbler_hurt": {
     "sounds": [
       "nanotechbody:tumbler_hurt1",
-      "nanotechbody:tumbler_hurt2"
+      "nanotechbody:tumbler_hurt2",
+      "nanotechbody:tumbler_hurt3"
     ],
     "subtitle": "subtitles.nanotechbody.tumbler_hurt"
   },
@@ -418,14 +544,17 @@
   },
   "shardling_ambient": {
     "sounds": [
-      "nanotechbody:shardling_ambient"
+      "nanotechbody:shardling_ambient",
+      "nanotechbody:shardling_ambient2",
+      "nanotechbody:shardling_ambient3"
     ],
     "subtitle": "subtitles.nanotechbody.shardling_ambient"
   },
   "shardling_hurt": {
     "sounds": [
       "nanotechbody:shardling_hurt1",
-      "nanotechbody:shardling_hurt2"
+      "nanotechbody:shardling_hurt2",
+      "nanotechbody:shardling_hurt3"
     ],
     "subtitle": "subtitles.nanotechbody.shardling_hurt"
   },
@@ -439,14 +568,16 @@
     "sounds": [
       "nanotechbody:shard_hit1",
       "nanotechbody:shard_hit2",
-      "nanotechbody:shard_hit3"
+      "nanotechbody:shard_hit3",
+      "nanotechbody:shard_hit4"
     ],
     "subtitle": "subtitles.nanotechbody.shard_hit"
   },
   "sentry_hurt": {
     "sounds": [
       "nanotechbody:sentry_hurt1",
-      "nanotechbody:sentry_hurt2"
+      "nanotechbody:sentry_hurt2",
+      "nanotechbody:sentry_hurt3"
     ],
     "subtitle": "subtitles.nanotechbody.sentry_hurt"
   },
@@ -460,14 +591,16 @@
     "sounds": [
       "nanotechbody:bloomback_ambient1",
       "nanotechbody:bloomback_ambient2",
-      "nanotechbody:bloomback_ambient3"
+      "nanotechbody:bloomback_ambient3",
+      "nanotechbody:bloomback_ambient4"
     ],
     "subtitle": "subtitles.nanotechbody.bloomback_ambient"
   },
   "bloomback_brush": {
     "sounds": [
       "nanotechbody:bloomback_brush1",
-      "nanotechbody:bloomback_brush2"
+      "nanotechbody:bloomback_brush2",
+      "nanotechbody:bloomback_brush3"
     ],
     "subtitle": "subtitles.nanotechbody.bloomback_brush"
   },
@@ -480,20 +613,23 @@
   "bloomback_hurt": {
     "sounds": [
       "nanotechbody:bloomback_hurt1",
-      "nanotechbody:bloomback_hurt2"
+      "nanotechbody:bloomback_hurt2",
+      "nanotechbody:bloomback_hurt3"
     ],
     "subtitle": "subtitles.nanotechbody.bloomback_hurt"
   },
   "bloomback_regrow": {
     "sounds": [
-      "nanotechbody:bloomback_regrow"
+      "nanotechbody:bloomback_regrow",
+      "nanotechbody:bloomback_regrow2"
     ],
     "subtitle": "subtitles.nanotechbody.bloomback_regrow"
   },
   "lurker_ambient": {
     "sounds": [
       "nanotechbody:lurker_ambient1",
-      "nanotechbody:lurker_ambient2"
+      "nanotechbody:lurker_ambient2",
+      "nanotechbody:lurker_ambient3"
     ],
     "subtitle": "subtitles.nanotechbody.lurker_ambient"
   },
@@ -508,7 +644,8 @@
   "lurker_close": {
     "sounds": [
       "nanotechbody:lurker_close1",
-      "nanotechbody:lurker_close2"
+      "nanotechbody:lurker_close2",
+      "nanotechbody:lurker_close3"
     ],
     "subtitle": "subtitles.nanotechbody.lurker_close"
   },
@@ -521,21 +658,24 @@
   "lurker_hurt": {
     "sounds": [
       "nanotechbody:lurker_hurt1",
-      "nanotechbody:lurker_hurt2"
+      "nanotechbody:lurker_hurt2",
+      "nanotechbody:lurker_hurt3"
     ],
     "subtitle": "subtitles.nanotechbody.lurker_hurt"
   },
   "lurker_hurt_closed": {
     "sounds": [
       "nanotechbody:lurker_hurt_closed1",
-      "nanotechbody:lurker_hurt_closed2"
+      "nanotechbody:lurker_hurt_closed2",
+      "nanotechbody:lurker_hurt_closed3"
     ],
     "subtitle": "subtitles.nanotechbody.lurker_hurt_closed"
   },
   "lurker_open": {
     "sounds": [
       "nanotechbody:lurker_open1",
-      "nanotechbody:lurker_open2"
+      "nanotechbody:lurker_open2",
+      "nanotechbody:lurker_open3"
     ],
     "subtitle": "subtitles.nanotechbody.lurker_open"
   },
@@ -590,14 +730,16 @@
   "moss_trap_reset": {
     "sounds": [
       "nanotechbody:lurker_close1",
-      "nanotechbody:lurker_close2"
+      "nanotechbody:lurker_close2",
+      "nanotechbody:lurker_close3"
     ],
     "subtitle": "subtitles.nanotechbody.moss_trap_reset"
   },
   "lattice_charge": {
     "subtitle": "subtitles.nanotechbody.lattice_charge",
     "sounds": [
-      "nanotechbody:lattice_charge"
+      "nanotechbody:lattice_charge",
+      "nanotechbody:lattice_charge2"
     ]
   },
   "lattice_fade": {
@@ -612,7 +754,9 @@
     "sounds": [
       "nanotechbody:lattice_crackle1",
       "nanotechbody:lattice_crackle2",
-      "nanotechbody:lattice_crackle3"
+      "nanotechbody:lattice_crackle3",
+      "nanotechbody:lattice_crackle4",
+      "nanotechbody:lattice_crackle5"
     ]
   },
   "storm_sentry_charge": {
@@ -659,6 +803,10 @@
       {
         "name": "nanotechbody:hive_swarm_hurt3",
         "attenuation_distance": 32
+      },
+      {
+        "name": "nanotechbody:hive_swarm_hurt4",
+        "attenuation_distance": 32
       }
     ],
     "subtitle": "subtitles.nanotechbody.hive_swarm.hurt"
@@ -686,6 +834,10 @@
       {
         "name": "nanotechbody:hive_swarm_roar",
         "attenuation_distance": 64
+      },
+      {
+        "name": "nanotechbody:hive_swarm_roar2",
+        "attenuation_distance": 64
       }
     ],
     "subtitle": "subtitles.nanotechbody.hive_swarm.roar"
@@ -699,6 +851,10 @@
       {
         "name": "nanotechbody:hive_swarm_stream2",
         "attenuation_distance": 32
+      },
+      {
+        "name": "nanotechbody:hive_swarm_stream3",
+        "attenuation_distance": 32
       }
     ],
     "subtitle": "subtitles.nanotechbody.hive_swarm.stream"
@@ -707,6 +863,10 @@
     "sounds": [
       {
         "name": "nanotechbody:hive_swarm_dive",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "nanotechbody:hive_swarm_dive2",
         "attenuation_distance": 32
       }
     ],
@@ -741,12 +901,9 @@
   },
   "nanite_pool.freeze": {
     "sounds": [
-      {
-        "name": "nanotechbody:nanite_pool_freeze1"
-      },
-      {
-        "name": "nanotechbody:nanite_pool_freeze2"
-      }
+      "nanotechbody:nanite_pool_freeze1",
+      "nanotechbody:nanite_pool_freeze2",
+      "nanotechbody:nanite_pool_freeze3"
     ],
     "subtitle": "subtitles.nanotechbody.nanite_pool.freeze"
   },
@@ -764,18 +921,19 @@
       {
         "name": "nanotechbody:hive_swarm_lance",
         "attenuation_distance": 48
+      },
+      {
+        "name": "nanotechbody:hive_swarm_lance2",
+        "attenuation_distance": 48
       }
     ],
     "subtitle": "subtitles.nanotechbody.hive_swarm.lance"
   },
   "shaken_loose": {
     "sounds": [
-      {
-        "name": "nanotechbody:shaken_loose1"
-      },
-      {
-        "name": "nanotechbody:shaken_loose2"
-      }
+      "nanotechbody:shaken_loose1",
+      "nanotechbody:shaken_loose2",
+      "nanotechbody:shaken_loose3"
     ],
     "subtitle": "subtitles.nanotechbody.shaken_loose"
   },
@@ -835,6 +993,413 @@
       {
         "name": "nanotechbody:records/deep_bloom",
         "stream": true
+      }
+    ]
+  },
+  "tool_shift": {
+    "sounds": [
+      "nanotechbody:tool_shift1",
+      "nanotechbody:tool_shift2",
+      "nanotechbody:tool_shift3",
+      "nanotechbody:tool_shift4",
+      "nanotechbody:tool_shift5"
+    ],
+    "subtitle": "subtitles.nanotechbody.shift"
+  },
+  "absorb_small": {
+    "sounds": [
+      "nanotechbody:absorb_small1",
+      "nanotechbody:absorb_small2",
+      "nanotechbody:absorb_small3",
+      "nanotechbody:absorb_small4"
+    ],
+    "subtitle": "subtitles.nanotechbody.absorb"
+  },
+  "nanites_eating": {
+    "sounds": [
+      "nanotechbody:nanites_eating1",
+      "nanotechbody:nanites_eating2",
+      "nanotechbody:nanites_eating3"
+    ],
+    "subtitle": "subtitles.nanotechbody.swarm"
+  },
+  "cinder_open": {
+    "subtitle": "subtitles.nanotechbody.cinder_open",
+    "sounds": [
+      {
+        "name": "nanotechbody:lurker_open1",
+        "volume": 1.0,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block/basalt/break1",
+        "volume": 0.9,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block/basalt/break3",
+        "volume": 0.9,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "cinder_close": {
+    "subtitle": "subtitles.nanotechbody.cinder_close",
+    "sounds": [
+      {
+        "name": "minecraft:block/basalt/break2",
+        "volume": 0.8,
+        "pitch": 0.55
+      },
+      {
+        "name": "minecraft:block/basalt/break4",
+        "volume": 0.8,
+        "pitch": 0.55
+      }
+    ]
+  },
+  "cinder_aim": {
+    "subtitle": "subtitles.nanotechbody.cinder_aim",
+    "sounds": [
+      {
+        "name": "minecraft:mob/blaze/breathe1",
+        "volume": 0.6,
+        "pitch": 1.5
+      },
+      {
+        "name": "minecraft:mob/blaze/breathe2",
+        "volume": 0.6,
+        "pitch": 1.5
+      },
+      {
+        "name": "minecraft:mob/blaze/breathe3",
+        "volume": 0.6,
+        "pitch": 1.5
+      },
+      {
+        "name": "minecraft:mob/blaze/breathe4",
+        "volume": 0.6,
+        "pitch": 1.5
+      }
+    ]
+  },
+  "cinder_throw": {
+    "subtitle": "subtitles.nanotechbody.cinder_throw",
+    "sounds": [
+      {
+        "name": "minecraft:mob/ghast/fireball4",
+        "volume": 0.35,
+        "pitch": 1.45
+      }
+    ]
+  },
+  "cinder_crack": {
+    "subtitle": "subtitles.nanotechbody.cinder_crack",
+    "sounds": [
+      {
+        "name": "minecraft:random/glass1",
+        "volume": 0.9,
+        "pitch": 0.75
+      },
+      {
+        "name": "minecraft:random/glass2",
+        "volume": 0.9,
+        "pitch": 0.75
+      },
+      {
+        "name": "minecraft:random/glass3",
+        "volume": 0.9,
+        "pitch": 0.75
+      }
+    ]
+  },
+  "cinder_ambient": {
+    "subtitle": "subtitles.nanotechbody.cinder_ambient",
+    "sounds": [
+      {
+        "name": "minecraft:liquid/lavapop",
+        "volume": 0.7,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:liquid/lavapop",
+        "volume": 0.7,
+        "pitch": 0.9
+      }
+    ]
+  },
+  "cinder_hurt": {
+    "subtitle": "subtitles.nanotechbody.cinder_hurt",
+    "sounds": [
+      {
+        "name": "minecraft:block/basalt/break1",
+        "volume": 0.9,
+        "pitch": 1.25
+      },
+      {
+        "name": "minecraft:block/basalt/break2",
+        "volume": 0.9,
+        "pitch": 1.25
+      },
+      {
+        "name": "minecraft:block/basalt/break3",
+        "volume": 0.9,
+        "pitch": 1.25
+      },
+      {
+        "name": "minecraft:block/basalt/break4",
+        "volume": 0.9,
+        "pitch": 1.25
+      },
+      {
+        "name": "minecraft:block/basalt/break5",
+        "volume": 0.9,
+        "pitch": 1.25
+      }
+    ]
+  },
+  "cinder_death": {
+    "subtitle": "subtitles.nanotechbody.cinder_death",
+    "sounds": [
+      {
+        "name": "minecraft:random/fizz",
+        "volume": 0.6,
+        "pitch": 0.75
+      }
+    ]
+  },
+  "slag_splat": {
+    "subtitle": "subtitles.nanotechbody.slag_splat",
+    "sounds": [
+      {
+        "name": "minecraft:mob/magmacube/small1",
+        "volume": 0.6,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:mob/magmacube/small2",
+        "volume": 0.6,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:mob/magmacube/small3",
+        "volume": 0.6,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:mob/magmacube/small4",
+        "volume": 0.6,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:mob/magmacube/small5",
+        "volume": 0.6,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "signal_call": {
+    "subtitle": "subtitles.nanotechbody.signal_call",
+    "sounds": [
+      {
+        "name": "minecraft:block/amethyst/resonate1",
+        "volume": 1.0,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block/amethyst/resonate2",
+        "volume": 1.0,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block/amethyst/resonate3",
+        "volume": 1.0,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block/amethyst/resonate4",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "pale_set": {
+    "subtitle": "subtitles.nanotechbody.pale_set",
+    "sounds": [
+      {
+        "name": "minecraft:block/amethyst/place1",
+        "volume": 0.8,
+        "pitch": 1.35
+      },
+      {
+        "name": "minecraft:block/amethyst/place2",
+        "volume": 0.8,
+        "pitch": 1.35
+      },
+      {
+        "name": "minecraft:block/amethyst/place3",
+        "volume": 0.8,
+        "pitch": 1.35
+      },
+      {
+        "name": "minecraft:block/amethyst/place4",
+        "volume": 0.8,
+        "pitch": 1.35
+      }
+    ]
+  },
+  "pale_fall": {
+    "subtitle": "subtitles.nanotechbody.pale_fall",
+    "sounds": [
+      {
+        "name": "minecraft:block/calcite/break1",
+        "volume": 0.7,
+        "pitch": 1.2
+      },
+      {
+        "name": "minecraft:block/calcite/break2",
+        "volume": 0.7,
+        "pitch": 1.2
+      },
+      {
+        "name": "minecraft:block/calcite/break3",
+        "volume": 0.7,
+        "pitch": 1.2
+      },
+      {
+        "name": "minecraft:block/calcite/break4",
+        "volume": 0.7,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "echo_rise": {
+    "subtitle": "subtitles.nanotechbody.echo_rise",
+    "sounds": [
+      {
+        "name": "minecraft:mob/evocation_illager/prepare_wololo",
+        "volume": 1.0,
+        "pitch": 0.62
+      }
+    ]
+  },
+  "echo_swing": {
+    "subtitle": "subtitles.nanotechbody.echo_swing",
+    "sounds": [
+      {
+        "name": "minecraft:item/trident/throw1",
+        "volume": 0.7,
+        "pitch": 0.85
+      },
+      {
+        "name": "minecraft:item/trident/throw2",
+        "volume": 0.7,
+        "pitch": 0.85
+      }
+    ]
+  },
+  "echo_shot": {
+    "subtitle": "subtitles.nanotechbody.echo_shot",
+    "sounds": [
+      {
+        "name": "minecraft:block/amethyst/resonate1",
+        "volume": 1.0,
+        "pitch": 1.7
+      },
+      {
+        "name": "minecraft:block/amethyst/resonate2",
+        "volume": 1.0,
+        "pitch": 1.7
+      },
+      {
+        "name": "minecraft:block/amethyst/resonate3",
+        "volume": 1.0,
+        "pitch": 1.7
+      },
+      {
+        "name": "minecraft:block/amethyst/resonate4",
+        "volume": 1.0,
+        "pitch": 1.7
+      }
+    ]
+  },
+  "echo_fade": {
+    "subtitle": "subtitles.nanotechbody.echo_fade",
+    "sounds": [
+      {
+        "name": "minecraft:mob/endermen/portal",
+        "volume": 0.7,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:mob/endermen/portal2",
+        "volume": 0.7,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "echo_ambient": {
+    "subtitle": "subtitles.nanotechbody.echo_ambient",
+    "sounds": [
+      {
+        "name": "minecraft:block/amethyst/shimmer",
+        "volume": 0.6,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block/amethyst/resonate2",
+        "volume": 0.4,
+        "pitch": 0.45
+      }
+    ]
+  },
+  "echo_hurt": {
+    "subtitle": "subtitles.nanotechbody.echo_hurt",
+    "sounds": [
+      {
+        "name": "minecraft:block/amethyst_cluster/break1",
+        "volume": 0.9,
+        "pitch": 0.85
+      },
+      {
+        "name": "minecraft:block/amethyst_cluster/break2",
+        "volume": 0.9,
+        "pitch": 0.85
+      },
+      {
+        "name": "minecraft:block/amethyst_cluster/break3",
+        "volume": 0.9,
+        "pitch": 0.85
+      },
+      {
+        "name": "minecraft:block/amethyst_cluster/break4",
+        "volume": 0.9,
+        "pitch": 0.85
+      }
+    ]
+  },
+  "echo_death": {
+    "subtitle": "subtitles.nanotechbody.echo_death",
+    "sounds": [
+      {
+        "name": "minecraft:block/beacon/deactivate",
+        "volume": 0.9,
+        "pitch": 1.25
+      }
+    ]
+  },
+  "step_back": {
+    "subtitle": "subtitles.nanotechbody.step_back",
+    "sounds": [
+      {
+        "name": "minecraft:mob/endermen/portal2",
+        "volume": 0.5,
+        "pitch": 1.7
+      },
+      {
+        "name": "minecraft:mob/endermen/portal",
+        "volume": 0.5,
+        "pitch": 1.7
       }
     ]
   }

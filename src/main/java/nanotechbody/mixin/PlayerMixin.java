@@ -3,32 +3,56 @@ package nanotechbody.mixin;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import nanotechbody.form.NanoTools;
-import net.minecraft.world.item.ItemStack;
+import nanotechbody.Txt;
 import nanotechbody.form.BallRules;
 import nanotechbody.form.ClimbRules;
+import nanotechbody.form.EnergyRules;
+import nanotechbody.form.FormRules;
+import nanotechbody.form.GapRules;
+import nanotechbody.form.GrappleRules;
+import nanotechbody.form.MobCopyRules;
 import nanotechbody.form.NanoAttachments;
 import nanotechbody.form.NanoFeatures;
 import nanotechbody.form.NanoForm;
 import nanotechbody.form.NanoState;
+import nanotechbody.form.NanoTools;
+import nanotechbody.form.RiptideRules;
+import nanotechbody.form.SlipRules;
+import nanotechbody.form.SuitEnchants;
 import nanotechbody.form.SwarmRules;
 import nanotechbody.form.ThrustRules;
-import nanotechbody.form.GrappleRules;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import net.minecraft.world.entity.MoverType;
-import net.minecraft.world.phys.Vec3;
-import nanotechbody.form.FormRules;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.block.state.BlockState;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import nanotechbody.server.CocoonServer;
+import nanotechbody.server.InsideServer;
 import nanotechbody.server.NanoServer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Player.class)
@@ -163,10 +187,9 @@ public abstract class PlayerMixin {
 	 */
 	@ModifyReturnValue(method = "isStayingOnGroundSurface", at = @At("RETURN"))
 	private boolean nanotech$swarmDoesntSneak(final boolean original) {
-		if (NanoAttachments.get((Player) (Object) this).form() == NanoForm.PLATFORM) {
-			return true;
-		}
-		return original && !SwarmRules.flying((Player) (Object) this) && !ThrustRules.flying((Player) (Object) this);
+		return NanoAttachments.get((Player) (Object) this).form() == NanoForm.PLATFORM
+			? true
+			: original && !SwarmRules.flying((Player) (Object) this) && !ThrustRules.flying((Player) (Object) this) && !GapRules.offTheEdge((Player) (Object) this);
 	}
 
 	/** A rolling ball doesn't make footsteps (it has its own rolling sound). */
@@ -341,7 +364,7 @@ public abstract class PlayerMixin {
 	/** Landing from a big fall: let the world side play the cube splash (a superhero landing takes no fall damage). */
 	@Inject(method = "causeFallDamage", at = @At("HEAD"), cancellable = true)
 	private void nanotech$landing(final double fallDistance, final float multiplier, final DamageSource source, final CallbackInfoReturnable<Boolean> cir) {
-		if ((Object) this instanceof ServerPlayer serverPlayer && NanoServer.onLanding(serverPlayer, fallDistance)) {
+		if ((Object) ((Object) this) instanceof ServerPlayer serverPlayer && NanoServer.onLanding(serverPlayer, fallDistance)) {
 			cir.setReturnValue(false);
 		}
 	}
@@ -352,7 +375,7 @@ public abstract class PlayerMixin {
 	 */
 	@Inject(method = "dropEquipment", at = @At("TAIL"))
 	private void nanotech$dropInside(final net.minecraft.server.level.ServerLevel level, final CallbackInfo ci) {
-		if ((Object) this instanceof ServerPlayer serverPlayer
+		if ((Object) ((Object) this) instanceof ServerPlayer serverPlayer
 			&& !level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.KEEP_INVENTORY)) {
 			nanotechbody.server.InsideServer.died(serverPlayer);
 			nanotechbody.server.CocoonServer.place(serverPlayer); // (1.13.0: what was gathered becomes a cocoon)
@@ -364,7 +387,7 @@ public abstract class PlayerMixin {
 		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Inventory;dropAll()V"))
 	private void nanotech$cocoon(final net.minecraft.world.entity.player.Inventory inventory,
 		final com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
-		if (!((Object) this instanceof ServerPlayer serverPlayer) || !nanotechbody.server.CocoonServer.gather(serverPlayer)) {
+		if (!((Object) ((Object) this) instanceof ServerPlayer serverPlayer) || !nanotechbody.server.CocoonServer.gather(serverPlayer)) {
 			original.call(inventory);
 		}
 	}

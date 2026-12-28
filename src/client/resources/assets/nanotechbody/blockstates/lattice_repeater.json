@@ -1,0 +1,188 @@
+{
+  "variants": {
+    "facing=north,delay=1,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_1"
+    },
+    "facing=north,delay=1,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_1_on"
+    },
+    "facing=north,delay=2,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_2"
+    },
+    "facing=north,delay=2,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_2_on"
+    },
+    "facing=north,delay=3,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_3"
+    },
+    "facing=north,delay=3,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_3_on"
+    },
+    "facing=north,delay=4,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_4"
+    },
+    "facing=north,delay=4,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_4_on"
+    },
+    "facing=south,delay=1,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_1",
+      "y": 180
+    },
+    "facing=south,delay=1,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_1_on",
+      "y": 180
+    },
+    "facing=south,delay=2,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_2",
+      "y": 180
+    },
+    "facing=south,delay=2,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_2_on",
+      "y": 180
+    },
+    "facing=south,delay=3,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_3",
+      "y": 180
+    },
+    "facing=south,delay=3,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_3_on",
+      "y": 180
+    },
+    "facing=south,delay=4,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_4",
+      "y": 180
+    },
+    "facing=south,delay=4,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_4_on",
+      "y": 180
+    },
+    "facing=west,delay=1,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_1",
+      "y": 270
+    },
+    "facing=west,delay=1,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_1_on",
+      "y": 270
+    },
+    "facing=west,delay=2,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_2",
+      "y": 270
+    },
+    "facing=west,delay=2,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_2_on",
+      "y": 270
+    },
+    "facing=west,delay=3,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_3",
+      "y": 270
+    },
+    "facing=west,delay=3,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_3_on",
+      "y": 270
+    },
+    "facing=west,delay=4,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_4",
+      "y": 270
+    },
+    "facing=west,delay=4,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_4_on",
+      "y": 270
+    },
+    "facing=east,delay=1,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_1",
+      "y": 90
+    },
+    "facing=east,delay=1,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_1_on",
+      "y": 90
+    },
+    "facing=east,delay=2,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_2",
+      "y": 90
+    },
+    "facing=east,delay=2,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_2_on",
+      "y": 90
+    },
+    "facing=east,delay=3,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_3",
+      "y": 90
+    },
+    "facing=east,delay=3,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_3_on",
+      "y": 90
+    },
+    "facing=east,delay=4,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_4",
+      "y": 90
+    },
+    "facing=east,delay=4,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_4_on",
+      "y": 90
+    },
+    "facing=up,delay=1,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_1",
+      "x": 270
+    },
+    "facing=up,delay=1,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_1_on",
+      "x": 270
+    },
+    "facing=up,delay=2,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_2",
+      "x": 270
+    },
+    "facing=up,delay=2,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_2_on",
+      "x": 270
+    },
+    "facing=up,delay=3,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_3",
+      "x": 270
+    },
+    "facing=up,delay=3,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_3_on",
+      "x": 270
+    },
+    "facing=up,delay=4,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_4",
+      "x": 270
+    },
+    "facing=up,delay=4,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_4_on",
+      "x": 270
+    },
+    "facing=down,delay=1,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_1",
+      "x": 90
+    },
+    "facing=down,delay=1,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_1_on",
+      "x": 90
+    },
+    "facing=down,delay=2,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_2",
+      "x": 90
+    },
+    "facing=down,delay=2,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_2_on",
+      "x": 90
+    },
+    "facing=down,delay=3,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_3",
+      "x": 90
+    },
+    "facing=down,delay=3,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_3_on",
+      "x": 90
+    },
+    "facing=down,delay=4,powered=false": {
+      "model": "nanotechbody:block/lattice_repeater_4",
+      "x": 90
+    },
+    "facing=down,delay=4,powered=true": {
+      "model": "nanotechbody:block/lattice_repeater_4_on",
+      "x": 90
+    }
+  }
+}

@@ -1,6 +1,9 @@
 package nanotechbody.bloom;
 
 import java.util.List;
+import nanotechbody.NanoSounds;
+import nanotechbody.Txt;
+import nanotechbody.form.ChameleonRules;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -11,24 +14,30 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
@@ -65,6 +74,7 @@ public class SentryEyeBlock extends Block {
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 	public static final EnumProperty<Watch> WATCH = EnumProperty.create("watch", Watch.class);
+	public static final IntegerProperty POWER = BlockStateProperties.POWER;
 	/** How far it sees (blocks). */
 	public static final double RANGE = 8.0;
 	/** How wide it looks: cos of the half-angle of its cone (about 50 degrees). */
@@ -74,12 +84,19 @@ public class SentryEyeBlock extends Block {
 
 	public SentryEyeBlock(final Properties properties) {
 		super(properties);
-		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.SOUTH).setValue(POWERED, false).setValue(WATCH, Watch.MONSTERS));
+		this.registerDefaultState(
+			this.stateDefinition
+				.any()
+				.setValue(FACING, Direction.SOUTH)
+				.setValue(POWERED, false)
+				.setValue(WATCH, SentryEyeBlock.Watch.MONSTERS)
+				.setValue(POWER, 0)
+		);
 	}
 
 	@Override
 	protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(FACING, POWERED, WATCH);
+		builder.add(FACING, POWERED, WATCH, POWER);
 	}
 
 	@Override
@@ -121,14 +138,19 @@ public class SentryEyeBlock extends Block {
 
 	@Override
 	protected void tick(final BlockState state, final ServerLevel level, final BlockPos pos, final RandomSource random) {
-		final boolean sees = sees(level, pos, state.getValue(FACING), state.getValue(WATCH));
-		if (sees != state.getValue(POWERED)) {
-			level.setBlock(pos, state.setValue(POWERED, sees), Block.UPDATE_ALL);
-			level.playSound(null, pos, sees ? nanotechbody.NanoSounds.SENTRY_EYE_ON : nanotechbody.NanoSounds.SENTRY_EYE_OFF, SoundSource.BLOCKS, 0.5F, 1.0F);
-			level.gameEvent(null, sees ? GameEvent.BLOCK_ACTIVATE : GameEvent.BLOCK_DEACTIVATE, pos);
+		int power = strength(level, pos, state.getValue(FACING), state.getValue(WATCH));
+		boolean sees = power > 0;
+		if (sees != state.getValue(POWERED) || power != state.getValue(POWER)) {
+			level.setBlock(pos, state.setValue(POWERED, sees).setValue(POWER, power), 3);
+			if (sees != state.getValue(POWERED)) {
+				level.playSound(null, pos, sees ? NanoSounds.SENTRY_EYE_ON : NanoSounds.SENTRY_EYE_OFF, SoundSource.BLOCKS, 0.5F, 1.0F);
+				level.gameEvent(null, sees ? GameEvent.BLOCK_ACTIVATE : GameEvent.BLOCK_DEACTIVATE, pos);
+			}
+
 			this.tell(level, pos, state.getValue(FACING));
 		}
-		level.scheduleTick(pos, this, EVERY);
+
+		level.scheduleTick(pos, this, 5);
 	}
 
 	/** Its neighbors, and the block behind it (which it powers strongly), and that block's neighbors. */
@@ -147,6 +169,17 @@ public class SentryEyeBlock extends Block {
 	/** Does an eye here, facing this way, see something it watches for? */
 	public static boolean sees(final Level level, final BlockPos pos, final Direction facing, final Watch watch) {
 		return !seen(level, pos, facing, watch).isEmpty();
+	}
+
+	public static int strength(final Level level, final BlockPos pos, final Direction facing, final SentryEyeBlock.Watch watch) {
+		Vec3 eye = Vec3.atCenterOf(pos).add(facing.getStepX() * 0.51, facing.getStepY() * 0.51, facing.getStepZ() * 0.51);
+		double nearest = Double.MAX_VALUE;
+
+		for (LivingEntity living : seen(level, pos, facing, watch)) {
+			nearest = Math.min(nearest, Math.sqrt(living.getBoundingBox().distanceToSqr(eye)));
+		}
+
+		return nearest > 8.0 ? 0 : Math.max(1, Math.min(15, 1 + (int)Math.round((1.0 - nearest / 8.0) * 14.0)));
 	}
 
 	/** What an eye here sees (for tests and the suit's senses). */
@@ -192,13 +225,11 @@ public class SentryEyeBlock extends Block {
 
 	@Override
 	protected int getSignal(final BlockState state, final BlockGetter level, final BlockPos pos, final Direction direction) {
-		// everywhere but out the front, where it looks
-		return state.getValue(POWERED) && direction != state.getValue(FACING).getOpposite() ? 15 : 0;
+		return state.getValue(POWERED) && direction != state.getValue(FACING).getOpposite() ? state.getValue(POWER) : 0;
 	}
 
 	@Override
 	protected int getDirectSignal(final BlockState state, final BlockGetter level, final BlockPos pos, final Direction direction) {
-		// strongly into the block behind it
-		return state.getValue(POWERED) && direction == state.getValue(FACING) ? 15 : 0;
+		return state.getValue(POWERED) && direction == state.getValue(FACING) ? state.getValue(POWER) : 0;
 	}
 }

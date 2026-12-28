@@ -1,0 +1,7 @@
+{
+  "parent": "nanotechbody:block/lattice",
+  "textures": {
+    "particle": "nanotechbody:block/lattice_cyan",
+    "all": "nanotechbody:block/lattice_cyan"
+  }
+}

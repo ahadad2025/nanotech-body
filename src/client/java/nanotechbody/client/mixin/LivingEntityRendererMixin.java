@@ -5,13 +5,22 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
+import nanotechbody.client.NanoLook;
 import nanotechbody.client.NanoSettings;
+import nanotechbody.client.cloud.BlockDisguise;
 import nanotechbody.client.cloud.CloudDraw;
 import nanotechbody.client.cloud.CloudRegistry;
 import nanotechbody.client.cloud.CubeCloud;
 import nanotechbody.client.cloud.Layer;
 import nanotechbody.client.cloud.PlayerFrame;
+import nanotechbody.client.look.BodyGlow;
+import nanotechbody.client.look.MimicLook.Sweep;
+import nanotechbody.client.look.MobLook;
+import nanotechbody.client.look.MobLook.Drawn;
+import nanotechbody.client.look.NaniteArmor;
 import nanotechbody.client.look.TileTextures;
+import nanotechbody.client.look.TileTextures.Tiles;
+import nanotechbody.client.voxel.MimicSweep;
 import nanotechbody.client.voxel.VoxelLevels;
 import nanotechbody.client.voxel.VoxelSubmit;
 import nanotechbody.form.NanoForm;
@@ -30,6 +39,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.UvMapping;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -77,7 +87,6 @@ public abstract class LivingEntityRendererMixin {
 		}
 	}
 
-	@SuppressWarnings({"unchecked", "rawtypes"})
 	@WrapOperation(
 		method = SUBMIT,
 		at = @At(
@@ -85,60 +94,91 @@ public abstract class LivingEntityRendererMixin {
 			target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitModel(Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;IIILnet/minecraft/client/renderer/texture/UvMapping;I)V"
 		)
 	)
-	private void nanotech$drawBodyAsCubes(
-		final SubmitNodeCollector collector,
-		final Model model,
-		final Object state,
-		final PoseStack poseStack,
-		final RenderType renderType,
-		final int light,
-		final int overlay,
-		final int color,
-		final @Nullable UvMapping uvMapping,
-		final int outlineColor,
-		final Operation<Void> original
-	) {
-		final PlayerFrame frame = state instanceof AvatarRenderState avatar && model instanceof PlayerModel ? CloudRegistry.open(avatar.id) : null;
-		if (frame == null || !frame.cubes) {
-			original.call(collector, model, state, poseStack, renderType, light, overlay, color, uvMapping, outlineColor);
-			return;
-		}
-		final AvatarRenderState avatar = (AvatarRenderState) state;
-
-		final Identifier texture = ((LivingEntityRenderer) (Object) this).getTextureLocation((LivingEntityRenderState) state);
-		// Normal players: solid cubes (cutout), machined up close. Invisible-but-seen players keep vanilla's ghostly type.
-		final TileTextures.Tiles tiles = avatar.isInvisible ? null : TileTextures.of(texture, frame.skinTiles());
-		final RenderType drawType = avatar.isInvisible ? renderType : RenderTypes.entityCutout(tiles != null ? tiles.id() : texture);
-
-		if (frame.cloudMode) {
-			// In a form (or changing): just remember the skin layer; the cloud is queued at the end.
-			frame.addLayer(new Layer(
-				model, state, drawType, light, overlay, color, uvMapping, 1.0F, poseStack.last().copy(), collector, outlineColor, texture, tiles
-			));
-			if (frame.vanillaToo) {
-				original.call(collector, model, state, poseStack, renderType, light, overlay, color, uvMapping, outlineColor);
+	private void nanotech$drawBodyAsCubes(final SubmitNodeCollector collector, final Model model, final Object state, final PoseStack poseStack, final RenderType renderType, final int light, final int overlay, final int color, @Nullable final UvMapping uvMapping, final int outlineColor, final Operation<Void> original) {
+		PlayerFrame frame = state instanceof AvatarRenderState avatar && model instanceof PlayerModel ? CloudRegistry.open(avatar.id) : null;
+		if (frame != null && frame.cubes) {
+			AvatarRenderState avatar = (AvatarRenderState)state;
+			Identifier texture = ((LivingEntityRenderer) (Object) this).getTextureLocation((LivingEntityRenderState)state);
+			Tiles tiles = avatar.isInvisible ? null : TileTextures.of(texture, frame.skinTiles());
+			RenderType drawType = avatar.isInvisible ? renderType : RenderTypes.entityCutout(tiles != null ? tiles.id() : texture);
+			if (frame.cloudMode) {
+				frame.addLayer(
+					new Layer(model, state, drawType, light, overlay, color, uvMapping, 1.0F, poseStack.last().copy(), collector, outlineColor, texture, tiles, 1.0F)
+				);
+				if (frame.vanillaToo) {
+					original.call(collector, model, state, poseStack, renderType, light, overlay, color, uvMapping, outlineColor);
+				}
+			} else {
+				Sweep sweep = avatar.getData(CloudRegistry.MIMIC);
+				if (sweep != null && !avatar.isInvisible && uvMapping == null) {
+					VoxelSubmit.submitModel(
+						collector,
+						model,
+						state,
+						poseStack,
+						renderType,
+						drawType,
+						light,
+						overlay,
+						color,
+						uvMapping,
+						outlineColor,
+						avatar.ageInTicks,
+						NanoLook.spread(avatar.scale),
+						tiles,
+						frame.glow,
+						true,
+						VoxelLevels.detail(texture, avatar.distanceToCameraSq),
+						new MimicSweep(sweep, true)
+					);
+					Tiles oldTiles = TileTextures.of(sweep.from(), frame.skinTiles());
+					VoxelSubmit.submitModel(
+						collector,
+						model,
+						state,
+						poseStack,
+						renderType,
+						RenderTypes.entityCutout(oldTiles != null ? oldTiles.id() : sweep.from()),
+						light,
+						overlay,
+						color,
+						uvMapping,
+						0,
+						avatar.ageInTicks,
+						NanoLook.spread(avatar.scale),
+						oldTiles,
+						BodyGlow.NONE,
+						true,
+						VoxelLevels.detail(sweep.from(), avatar.distanceToCameraSq),
+						new MimicSweep(sweep, false)
+					);
+				} else {
+					VoxelSubmit.lights = collector.order(8);
+					VoxelSubmit.submitModel(
+						collector,
+						model,
+						state,
+						poseStack,
+						renderType,
+						drawType,
+						light,
+						overlay,
+						color,
+						uvMapping,
+						outlineColor,
+						avatar.ageInTicks,
+						NanoLook.spread(avatar.scale),
+						tiles,
+						frame.glow,
+						true,
+						VoxelLevels.detail(uvMapping == null ? texture : null, avatar.distanceToCameraSq)
+					);
+					VoxelSubmit.lights = null;
+				}
 			}
-			return;
+		} else {
+			original.call(collector, model, state, poseStack, renderType, light, overlay, color, uvMapping, outlineColor);
 		}
-		final nanotechbody.client.look.MimicLook.Sweep sweep = ((FabricRenderState) avatar).getData(CloudRegistry.MIMIC);
-		if (sweep != null && !avatar.isInvisible && uvMapping == null) {
-			// changing skin: the new one where the change has reached, the old one below it (and the band of light between)
-			VoxelSubmit.submitModel(
-				collector, model, state, poseStack, renderType, drawType, light, overlay, color, uvMapping, outlineColor, avatar.ageInTicks, nanotechbody.client.NanoLook.spread(avatar.scale),
-				tiles, frame.glow, true, VoxelLevels.detail(texture, avatar.distanceToCameraSq), new nanotechbody.client.voxel.MimicSweep(sweep, true)
-			);
-			final TileTextures.Tiles oldTiles = TileTextures.of(sweep.from(), frame.skinTiles());
-			VoxelSubmit.submitModel(
-				collector, model, state, poseStack, renderType, RenderTypes.entityCutout(oldTiles != null ? oldTiles.id() : sweep.from()), light, overlay,
-				color, uvMapping, 0, avatar.ageInTicks, nanotechbody.client.NanoLook.spread(avatar.scale), oldTiles, nanotechbody.client.look.BodyGlow.NONE, true,
-				VoxelLevels.detail(sweep.from(), avatar.distanceToCameraSq), new nanotechbody.client.voxel.MimicSweep(sweep, false)
-			);
-			return;
-		}
-		VoxelSubmit.submitModel(
-			collector, model, state, poseStack, renderType, drawType, light, overlay, color, uvMapping, outlineColor, avatar.ageInTicks, nanotechbody.client.NanoLook.spread(avatar.scale),
-			tiles, frame.glow, true, VoxelLevels.detail(uvMapping == null ? texture : null, avatar.distanceToCameraSq)
-		);
 	}
 
 	/** In a form (or falling apart), held items, capes, wings, heads and arrows would float in mid-air: skip everything but armor (real or nanite). */

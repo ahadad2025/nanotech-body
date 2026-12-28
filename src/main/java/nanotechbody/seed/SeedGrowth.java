@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import nanotechbody.NanoSounds;
 import nanotechbody.NanotechBody;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -74,7 +75,7 @@ public final class SeedGrowth {
 			return InteractionResult.PASS;
 		}
 		grow(level, pos, state, level.getRandom());
-		level.playSound(null, pos, NanoSounds.ABSORB, SoundSource.BLOCKS, 0.4F, 1.75F + level.getRandom().nextFloat() * 0.2F);
+		level.playSound(null, pos, NanoSounds.ABSORB_SMALL, SoundSource.BLOCKS, 0.4F, 0.9F + level.getRandom().nextFloat() * 0.2F);
 		int patch = 0;
 		final long now = level.getGameTime();
 		for (int dx = -1; dx <= 1; dx++) {
@@ -129,7 +130,7 @@ public final class SeedGrowth {
 			final BlockState state = level.getBlockState(pending.pos());
 			if (growing(state)) {
 				grow(level, pending.pos(), state, level.getRandom());
-				level.playSound(null, pending.pos(), NanoSounds.ABSORB, SoundSource.BLOCKS, 0.2F, 1.9F + level.getRandom().nextFloat() * 0.15F);
+				level.playSound(null, pending.pos(), NanoSounds.ABSORB_SMALL, SoundSource.BLOCKS, 0.2F, 0.9F + level.getRandom().nextFloat() * 0.2F);
 			}
 		}
 	}

@@ -1,7 +1,10 @@
 package nanotechbody.form;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -9,9 +12,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /** Rules both sides (your game and the world) must agree on, like hitbox size and gliding. */
 public final class FormRules {
@@ -228,6 +232,17 @@ public final class FormRules {
 				return at;
 			}
 		}
+		return null;
+	}
+
+	public static @Nullable Vec3 standClose(final Player player, final double most) {
+		for (EntityDimensions size : List.of(STANDING, CROUCHING)) {
+			Vec3 room = roomFor(player, size);
+			if (room != null && room.distanceTo(player.position()) <= most) {
+				return room;
+			}
+		}
+
 		return null;
 	}
 

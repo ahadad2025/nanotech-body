@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/caught_lightning",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:obsidian"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.stand_in"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.stand_in.desc"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 10
+  }
+}

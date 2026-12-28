@@ -1,5 +1,6 @@
 package nanotechbody.client.mixin;
 
+import nanotechbody.client.look.SentryView;
 import nanotechbody.client.look.WallView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -13,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class WallHandsMixin {
 	@Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
 	private void nanotech$noHandInTheWall(final CallbackInfo ci) {
-		if (WallView.inside(Minecraft.getInstance().player)) {
+		if (SentryView.on() || WallView.inside(Minecraft.getInstance().player)) {
 			ci.cancel();
 		}
 	}

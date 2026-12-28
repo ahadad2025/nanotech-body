@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class BoatSeatPositionMixin {
 	@Inject(method = "getPassengerRidingPosition", at = @At("HEAD"), cancellable = true)
 	private void nanotech$boatSeat(final Entity passenger, final CallbackInfoReturnable<Vec3> cir) {
-		if ((Object) this instanceof Player boat && nanotechbody.server.BoatRide.boat(boat)) {
+		if ((Object) ((Object) this) instanceof Player boat && nanotechbody.server.BoatRide.boat(boat)) {
 			cir.setReturnValue(nanotechbody.server.BoatRide.seat(boat));
 		}
 	}

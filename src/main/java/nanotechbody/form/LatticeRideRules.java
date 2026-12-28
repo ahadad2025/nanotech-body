@@ -1,12 +1,23 @@
 package nanotechbody.form;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import nanotechbody.NanoSounds;
+import nanotechbody.base.Dome;
+import nanotechbody.base.DomeGuard;
+import nanotechbody.base.Domes;
 import nanotechbody.bloom.LatticeBlock;
+import nanotechbody.bloom.LatticePart;
+import nanotechbody.server.Advance;
+import nanotechbody.server.NanoServer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -29,7 +40,7 @@ public final class LatticeRideRules {
 	public static final float BOARD = 1.0F;
 
 	public static boolean lattice(final Level level, final BlockPos pos) {
-		return level.isLoaded(pos) && level.getBlockState(pos).getBlock() instanceof LatticeBlock;
+		return level.isLoaded(pos) && (level.getBlockState(pos).getBlock() instanceof LatticeBlock || level.getBlockState(pos).getBlock() instanceof LatticePart);
 	}
 
 	/** The Lattice block you're in or touching (the nearest), within this much of your box; null if none. */

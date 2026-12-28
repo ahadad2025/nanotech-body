@@ -1,29 +1,54 @@
 package nanotechbody.server;
 
+import it.unimi.dsi.fastutil.objects.Object2IntMap.Entry;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
-import nanotechbody.NanoSounds;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import nanotechbody.NanotechBody;
 import nanotechbody.Txt;
+import nanotechbody.bloom.Bloom;
 import nanotechbody.form.Inside;
 import nanotechbody.form.InsideKind;
 import nanotechbody.form.NanoAttachments;
 import nanotechbody.form.NanoState;
+import nanotechbody.form.SuitEnchants;
+import nanotechbody.form.UpgradeRules;
+import nanotechbody.form.Upgrades;
+import nanotechbody.form.Upgrades.Track;
 import nanotechbody.item.NanoItems;
 import nanotechbody.net.NanoPayloads;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Prediction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.EquipmentSlot.Type;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments.Mutable;
+import net.minecraft.world.item.equipment.Equippable;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -131,6 +156,19 @@ public final class InsideServer {
 		// (what everyone sees and hears: it lifting off the palm and spiralling up the arm into you, and what you get
 		// back printing in your hand: TakeLook)
 		fx(player, coming, going, hand == InteractionHand.OFF_HAND, held.isEmpty() && !going.isEmpty());
+							if (kind == InsideKind.HEAT) {
+								Advance.award(player, "warm_hands");
+							}
+
+							if (kind == InsideKind.ECHO) {
+								player.sendSystemMessage(
+									Txt.t(
+										"step_back.learned",
+										"Your nanites have the Echo's trick now: they can put you back where you were four seconds ago (%s, or the power wheel).",
+										new Object[]{Component.keybind("key.nanotechbody.step_back")}
+									)
+								);
+							}
 		nanotechbody.NanotechBody.event("[nanotech] {} took in {}{}", player.getName().getString(), coming.getHoverName().getString(),
 			going.isEmpty() ? "" : " (gave back " + going.getHoverName().getString() + ")");
 	}
