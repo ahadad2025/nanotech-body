@@ -1,0 +1,1 @@
+{"format_version":"1.13.0","minecraft:scatter_feature":{"description":{"identifier":"nanotech:rooted_tree_up"},"places_feature":"nanotech:lattice_tree","iterations":1,"x":0,"y":"query.heightmap(variable.worldx, variable.worldz) - variable.nt_y","z":0}}

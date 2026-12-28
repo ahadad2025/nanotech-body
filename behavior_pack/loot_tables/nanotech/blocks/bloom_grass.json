@@ -1,0 +1,1 @@
+{"pools":[{"rolls":1,"conditions":[{"condition":"match_tool","minecraft:match_tool_filter_all":["minecraft:is_shears"]}],"entries":[{"type":"item","name":"minecraft:short_grass","weight":1}]},{"rolls":1,"conditions":[{"condition":"random_chance","chance":0.125}],"entries":[{"type":"item","name":"minecraft:wheat_seeds","weight":1}]}]}

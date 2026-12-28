@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_shaped":{"description":{"identifier":"nanotech:shard_arrow"},"tags":["crafting_table"],"unlock":[{"item":"nanotech:shardling_crystal"}],"pattern":[" A ","ACA"," A "],"key":{"A":{"item":"minecraft:arrow","data":0},"C":{"item":"nanotech:shardling_crystal"}},"result":{"item":"nanotech:shard_arrow","count":4}}}

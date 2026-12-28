@@ -1,0 +1,1 @@
+{"format_version":"1.13.0","minecraft:scatter_feature":{"description":{"identifier":"nanotech:cube_blooms"},"places_feature":"nanotech:cube_bloom","iterations":24,"x":{"distribution":"triangle","extent":[-6,6]},"y":{"distribution":"triangle","extent":[-2,2]},"z":{"distribution":"triangle","extent":[-6,6]}}}

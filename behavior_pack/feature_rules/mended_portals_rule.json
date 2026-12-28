@@ -1,0 +1,109 @@
+{
+ "format_version": "1.21.40",
+ "minecraft:feature_rules": {
+  "description": {
+   "identifier": "nanotech:mended_portals_rule",
+   "places_feature": "nanotech:mended_portal_here"
+  },
+  "conditions": {
+   "placement_pass": "before_surface_pass",
+   "minecraft:biome_filter": [
+    {
+     "any_of": [
+      {
+       "test": "has_biome_tag",
+       "operator": "==",
+       "value": "plains"
+      },
+      {
+       "test": "has_biome_tag",
+       "operator": "==",
+       "value": "forest"
+      },
+      {
+       "test": "has_biome_tag",
+       "operator": "==",
+       "value": "flower_forest"
+      },
+      {
+       "test": "has_biome_tag",
+       "operator": "==",
+       "value": "taiga"
+      },
+      {
+       "test": "has_biome_tag",
+       "operator": "==",
+       "value": "meadow"
+      },
+      {
+       "test": "has_biome_tag",
+       "operator": "==",
+       "value": "cherry_grove"
+      },
+      {
+       "test": "has_biome_tag",
+       "operator": "==",
+       "value": "desert"
+      },
+      {
+       "test": "has_biome_tag",
+       "operator": "==",
+       "value": "savanna"
+      },
+      {
+       "test": "has_biome_tag",
+       "operator": "==",
+       "value": "mesa"
+      },
+      {
+       "test": "has_biome_tag",
+       "operator": "==",
+       "value": "extreme_hills"
+      },
+      {
+       "test": "has_biome_tag",
+       "operator": "==",
+       "value": "frozen"
+      }
+     ]
+    },
+    {
+     "none_of": [
+      {
+       "test": "has_biome_tag",
+       "operator": "==",
+       "value": "ocean"
+      },
+      {
+       "test": "has_biome_tag",
+       "operator": "==",
+       "value": "river"
+      },
+      {
+       "test": "has_biome_tag",
+       "operator": "==",
+       "value": "beach"
+      },
+      {
+       "test": "has_biome_tag",
+       "operator": "==",
+       "value": "nether"
+      },
+      {
+       "test": "has_biome_tag",
+       "operator": "==",
+       "value": "the_end"
+      }
+     ]
+    }
+   ]
+  },
+  "distribution": {
+   "iterations": "variable.nt_n = -1; return 56;",
+   "coordinate_eval_order": "xzy",
+   "x": "variable.nt_n = variable.nt_n + 1; return 5.0 + 6.0 * math.mod(variable.nt_n, 2.0);",
+   "z": "5.0 + 6.0 * math.mod(math.floor(variable.nt_n / 2.0), 2.0)",
+   "y": "variable.nt_y = query.heightmap(variable.worldx, variable.worldz) + 4.0 - math.floor(variable.nt_n / 4.0); return variable.nt_y;"
+  }
+ }
+}

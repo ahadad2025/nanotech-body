@@ -1,0 +1,1 @@
+{"format_version":"1.21.40","minecraft:ore_feature":{"description":{"identifier":"nanotech:deep_redstone"},"count":8,"replace_rules":[{"places_block":"minecraft:redstone_ore","may_replace":["minecraft:stone","minecraft:granite","minecraft:diorite","minecraft:andesite"]},{"places_block":"minecraft:deepslate_redstone_ore","may_replace":["minecraft:deepslate","minecraft:tuff"]}]}}

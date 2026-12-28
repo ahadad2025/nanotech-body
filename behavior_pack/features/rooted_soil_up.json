@@ -1,0 +1,1 @@
+{"format_version":"1.13.0","minecraft:scatter_feature":{"description":{"identifier":"nanotech:rooted_soil_up"},"places_feature":"nanotech:rooted_soil","iterations":"query.heightmap(variable.worldx, variable.worldz) - variable.nt_y <= 100.0 ? 1 : 0","x":0,"y":"query.heightmap(variable.worldx, variable.worldz) - variable.nt_y - 1.0","z":0}}

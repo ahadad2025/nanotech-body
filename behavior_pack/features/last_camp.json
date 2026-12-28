@@ -1,0 +1,14 @@
+{
+ "format_version": "1.13.0",
+ "minecraft:scatter_feature": {
+  "description": {
+   "identifier": "nanotech:last_camp"
+  },
+  "places_feature": "nanotech:end_camp_any",
+  "iterations": "variable.nt_ok = 0; variable.nt_k = 0; loop(9, { variable.nt_ok == 0 ? { variable.nt_x = 2 + math.mod(variable.nt_k, 3) * 6; variable.nt_z = 2 + math.floor(variable.nt_k / 3) * 6; variable.nt_lo = 1000; variable.nt_hi = -1000; variable.nt_j = 0;loop(9, { variable.nt_t = query.above_top_solid(variable.worldx + variable.nt_x + (math.mod(variable.nt_j, 3) - 1) * 5, variable.worldz + variable.nt_z + (math.floor(variable.nt_j / 3) - 1) * 5) - 1; variable.nt_lo = math.min(variable.nt_lo, variable.nt_t); variable.nt_hi = math.max(variable.nt_hi, variable.nt_t); variable.nt_j = variable.nt_j + 1; });(variable.nt_lo > 40 && variable.nt_hi - variable.nt_lo <= 3) ? { variable.nt_ok = 1; variable.nt_f = math.floor((variable.nt_lo + variable.nt_hi + 1) / 2) - 1; }; }; variable.nt_k = variable.nt_k + 1; });return (variable.nt_ok && variable.worldx * variable.worldx + variable.worldz * variable.worldz >= 490000.0) ? 1 : 0;",
+  "x": "variable.nt_x",
+  "z": "variable.nt_z",
+  "coordinate_eval_order": "xzy",
+  "y": "variable.nt_f - variable.nt_y + 1.0"
+ }
+}

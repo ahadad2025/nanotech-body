@@ -1,0 +1,18 @@
+{
+ "format_version": "1.21.20",
+ "minecraft:template_pool": {
+  "description": {
+   "identifier": "nanotech:mended_portal_nether"
+  },
+  "elements": [
+   {
+    "element": {
+     "element_type": "minecraft:single_pool_element",
+     "location": "nanotech/mended_portal_nether_mark",
+     "projection": "rigid"
+    },
+    "weight": 1
+   }
+  ]
+ }
+}

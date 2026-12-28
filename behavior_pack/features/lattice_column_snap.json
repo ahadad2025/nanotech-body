@@ -1,0 +1,1 @@
+{"format_version":"1.21.40","minecraft:snap_to_surface_feature":{"description":{"identifier":"nanotech:lattice_column_snap"},"feature_to_snap":"nanotech:lattice_column","vertical_search_range":12,"surface":"floor"}}

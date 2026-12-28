@@ -1,0 +1,1 @@
+{"format_version":"1.21.20","minecraft:structure_set":{"description":{"identifier":"nanotech:nanite_camp"},"placement":{"type":"minecraft:random_spread","spacing":31,"separation":11,"salt":141672,"spread_type":"linear"},"structures":[{"structure":"nanotech:nanite_camp","weight":5},{"structure":"nanotech:nanite_bunker","weight":1}]}}

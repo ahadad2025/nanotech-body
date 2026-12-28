@@ -1,0 +1,12 @@
+{
+ "format_version": "1.21.40",
+ "minecraft:sequence_feature": {
+  "description": {
+   "identifier": "nanotech:mended_portal_here"
+  },
+  "features": [
+   "nanotech:mended_portal_mark_gone",
+   "nanotech:mended_portal"
+  ]
+ }
+}

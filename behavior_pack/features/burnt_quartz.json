@@ -1,0 +1,1 @@
+{"format_version":"1.21.40","minecraft:ore_feature":{"description":{"identifier":"nanotech:burnt_quartz"},"count":14,"replace_rules":[{"places_block":"minecraft:quartz_ore","may_replace":["nanotech:slagcrust","nanotech:glowing_slagcrust"]}]}}

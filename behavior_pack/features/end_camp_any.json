@@ -1,0 +1,42 @@
+{
+ "format_version": "1.21.40",
+ "minecraft:weighted_random_feature": {
+  "description": {
+   "identifier": "nanotech:end_camp_any"
+  },
+  "features": [
+   [
+    "nanotech:end_camp_0_north",
+    1
+   ],
+   [
+    "nanotech:end_camp_0_east",
+    1
+   ],
+   [
+    "nanotech:end_camp_0_south",
+    1
+   ],
+   [
+    "nanotech:end_camp_0_west",
+    1
+   ],
+   [
+    "nanotech:end_camp_1_north",
+    1
+   ],
+   [
+    "nanotech:end_camp_1_east",
+    1
+   ],
+   [
+    "nanotech:end_camp_1_south",
+    1
+   ],
+   [
+    "nanotech:end_camp_1_west",
+    1
+   ]
+  ]
+ }
+}

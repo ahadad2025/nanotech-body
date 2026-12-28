@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_shaped":{"description":{"identifier":"nanotech:shard_glass_pane"},"tags":["crafting_table"],"unlock":[{"item":"nanotech:shard_glass"}],"pattern":["GGG","GGG"],"key":{"G":{"item":"nanotech:shard_glass"}},"result":{"item":"nanotech:shard_glass_pane","count":16}}}

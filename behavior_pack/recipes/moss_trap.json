@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_shapeless":{"description":{"identifier":"nanotech:moss_trap"},"tags":["crafting_table"],"unlock":[{"item":"nanotech:lurker_jaw"},{"item":"nanotech:bloom_moss"}],"ingredients":[{"item":"nanotech:lurker_jaw"},{"item":"nanotech:bloom_moss"}],"result":{"item":"nanotech:moss_trap","count":1}}}

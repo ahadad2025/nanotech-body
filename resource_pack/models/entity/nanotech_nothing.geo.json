@@ -1,0 +1,1 @@
+{"format_version":"1.21.0","minecraft:geometry":[{"description":{"identifier":"geometry.nanotech.nothing","texture_width":64,"texture_height":64,"visible_bounds_width":1,"visible_bounds_height":1,"visible_bounds_offset":[0,0,0]},"bones":[{"name":"nothing","pivot":[0,0,0],"cubes":[{"origin":[0,0,0],"size":[1,1,1],"uv":[0,0]}]}]}]}

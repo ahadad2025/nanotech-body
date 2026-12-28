@@ -1,0 +1,41 @@
+{
+ "format_version": "1.26.70",
+ "minecraft:block": {
+  "description": {
+   "identifier": "nanotech:trail_mark",
+   "menu_category": {
+    "category": "none"
+   },
+   "states": {
+    "nanotech:kind": [
+     0,
+     1
+    ]
+   }
+  },
+  "components": {
+   "minecraft:material_instances": {
+    "*": {
+     "texture": "netherrack",
+     "render_method": "opaque"
+    }
+   },
+   "minecraft:map_color": "#191919",
+   "minecraft:geometry": "minecraft:geometry.full_block",
+   "minecraft:destructible_by_mining": {
+    "base_time_to_destroy": 1.2
+   },
+   "minecraft:destructible_by_explosion": {
+    "explosion_resistance": 4.2
+   },
+   "minecraft:tick": {
+    "interval_range": [
+     20,
+     20
+    ],
+    "looping": true
+   },
+   "nanotech:trail": {}
+  }
+ }
+}

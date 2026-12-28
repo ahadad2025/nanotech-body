@@ -1,0 +1,13 @@
+{
+ "format_version": "1.13.0",
+ "minecraft:scatter_feature": {
+  "description": {
+   "identifier": "nanotech:end_camp_0_east"
+  },
+  "places_feature": "nanotech:end_camp_0_east_whole",
+  "iterations": 1,
+  "x": -5,
+  "y": 0,
+  "z": 5
+ }
+}

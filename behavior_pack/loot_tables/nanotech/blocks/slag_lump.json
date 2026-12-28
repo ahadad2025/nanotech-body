@@ -1,0 +1,1 @@
+{"pools":[{"rolls":1,"conditions":[{"condition":"match_tool","minecraft:match_tool_filter_all":["minecraft:is_pickaxe"]}],"entries":[{"type":"item","name":"nanotech:hot_slag","weight":1,"functions":[{"function":"set_count","count":{"min":1,"max":2}}]}]}]}

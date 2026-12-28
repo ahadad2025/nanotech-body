@@ -1,0 +1,12 @@
+{
+ "format_version": "1.21.40",
+ "minecraft:structure_template_feature": {
+  "description": {
+   "identifier": "nanotech:mended_portal_0_west_whole"
+  },
+  "structure_name": "nanotech:mended_portal_0",
+  "adjustment_radius": 0,
+  "facing_direction": "west",
+  "constraints": {}
+ }
+}

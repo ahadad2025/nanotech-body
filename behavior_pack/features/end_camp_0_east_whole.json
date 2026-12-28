@@ -1,0 +1,12 @@
+{
+ "format_version": "1.21.40",
+ "minecraft:structure_template_feature": {
+  "description": {
+   "identifier": "nanotech:end_camp_0_east_whole"
+  },
+  "structure_name": "nanotech:end_camp_0",
+  "adjustment_radius": 0,
+  "facing_direction": "east",
+  "constraints": {}
+ }
+}

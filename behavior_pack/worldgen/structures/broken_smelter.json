@@ -1,0 +1,1 @@
+{"format_version":"1.21.20","minecraft:jigsaw":{"description":{"identifier":"nanotech:broken_smelter"},"biome_filters":[{"test":"has_biome_tag","operator":"==","value":"burnt_bloom"}],"step":"underground_structures","terrain_adaptation":"none","start_pool":"nanotech:broken_smelter","max_depth":1,"start_height":{"type":"uniform","min":{"absolute":60},"max":{"absolute":76}}}}

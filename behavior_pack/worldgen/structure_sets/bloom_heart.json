@@ -1,0 +1,1 @@
+{"format_version":"1.21.20","minecraft:structure_set":{"description":{"identifier":"nanotech:bloom_heart"},"placement":{"type":"minecraft:random_spread","spacing":10,"separation":4,"salt":119561,"spread_type":"linear"},"structures":[{"structure":"nanotech:bloom_heart","weight":1}]}}

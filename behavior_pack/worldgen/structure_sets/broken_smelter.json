@@ -1,0 +1,1 @@
+{"format_version":"1.21.20","minecraft:structure_set":{"description":{"identifier":"nanotech:broken_smelter"},"placement":{"type":"minecraft:random_spread","spacing":9,"separation":4,"salt":122713,"spread_type":"linear"},"structures":[{"structure":"nanotech:broken_smelter","weight":1}]}}

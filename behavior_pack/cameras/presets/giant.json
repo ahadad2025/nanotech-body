@@ -1,0 +1,1 @@
+{"format_version":"1.26.50","minecraft:camera_preset":{"identifier":"nanotech:giant","inherit_from":"minecraft:follow_orbit","radius":10.0,"entity_offset":[0.0,2.43,0.0],"control_scheme":"locked_player_relative_strafe"}}

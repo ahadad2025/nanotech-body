@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_shaped":{"description":{"identifier":"nanotech:cube_bloom_on_a_stick"},"tags":["crafting_table"],"unlock":[{"item":"nanotech:cube_bloom"}],"pattern":["# "," X"],"key":{"#":{"item":"minecraft:fishing_rod"},"X":{"item":"nanotech:cube_bloom"}},"result":{"item":"nanotech:cube_bloom_on_a_stick","count":1}}}

@@ -1,0 +1,1 @@
+{"format_version":"1.21.40","minecraft:single_block_feature":{"description":{"identifier":"nanotech:moss_light"},"places_block":{"name":"nanotech:bloom_moss","states":{"nanotech:lit":true}},"enforce_placement_rules":false,"enforce_survivability_rules":false,"may_replace":["nanotech:bloom_moss"]}}

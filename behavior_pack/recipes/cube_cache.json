@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_shaped":{"description":{"identifier":"nanotech:cube_cache"},"tags":["crafting_table"],"unlock":[{"item":"nanotech:seed_nanites"}],"pattern":["ISI","ICI"],"key":{"I":{"item":"minecraft:iron_ingot"},"S":{"item":"nanotech:seed_nanites"},"C":{"item":"minecraft:chest"}},"result":{"item":"nanotech:cube_cache","count":1}}}

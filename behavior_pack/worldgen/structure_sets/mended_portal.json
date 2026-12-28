@@ -1,0 +1,21 @@
+{
+ "format_version": "1.21.20",
+ "minecraft:structure_set": {
+  "description": {
+   "identifier": "nanotech:mended_portal"
+  },
+  "placement": {
+   "type": "minecraft:random_spread",
+   "spacing": 48,
+   "separation": 18,
+   "salt": 122721,
+   "spread_type": "linear"
+  },
+  "structures": [
+   {
+    "structure": "nanotech:mended_portal",
+    "weight": 1
+   }
+  ]
+ }
+}

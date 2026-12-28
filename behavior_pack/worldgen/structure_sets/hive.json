@@ -1,0 +1,1 @@
+{"format_version":"1.21.20","minecraft:structure_set":{"description":{"identifier":"nanotech:hive"},"placement":{"type":"minecraft:random_spread","spacing":8,"separation":3,"salt":119562,"spread_type":"linear"},"structures":[{"structure":"nanotech:hive","weight":1}]}}

@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_shaped":{"description":{"identifier":"nanotech:shard_glass"},"tags":["crafting_table"],"unlock":[{"item":"nanotech:shardling_crystal"}],"pattern":[" G ","GCG"," G "],"key":{"G":{"item":"minecraft:glass"},"C":{"item":"nanotech:shardling_crystal"}},"result":{"item":"nanotech:shard_glass","count":4}}}

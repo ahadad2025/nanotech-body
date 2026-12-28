@@ -1,0 +1,1 @@
+{"format_version":"1.26.70","minecraft:item":{"description":{"identifier":"nanotech:swarm_heart","menu_category":{"category":"items"}},"components":{"minecraft:icon":"nanotech_swarm_heart","minecraft:display_name":{"value":"item.nanotech:swarm_heart.name"},"minecraft:max_stack_size":64,"minecraft:fire_resistant":{"value":true},"minecraft:rarity":"epic"}}}

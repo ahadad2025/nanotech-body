@@ -1,0 +1,12 @@
+{
+ "format_version": "1.21.40",
+ "minecraft:sequence_feature": {
+  "description": {
+   "identifier": "nanotech:last_camp_here"
+  },
+  "features": [
+   "nanotech:last_camp_mark_gone",
+   "nanotech:last_camp"
+  ]
+ }
+}

@@ -1,0 +1,1 @@
+{"format_version":"1.21.40","minecraft:ore_feature":{"description":{"identifier":"nanotech:burnt_debris_small"},"count":2,"replace_rules":[{"places_block":"minecraft:ancient_debris","may_replace":["nanotech:slagcrust","nanotech:glowing_slagcrust"]}]}}

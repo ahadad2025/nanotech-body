@@ -1,0 +1,1 @@
+{"format_version":"1.13.0","minecraft:scatter_feature":{"description":{"identifier":"nanotech:rooted_round"},"places_feature":"nanotech:rooted_hanging","iterations":24,"x":{"distribution":"triangle","extent":[-3,3]},"y":{"distribution":"uniform","extent":[-1,1]},"z":{"distribution":"triangle","extent":[-3,3]}}}
