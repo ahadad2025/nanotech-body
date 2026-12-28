@@ -1,37 +1,73 @@
 package nanotechbody.client;
 
-import nanotechbody.Txt;
-import java.util.ArrayList;
-import java.util.List;
-
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.InputConstants.Key;
+import com.mojang.blaze3d.platform.InputConstants.Type;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import nanotechbody.Txt;
+import nanotechbody.base.BaseItems;
+import nanotechbody.bloom.Bloom;
+import nanotechbody.client.base.BaseScreen;
+import nanotechbody.client.base.ClientDomes;
+import nanotechbody.client.look.FirstSteps;
+import nanotechbody.client.look.ListenLook;
+import nanotechbody.client.look.MarkerLook;
 import nanotechbody.client.look.ScanPulse;
+import nanotechbody.client.look.SentryView;
+import nanotechbody.client.look.SwarmShotLook;
+import nanotechbody.client.pickup.PickupScreen;
+import nanotechbody.client.water.WaterClient;
 import nanotechbody.form.ClimbRules;
 import nanotechbody.form.DecoyRules;
+import nanotechbody.form.EnergyRules;
 import nanotechbody.form.FormRules;
 import nanotechbody.form.FormSwitch;
+import nanotechbody.form.GrappleRules;
 import nanotechbody.form.Inside;
 import nanotechbody.form.InsideKind;
-import nanotechbody.form.Gestures;
 import nanotechbody.form.KineticRules;
 import nanotechbody.form.NanoAttachments;
 import nanotechbody.form.NanoFeatures;
 import nanotechbody.form.NanoForm;
 import nanotechbody.form.NanoState;
+import nanotechbody.form.NanoUse;
+import nanotechbody.form.RiptideRules;
 import nanotechbody.form.SizeRules;
 import nanotechbody.form.SuitEnchants;
+import nanotechbody.form.SuitEnchants.Part;
+import nanotechbody.form.SwarmShotRules;
+import nanotechbody.form.Upgrades;
+import nanotechbody.form.Upgrades.Track;
+import nanotechbody.item.NanoItems;
+import nanotechbody.lost.StepBack;
 import nanotechbody.net.NanoPayloads;
 import nanotechbody.server.NanoServer;
+import nanotechbody.server.SuitEnchanting;
+import nanotechbody.server.UpgradeServer;
+import nanotechbody.water.HeldWater;
+import nanotechbody.water.WaterRules;
+import nanotechbody.water.WaterShape;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.ScrollWheelHandler;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.Entity;
@@ -45,6 +81,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import org.joml.Vector2i;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -1056,116 +1093,283 @@ public final class PowerWheel extends Screen {
 	 * one), the pocket and the lightning rod's switch beside the things they go with, your nanites' switches (what an empty
 	 * hand's clicks do, junk, keeping items), and the upgrades.
 	 */
-	static List<Slot> insideSlots(final LocalPlayer player) {
-		final List<Slot> slots = new ArrayList<>();
-		final Inside inside = Inside.of(player);
-		// (1.18.0) a page of their own when it all fits on one; else a page each for the tools, the weapons and the rest
+	static List<PowerWheel.Slot> insideSlots(final LocalPlayer player) {
+		List<PowerWheel.Slot> slots = new ArrayList<>();
+		Inside inside = Inside.of(player);
 		int things = 0;
+
 		for (InsideKind kind : InsideKind.values()) {
 			things += inside.get(kind).isEmpty() ? 0 : 1;
 		}
-		final boolean split = things + (inside.get(InsideKind.SHULKER_BOX).isEmpty() ? 0 : 1) + (inside.get(InsideKind.LIGHTNING_ROD).isEmpty() ? 0 : 1) > MOST;
+
+		boolean split = things
+				+ (inside.get(InsideKind.SHULKER_BOX).isEmpty() ? 0 : 1)
+				+ (inside.get(InsideKind.LIGHTNING_ROD).isEmpty() ? 0 : 1)
+				+ (inside.get(InsideKind.HEAT).isEmpty() ? 0 : 1)
+			> 8;
+
 		for (InsideKind kind : InsideKind.values()) {
-			final ItemStack stack = inside.get(kind);
-			if (stack.isEmpty()) {
-				continue;
+			ItemStack stack = inside.get(kind);
+			if (!stack.isEmpty()) {
+				put(
+					slots,
+					insidePlace(kind, split, 0),
+					new PowerWheel.Slot(
+						stack.getHoverName().getString(),
+						Txt.s("wheel.inside.take_out", "Pick it to take it out (into your hand if it's empty).", new Object[0]),
+						null,
+						stack.copy(),
+						() -> NanoInput.send(new NanoPayloads.InsideAct(0, kind.ordinal())),
+						null,
+						null,
+						wearLine(stack)
+					)
+				);
 			}
-			put(slots, insidePlace(kind, split, 0), new Slot(stack.getHoverName().getString(), Txt.s("wheel.inside.take_out", "Pick it to take it out (into your hand if it's empty)."),
-				null, stack.copy(), () -> NanoInput.send(new NanoPayloads.InsideAct(NanoPayloads.InsideAct.TAKE_OUT, kind.ordinal())), null, null,
-				wearLine(stack)));
 		}
-		// (what you wear counts as taken in, but there's nothing to do with it here: the page's summary counts it)
+
 		if (slots.isEmpty()) {
-			put(slots, INSIDE, new Slot(Txt.s("wheel.inside.nothing", "Nothing inside yet"), howToTakeIn(), null, icon(Items.SHULKER_SHELL), () -> { }));
+			put(
+				slots,
+				900,
+				new PowerWheel.Slot(Txt.s("wheel.inside.nothing", "Nothing inside yet", new Object[0]), howToTakeIn(), null, icon(Items.SHULKER_SHELL), () -> {})
+			);
 		}
-		// a shulker box inside: a pocket you carry
+
 		if (!inside.get(InsideKind.SHULKER_BOX).isEmpty()) {
-			put(slots, insidePlace(InsideKind.SHULKER_BOX, split, 1), new Slot(Txt.s("wheel.inside.pocket", "Open the pocket"), Txt.s("wheel.inside.pocket.does",
-				"The shulker box inside you is a pocket: its 27 slots open above your inventory, shift-click both ways. (Your inventory has a button for it too.)"),
-				null, inside.get(InsideKind.SHULKER_BOX).copy(), () -> NanoInput.send(new NanoPayloads.InsideAct(NanoPayloads.InsideAct.POCKET, 0))).tagged(Txt.s("wheel.inside.tag.pocket", "Pocket")));
+			put(
+				slots,
+				insidePlace(InsideKind.SHULKER_BOX, split, 1),
+				new PowerWheel.Slot(
+						Txt.s("wheel.inside.pocket", "Open the pocket", new Object[0]),
+						Txt.s(
+							"wheel.inside.pocket.does",
+							"The shulker box inside you is a pocket: its 27 slots open above your inventory, shift-click both ways. (Your inventory has a button for it too.)",
+							new Object[0]
+						),
+						null,
+						inside.get(InsideKind.SHULKER_BOX).copy(),
+						() -> NanoInput.send(new NanoPayloads.InsideAct(5, 0))
+					)
+					.tagged(Txt.s("wheel.inside.tag.pocket", "Pocket", new Object[0]))
+			);
 		}
-		// what an empty hand's right-click does: the grapple, or something inside (shown once there's a choice)
-		final List<Integer> choices = new ArrayList<>();
-		for (int choice : nanotechbody.form.NanoUse.CHOICES) {
-			final InsideKind kind = nanotechbody.form.NanoUse.kind(choice);
+
+		List<Integer> choices = new ArrayList<>();
+
+		for (int choice : NanoUse.CHOICES) {
+			InsideKind kind = NanoUse.kind(choice);
 			if (kind == null || !inside.get(kind).isEmpty()) {
 				choices.add(choice);
 			}
 		}
+
 		if (choices.size() > 1) {
-			// one slot, showing what it does now: picking it goes on to the next
-			final int now = nanotechbody.form.NanoUse.choice(player);
-			final int next = choices.get((Math.max(0, choices.indexOf(now)) + 1) % choices.size());
-			final InsideKind kind = nanotechbody.form.NanoUse.kind(now);
-			put(slots, NANITES + 1, new Slot(rightClickName(now), rightClickDoes(now), null, kind == null ? icon(Items.LEAD) : inside.get(kind).copy(),
-				() -> NanoInput.send(new NanoPayloads.InsideAct(NanoPayloads.InsideAct.RIGHT_CLICK, next)), null, null,
-				Txt.s("wheel.inside.right_click.next", "Pick it to switch to %s.", rightClickShort(next))).tagged(Txt.s("wheel.inside.tag.right_click", "Right-click")));
+			int now = NanoUse.choice(player);
+			int next = choices.get((Math.max(0, choices.indexOf(now)) + 1) % choices.size());
+			InsideKind kind = NanoUse.kind(now);
+			put(
+				slots,
+				1001,
+				new PowerWheel.Slot(
+						rightClickName(now),
+						rightClickDoes(now),
+						null,
+						kind == null ? icon(Items.LEAD) : inside.get(kind).copy(),
+						() -> NanoInput.send(new NanoPayloads.InsideAct(2, next)),
+						null,
+						null,
+						Txt.s("wheel.inside.right_click.next", "Pick it to switch to %s.", new Object[]{rightClickShort(next)})
+					)
+					.tagged(Txt.s("wheel.inside.tag.right_click", "Right-click", new Object[0]))
+			);
 		}
-		// with a spear inside: what an empty hand's left-click does (a jab with it, or the blade)
+
 		if (!inside.get(InsideKind.SPEAR).isEmpty()) {
-			final boolean jab = inside.leftClick() != nanotechbody.form.NanoUse.LEFT_BLADE;
-			put(slots, NANITES + 2, new Slot(jab ? Txt.s("wheel.inside.left_click.spear", "Left-click: spear jab") : Txt.s("wheel.inside.left_click.blade", "Left-click: blade"),
-				jab ? Txt.s("wheel.inside.left_click.spear.does",
-					"Your empty hand's left-click jabs with the spear inside you: it reaches farther (but not right up close), goes through everything in a line, and its Lunge pushes you forward. A click at a block still digs it.")
-					: Txt.s("wheel.inside.left_click.blade.does", "Your empty hand's left-click swings the blade, as with no spear inside."),
-				null, jab ? inside.get(InsideKind.SPEAR).copy() : icon(Items.IRON_SWORD),
-				() -> NanoInput.send(new NanoPayloads.InsideAct(NanoPayloads.InsideAct.LEFT_CLICK,
-					jab ? nanotechbody.form.NanoUse.LEFT_BLADE : nanotechbody.form.NanoUse.LEFT_SPEAR)), null, null,
-				Txt.s("wheel.inside.right_click.next", "Pick it to switch to %s.", jab ? Txt.s("wheel.inside.left_click.short.blade", "the blade")
-					: Txt.s("wheel.inside.left_click.short.spear", "the spear jab"))).tagged(Txt.s("wheel.inside.tag.left_click", "Left-click")));
+			boolean jab = inside.leftClick() != 1;
+			put(
+				slots,
+				1002,
+				new PowerWheel.Slot(
+						jab
+							? Txt.s("wheel.inside.left_click.spear", "Left-click: spear jab", new Object[0])
+							: Txt.s("wheel.inside.left_click.blade", "Left-click: blade", new Object[0]),
+						jab
+							? Txt.s(
+								"wheel.inside.left_click.spear.does",
+								"Your empty hand's left-click jabs with the spear inside you: it reaches farther (but not right up close), goes through everything in a line, and its Lunge pushes you forward. A click at a block still digs it.",
+								new Object[0]
+							)
+							: Txt.s("wheel.inside.left_click.blade.does", "Your empty hand's left-click swings the blade, as with no spear inside.", new Object[0]),
+						null,
+						jab ? inside.get(InsideKind.SPEAR).copy() : icon(Items.IRON_SWORD),
+						() -> NanoInput.send(new NanoPayloads.InsideAct(4, jab ? 1 : 0)),
+						null,
+						null,
+						Txt.s(
+							"wheel.inside.right_click.next",
+							"Pick it to switch to %s.",
+							new Object[]{
+								jab
+									? Txt.s("wheel.inside.left_click.short.blade", "the blade", new Object[0])
+									: Txt.s("wheel.inside.left_click.short.spear", "the spear jab", new Object[0])
+							}
+						)
+					)
+					.tagged(Txt.s("wheel.inside.tag.left_click", "Left-click", new Object[0]))
+			);
 		}
-		// 1.12.0: eating junk, and what counts as junk
-		final boolean eating = NanoAttachments.get(player).switchedOn(NanoFeatures.JUNK);
-		put(slots, NANITES + 3, new Slot(Txt.s("wheel.inside.junk", "Eat junk"), Txt.s("wheel.inside.junk.does",
-			"You keep one stack of each kind of junk; what you pick up past that, your nanites eat (cobblestone, dirt, gravel and such)."),
-			null, icon(Items.COBBLESTONE), () -> NanoInput.send(new NanoPayloads.Toggle(NanoFeatures.JUNK, !eating)), null, eating,
-			eating ? Txt.s("wheel.enchant_on", "On: pick it to switch it off.") : Txt.s("wheel.enchant_off", "Off: pick it to switch it on."))
-			.tagged(Txt.s("wheel.inside.tag.junk", "Eat junk")));
-		put(slots, NANITES + 4, new Slot(Txt.s("wheel.inside.pickup", "What they pick up"), Txt.s("wheel.inside.pickup.does",
-			"Every kind of thing in the game: what your nanites draw in to you, what they leave alone, and what they eat."), null, icon(Items.HOPPER),
-			() -> Minecraft.getInstance().gui.setScreen(new nanotechbody.client.pickup.PickupScreen(null))));
-		// 1.14.0: a lightning rod inside: whether it draws a storm's lightning to you
+
+		boolean eating = NanoAttachments.get(player).switchedOn(68719476736L);
+		put(
+			slots,
+			1003,
+			new PowerWheel.Slot(
+					Txt.s("wheel.inside.junk", "Eat junk", new Object[0]),
+					Txt.s(
+						"wheel.inside.junk.does",
+						"You keep one stack of each kind of junk; what you pick up past that, your nanites eat (cobblestone, dirt, gravel and such).",
+						new Object[0]
+					),
+					null,
+					icon(Items.COBBLESTONE),
+					() -> NanoInput.send(new NanoPayloads.Toggle(68719476736L, !eating)),
+					null,
+					eating,
+					eating
+						? Txt.s("wheel.enchant_on", "On: pick it to switch it off.", new Object[0])
+						: Txt.s("wheel.enchant_off", "Off: pick it to switch it on.", new Object[0])
+				)
+				.tagged(Txt.s("wheel.inside.tag.junk", "Eat junk", new Object[0]))
+		);
+		put(
+			slots,
+			1004,
+			new PowerWheel.Slot(
+				Txt.s("wheel.inside.pickup", "What they pick up", new Object[0]),
+				Txt.s(
+					"wheel.inside.pickup.does",
+					"Every kind of thing in the game: what your nanites draw in to you, what they leave alone, and what they eat.",
+					new Object[0]
+				),
+				null,
+				icon(Items.HOPPER),
+				() -> Minecraft.getInstance().gui.setScreen(new PickupScreen(null))
+			)
+		);
 		if (!inside.get(InsideKind.LIGHTNING_ROD).isEmpty()) {
-			final boolean drawing = NanoAttachments.get(player).switchedOn(NanoFeatures.LIGHTNING);
-			put(slots, insidePlace(InsideKind.LIGHTNING_ROD, split, 1), new Slot(Txt.s("wheel.inside.lightning", "Draw lightning"), Txt.s("wheel.inside.lightning.does",
-				"In a thunderstorm, out under the sky, lightning near you strikes you instead: the rod grounds it, and it overcharges you."
-					+ " Off: the rod only grounds what happens to hit you."),
-				null, inside.get(InsideKind.LIGHTNING_ROD).copy(), () -> NanoInput.send(new NanoPayloads.Toggle(NanoFeatures.LIGHTNING, !drawing)), null, drawing,
-				drawing ? Txt.s("wheel.enchant_on", "On: pick it to switch it off.") : Txt.s("wheel.enchant_off", "Off: pick it to switch it on."))
-				.tagged(Txt.s("wheel.inside.tag.lightning", "Lightning")));
+			boolean drawing = NanoAttachments.get(player).switchedOn(1099511627776L);
+			put(
+				slots,
+				insidePlace(InsideKind.LIGHTNING_ROD, split, 1),
+				new PowerWheel.Slot(
+						Txt.s("wheel.inside.lightning", "Draw lightning", new Object[0]),
+						Txt.s(
+							"wheel.inside.lightning.does",
+							"In a thunderstorm, out under the sky, lightning near you strikes you instead: the rod grounds it, and it overcharges you. Off: the rod only grounds what happens to hit you.",
+							new Object[0]
+						),
+						null,
+						inside.get(InsideKind.LIGHTNING_ROD).copy(),
+						() -> NanoInput.send(new NanoPayloads.Toggle(1099511627776L, !drawing)),
+						null,
+						drawing,
+						drawing
+							? Txt.s("wheel.enchant_on", "On: pick it to switch it off.", new Object[0])
+							: Txt.s("wheel.enchant_off", "Off: pick it to switch it on.", new Object[0])
+					)
+					.tagged(Txt.s("wheel.inside.tag.lightning", "Lightning", new Object[0]))
+			);
 		}
-		// 1.14.0: the upgrades fed to your nanites, a slot for each track: its level, what it does now and next, and what the
-		// next level eats (picking it feeds it from your inventory)
-		final int packed = nanotechbody.form.Upgrades.of(player);
-		final boolean free = !nanotechbody.form.EnergyRules.fair(player);
-		for (nanotechbody.form.Upgrades.Track track : nanotechbody.form.Upgrades.Track.values()) {
-			final int level = nanotechbody.form.Upgrades.level(packed, track);
-			final boolean best = level >= nanotechbody.form.Upgrades.TOP;
-			final int cost = track.nextCost(level);
-			// (1.29.0: from III the next level eats a Swarm Heart)
-			final net.minecraft.world.item.Item eats = best ? track.food : track.nextFood(level);
-			final int have = player.getInventory().countItem(eats);
-			final String name = nanotechbody.server.UpgradeServer.name(track).getString();
-			final String food = new ItemStack(eats).getHoverName().getString();
-			String does = level == 0 ? Txt.s("wheel.upgrade.none", "Not fed yet: %s.", nanotechbody.server.UpgradeServer.effect(track, 0).getString())
-				: Txt.s("wheel.upgrade.now", "Now: %s.", nanotechbody.server.UpgradeServer.effect(track, level).getString());
+
+		if (!inside.get(InsideKind.HEAT).isEmpty()) {
+			boolean hot = NanoAttachments.get(player).switchedOn(4398046511104L);
+			put(
+				slots,
+				insidePlace(InsideKind.HEAT, split, 1),
+				new PowerWheel.Slot(
+						Txt.s("wheel.inside.heat", "Smelt what I dig", new Object[0]),
+						Txt.s(
+							"wheel.inside.heat.does",
+							"What your bare nanite hand digs comes out smelted, as a furnace would make it: iron from iron ore, stone from cobblestone, glass from sand. Each costs a little energy; without any it comes out raw.",
+							new Object[0]
+						),
+						null,
+						inside.get(InsideKind.HEAT).copy(),
+						() -> NanoInput.send(new NanoPayloads.Toggle(4398046511104L, !hot)),
+						null,
+						hot,
+						hot
+							? Txt.s("wheel.enchant_on", "On: pick it to switch it off.", new Object[0])
+							: Txt.s("wheel.enchant_off", "Off: pick it to switch it on.", new Object[0])
+					)
+					.tagged(Txt.s("wheel.inside.tag.heat", "Heat", new Object[0]))
+			);
+		}
+
+		int packed = Upgrades.of(player);
+		boolean free = !EnergyRules.fair(player);
+
+		for (Track track : Track.values()) {
+			int level = Upgrades.level(packed, track);
+			boolean best = level >= 4;
+			int cost = track.nextCost(level);
+			Item eats = best ? track.food : track.nextFood(level);
+			int have = player.getInventory().countItem(eats);
+			String name = UpgradeServer.name(track).getString();
+			String food = new ItemStack(eats).getHoverName().getString();
+			String does = level == 0
+				? Txt.s("wheel.upgrade.none", "Not fed yet: %s.", new Object[]{UpgradeServer.effect(track, 0).getString()})
+				: Txt.s("wheel.upgrade.now", "Now: %s.", new Object[]{UpgradeServer.effect(track, level).getString()});
 			if (!best) {
-				does += " " + Txt.s("wheel.upgrade.next", "Next: %s.", nanotechbody.server.UpgradeServer.effect(track, level + 1).getString());
+				does = does + " " + Txt.s("wheel.upgrade.next", "Next: %s.", new Object[]{UpgradeServer.effect(track, level + 1).getString()});
 			}
-			final String whyNot = best ? Txt.s("wheel.upgrade.best", "As good as it gets")
-				: !player.isCreative() && have < cost ? Txt.s("wheel.upgrade.needs", "Needs %s %s (you have %s)", cost, food, have) : null;
-			final String note = free ? Txt.s("wheel.upgrade.free", "Upgrades count where powers cost energy (not here).")
-				: best ? null : Txt.s("wheel.upgrade.feed", "Pick it to feed your nanites %s %s.", cost, food);
-			put(slots, UPGRADES + track.ordinal(), new Slot(level == 0 ? name : name + " " + nanotechbody.server.UpgradeServer.roman(level), does, whyNot, new ItemStack(eats),
-				() -> NanoInput.send(new NanoPayloads.InsideAct(NanoPayloads.InsideAct.FEED, track.ordinal())), null, null, note)
-				.tagged(name)); // (its own name under it: five boxes all saying "Upgrade" told you nothing)
+
+			String whyNot = best
+				? Txt.s("wheel.upgrade.best", "As good as it gets", new Object[0])
+				: (!player.isCreative() && have < cost ? Txt.s("wheel.upgrade.needs", "Needs %s %s (you have %s)", new Object[]{cost, food, have}) : null);
+			String note = free
+				? Txt.s("wheel.upgrade.free", "Upgrades count where powers cost energy (not here).", new Object[0])
+				: (best ? null : Txt.s("wheel.upgrade.feed", "Pick it to feed your nanites %s %s.", new Object[]{cost, food}));
+			put(
+				slots,
+				1100 + track.ordinal(),
+				new PowerWheel.Slot(
+						level == 0 ? name : name + " " + UpgradeServer.roman(level),
+						does,
+						whyNot,
+						new ItemStack(eats),
+						() -> NanoInput.send(new NanoPayloads.InsideAct(6, track.ordinal())),
+						null,
+						null,
+						note
+					)
+					.tagged(name)
+			);
 		}
-		final boolean keep = inside.keep();
-		put(slots, NANITES + 5, new Slot(Txt.s("wheel.inside.keep", "Keep items with nanites"), Txt.s("wheel.inside.keep.does",
-			"Taking your nanites out, what's inside them stays with them (on the Nanites item, for when you take them in again)."
-				+ " Off: it comes out into your inventory."), null, icon(Items.ENDER_CHEST),
-			() -> NanoInput.send(new NanoPayloads.InsideAct(NanoPayloads.InsideAct.KEEP, keep ? 0 : 1)), null, keep,
-			keep ? Txt.s("wheel.enchant_on", "On: pick it to switch it off.") : Txt.s("wheel.enchant_off", "Off: pick it to switch it on.")).tagged(Txt.s("wheel.inside.tag.keep", "Keep items")));
+
+		boolean keep = inside.keep();
+		put(
+			slots,
+			1005,
+			new PowerWheel.Slot(
+					Txt.s("wheel.inside.keep", "Keep items with nanites", new Object[0]),
+					Txt.s(
+						"wheel.inside.keep.does",
+						"Taking your nanites out, what's inside them stays with them (on the Nanites item, for when you take them in again). Off: it comes out into your inventory.",
+						new Object[0]
+					),
+					null,
+					icon(Items.ENDER_CHEST),
+					() -> NanoInput.send(new NanoPayloads.InsideAct(1, keep ? 0 : 1)),
+					null,
+					keep,
+					keep
+						? Txt.s("wheel.enchant_on", "On: pick it to switch it off.", new Object[0])
+						: Txt.s("wheel.enchant_off", "Off: pick it to switch it on.", new Object[0])
+				)
+				.tagged(Txt.s("wheel.inside.tag.keep", "Keep items", new Object[0]))
+		);
 		return slots;
 	}
 
@@ -1314,264 +1518,826 @@ public final class PowerWheel extends Screen {
 		return all;
 	}
 
-	private static List<Slot> slotsFor(final LocalPlayer player, final NanoState state) {
-		final NanoForm form = state.form();
-		final List<Slot> slots = new ArrayList<>();
-		final boolean grounded = player.onGround();
-		final boolean wet = player.isInWater();
-		final boolean riding = player.isPassenger();
-		final String busy = riding ? Txt.s("wheel.busy.riding", "Not while riding something") : wet ? Txt.s("wheel.busy.water", "Not in water") : null;
-		final String crouch = key(Minecraft.getInstance().options.keyShift);
-		final String jump = key(Minecraft.getInstance().options.keyJump);
-
-		// back to your own body
+	private static List<PowerWheel.Slot> slotsFor(final LocalPlayer player, final NanoState state) {
+		NanoForm form = state.form();
+		List<PowerWheel.Slot> slots = new ArrayList<>();
+		boolean grounded = player.onGround();
+		boolean wet = player.isInWater();
+		boolean riding = player.isPassenger();
+		String busy = riding
+			? Txt.s("wheel.busy.riding", "Not while riding something", new Object[0])
+			: (wet ? Txt.s("wheel.busy.water", "Not in water", new Object[0]) : null);
+		String crouch = key(Minecraft.getInstance().options.keyShift);
+		String jump = key(Minecraft.getInstance().options.keyJump);
 		switch (form) {
-			case BALL -> put(slots, MOVE + 6, new Slot(Txt.s("wheel.stand_up", "Stand up"), Txt.s("wheel.stand_up.does", "Back on your feet."), null, icon(Items.SLIME_BALL), () -> act(NanoPayloads.Action.UNBALL))
-				.quick(Txt.s("wheel.tap", "tap %s", crouch)));
-			case SWARM -> put(slots, BODY, new Slot(Txt.s("wheel.pull_together", "Pull together"), Txt.s("wheel.back_into_body", "Back into your body."), null, icon(Items.AMETHYST_SHARD),
-				() -> act(NanoPayloads.Action.UNSWARM)).quick(NanoInput.SWARM_KEY.isUnbound() ? crouch + " + " + jump : press(NanoInput.SWARM_KEY)));
-			case THRUST -> put(slots, MOVE, new Slot(Txt.s("wheel.thrusters_off", "Thrusters off"), Txt.s("wheel.thrusters_off.does", "Cut the jets (the glider or a soft landing catches you)."), null,
-				icon(Items.FIREWORK_ROCKET), () -> act(NanoPayloads.Action.UNTHRUST)).quick(Txt.s("wheel.twice", "%s twice", jump)));
-			case CLIMB -> put(slots, MOVE + 2, new Slot(Txt.s("wheel.let_go", "Let go"), Txt.s("wheel.let_go_wall", "Let go of the wall."), null, icon(Items.LADDER), () -> act(NanoPayloads.Action.UNCLIMB))
-				.quick(crouch));
-			case MOB -> put(slots, BODY + 1, new Slot(Txt.s("wheel.change_back", "Change back"), Txt.s("wheel.back_into_own_body", "Back into your own body."), null, icon(Items.PLAYER_HEAD),
-				() -> act(NanoPayloads.Action.UNMOB)).quick(NanoInput.COPY_KEY.isUnbound() ? Txt.s("wheel.double_tap_away", "double-tap %s looking away", crouch)
-					: Txt.s("wheel.key_looking_away", "press %s looking away", key(NanoInput.COPY_KEY))));
-			case BLOCK -> put(slots, BODY + 1, new Slot(Txt.s("wheel.change_back", "Change back"), Txt.s("wheel.back_into_own_body", "Back into your own body."), null, icon(Items.PLAYER_HEAD),
-				() -> act(NanoPayloads.Action.UNDISGUISE)).quick(NanoInput.COPY_KEY.isUnbound() ? Txt.s("wheel.double_tap", "double-tap %s", crouch)
-					: press(NanoInput.COPY_KEY)));
-			case WALL -> put(slots, FIGHT, new Slot(Txt.s("wheel.pull_wall_in", "Pull the wall in"), Txt.s("wheel.back_into_body", "Back into your body."), null, icon(Items.SHIELD),
-				() -> act(NanoPayloads.Action.UNWALL)).quick(Txt.s("wheel.let_go_of", "let go of %s", key(NanoInput.WALL_KEY))));
-			case GRAPPLE -> put(slots, MOVE + 3, new Slot(Txt.s("wheel.let_go", "Let go"), Txt.s("wheel.let_go_grapple", "Let go of the grapple arm's hold."), null, icon(Items.LEAD),
-				() -> act(NanoPayloads.Action.UNGRAPPLE)).quick(Txt.s("wheel.let_go_of", "let go of %s", key(Minecraft.getInstance().options.keyUse))));
-			case PLATFORM -> put(slots, MOVE + 5, new Slot(Txt.s("wheel.platform_in", "Take the platform in"), Txt.s("wheel.platform_in.does",
-				"Back onto your own legs (in the air, a soft landing catches you)."), null, icon(Items.SCAFFOLDING),
-				() -> act(NanoPayloads.Action.UNPLATFORM)).quick(Txt.s("wheel.twice", "%s twice", jump)));
-			default -> {
-			}
+			case BALL:
+				put(
+					slots,
+					106,
+					new PowerWheel.Slot(
+							Txt.s("wheel.stand_up", "Stand up", new Object[0]),
+							Txt.s("wheel.stand_up.does", "Back on your feet.", new Object[0]),
+							null,
+							icon(Items.SLIME_BALL),
+							() -> act(5)
+						)
+						.quick(Txt.s("wheel.tap", "tap %s", new Object[]{crouch}))
+				);
+				break;
+			case SWARM:
+				put(
+					slots,
+					200,
+					new PowerWheel.Slot(
+							Txt.s("wheel.pull_together", "Pull together", new Object[0]),
+							Txt.s("wheel.back_into_body", "Back into your body.", new Object[0]),
+							null,
+							icon(Items.AMETHYST_SHARD),
+							() -> act(7)
+						)
+						.quick(NanoInput.SWARM_KEY.isUnbound() ? crouch + " + " + jump : press(NanoInput.SWARM_KEY))
+				);
+				break;
+			case THRUST:
+				put(
+					slots,
+					100,
+					new PowerWheel.Slot(
+							Txt.s("wheel.thrusters_off", "Thrusters off", new Object[0]),
+							Txt.s("wheel.thrusters_off.does", "Cut the jets (the glider or a soft landing catches you).", new Object[0]),
+							null,
+							icon(Items.FIREWORK_ROCKET),
+							() -> act(12)
+						)
+						.quick(Txt.s("wheel.twice", "%s twice", new Object[]{jump}))
+				);
+				break;
+			case CLIMB:
+				put(
+					slots,
+					102,
+					new PowerWheel.Slot(
+							Txt.s("wheel.let_go", "Let go", new Object[0]),
+							Txt.s("wheel.let_go_wall", "Let go of the wall.", new Object[0]),
+							null,
+							icon(Items.LADDER),
+							() -> act(27)
+						)
+						.quick(crouch)
+				);
+				break;
+			case MOB:
+				put(
+					slots,
+					201,
+					new PowerWheel.Slot(
+							Txt.s("wheel.change_back", "Change back", new Object[0]),
+							Txt.s("wheel.back_into_own_body", "Back into your own body.", new Object[0]),
+							null,
+							icon(Items.PLAYER_HEAD),
+							() -> act(16)
+						)
+						.quick(
+							NanoInput.COPY_KEY.isUnbound()
+								? Txt.s("wheel.double_tap_away", "double-tap %s looking away", new Object[]{crouch})
+								: Txt.s("wheel.key_looking_away", "press %s looking away", new Object[]{key(NanoInput.COPY_KEY)})
+						)
+				);
+				break;
+			case BLOCK:
+				put(
+					slots,
+					201,
+					new PowerWheel.Slot(
+							Txt.s("wheel.change_back", "Change back", new Object[0]),
+							Txt.s("wheel.back_into_own_body", "Back into your own body.", new Object[0]),
+							null,
+							icon(Items.PLAYER_HEAD),
+							() -> act(1)
+						)
+						.quick(NanoInput.COPY_KEY.isUnbound() ? Txt.s("wheel.double_tap", "double-tap %s", new Object[]{crouch}) : press(NanoInput.COPY_KEY))
+				);
+				break;
+			case WALL:
+				put(
+					slots,
+					300,
+					new PowerWheel.Slot(
+							Txt.s("wheel.pull_wall_in", "Pull the wall in", new Object[0]),
+							Txt.s("wheel.back_into_body", "Back into your body.", new Object[0]),
+							null,
+							icon(Items.SHIELD),
+							() -> act(9)
+						)
+						.quick(Txt.s("wheel.let_go_of", "let go of %s", new Object[]{key(NanoInput.WALL_KEY)}))
+				);
+				break;
+			case GRAPPLE:
+				put(
+					slots,
+					103,
+					new PowerWheel.Slot(
+							Txt.s("wheel.let_go", "Let go", new Object[0]),
+							Txt.s("wheel.let_go_grapple", "Let go of the grapple arm's hold.", new Object[0]),
+							null,
+							icon(Items.LEAD),
+							() -> act(14)
+						)
+						.quick(Txt.s("wheel.let_go_of", "let go of %s", new Object[]{key(Minecraft.getInstance().options.keyUse)}))
+				);
+				break;
+			case PLATFORM:
+				put(
+					slots,
+					105,
+					new PowerWheel.Slot(
+							Txt.s("wheel.platform_in", "Take the platform in", new Object[0]),
+							Txt.s("wheel.platform_in.does", "Back onto your own legs (in the air, a soft landing catches you).", new Object[0]),
+							null,
+							icon(Items.SCAFFOLDING),
+							() -> act(52)
+						)
+						.quick(Txt.s("wheel.twice", "%s twice", new Object[]{jump}))
+				);
 		}
 
-		// (1.16.0) something your nanites can take in, or an upgrade's food, in hand: taking it in, one pick
-		final ItemStack held = !player.getMainHandItem().isEmpty() ? player.getMainHandItem() : player.getOffhandItem();
-		final boolean takes = !held.isEmpty() && nanotechbody.form.InsideKind.of(held) != null;
-		// (1.29.0: a Swarm Heart feeds too, taking an upgrade from III to IV)
-		final boolean feeds = !held.isEmpty() && !takes && (nanotechbody.form.Upgrades.feeds(held) != null || held.is(nanotechbody.bloom.Bloom.SWARM_HEART));
-		if (state.absorbed() && (takes || feeds) && !nanotechbody.server.SuitEnchanting.isBook(held)) {
-			final String suit = NanoInput.SUIT_KEY.isUnbound() ? null
-				: NanoSettings.simpleControls ? press(NanoInput.SUIT_KEY) : crouch + " + " + key(NanoInput.SUIT_KEY);
-			put(slots, NANITES, new Slot(feeds ? Txt.s("wheel.feed_it", "Feed it to your nanites") : Txt.s("wheel.take_it_in", "Take it in"),
-				feeds ? Txt.s("wheel.feed_it.does", "Your nanites eat the %s in your hand, for an upgrade (the wheel's Upgrades page has them all).", held.getHoverName().getString())
-					: Txt.s("wheel.take_it_in.does", "Your nanites take in the %s in your hand, and your empty hand uses it from inside you.", held.getHoverName().getString()),
-				null, held.copyWithCount(1), () -> act(NanoPayloads.Action.TAKE_IN)).quick(suit));
+		ItemStack held = !player.getMainHandItem().isEmpty() ? player.getMainHandItem() : player.getOffhandItem();
+		boolean takes = !held.isEmpty() && InsideKind.of(held) != null;
+		boolean feeds = !held.isEmpty() && !takes && (Upgrades.feeds(held) != null || held.is(Bloom.SWARM_HEART));
+		if (state.absorbed() && (takes || feeds) && !SuitEnchanting.isBook(held)) {
+			String suit = NanoInput.SUIT_KEY.isUnbound()
+				? null
+				: (NanoSettings.simpleControls ? press(NanoInput.SUIT_KEY) : crouch + " + " + key(NanoInput.SUIT_KEY));
+			put(
+				slots,
+				1000,
+				new PowerWheel.Slot(
+						feeds ? Txt.s("wheel.feed_it", "Feed it to your nanites", new Object[0]) : Txt.s("wheel.take_it_in", "Take it in", new Object[0]),
+						feeds
+							? Txt.s(
+								"wheel.feed_it.does",
+								"Your nanites eat the %s in your hand, for an upgrade (the wheel's Upgrades page has them all).",
+								new Object[]{held.getHoverName().getString()}
+							)
+							: Txt.s(
+								"wheel.take_it_in.does",
+								"Your nanites take in the %s in your hand, and your empty hand uses it from inside you.",
+								new Object[]{held.getHoverName().getString()}
+							),
+						null,
+						held.copyWithCount(1),
+						() -> act(31)
+					)
+					.quick(suit)
+			);
 		}
 
-		// forms: straight from the one you're in (1.9.0, see FormSwitch); the ones you can't go to from here are greyed out,
-		// saying why
-		if (form != NanoForm.BALL && state.feature(NanoFeatures.BALL)) {
-			put(slots, MOVE + 6, new Slot(Txt.s("wheel.ball", "Ball"), Txt.s("wheel.ball.does", "Roll up into a ball: fast, bouncy, and no fall damage."),
-				first(switchWhyNot(form, NanoForm.BALL), busy), icon(Items.SLIME_BALL),
-				() -> act(NanoPayloads.Action.BALL_KEY)).quick(quick(Gestures.BALL, Txt.s("wheel.ball.gesture", "sprint, then %s", crouch), NanoInput.BALL_KEY)));
+		if (form != NanoForm.BALL && state.feature(128L)) {
+			put(
+				slots,
+				106,
+				new PowerWheel.Slot(
+						Txt.s("wheel.ball", "Ball", new Object[0]),
+						Txt.s("wheel.ball.does", "Roll up into a ball: fast, bouncy, and no fall damage.", new Object[0]),
+						first(switchWhyNot(form, NanoForm.BALL), busy),
+						icon(Items.SLIME_BALL),
+						() -> act(20)
+					)
+					.quick(quick(2, Txt.s("wheel.ball.gesture", "sprint, then %s", new Object[]{crouch}), NanoInput.BALL_KEY))
+			);
 		}
-		if (form != NanoForm.SWARM && state.feature(NanoFeatures.SWARM)) {
-			put(slots, BODY, priced(player, new Slot(Txt.s("wheel.swarm", "Scout swarm"), Txt.s("wheel.swarm.does", "Come apart into a cloud of cubes and fly through tiny gaps."),
-				first(switchWhyNot(form, NanoForm.SWARM), riding ? busy : null),
-				icon(Items.AMETHYST_SHARD), () -> act(NanoPayloads.Action.SWARM)).quick(quick(Gestures.SWARM, crouch + " + " + jump, NanoInput.SWARM_KEY)),
-				nanotechbody.form.EnergyRules.SWARM_START, nanotechbody.form.EnergyRules.SWARM * 20.0F));
+
+		if (form != NanoForm.SWARM && state.feature(256L)) {
+			put(
+				slots,
+				200,
+				priced(
+					player,
+					new PowerWheel.Slot(
+							Txt.s("wheel.swarm", "Scout swarm", new Object[0]),
+							Txt.s("wheel.swarm.does", "Come apart into a cloud of cubes and fly through tiny gaps.", new Object[0]),
+							first(switchWhyNot(form, NanoForm.SWARM), riding ? busy : null),
+							icon(Items.AMETHYST_SHARD),
+							() -> act(6)
+						)
+						.quick(quick(4, crouch + " + " + jump, NanoInput.SWARM_KEY)),
+					1.0F,
+					0.5F
+				)
+			);
 		}
-		if (form != NanoForm.THRUST && state.feature(NanoFeatures.THRUST)) {
-			put(slots, MOVE, priced(player, new Slot(Txt.s("wheel.thrusters", "Thrusters"), Txt.s("wheel.thrusters.does", "Fly where you look (from the ground you hop up first)."),
-				first(switchWhyNot(form, NanoForm.THRUST), busy, FormRules.hasRealGlider(player) ? Txt.s("wheel.busy.elytra", "Not while wearing an elytra") : null),
-				icon(Items.FIREWORK_ROCKET), () -> NanoInput.thrustKey(player, NanoAttachments.get(player)))
-				.quick(quick(Gestures.THRUST, Txt.s("wheel.thrusters.gesture", "%s twice quickly", jump), NanoInput.THRUST_KEY)),
-				Txt.s("wheel.thrusters.cost", "Costs %s (%s on the boosters).",
-					PowerGuide.energy(nanotechbody.form.EnergyRules.THRUST_START, nanotechbody.form.EnergyRules.THRUST * 20.0F),
-					amount(PowerGuide.boost() * 20.0F)), nanotechbody.form.EnergyRules.THRUST_START));
+
+		if (form != NanoForm.THRUST && state.feature(32768L)) {
+			put(
+				slots,
+				100,
+				priced(
+					player,
+					new PowerWheel.Slot(
+							Txt.s("wheel.thrusters", "Thrusters", new Object[0]),
+							Txt.s("wheel.thrusters.does", "Fly where you look (from the ground you hop up first).", new Object[0]),
+							first(
+								switchWhyNot(form, NanoForm.THRUST),
+								busy,
+								FormRules.hasRealGlider(player) ? Txt.s("wheel.busy.elytra", "Not while wearing an elytra", new Object[0]) : null
+							),
+							icon(Items.FIREWORK_ROCKET),
+							() -> NanoInput.thrustKey(player, NanoAttachments.get(player))
+						)
+						.quick(quick(8, Txt.s("wheel.thrusters.gesture", "%s twice quickly", new Object[]{jump}), NanoInput.THRUST_KEY)),
+					Txt.s("wheel.thrusters.cost", "Costs %s (%s on the boosters).", new Object[]{PowerGuide.energy(1.0F, 1.0F), amount(PowerGuide.boost() * 20.0F)}),
+					1.0F
+				)
+			);
 		}
-		if (form != NanoForm.GLIDER && state.feature(NanoFeatures.GLIDER)) {
-			put(slots, MOVE + 1, new Slot(Txt.s("wheel.glider", "Glider"), Txt.s("wheel.glider.does", "Spread out into wings and glide where you look."),
-				first(switchWhyNot(form, NanoForm.GLIDER), busy, grounded ? Txt.s("wheel.glider.why_not", "Jump first: it opens in the air") : null),
-				icon(Items.FEATHER), () -> act(NanoPayloads.Action.GLIDE))
-				.quick(quick(Gestures.GLIDE, Txt.s("wheel.glider.gesture", "%s in the air", jump), NanoInput.GLIDE_KEY)));
+
+		if (form != NanoForm.GLIDER && state.feature(8L)) {
+			put(
+				slots,
+				101,
+				new PowerWheel.Slot(
+						Txt.s("wheel.glider", "Glider", new Object[0]),
+						Txt.s("wheel.glider.does", "Spread out into wings and glide where you look.", new Object[0]),
+						first(
+							switchWhyNot(form, NanoForm.GLIDER),
+							busy,
+							grounded ? Txt.s("wheel.glider.why_not", "Jump first: it opens in the air", new Object[0]) : null
+						),
+						icon(Items.FEATHER),
+						() -> act(21)
+					)
+					.quick(quick(16, Txt.s("wheel.glider.gesture", "%s in the air", new Object[]{jump}), NanoInput.GLIDE_KEY))
+			);
 		}
-		if (form != NanoForm.CLIMB && state.feature(NanoFeatures.CLIMB)) {
-			put(slots, MOVE + 2, new Slot(Txt.s("wheel.climb", "Wall climber"), Txt.s("wheel.climb.does", "Grab the wall in front of you and climb it."),
-				first(switchWhyNot(form, NanoForm.CLIMB), riding ? busy : null,
-					wallAhead(player) ? null : Txt.s("wheel.climb.why_not", "Face a tall wall, right up close")),
-				icon(Items.LADDER), () -> act(NanoPayloads.Action.CLIMB))
-				.quick(quick(Gestures.CLIMB, Txt.s("wheel.climb.gesture", "run and %s at a wall", jump), NanoInput.CLIMB_KEY)));
+
+		if (form != NanoForm.CLIMB && state.feature(64L)) {
+			put(
+				slots,
+				102,
+				new PowerWheel.Slot(
+						Txt.s("wheel.climb", "Wall climber", new Object[0]),
+						Txt.s("wheel.climb.does", "Grab the wall in front of you and climb it.", new Object[0]),
+						first(
+							switchWhyNot(form, NanoForm.CLIMB),
+							riding ? busy : null,
+							wallAhead(player) ? null : Txt.s("wheel.climb.why_not", "Face a tall wall, right up close", new Object[0])
+						),
+						icon(Items.LADDER),
+						() -> act(24)
+					)
+					.quick(quick(128, Txt.s("wheel.climb.gesture", "run and %s at a wall", new Object[]{jump}), NanoInput.CLIMB_KEY))
+			);
 		}
-		if (form != NanoForm.BRIDGE && state.feature(NanoFeatures.BRIDGE)) {
-			final float perBlock = nanotechbody.form.EnergyRules.BRIDGE_PER_BLOCK;
-			put(slots, MOVE + 4, priced(player, new Slot(Txt.s("wheel.bridge", "Bridge"), Txt.s("wheel.bridge.does", "Stretch out a bridge the way you look, up to %s"
-				+ " blocks: across a gap or water, or up or down to the spot you look at.", nanotechbody.server.NanoServer.BRIDGE_SPAN),
-				first(switchWhyNot(form, NanoForm.BRIDGE), riding ? busy : null, grounded ? null : Txt.s("wheel.bridge.why_not", "Stand on something first")),
-				icon(Items.OAK_SLAB), () -> act(NanoPayloads.Action.BRIDGE))
-				.quick(quick(Gestures.BRIDGE, Txt.s("wheel.bridge.gesture", "%s at an edge and keep pushing forward", crouch), NanoInput.BRIDGE_KEY)),
-				perBlock >= 1.0F ? Txt.s("wheel.cost_a_block", "Costs %s energy a block.", amount(perBlock))
-					: Txt.s("wheel.cost_every_blocks", "Costs 1 energy for every %s blocks.", amount(1.0F / perBlock)),
-				perBlock));
+
+		if (form != NanoForm.BRIDGE && state.feature(1024L)) {
+			float perBlock = 0.25F;
+			put(
+				slots,
+				104,
+				priced(
+					player,
+					new PowerWheel.Slot(
+							Txt.s("wheel.bridge", "Bridge", new Object[0]),
+							Txt.s(
+								"wheel.bridge.does",
+								"Stretch out a bridge the way you look, up to %s blocks: across a gap or water, or up or down to the spot you look at.",
+								new Object[]{28}
+							),
+							first(
+								switchWhyNot(form, NanoForm.BRIDGE),
+								riding ? busy : null,
+								grounded ? null : Txt.s("wheel.bridge.why_not", "Stand on something first", new Object[0])
+							),
+							icon(Items.OAK_SLAB),
+							() -> act(23)
+						)
+						.quick(quick(64, Txt.s("wheel.bridge.gesture", "%s at an edge and keep pushing forward", new Object[]{crouch}), NanoInput.BRIDGE_KEY)),
+					Txt.s("wheel.cost_every_blocks", "Costs 1 energy for every %s blocks.", new Object[]{amount(4.0F)}),
+					0.25F
+				)
+			);
 		}
-		if (form != NanoForm.PLATFORM && state.feature(NanoFeatures.PLATFORM)) {
-			put(slots, MOVE + 5, priced(player, new Slot(Txt.s("wheel.platform", "Building platform"), Txt.s("wheel.platform.does",
-				"Your legs spread into a 3 by 3 pad under your feet that stays put in the air: build from it. Hold jump to raise it, hold"
-				+ " crouch to lower it, tap a direction twice to slide it a block."),
-				first(switchWhyNot(form, NanoForm.PLATFORM), riding ? busy : null),
-				icon(Items.SCAFFOLDING), () -> NanoInput.platformKey(NanoAttachments.get(player)))
-				.quick(NanoInput.PLATFORM_KEY.isUnbound() ? null : key(NanoInput.PLATFORM_KEY)),
-				nanotechbody.form.EnergyRules.PLATFORM_START, nanotechbody.form.EnergyRules.PLATFORM * 20.0F));
+
+		if (form != NanoForm.PLATFORM && state.feature(2147483648L)) {
+			put(
+				slots,
+				105,
+				priced(
+					player,
+					new PowerWheel.Slot(
+							Txt.s("wheel.platform", "Building platform", new Object[0]),
+							Txt.s(
+								"wheel.platform.does",
+								"Your legs spread into a 3 by 3 pad under your feet that stays put in the air: build from it. Hold jump to raise it, hold crouch to lower it, tap a direction twice to slide it a block.",
+								new Object[0]
+							),
+							first(switchWhyNot(form, NanoForm.PLATFORM), riding ? busy : null),
+							icon(Items.SCAFFOLDING),
+							() -> NanoInput.platformKey(NanoAttachments.get(player))
+						)
+						.quick(NanoInput.PLATFORM_KEY.isUnbound() ? null : key(NanoInput.PLATFORM_KEY)),
+					1.0F,
+					0.3F
+				)
+			);
 		}
-		final Slot copy = copySlot(player, state);
+
+		PowerWheel.Slot copy = copySlot(player, state);
 		if (copy != null) {
-			final Slot quickCopy = copy.quick(quick(Gestures.TAPS, Txt.s("wheel.double_tap", "double-tap %s", crouch), NanoInput.COPY_KEY)).id("copy");
-			final String why = form == NanoForm.BLOCK || form == NanoForm.MOB || FormSwitch.copyKey(form) ? null : switchWhyNot(form, NanoForm.MOB);
-			final Slot copyHere = why != null ? quickCopy.blocked(why) : quickCopy;
-			// a mob copy costs energy (a skin copy and a block disguise are free)
-			put(slots, BODY + 1, NanoInput.copyTarget(player) instanceof Avatar || NanoInput.copyTarget(player) == null ? copyHere
-				: priced(player, copyHere, nanotechbody.form.EnergyRules.MOB_START, nanotechbody.form.EnergyRules.MOB * 20.0F));
-		}
-		if (form != NanoForm.WALL && state.feature(NanoFeatures.WALL)) {
-			put(slots, FIGHT, priced(player, new Slot(Txt.s("wheel.wall", "Shield wall"), Txt.s("wheel.wall.does", "Spread out into a wall and step into it. Pick it again (or press %s) to pull it in.",
-				NanoInput.WALL_KEY.getTranslatedKeyMessage().getString()),
-				first(switchWhyNot(form, NanoForm.WALL), busy, player.isFallFlying() || !grounded ? Txt.s("wheel.wall.why_not", "Stand on the ground") : null),
-				icon(Items.SHIELD), () -> act(NanoPayloads.Action.WALL))
-				.quick(Txt.s("wheel.hold", "hold %s", key(NanoInput.WALL_KEY))), nanotechbody.form.EnergyRules.WALL_START, nanotechbody.form.EnergyRules.WALL * 20.0F));
-		}
-		if (state.feature(NanoFeatures.GRAPPLE) && NanoInput.grappleHeld(player)) {
-			// (1.32.0) the arm has hold of something: the wheel lets go of it
-			put(slots, MOVE + 3, new Slot(Txt.s("wheel.grapple.let_go", "Let go"), Txt.s("wheel.grapple.let_go.does", "The grapple arm lets go of what it's holding on to."),
-				null, icon(Items.LEAD), () -> NanoInput.grappleLetGo(player)).id("grapple"));
-		} else if (state.feature(NanoFeatures.GRAPPLE)) {
-			final boolean aimed = NanoInput.grappleMobAim(player) != null || NanoInput.grappleAim(player) != null;
-			put(slots, MOVE + 3, priced(player, new Slot(Txt.s("wheel.grapple", "Grapple arm"), Txt.s("wheel.grapple.does2", "Shoot an arm at the block or mob you're looking at. It holds on until you right-click: swing from it, or hold jump to pull yourself to it."),
-				first(form == NanoForm.GRAPPLE ? null : switchWhyNot(form, NanoForm.GRAPPLE), busy,
-					aimed ? null : Txt.s("wheel.grapple.why_not2", "Look at a block or a mob up to %s blocks away", (int) nanotechbody.form.GrappleRules.range())),
-				icon(Items.LEAD), () -> NanoInput.grappleFromWheel(NanoInput.grappleMobAim(player), NanoInput.grappleAim(player)))
-				.quick(nanotechbody.form.NanoUse.choice(player) == nanotechbody.form.NanoUse.GRAPPLE
-					? Txt.s("wheel.grapple.gesture2", "hold right-click far away with an empty hand") : null).id("grapple"), nanotechbody.form.EnergyRules.GRAPPLE, 0.0F));
+			PowerWheel.Slot quickCopy = copy.quick(quick(1, Txt.s("wheel.double_tap", "double-tap %s", new Object[]{crouch}), NanoInput.COPY_KEY)).id("copy");
+			String why = form != NanoForm.BLOCK && form != NanoForm.MOB && !FormSwitch.copyKey(form) ? switchWhyNot(form, NanoForm.MOB) : null;
+			PowerWheel.Slot copyHere = why != null ? quickCopy.blocked(why) : quickCopy;
+			put(
+				slots,
+				201,
+				!(NanoInput.copyTarget(player) instanceof Avatar) && NanoInput.copyTarget(player) != null ? priced(player, copyHere, 2.0F, 0.049999997F) : copyHere
+			);
 		}
 
-		// powers on top of the form
-		final boolean decoyOut = DecoyRules.out(player);
-		if (decoyOut || state.feature(NanoFeatures.DECOY) && DecoyRules.sendsFrom(form)) {
-			final Slot decoy = new Slot(decoyOut ? Txt.s("wheel.decoy_back", "Call the decoy back") : Txt.s("wheel.decoy", "Decoy"),
-				decoyOut ? Txt.s("wheel.decoy_back.does", "Your decoy comes back to you.")
-					: Txt.s("wheel.decoy.does", "Send out a copy of you that runs off and draws mobs away. You go see-through."), null, icon(Items.ARMOR_STAND),
-				() -> act(NanoPayloads.Action.DECOY)).quick(press(NanoInput.DECOY_KEY));
-			put(slots, FIGHT + 3, decoyOut ? decoy : priced(player, decoy, nanotechbody.form.EnergyRules.DECOY, 0.0F));
+		if (form != NanoForm.WALL && state.feature(512L)) {
+			put(
+				slots,
+				300,
+				priced(
+					player,
+					new PowerWheel.Slot(
+							Txt.s("wheel.wall", "Shield wall", new Object[0]),
+							Txt.s(
+								"wheel.wall.does",
+								"Spread out into a wall and step into it. Pick it again (or press %s) to pull it in.",
+								new Object[]{NanoInput.WALL_KEY.getTranslatedKeyMessage().getString()}
+							),
+							first(
+								switchWhyNot(form, NanoForm.WALL),
+								busy,
+								!player.isFallFlying() && grounded ? null : Txt.s("wheel.wall.why_not", "Stand on the ground", new Object[0])
+							),
+							icon(Items.SHIELD),
+							() -> act(8)
+						)
+						.quick(Txt.s("wheel.hold", "hold %s", new Object[]{key(NanoInput.WALL_KEY)})),
+					1.0F,
+					0.25F
+				)
+			);
 		}
-		final int size = SizeRules.size(player);
-		if (size != SizeRules.NORMAL) {
-			put(slots, BODY + 3, new Slot(Txt.s("wheel.own_size", "Your own size"), Txt.s("wheel.own_size.does", "Back to your own size."), null, icon(Items.IRON_INGOT), () -> act(NanoPayloads.Action.SIZE))
-				.quick(press(NanoInput.SIZE_KEY)));
-		} else if (state.feature(NanoFeatures.SIZE) && SizeRules.keepsSize(form)) {
-			final String noRoom = form == NanoForm.CLIMB ? Txt.s("wheel.size.why_not", "No room on a wall: grow first, then climb") : null;
-			put(slots, BODY + 3, priced(player, new Slot(Txt.s("wheel.giant", "Giant"), Txt.s("wheel.giant.does", "Grow two and a half times as big: longer reach, harder hits."), noRoom, icon(Items.IRON_BLOCK),
-				() -> act(NanoPayloads.Action.SIZE_GIANT)).quick(press(NanoInput.SIZE_KEY)), nanotechbody.form.EnergyRules.GIANT_START, nanotechbody.form.EnergyRules.GIANT * 20.0F));
-			put(slots, BODY + 4, priced(player, new Slot(Txt.s("wheel.tiny", "Tiny"), Txt.s("wheel.tiny.does", "Shrink small enough to walk through a hole a block high."), noRoom, icon(Items.IRON_NUGGET),
-				() -> act(NanoPayloads.Action.SIZE_TINY)).quick(NanoInput.SIZE_KEY.isUnbound() ? null : crouch + " + " + key(NanoInput.SIZE_KEY)),
-				nanotechbody.form.EnergyRules.TINY_START, 0.0F));
+
+		if (state.feature(131072L) && NanoInput.grappleHeld(player)) {
+			put(
+				slots,
+				103,
+				new PowerWheel.Slot(
+						Txt.s("wheel.grapple.let_go", "Let go", new Object[0]),
+						Txt.s("wheel.grapple.let_go.does", "The grapple arm lets go of what it's holding on to.", new Object[0]),
+						null,
+						icon(Items.LEAD),
+						() -> NanoInput.grappleLetGo(player)
+					)
+					.id("grapple")
+			);
+		} else if (state.feature(131072L)) {
+			NanoInput.Grab grab = NanoInput.grappleGrab(player);
+			boolean aimed = grab != null;
+			put(
+				slots,
+				103,
+				priced(
+					player,
+					new PowerWheel.Slot(
+							Txt.s("wheel.grapple", "Grapple arm", new Object[0]),
+							Txt.s(
+								"wheel.grapple.does2",
+								"Shoot an arm at the block or mob you're looking at. It holds on until you right-click: swing from it, or hold jump to pull yourself to it.",
+								new Object[0]
+							),
+							first(
+								form == NanoForm.GRAPPLE ? null : switchWhyNot(form, NanoForm.GRAPPLE),
+								busy,
+								aimed
+									? null
+									: Txt.s("wheel.grapple.why_not2", "Look at a block or a mob up to %s blocks away", new Object[]{(int)GrappleRules.range()})
+							),
+							icon(Items.LEAD),
+							() -> NanoInput.grappleFromWheel(grab)
+						)
+						.quick(NanoUse.choice(player) == 0 ? Txt.s("wheel.grapple.gesture2", "hold right-click far away with an empty hand", new Object[0]) : null)
+						.id("grapple"),
+					1.0F,
+					0.0F
+				)
+			);
 		}
-		if (state.feature(NanoFeatures.KINETIC) && KineticRules.releasesFrom(form)) {
-			final boolean charged = NanoAttachments.charge(player) >= KineticRules.MIN_RELEASE;
-			put(slots, FIGHT + 1, new Slot(Txt.s("wheel.blast", "Kinetic blast"), Txt.s("wheel.blast.does", "Let out the hits you've soaked up in a blast in front of you."),
-				charged ? null : Txt.s("wheel.blast.why_not", "Take some hits first to charge up"), icon(Items.WIND_CHARGE), () -> act(NanoPayloads.Action.KINETIC_KEY))
-				.quick(quick(Gestures.BLAST, Txt.s("wheel.blast.gesture", "%s + punch", crouch), NanoInput.BLAST_KEY)));
+
+		if (StepBack.has(player) && state.feature(8796093022208L)) {
+			put(
+				slots,
+				107,
+				priced(
+					player,
+					new PowerWheel.Slot(
+							Txt.s("wheel.step_back", "Step back", new Object[0]),
+							Txt.s(
+								"wheel.step_back.does",
+								"Back to where you were four seconds ago: the place, and the fall you were in; not your health, nor what you've done since.",
+								new Object[0]
+							),
+							null,
+							Inside.of(player).get(InsideKind.ECHO).copy(),
+							() -> act(70)
+						)
+						.quick(press(NanoInput.STEP_BACK_KEY)),
+					30.0F,
+					0.0F
+				)
+			);
 		}
-		if (state.feature(NanoFeatures.SWARM_SHOT) && nanotechbody.form.SwarmShotRules.throwsFrom(form)) {
-			final int most = nanotechbody.form.SwarmShotRules.MAX_OUT;
-			put(slots, FIGHT + 2, priced(player, new Slot(Txt.s("wheel.swarm_shot", "Swarm shot"),
-				Txt.s("wheel.swarm_shot.does", "Throw a ball of nanites at what you're looking at: a tiny swarm stings it for a second, then flies"
-					+ " back to you, bringing anything lying there."),
-				nanotechbody.client.look.SwarmShotLook.out(player.getId()) >= most ? Txt.s("swarm_shot.all_out", "All %s swarms are out", most) : null,
-				icon(Items.SNOWBALL), () -> NanoInput.swarmShot(player, NanoAttachments.get(player), false))
-				.quick(quick(Gestures.SWARM_SHOT, Txt.s("wheel.swarm_shot.gesture", "punch a far mob with an empty hand"), NanoInput.SWARM_SHOT_KEY)),
-				nanotechbody.form.EnergyRules.SWARM_SHOT, 0.0F));
+
+		boolean decoyOut = DecoyRules.out(player);
+		if (decoyOut || state.feature(8388608L) && DecoyRules.sendsFrom(form)) {
+			PowerWheel.Slot decoy = new PowerWheel.Slot(
+					decoyOut ? Txt.s("wheel.decoy_back", "Call the decoy back", new Object[0]) : Txt.s("wheel.decoy", "Decoy", new Object[0]),
+					decoyOut
+						? Txt.s("wheel.decoy_back.does", "Your decoy comes back to you.", new Object[0])
+						: Txt.s("wheel.decoy.does", "Send out a copy of you that runs off and draws mobs away. You go see-through.", new Object[0]),
+					null,
+					icon(Items.ARMOR_STAND),
+					() -> act(18)
+				)
+				.quick(press(NanoInput.DECOY_KEY));
+			put(slots, 303, decoyOut ? decoy : priced(player, decoy, 8.0F, 0.0F));
 		}
-		if (state.feature(NanoFeatures.SAY) && NanoInput.EMOTE_KEY.isUnbound() && (form == NanoForm.SAY || FormSwitch.byKey(form, NanoForm.SAY))) {
-			// (1.16.0: the emote's key gave B to the ball, so it's here)
-			put(slots, BODY + 6, new Slot(Txt.s("wheel.say_again", "Say it again"), Txt.s("wheel.say_again.does",
-				"Your body spells out the last thing you said with /nano say again (a heart if you haven't said anything yet)."), null, icon(Items.PAPER),
-				() -> NanoInput.sayAgain(NanoAttachments.get(player))).quick("/nano say"));
+
+		int size = SizeRules.size(player);
+		if (size != 0) {
+			put(
+				slots,
+				203,
+				new PowerWheel.Slot(
+						Txt.s("wheel.own_size", "Your own size", new Object[0]),
+						Txt.s("wheel.own_size.does", "Back to your own size.", new Object[0]),
+						null,
+						icon(Items.IRON_INGOT),
+						() -> act(19)
+					)
+					.quick(press(NanoInput.SIZE_KEY))
+			);
+		} else if (state.feature(16777216L) && SizeRules.keepsSize(form)) {
+			String noRoom = form == NanoForm.CLIMB ? Txt.s("wheel.size.why_not", "No room on a wall: grow first, then climb", new Object[0]) : null;
+			put(
+				slots,
+				203,
+				priced(
+					player,
+					new PowerWheel.Slot(
+							Txt.s("wheel.giant", "Giant", new Object[0]),
+							Txt.s("wheel.giant.does", "Grow two and a half times as big: longer reach, harder hits.", new Object[0]),
+							noRoom,
+							icon(Items.IRON_BLOCK),
+							() -> act(25)
+						)
+						.quick(press(NanoInput.SIZE_KEY)),
+					4.0F,
+					0.19999999F
+				)
+			);
+			put(
+				slots,
+				204,
+				priced(
+					player,
+					new PowerWheel.Slot(
+							Txt.s("wheel.tiny", "Tiny", new Object[0]),
+							Txt.s("wheel.tiny.does", "Shrink small enough to walk through a hole a block high.", new Object[0]),
+							noRoom,
+							icon(Items.IRON_NUGGET),
+							() -> act(26)
+						)
+						.quick(NanoInput.SIZE_KEY.isUnbound() ? null : crouch + " + " + key(NanoInput.SIZE_KEY)),
+					1.0F,
+					0.0F
+				)
+			);
 		}
-		if (state.feature(NanoFeatures.SCAN)) {
-			put(slots, EXPLORE, priced(player, new Slot(Txt.s("wheel.scan", "Scan pulse"), Txt.s("wheel.scan.does", "Light up ores and creatures nearby, through walls."),
-				ScanPulse.ready() ? null : Txt.s("wheel.scan.why_not", "Still recharging"),
-				icon(Items.SPYGLASS), () -> {
-					if (ScanPulse.ready()) {
-						ScanPulse.start(Minecraft.getInstance());
-					}
-				}).quick(press(NanoInput.SCAN_KEY)), nanotechbody.form.EnergyRules.SCAN, 0.0F));
+
+		if (state.feature(4194304L) && KineticRules.releasesFrom(form)) {
+			boolean charged = NanoAttachments.charge(player) >= 2;
+			put(
+				slots,
+				301,
+				new PowerWheel.Slot(
+						Txt.s("wheel.blast", "Kinetic blast", new Object[0]),
+						Txt.s("wheel.blast.does", "Let out the hits you've soaked up in a blast in front of you.", new Object[0]),
+						charged ? null : Txt.s("wheel.blast.why_not", "Take some hits first to charge up", new Object[0]),
+						icon(Items.WIND_CHARGE),
+						() -> act(22)
+					)
+					.quick(quick(32, Txt.s("wheel.blast.gesture", "%s + punch", new Object[]{crouch}), NanoInput.BLAST_KEY))
+			);
 		}
-		if (state.feature(NanoFeatures.MARKER)) {
-			// 1.12.0: a marker in the block you're looking at (or the one there taken back)
-			final net.minecraft.core.BlockPos aim = nanotechbody.client.look.MarkerLook.aim(player);
-			final boolean back = aim != null && nanotechbody.client.look.MarkerLook.marked(player, aim);
-			put(slots, EXPLORE + 1, new Slot(back ? Txt.s("wheel.marker_back", "Take the marker back") : Txt.s("wheel.marker", "Marker"),
-				back ? Txt.s("wheel.marker_back.does", "Its nanites come home, and the energy it held is yours again.")
-					: Txt.s("wheel.marker.does", "Leave a marker in the block you're looking at: it shows where it is, with how far, while a scan's lights"
-						+ " last and while this wheel is open. Each holds %s of your energy.", (int) nanotechbody.form.Markers.HOLDS),
-				nanotechbody.client.look.MarkerLook.whyNot(player), icon(nanotechbody.item.NanoItems.SEED_NANITES),
-				() -> nanotechbody.client.look.MarkerLook.use(Minecraft.getInstance())).quick(press(NanoInput.MARKER_KEY)));
+
+		if (state.feature(268435456L) && SwarmShotRules.throwsFrom(form)) {
+			int most = 5;
+			put(
+				slots,
+				302,
+				priced(
+					player,
+					new PowerWheel.Slot(
+							Txt.s("wheel.swarm_shot", "Swarm shot", new Object[0]),
+							Txt.s(
+								"wheel.swarm_shot.does",
+								"Throw a ball of nanites at what you're looking at: a tiny swarm stings it for a second, then flies back to you, bringing anything lying there.",
+								new Object[0]
+							),
+							SwarmShotLook.out(player.getId()) >= 5 ? Txt.s("swarm_shot.all_out", "All %s swarms are out", new Object[]{5}) : null,
+							icon(Items.SNOWBALL),
+							() -> NanoInput.swarmShot(player, NanoAttachments.get(player), false)
+						)
+						.quick(quick(256, Txt.s("wheel.swarm_shot.gesture", "punch a far mob with an empty hand", new Object[0]), NanoInput.SWARM_SHOT_KEY)),
+					4.0F,
+					0.0F
+				)
+			);
 		}
-		if (state.feature(NanoFeatures.LISTEN)) {
-			// 1.12.0: an echo from the nearest villages
-			put(slots, EXPLORE + 2, priced(player, new Slot(Txt.s("wheel.listen", "Listen for villages"),
-				Txt.s("wheel.listen.does", "Stand still a moment: an echo comes back from the nearest villages, and shows where they are."),
-				nanotechbody.client.look.ListenLook.whyNot(player), icon(Items.BELL), () -> nanotechbody.client.look.ListenLook.start(Minecraft.getInstance()))
-				.quick(press(NanoInput.LISTEN_KEY)), nanotechbody.form.EnergyRules.LISTEN, 0.0F));
+
+		if (state.feature(4096L) && NanoInput.EMOTE_KEY.isUnbound() && (form == NanoForm.SAY || FormSwitch.byKey(form, NanoForm.SAY))) {
+			put(
+				slots,
+				206,
+				new PowerWheel.Slot(
+						Txt.s("wheel.say_again", "Say it again", new Object[0]),
+						Txt.s(
+							"wheel.say_again.does",
+							"Your body spells out the last thing you said with /nano say again (a heart if you haven't said anything yet).",
+							new Object[0]
+						),
+						null,
+						icon(Items.PAPER),
+						() -> NanoInput.sayAgain(NanoAttachments.get(player))
+					)
+					.quick("/nano say")
+			);
 		}
-		// with Riptide: water to gather (or, holding some, what to do with it)
-		if (nanotechbody.form.RiptideRules.on(player)) {
-			final nanotechbody.water.HeldWater water = nanotechbody.client.water.WaterClient.holding(Minecraft.getInstance());
-			final String use = Minecraft.getInstance().options.keyUse.getTranslatedKeyMessage().getString();
-			final String attack = Minecraft.getInstance().options.keyAttack.getTranslatedKeyMessage().getString();
+
+		if (state.feature(8192L)) {
+			put(
+				slots,
+				400,
+				priced(
+					player,
+					new PowerWheel.Slot(
+							Txt.s("wheel.scan", "Scan pulse", new Object[0]),
+							Txt.s("wheel.scan.does", "Light up ores and creatures nearby, through walls.", new Object[0]),
+							ScanPulse.ready() ? null : Txt.s("wheel.scan.why_not", "Still recharging", new Object[0]),
+							icon(Items.SPYGLASS),
+							() -> {
+								if (ScanPulse.ready()) {
+									ScanPulse.start(Minecraft.getInstance());
+								}
+							}
+						)
+						.quick(press(NanoInput.SCAN_KEY)),
+					8.0F,
+					0.0F
+				)
+			);
+		}
+
+		if (state.feature(17179869184L)) {
+			BlockPos aim = MarkerLook.aim(player);
+			boolean back = aim != null && MarkerLook.marked(player, aim);
+			put(
+				slots,
+				401,
+				new PowerWheel.Slot(
+						back ? Txt.s("wheel.marker_back", "Take the marker back", new Object[0]) : Txt.s("wheel.marker", "Marker", new Object[0]),
+						back
+							? Txt.s("wheel.marker_back.does", "Its nanites come home, and the energy it held is yours again.", new Object[0])
+							: Txt.s(
+								"wheel.marker.does",
+								"Leave a marker in the block you're looking at: it shows where it is, with how far, while a scan's lights last and while this wheel is open. Each holds %s of your energy.",
+								new Object[]{2}
+							),
+						MarkerLook.whyNot(player),
+						icon(NanoItems.SEED_NANITES),
+						() -> MarkerLook.use(Minecraft.getInstance())
+					)
+					.quick(press(NanoInput.MARKER_KEY))
+			);
+		}
+
+		if (state.feature(34359738368L)) {
+			put(
+				slots,
+				402,
+				priced(
+					player,
+					new PowerWheel.Slot(
+							Txt.s("wheel.listen", "Listen for villages", new Object[0]),
+							Txt.s("wheel.listen.does", "Stand still a moment: an echo comes back from the nearest villages, and shows where they are.", new Object[0]),
+							ListenLook.whyNot(player),
+							icon(Items.BELL),
+							() -> ListenLook.start(Minecraft.getInstance())
+						)
+						.quick(press(NanoInput.LISTEN_KEY)),
+					30.0F,
+					0.0F
+				)
+			);
+		}
+
+		if (!SentryView.mine(Minecraft.getInstance()).isEmpty()) {
+			put(
+				slots,
+				404,
+				new PowerWheel.Slot(
+					Txt.s("wheel.sentry", "Through your Sentry", new Object[0]),
+					Txt.s(
+						"wheel.sentry.does",
+						"Look through its lens, and turn it with the mouse. Your body stays where it is; crouch, or a hit, brings you back.",
+						new Object[0]
+					),
+					SentryView.whyNot(player),
+					icon(Bloom.SENTRY_LENS),
+					() -> SentryView.start(Minecraft.getInstance())
+				)
+			);
+		}
+
+		if (RiptideRules.on(player)) {
+			HeldWater water = WaterClient.holding(Minecraft.getInstance());
+			String use = Minecraft.getInstance().options.keyUse.getTranslatedKeyMessage().getString();
+			String attack = Minecraft.getInstance().options.keyAttack.getTranslatedKeyMessage().getString();
 			if (water != null) {
-				final nanotechbody.water.WaterShape next = water.shape().next();
-				put(slots, WATER, new Slot(Txt.s("wheel.water.shape", "Shape: %s", water.shape().title()),
-					Txt.s("wheel.water.shape.does", "The shape the water is held in, and set in. Crouch and turn the mouse wheel to stretch it or squash it."),
-					null, icon(Items.WATER_BUCKET), () -> act(NanoPayloads.Action.WATER_SHAPE_FIRST + next.ordinal()), press(NanoInput.WATER_KEY), null,
-					Txt.s("wheel.inside.right_click.next", "Pick it to switch to %s.", next.title())));
-				put(slots, WATER + 1, priced(player, new Slot(Txt.s("wheel.water.set", "Set the water"),
-					Txt.s("wheel.water.set.does", "Set it where it floats: solid water you can stand on, for as long as the rain lasts (sea water: about a minute). Out of the rain it has to rest on something."),
-					null, icon(Items.ICE), () -> act(NanoPayloads.Action.WATER_SET)).quick(use),
-					Txt.s("wheel.cost", "Costs %s energy.", amount(nanotechbody.water.WaterRules.SET_COST_EACH * water.blocks().size())),
-					nanotechbody.water.WaterRules.SET_COST_EACH * water.blocks().size()));
-				put(slots, WATER + 2, priced(player, new Slot(Txt.s("wheel.water.throw", "Throw the water"),
-					Txt.s("wheel.water.throw.does", "It bursts where it hits: it knocks back what's near, puts out fire, and hurts what water hurts (blazes, endermen)."),
-					null, icon(Items.SNOWBALL), () -> act(NanoPayloads.Action.WATER_THROW)).quick(attack), nanotechbody.water.WaterRules.THROW_COST, 0.0F));
-				put(slots, WATER + 3, new Slot(Txt.s("wheel.water.let_go", "Let the water go"), Txt.s("wheel.water.let_go.does", "It splashes down and is gone."),
-					null, icon(Items.BUCKET), () -> act(NanoPayloads.Action.WATER_LET_GO)).quick(crouch + " + " + attack));
+				WaterShape next = water.shape().next();
+				put(
+					slots,
+					500,
+					new PowerWheel.Slot(
+						Txt.s("wheel.water.shape", "Shape: %s", new Object[]{water.shape().title()}),
+						Txt.s(
+							"wheel.water.shape.does2",
+							"The shape the water is held in, and set in. Or pull it into any other: crouch, and the walking keys pull it longer or wider, jump pulls it up, and the mouse wheel stretches or squashes it all round.",
+							new Object[0]
+						),
+						null,
+						icon(Items.WATER_BUCKET),
+						() -> act(45 + next.ordinal()),
+						press(NanoInput.WATER_KEY),
+						null,
+						Txt.s("wheel.inside.right_click.next", "Pick it to switch to %s.", new Object[]{next.title()})
+					)
+				);
+				put(
+					slots,
+					501,
+					priced(
+						player,
+						new PowerWheel.Slot(
+								Txt.s("wheel.water.set", "Set the water", new Object[0]),
+								Txt.s(
+									"wheel.water.set.does",
+									"Set it where it floats: solid water you can stand on, for as long as the rain lasts (sea water: about a minute). Out of the rain it has to rest on something.",
+									new Object[0]
+								),
+								null,
+								icon(Items.ICE),
+								() -> act(38)
+							)
+							.quick(use),
+						Txt.s("wheel.cost", "Costs %s energy.", new Object[]{amount(0.2F * water.blocks().size())}),
+						0.2F * water.blocks().size()
+					)
+				);
+				put(
+					slots,
+					502,
+					priced(
+						player,
+						new PowerWheel.Slot(
+								Txt.s("wheel.water.throw", "Throw the water", new Object[0]),
+								Txt.s(
+									"wheel.water.throw.does",
+									"It bursts where it hits: it knocks back what's near, puts out fire, and hurts what water hurts (blazes, endermen).",
+									new Object[0]
+								),
+								null,
+								icon(Items.SNOWBALL),
+								() -> act(39)
+							)
+							.quick(attack),
+						2.0F,
+						0.0F
+					)
+				);
+				put(
+					slots,
+					503,
+					new PowerWheel.Slot(
+							Txt.s("wheel.water.let_go", "Let the water go", new Object[0]),
+							Txt.s("wheel.water.let_go.does", "It splashes down and is gone.", new Object[0]),
+							null,
+							icon(Items.BUCKET),
+							() -> act(40)
+						)
+						.quick(crouch + " + " + attack)
+				);
 			} else {
-				final boolean rain = nanotechbody.water.WaterRules.rainHere(player);
-				final boolean sea = !rain && nanotechbody.water.WaterRules.seaHere(player);
-				put(slots, EXPLORE + 3, priced(player, new Slot(rain ? Txt.s("wheel.water.gather_rain", "Gather rain") : sea ? Txt.s("wheel.water.gather_sea", "Gather the sea")
-						: Txt.s("wheel.water.gather", "Gather water"),
-					Txt.s("wheel.water.gather.does", "Riptide: your nanites gather the rain falling on you (or the sea you're in, or look at) into water you hold. Shape it, set it to stand on, or throw it."),
-					rain || sea ? null : Txt.s("wheel.water.gather.why_not", "Go out in the rain, or look at water close by"), icon(Items.WATER_BUCKET),
-					() -> act(NanoPayloads.Action.WATER_GATHER)).quick(press(NanoInput.WATER_KEY)), nanotechbody.water.WaterRules.GATHER_COST, 0.0F));
+				boolean rain = WaterRules.rainHere(player);
+				boolean sea = !rain && WaterRules.seaHere(player);
+				put(
+					slots,
+					403,
+					priced(
+						player,
+						new PowerWheel.Slot(
+								rain
+									? Txt.s("wheel.water.gather_rain", "Gather rain", new Object[0])
+									: (
+										sea
+											? Txt.s("wheel.water.gather_sea", "Gather the sea", new Object[0])
+											: Txt.s("wheel.water.gather", "Gather water", new Object[0])
+									),
+								Txt.s(
+									"wheel.water.gather.does",
+									"Riptide: your nanites gather the rain falling on you (or the sea you're in, or look at) into water you hold. Shape it, set it to stand on, or throw it.",
+									new Object[0]
+								),
+								!rain && !sea ? Txt.s("wheel.water.gather.why_not", "Go out in the rain, or look at water close by", new Object[0]) : null,
+								icon(Items.WATER_BUCKET),
+								() -> act(37)
+							)
+							.quick(press(NanoInput.WATER_KEY)),
+						2.0F,
+						0.0F
+					)
+				);
 			}
 		}
-		if (state.suited() || state.feature(NanoFeatures.SUIT)) {
-			put(slots, BODY + 5, new Slot(state.suited() ? Txt.s("wheel.suit_off", "Suit off") : Txt.s("wheel.suit_up", "Suit up"),
-				state.suited() ? Txt.s("wheel.suit_off.does", "Take the nanite armor off.")
-				: Txt.s("wheel.suit_up.does", "Nanite armor, a helmet display, night vision and more."), null, icon(Items.IRON_CHESTPLATE), () -> act(NanoPayloads.Action.SUIT))
-				.quick(press(NanoInput.SUIT_KEY)));
+
+		if (state.suited() || state.feature(16384L)) {
+			put(
+				slots,
+				205,
+				new PowerWheel.Slot(
+						state.suited() ? Txt.s("wheel.suit_off", "Suit off", new Object[0]) : Txt.s("wheel.suit_up", "Suit up", new Object[0]),
+						state.suited()
+							? Txt.s("wheel.suit_off.does", "Take the nanite armor off.", new Object[0])
+							: Txt.s("wheel.suit_up.does", "Nanite armor, a helmet display, night vision and more.", new Object[0]),
+						null,
+						icon(Items.IRON_CHESTPLATE),
+						() -> act(10)
+					)
+					.quick(press(NanoInput.SUIT_KEY))
+			);
 		}
+
 		if (state.mimic().isPresent()) {
-			put(slots, BODY + 2, new Slot(Txt.s("wheel.own_skin", "Your own skin"), Txt.s("wheel.own_skin.does", "Stop copying their skin."), null, icon(Items.NAME_TAG), () -> act(NanoPayloads.Action.UNMIMIC)));
+			put(
+				slots,
+				202,
+				new PowerWheel.Slot(
+					Txt.s("wheel.own_skin", "Your own skin", new Object[0]),
+					Txt.s("wheel.own_skin.does", "Stop copying their skin.", new Object[0]),
+					null,
+					icon(Items.NAME_TAG),
+					() -> act(13)
+				)
+			);
 		}
-		if (nanotechbody.client.base.ClientDomes.ownsOne()) {
-			// 1.10.0: your Nanite Base Protection's settings (the dome you're in, or your nearest)
-			put(slots, EXPLORE + 5, new Slot(Txt.s("wheel.base", "Base"), Txt.s("wheel.base.does",
-				"Your dome's settings: switch it on or off, how it looks inside, and who you let in."),
-				null, icon(nanotechbody.base.BaseItems.ITEM), nanotechbody.client.base.BaseScreen::ask));
+
+		if (ClientDomes.ownsOne()) {
+			put(
+				slots,
+				405,
+				new PowerWheel.Slot(
+					Txt.s("wheel.base", "Base", new Object[0]),
+					Txt.s("wheel.base.does", "Your dome's settings: switch it on or off, how it looks inside, and who you let in.", new Object[0]),
+					null,
+					icon(BaseItems.ITEM),
+					BaseScreen::ask
+				)
+			);
 		}
+
 		if (form == NanoForm.HUMAN && state.absorbed()) {
-			// last: your nanites out of you, back to the item (NanitesItem.takenOut)
-			put(slots, NANITES + 9, new Slot(Txt.s("wheel.take_out", "Take nanites out"), Txt.s("wheel.take_out.does",
-				"Out of your body and into your inventory as the Nanites item, with your suit's enchantments. Right-click it to take them in again."),
-				null, icon(nanotechbody.item.NanoItems.NANITES), () -> TakeOutWarning.takeOut(Minecraft.getInstance())));
+			put(
+				slots,
+				1009,
+				new PowerWheel.Slot(
+					Txt.s("wheel.take_out", "Take nanites out", new Object[0]),
+					Txt.s(
+						"wheel.take_out.does",
+						"Out of your body and into your inventory as the Nanites item, with your suit's enchantments. Right-click it to take them in again.",
+						new Object[0]
+					),
+					null,
+					icon(NanoItems.NANITES),
+					() -> TakeOutWarning.takeOut(Minecraft.getInstance())
+				)
+			);
 		}
+
 		return ided(slots);
 	}
 
@@ -1584,7 +2350,8 @@ public final class PowerWheel extends Screen {
 		{"wheel.blast", "Kinetic blast", "blast"}, {"wheel.swarm_shot", "Swarm shot", "swarmshot"}, {"wheel.scan", "Scan pulse", "scan"},
 		{"wheel.suit_up", "Suit up", "suit"}, {"wheel.suit_off", "Suit off", "suit"}, {"wheel.water.gather", "Gather water", "water"},
 		{"wheel.water.gather_rain", "Gather rain", "water"}, {"wheel.water.gather_sea", "Gather the sea", "water"},
-		{"wheel.platform", "Building platform", "platform"}, {"wheel.listen", "Listen for villages", "listen"}, {"wheel.marker", "Marker", "marker"}};
+		{"wheel.platform", "Building platform", "platform"}, {"wheel.listen", "Listen for villages", "listen"}, {"wheel.marker", "Marker", "marker"},
+		{"wheel.step_back", "Step back", "stepback"}};
 
 	/** Adds a slot at its place: its page and where it sits on it (1.18.0, see Slot.at). */
 	private static void put(final List<Slot> slots, final int place, final Slot slot) {

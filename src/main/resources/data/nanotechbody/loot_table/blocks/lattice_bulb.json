@@ -1,0 +1,119 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "nanotechbody:lattice"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      }
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:copper_bulb",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "nanotechbody:lattice_bulb",
+                "state": {
+                  "kind": "0"
+                }
+              }
+            },
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:exposed_copper_bulb",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "nanotechbody:lattice_bulb",
+                "state": {
+                  "kind": "1"
+                }
+              }
+            },
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:weathered_copper_bulb",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "nanotechbody:lattice_bulb",
+                "state": {
+                  "kind": "2"
+                }
+              }
+            },
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:oxidized_copper_bulb",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "nanotechbody:lattice_bulb",
+                "state": {
+                  "kind": "3"
+                }
+              }
+            },
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:waxed_copper_bulb",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "nanotechbody:lattice_bulb",
+                "state": {
+                  "kind": "4"
+                }
+              }
+            },
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:waxed_exposed_copper_bulb",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "nanotechbody:lattice_bulb",
+                "state": {
+                  "kind": "5"
+                }
+              }
+            },
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:waxed_weathered_copper_bulb",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "nanotechbody:lattice_bulb",
+                "state": {
+                  "kind": "6"
+                }
+              }
+            },
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:waxed_oxidized_copper_bulb",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "nanotechbody:lattice_bulb",
+                "state": {
+                  "kind": "7"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      }
+    }
+  ],
+  "random_sequence": "nanotechbody:blocks/lattice_bulb"
+}

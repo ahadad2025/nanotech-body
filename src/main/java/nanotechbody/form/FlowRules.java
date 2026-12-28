@@ -1,6 +1,11 @@
 package nanotechbody.form;
 
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Flowing over rough ground: a nanite body pours up steps instead of stopping at them. Walking, it flows up anything
@@ -35,7 +40,12 @@ public final class FlowRules {
 	private static final double MANTLE_LIFT = 0.42;
 
 	/** How long your own player has been pushing into a ledge (your own game keeps this). */
-	private static int ledgeTicks;
+	private static float ledgeTicks;
+	private static final double SLANT = 0.6;
+	private static final float SLIDING = 0.6F;
+	private static int toLedge;
+	private static final int TO_LEDGE = 3;
+	private static final double SQUARELY = 0.8;
 	/** Poured up over a ledge already since leaving the ground (once a jump, so walls can't be climbed this way). */
 	private static boolean mantled;
 
@@ -44,7 +54,13 @@ public final class FlowRules {
 		final boolean keys = travelInput.x * travelInput.x + travelInput.z * travelInput.z > 0.0025;
 		final boolean pushing = player.onGround() && player.horizontalCollision && !player.isShiftKeyDown() && keys
 			&& player.getDeltaMovement().horizontalDistanceSqr() < 0.05 * 0.05;
-		ledgeTicks = pushing ? ledgeTicks + 1 : 0;
+		Vec3 going = player.getDeltaMovement();
+		Vec3 wish = player.onGround() && !player.isShiftKeyDown() && keys ? wish(player, travelInput) : Vec3.ZERO;
+		boolean slides = !pushing
+			&& player.horizontalCollision
+			&& (Math.abs(wish.x) > 0.6 && Math.abs(going.x) < 0.01 || Math.abs(wish.z) > 0.6 && Math.abs(going.z) < 0.01);
+		ledgeTicks = pushing ? ledgeTicks + 1.0F : (slides ? ledgeTicks + 0.6F : 0.0F);
+		toLedge = !player.isSprinting() && canFlow(player) && twoHigh(player, wish, going.horizontalDistance() / 0.546) ? toLedge + 1 : 0;
 		if (player.onGround()) {
 			mantled = false;
 			return;
@@ -76,6 +92,46 @@ public final class FlowRules {
 		}
 	}
 
+	private static Vec3 wish(final Player player, final Vec3 travelInput) {
+		float yaw = player.getYRot() * (float) (Math.PI / 180.0);
+		double x = travelInput.x * Mth.cos(yaw) - travelInput.z * Mth.sin(yaw);
+		double z = travelInput.z * Mth.cos(yaw) + travelInput.x * Mth.sin(yaw);
+		double length = Math.max(1.0, Math.sqrt(x * x + z * z));
+		return new Vec3(x / length, 0.0, z / length);
+	}
+
+	private static boolean twoHigh(final Player player, final Vec3 wish, final double speed) {
+		if (!(speed < 0.08) && !(Math.max(Math.abs(wish.x), Math.abs(wish.z)) < 0.8)) {
+			double scale = player.getScale();
+			AABB box = player.getBoundingBox().deflate(0.02);
+
+			for (double far = 0.3; far < 0.35 + speed * 18.0; far += 0.3) {
+				AABB there = box.move(wish.x * far, 0.0, wish.z * far);
+				double top = Double.NEGATIVE_INFINITY;
+
+				for (VoxelShape shape : player.level().getBlockCollisions(player, there)) {
+					top = Math.max(top, shape.max(Axis.Y));
+				}
+
+				double high = top - player.getY();
+				if (!(high <= 0.6)) {
+					boolean straight = Math.abs(wish.x) >= Math.abs(wish.z)
+						? !player.level().noCollision(player, box.move(wish.x * far, 0.0, 0.0))
+						: !player.level().noCollision(player, box.move(0.0, 0.0, wish.z * far));
+					return straight
+						&& high > 1.25 * scale
+						&& high <= 2.1F * scale
+						&& player.level().noCollision(player, there.move(0.0, high + 0.05, 0.0))
+						&& (!SlipRules.canSlip(player) || SlipRules.touching(player.level(), there, true, Math.abs(wish.x) >= Math.abs(wish.z) ? 1 : 4) == null);
+				}
+			}
+
+			return false;
+		} else {
+			return false;
+		}
+	}
+
 	/** Can this player's body flow (the power on, walking about in their own shape: not flying, riding or swimming)? */
 	private static boolean canFlow(final Player player) {
 		if (player.level().isClientSide() && !FormRules.clientHasPowers.getAsBoolean()) {
@@ -91,17 +147,24 @@ public final class FlowRules {
 		if (player.level().isClientSide() && !FormRules.clientHasPowers.getAsBoolean()) {
 			return original;
 		}
-		final NanoState state = NanoAttachments.get(player);
-		if (!state.feature(NanoFeatures.FLOW) || player.isShiftKeyDown() || player.isPassenger() || player.getAbilities().flying
-			|| player.isSwimming() || player.isSleeping() || player.isFallFlying() || player.isSpectator()) {
+
+		NanoState state = NanoAttachments.get(player);
+		if (state.feature(33554432L)
+			&& !player.isShiftKeyDown()
+			&& !player.isPassenger()
+			&& !player.getAbilities().flying
+			&& !player.isSwimming()
+			&& !player.isSleeping()
+			&& !player.isFallFlying()
+			&& !player.isSpectator()) {
+			float flow = switch (state.form()) {
+				case HUMAN, BRIDGE -> state.chilled() || !player.isSprinting() && (!player.isLocalPlayer() || !(ledgeTicks >= 6.0F) && toLedge < 3) ? 1.25F : 2.1F;
+				case BALL -> 1.25F;
+				default -> 0.0F;
+			};
+			return Math.max(original, flow * player.getScale());
+		} else {
 			return original;
 		}
-		final float flow = switch (state.form()) {
-			// (walking your own bridge too: up a ramp of it, every block is a step)
-			case HUMAN, BRIDGE -> !state.chilled() && (player.isSprinting() || player.isLocalPlayer() && ledgeTicks >= LEDGE_AFTER) ? SPRINT_STEP : WALK_STEP;
-			case BALL -> BALL_STEP;
-			default -> 0.0F;
-		};
-		return Math.max(original, flow * player.getScale());
 	}
 }

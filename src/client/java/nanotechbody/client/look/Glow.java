@@ -2,6 +2,8 @@ package nanotechbody.client.look;
 
 import nanotechbody.NanoMath;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 /**
@@ -266,6 +268,27 @@ public final class Glow {
 		corner(buffer, cx + e1x + e2x, cy + e1y + e2y, cz + e1z + e2z, color, 1.0F, 1.0F);
 		corner(buffer, cx + e1x - e2x, cy + e1y - e2y, cz + e1z - e2z, color, 1.0F, 0.0F);
 		corner(buffer, cx - e1x - e2x, cy - e1y - e2y, cz - e1z - e2z, color, 0.0F, 0.0F);
+	}
+
+	public static void faces(final VertexConsumer buffer, final float cx, final float cy, final float cz, final float[] a, final int faces, final int color) {
+		for (int face = 0; face < 6; face++) {
+			if ((faces & 1 << face) != 0) {
+				for (int corner : FACE_CORNERS[face]) {
+					float sx = (corner & 1) != 0 ? 1.0F : -1.0F;
+					float sy = (corner & 2) != 0 ? 1.0F : -1.0F;
+					float sz = (corner & 4) != 0 ? 1.0F : -1.0F;
+					corner(
+						buffer,
+						cx + sx * a[0] + sy * a[3] + sz * a[6],
+						cy + sx * a[1] + sy * a[4] + sz * a[7],
+						cz + sx * a[2] + sy * a[5] + sz * a[8],
+						color,
+						0.5F,
+						0.5F
+					);
+				}
+			}
+		}
 	}
 
 	/** The soft round glow drawn on a halo (see halo). */

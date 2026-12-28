@@ -1,0 +1,23 @@
+{
+  "parent": "nanotechbody:nanotech/into_the_bloom",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nanotechbody:glowing_slagcrust"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.out_of_the_frying_pan"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.out_of_the_frying_pan.desc"
+    },
+    "frame": "task"
+  },
+  "rewards": {
+    "experience": 10
+  }
+}

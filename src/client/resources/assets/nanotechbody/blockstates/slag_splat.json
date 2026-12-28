@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "nanotechbody:block/slag_splat"
+      },
+      {
+        "model": "nanotechbody:block/slag_splat",
+        "y": 90
+      },
+      {
+        "model": "nanotechbody:block/slag_splat",
+        "y": 180
+      },
+      {
+        "model": "nanotechbody:block/slag_splat",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -54,6 +54,7 @@ public final class FieldNotes {
 		if (is(stack)) {
 			nanotechbody.server.Advance.award(player, "someone_elses_notes");
 		}
+		TornPage.opened(player, stack);
 	}
 
 	static void init() {

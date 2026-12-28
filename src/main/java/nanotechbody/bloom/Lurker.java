@@ -1,10 +1,14 @@
 package nanotechbody.bloom;
 
+import nanotechbody.NanoSounds;
+import nanotechbody.burnt.Cinder;
+import nanotechbody.server.Advance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -17,6 +21,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LeapAtTargetGoal;
@@ -33,6 +38,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -91,7 +97,7 @@ public class Lurker extends Monster {
 	 * rangefinder calls it Bloom Moss. Only the scan sees through it.
 	 */
 	public static boolean disguised(final Entity entity) {
-		return entity instanceof Lurker lurker && lurker.hidden() && lurker.isAlive();
+		return entity instanceof Lurker lurker && lurker.hidden() && lurker.isAlive() || entity instanceof Cinder cinder && cinder.asleep() && cinder.isAlive();
 	}
 
 	@Override

@@ -1,15 +1,18 @@
 package nanotechbody.gadget;
 
-import nanotechbody.Txt;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import nanotechbody.NanoSounds;
+import nanotechbody.Txt;
 import nanotechbody.seed.SeedPayloads;
 import nanotechbody.seed.SeedServer;
+import nanotechbody.server.ChillServer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffect;
@@ -18,6 +21,8 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
+import net.minecraft.world.item.Item.TooltipContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
@@ -46,7 +51,16 @@ public class MedicalNanitesItem extends Item {
 			entity.heal(4.0F);
 			entity.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 0));
 			server.playSound(null, entity.getX(), entity.getY() + 1.0, entity.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, 1.8F);
-			server.playSound(null, entity.getX(), entity.getY() + 1.0, entity.getZ(), nanotechbody.NanoSounds.ABSORB, SoundSource.PLAYERS, 0.4F, 1.7F);
+			server.playSound(
+				null,
+				entity.getX(),
+				entity.getY() + 1.0,
+				entity.getZ(),
+				NanoSounds.ABSORB_SMALL,
+				SoundSource.PLAYERS,
+				0.4F,
+				0.9F + server.getRandom().nextFloat() * 0.2F
+			);
 			SeedServer.effect(server, entity.blockPosition(), SeedPayloads.Effect.HEALED, entity.getId());
 			if (entity instanceof net.minecraft.server.level.ServerPlayer player) {
 				nanotechbody.server.ChillServer.warm(player, "Medical Nanites"); // and a chilled body warms up

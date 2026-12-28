@@ -1,5 +1,6 @@
 package nanotechbody.client.look;
 
+import nanotechbody.NanoMath;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;

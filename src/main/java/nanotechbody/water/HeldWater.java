@@ -1,12 +1,22 @@
 package nanotechbody.water;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import nanotechbody.NanotechBody;
 import nanotechbody.Txt;
+import nanotechbody.form.ClimbRules;
+import nanotechbody.form.RiptideRules;
+import nanotechbody.server.MaceSmash;
+import nanotechbody.server.NanoServer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Registry;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -19,12 +29,18 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityType.Builder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.CampfireBlock;
@@ -34,6 +50,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -53,8 +70,13 @@ public final class HeldWater extends Entity {
 
 	private static final EntityDataAccessor<Integer> OWNER = SynchedEntityData.defineId(HeldWater.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Byte> MODE = SynchedEntityData.defineId(HeldWater.class, EntityDataSerializers.BYTE);
-	private static final EntityDataAccessor<Byte> SHAPE = SynchedEntityData.defineId(HeldWater.class, EntityDataSerializers.BYTE);
-	private static final EntityDataAccessor<Byte> STRETCH = SynchedEntityData.defineId(HeldWater.class, EntityDataSerializers.BYTE);
+	private static final EntityDataAccessor<Float> AMOUNT = SynchedEntityData.defineId(HeldWater.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> ACROSS = SynchedEntityData.defineId(HeldWater.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> UP = SynchedEntityData.defineId(HeldWater.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> ALONG = SynchedEntityData.defineId(HeldWater.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> LOOSE = SynchedEntityData.defineId(HeldWater.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Boolean> GATHERING = SynchedEntityData.defineId(HeldWater.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<BlockPos> FROM = SynchedEntityData.defineId(HeldWater.class, EntityDataSerializers.BLOCK_POS);
 	private static final EntityDataAccessor<Byte> FACING = SynchedEntityData.defineId(HeldWater.class, EntityDataSerializers.BYTE);
 	private static final EntityDataAccessor<Boolean> RAIN = SynchedEntityData.defineId(HeldWater.class, EntityDataSerializers.BOOLEAN);
 
@@ -71,7 +93,15 @@ public final class HeldWater extends Entity {
 	private @Nullable UUID owner;
 	private float distance = WaterRules.HELD;
 	private int age;
+	private int moreTill = -1;
+	private int pulls;
 	private final Set<Integer> struck = new HashSet<>();
+	public static final Map<Integer, HeldWater> SEEN = new ConcurrentHashMap<>();
+	public static Consumer<HeldWater> letGo = water -> {};
+	private final float[] shown = new float[4];
+	private final float[] shownWas = new float[4];
+	private final float[] speed = new float[3];
+	private int gathered;
 
 	public HeldWater(final EntityType<? extends HeldWater> type, final Level level) {
 		super(type, level);
@@ -83,25 +113,58 @@ public final class HeldWater extends Entity {
 	protected void defineSynchedData(final SynchedEntityData.Builder entityData) {
 		entityData.define(OWNER, -1);
 		entityData.define(MODE, HELD);
-		entityData.define(SHAPE, (byte) WaterShape.BALL.ordinal());
-		entityData.define(STRETCH, (byte) 0);
+		entityData.define(AMOUNT, 0.0F);
+		entityData.define(ACROSS, 0.0F);
+		entityData.define(UP, 0.0F);
+		entityData.define(ALONG, 0.0F);
+		entityData.define(LOOSE, 0.0F);
+		entityData.define(GATHERING, true);
+		entityData.define(FROM, BlockPos.ZERO);
 		entityData.define(FACING, (byte) 0);
 		entityData.define(RAIN, true);
 	}
 
-	/** Gathers water for this player (rain, or the sea), floating in front of them. */
-	static HeldWater gather(final ServerLevel level, final ServerPlayer player, final boolean rain) {
-		final HeldWater water = new HeldWater(TYPE, level);
+	static HeldWater gather(final ServerLevel level, final ServerPlayer player, final boolean rain, final BlockPos from) {
+		HeldWater water = new HeldWater(TYPE, level);
 		water.owner = player.getUUID();
 		water.entityData.set(OWNER, player.getId());
 		water.entityData.set(RAIN, rain);
-		water.entityData.set(FACING, (byte) WaterShape.facing(player.getYRot()));
-		final Vec3 at = player.getEyePosition().add(player.getViewVector(1.0F).scale(water.distance));
+		water.entityData.set(FROM, from);
+		water.entityData.set(FACING, (byte)WaterShape.facing(player.getYRot()));
+		Vec3 at = player.getEyePosition().add(player.getViewVector(1.0F).scale(water.distance));
 		water.setPos(at);
 		level.addFreshEntity(water);
-		level.playSound(null, at.x, at.y, at.z, SoundEvents.BUCKET_FILL, SoundSource.PLAYERS, 0.8F, 1.2F);
-		level.sendParticles(ParticleTypes.SPLASH, at.x, at.y, at.z, 20, 0.8, 0.8, 0.8, 0.2);
 		return water;
+	}
+
+	public boolean gathering() {
+		return this.entityData.get(GATHERING);
+	}
+
+	public float amount() {
+		return this.entityData.get(AMOUNT);
+	}
+
+	public BlockPos from() {
+		return this.entityData.get(FROM);
+	}
+
+	public float[] pulled() {
+		return new float[]{this.entityData.get(ACROSS), this.entityData.get(UP), this.entityData.get(ALONG)};
+	}
+
+	public float[] lengths() {
+		return WaterBody.lengths(this.amount(), this.entityData.get(LOOSE), this.pulled());
+	}
+
+	private void pulled(final float[] to) {
+		this.entityData.set(ACROSS, to[0]);
+		this.entityData.set(UP, to[1]);
+		this.entityData.set(ALONG, to[2]);
+	}
+
+	void more() {
+		this.moreTill = this.age + 8;
 	}
 
 	public int ownerId() {
@@ -113,11 +176,11 @@ public final class HeldWater extends Entity {
 	}
 
 	public WaterShape shape() {
-		return WaterShape.byIndex(this.entityData.get(SHAPE));
+		return WaterShape.of(this.pulled());
 	}
 
 	public int stretch() {
-		return this.entityData.get(STRETCH);
+		return Math.round(this.entityData.get(LOOSE) / 0.1F);
 	}
 
 	public int facing() {
@@ -134,7 +197,7 @@ public final class HeldWater extends Entity {
 
 	/** The blocks it fills now (from the block it's in), shaped, stretched and turned as it is. */
 	public List<BlockPos> blocks() {
-		return this.shape().blocks(this.stretch(), this.facing());
+		return WaterBody.blocks(this.lengths(), this.facing());
 	}
 
 	/** The block its middle is in (what its shape is laid out from). */
@@ -143,11 +206,11 @@ public final class HeldWater extends Entity {
 	}
 
 	void shape(final WaterShape shape) {
-		this.entityData.set(SHAPE, (byte) shape.ordinal());
+		this.pulled(shape.pulled());
 	}
 
 	void stretchBy(final int by) {
-		this.entityData.set(STRETCH, (byte) Math.max(-WaterShape.STRETCH_MOST, Math.min(WaterShape.STRETCH_MOST, this.stretch() + by)));
+		this.entityData.set(LOOSE, Math.max(-0.3F, Math.min(0.3F, (this.stretch() + by) * 0.1F)));
 	}
 
 	void nearer(final boolean nearer) {
@@ -158,6 +221,7 @@ public final class HeldWater extends Entity {
 	public void tick() {
 		super.tick();
 		if (!(this.level() instanceof ServerLevel level)) {
+			this.flow();
 			if (this.level().getRandom().nextInt(3) == 0) {
 				// drips
 				this.level().addParticle(ParticleTypes.DRIPPING_WATER, this.getX() + (this.random.nextDouble() - 0.5) * 2.0, this.getY() - 0.6,
@@ -182,9 +246,9 @@ public final class HeldWater extends Entity {
 		}
 		final Vec3 eye = player.getEyePosition();
 		final Vec3 look = player.getViewVector(1.0F);
-		double reach = this.distance;
-		final BlockHitResult hit = level.clip(new ClipContext(eye, eye.add(look.scale(this.distance + 1.0)), ClipContext.Block.COLLIDER,
-			ClipContext.Fluid.NONE, player));
+		double far = Math.max(this.distance, this.lengths()[2] * 0.5 * Math.abs(Math.cos(Math.toRadians(player.getXRot()))) + 1.0);
+					double reach = far;
+					BlockHitResult hit = level.clip(new ClipContext(eye, eye.add(look.scale(far + 1.0)), Block.COLLIDER, Fluid.NONE, player));
 		if (hit.getType() != HitResult.Type.MISS) {
 			reach = Math.max(1.5, hit.getLocation().distanceTo(eye) - 1.0);
 		}
@@ -192,7 +256,101 @@ public final class HeldWater extends Entity {
 		final Vec3 step = target.subtract(this.position()).scale(0.5);
 		this.setDeltaMovement(step);
 		this.setPos(this.position().add(step));
+					if (this.gathering()) {
+						this.grow(level, player);
+					}
+
+					Input keys = ClimbRules.input(player);
+					if (keys.shift()) {
+						int across = (keys.right() ? 1 : 0) - (keys.left() ? 1 : 0);
+						int along = (keys.forward() ? 1 : 0) - (keys.backward() ? 1 : 0);
+						if (across != 0 || along != 0 || keys.jump()) {
+							this.pulled(WaterBody.pull(this.amount(), this.entityData.get(LOOSE), this.pulled(), across, keys.jump() ? 1 : 0, along));
+							if (++this.pulls % 9 == 1) {
+								level.playSound(
+									null,
+									this.getX(),
+									this.getY(),
+									this.getZ(),
+									SoundEvents.PLAYER_SWIM,
+									SoundSource.PLAYERS,
+									0.25F,
+									1.3F + this.random.nextFloat() * 0.3F
+								);
+							}
+						}
+					} else {
+						this.pulls = 0;
 		this.entityData.set(FACING, (byte) WaterShape.facing(player.getYRot()));
+					}
+	}
+
+	private void grow(final ServerLevel level, final ServerPlayer player) {
+		float was = this.amount();
+		if (this.age <= 50) {
+			float t = Math.max(0.0F, (this.age - 14) / 36.0F);
+			this.entityData.set(AMOUNT, 27.0F * t);
+		} else {
+			if (this.age > this.moreTill || !(was < 64.0F) || !NanoServer.spend(player, 0.04F)) {
+				this.entityData.set(GATHERING, false);
+				level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.BUCKET_FILL, SoundSource.PLAYERS, 0.8F, 1.2F);
+				return;
+			}
+
+			this.entityData.set(AMOUNT, Math.min(64.0F, was + 0.55F));
+		}
+
+		if (this.age > 14 && this.age % 4 == 0) {
+			level.playSound(
+				null,
+				this.getX(),
+				this.getY(),
+				this.getZ(),
+				SoundEvents.PLAYER_SPLASH_HIGH_SPEED,
+				SoundSource.PLAYERS,
+				0.12F,
+				1.6F + this.random.nextFloat() * 0.4F
+			);
+		}
+	}
+
+	private void flow() {
+		float[] to = this.lengths();
+		if (this.tickCount <= 1) {
+			System.arraycopy(to, 0, this.shown, 0, 3);
+			this.shown[3] = this.facing() * 90.0F;
+		}
+
+		System.arraycopy(this.shown, 0, this.shownWas, 0, 4);
+
+		for (int i = 0; i < 3; i++) {
+			this.speed[i] = (this.speed[i] + (to[i] - this.shown[i]) * 0.16F) * 0.7F;
+			this.shown[i] = Math.max(0.05F, this.shown[i] + this.speed[i]);
+		}
+
+		this.shown[3] = this.shown[3] + Mth.wrapDegrees(this.facing() * 90.0F - this.shown[3]) * 0.3F;
+		this.gathered = this.gathering() ? this.tickCount : this.gathered;
+		if (this.mode() == 0) {
+			SEEN.put(this.ownerId(), this);
+		} else if (SEEN.remove(this.ownerId(), this)) {
+			letGo.accept(this);
+		}
+	}
+
+	@Override
+	public void onClientRemoval() {
+		super.onClientRemoval();
+		if (SEEN.remove(this.ownerId(), this)) {
+			letGo.accept(this);
+		}
+	}
+
+	public float shown(final int i, final float partial) {
+		return Mth.lerp(partial, this.shownWas[i], this.shown[i]);
+	}
+
+	public int gathered() {
+		return this.gathered;
 	}
 
 	// ---------------------------------------------------------------- set, thrown, let go

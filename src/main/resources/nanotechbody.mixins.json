@@ -93,7 +93,13 @@
 		"ThunderHitMixin",
 		"VillageDiscountMixin",
 		"WallSightMixin",
-		"WardenMixin"
+		"WardenMixin",
+		"StructureStartMixin",
+		"PortalFrameMixin",
+		"BurntBiomeMixin",
+		"LatticeLoadedMixin",
+		"LatticeReadsMixin",
+		"BucketedNanitesMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

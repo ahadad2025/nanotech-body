@@ -1,9 +1,12 @@
 package nanotechbody.client.look;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import nanotechbody.form.MobCopyRules;
 import nanotechbody.mob.NaniteAbilities;
 import nanotechbody.mob.NaniteMobs;
 import nanotechbody.mob.WoolMix;
@@ -15,6 +18,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
@@ -51,37 +55,49 @@ public final class SheepWool {
 	private static final double AROUND_STEP = 0.5;
 
 	public static void tick(final Minecraft minecraft) {
-		final ClientLevel level = minecraft.level;
-		final LocalPlayer player = minecraft.player;
+		ClientLevel level = minecraft.level;
+		LocalPlayer player = minecraft.player;
 		if (level != lastLevel) {
 			WOOL.clear();
 			lastLevel = level;
 		}
-		if (level == null || player == null || minecraft.isPaused()) {
-			return;
-		}
-		final Set<Integer> seen = new HashSet<>();
-		for (Sheep sheep : level.getEntitiesOfClass(Sheep.class, player.getBoundingBox().inflate(RANGE), one -> NaniteMobs.is(one) && !dyed(one))) {
-			seen.add(sheep.getId());
-			final boolean hiding = hiding(sheep);
-			final float[] mix = hiding ? around(level, sheep) : underfoot(level, sheep);
-			final float[] wool = WOOL.get(sheep.getId());
-			if (mix == null) {
-				continue; // (nothing to read under it: in the air, or in water; it keeps the color it had)
-			}
-			if (!hiding) {
-				mix[0] += (1.0F - mix[0]) * FLUFF;
-			}
-			if (wool == null) {
-				WOOL.put(sheep.getId(), mix); // (just seen: it already is the color)
-			} else {
-				final float drift = hiding ? DRIFT_HIDING : DRIFT;
-				for (int i = 0; i < 3; i++) {
-					wool[i] += (mix[i] - wool[i]) * drift;
+
+		if (level != null && player != null && !minecraft.isPaused()) {
+			Set<Integer> seen = new HashSet<>();
+			List<Sheep> flock = new ArrayList<>(
+				level.getEntitiesOfClass(Sheep.class, player.getBoundingBox().inflate(64.0), one -> NaniteMobs.is(one) && !dyed(one))
+			);
+
+			for (Player one : level.players()) {
+				if (MobCopyRules.standIn(one) instanceof Sheep copy && NaniteMobs.is(copy) && !dyed(copy)) {
+					flock.add(copy);
 				}
 			}
+
+			for (Sheep sheep : flock) {
+				seen.add(sheep.getId());
+				boolean hiding = hiding(sheep);
+				float[] mix = hiding ? around(level, sheep) : underfoot(level, sheep);
+				float[] wool = WOOL.get(sheep.getId());
+				if (mix != null) {
+					if (!hiding) {
+						mix[0] += (1.0F - mix[0]) * 0.16F;
+					}
+
+					if (wool == null) {
+						WOOL.put(sheep.getId(), mix);
+					} else {
+						float drift = hiding ? 0.3F : 0.12F;
+
+						for (int i = 0; i < 3; i++) {
+							wool[i] += (mix[i] - wool[i]) * drift;
+						}
+					}
+				}
+			}
+
+			WOOL.keySet().retainAll(seen);
 		}
-		WOOL.keySet().retainAll(seen);
 	}
 
 	/** The wool color to draw (ARGB), or null to leave the game's own (not a nanite sheep, dyed, or not worked out yet). */

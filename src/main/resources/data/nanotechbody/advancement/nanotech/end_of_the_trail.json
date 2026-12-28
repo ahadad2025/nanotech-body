@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/someone_elses_notes",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:written_book"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.end_of_the_trail"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.end_of_the_trail.desc"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 10
+  }
+}

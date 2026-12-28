@@ -1,6 +1,7 @@
 package nanotechbody.form;
 
 import java.util.List;
+import java.util.Optional;
 
 /** On/off switches, one bit each. Everything starts on (creative toy mode). */
 public final class NanoFeatures {
@@ -78,14 +79,14 @@ public final class NanoFeatures {
 	public static final long LIGHTNING = 1L << 40;
 	/** Long reach (1.19.5): your nanites stretch your reach for blocks 2 farther. */
 	public static final long REACH = 1L << 41;
+	public static final long HEAT = 4398046511104L;
+	public static final long STEP_BACK = 8796093022208L;
 	/** Every switch this version knows (saved with the switches: a newer version turns on what this one didn't know). */
-	public static final long KNOWN = (PLATFORM << 1) - 1 | PULL | VEIN | MARKER | LISTEN | JUNK | SHARE_MARKERS | LAVA_SHELL | COCOON | LIGHTNING | REACH;
+	public static final long KNOWN = 17592186044415L;
 	/** What 1.12.0 added: on for everyone coming from an older version (whatever else they'd switched). Not JUNK: it starts off. */
 	public static final long NEW_IN_112 = PULL | VEIN | MARKER | LISTEN;
 
-	public static final long ALL = MASTER | BLOCK | BOAT | GLIDER | CUSHION | SQUEEZE | CLIMB | BALL | SWARM | WALL | BRIDGE | TOOLS | SAY | SCAN | SUIT | THRUST | MIMIC
-		| GRAPPLE | COPY_NAME | MOB_COPY | CHAMELEON | LANDING | KINETIC | DECOY | SIZE | FLOW | SLIP | SEEDS | SWARM_SHOT | ARROWS | WATER | PLATFORM
-		| PULL | VEIN | MARKER | LISTEN | LAVA_SHELL | COCOON | LIGHTNING | REACH;
+	public static final long ALL = 17386027614207L;
 	/** "Everything on" from before climbing existed: saved players with that get climbing switched on too. */
 	public static final long ALL_BEFORE_CLIMB = MASTER | BLOCK | BOAT | GLIDER | CUSHION | SQUEEZE;
 	/** "Everything on" from before the ball existed: those players get the ball switched on too. */
@@ -146,8 +147,8 @@ public final class NanoFeatures {
 	 * everything on now, new powers included; otherwise 1.12.0's own powers start on, whatever else was switched.
 	 */
 	public static long upgrade(final long saved) {
-		final long old = legacy(saved);
-		return old == ALL ? ALL : old | ALL & ~0xFFFFFFFFL;
+		long old = legacy(saved);
+		return old == 17386027614207L ? 17386027614207L : old | 17381732646912L;
 	}
 
 	/**
@@ -155,70 +156,141 @@ public final class NanoFeatures {
 	 * version knew (from 1.12.0). Switches added since that version start as they do for everyone: on (the ones that start
 	 * off, like Eat junk, stay off).
 	 */
-	public static long load(final int low, final java.util.Optional<Integer> high, final java.util.Optional<Long> seen) {
+	public static long load(final int low, final Optional<Integer> high, final Optional<Long> seen) {
 		if (high.isEmpty()) {
-			return upgrade(low & 0xFFFFFFFFL); // (from before 1.12.0)
+			return upgrade(low & 4294967295L);
 		}
-		final long saved = (long) high.get() << 32 | low & 0xFFFFFFFFL;
-		return saved | ALL & ~seen.orElse(KNOWN);
+
+		long saved = (long)high.get().intValue() << 32 | low & 4294967295L;
+		return saved | 17386027614207L & ~seen.orElse(17592186044415L);
 	}
 
 	private static long legacy(final long saved) {
-		return saved == (ALL & 0xFFFFFFFFL) ? ALL : saved == ALL_BEFORE_CLIMB || saved == ALL_BEFORE_BALL || saved == ALL_BEFORE_SWARM || saved == ALL_BEFORE_WALL || saved == ALL_BEFORE_BRIDGE
-			|| saved == ALL_BEFORE_TOOLS || saved == ALL_BEFORE_SAY || saved == ALL_BEFORE_SCAN || saved == ALL_BEFORE_SUIT || saved == ALL_BEFORE_THRUST
-			|| saved == ALL_BEFORE_MIMIC || saved == ALL_BEFORE_GRAPPLE || saved == ALL_BEFORE_COPY_NAME || saved == ALL_BEFORE_MOB_COPY || saved == ALL_BEFORE_CHAMELEON
-			|| saved == ALL_BEFORE_LANDING || saved == ALL_BEFORE_KINETIC || saved == ALL_BEFORE_DECOY || saved == ALL_BEFORE_SIZE
-			|| saved == ALL_BEFORE_FLOW || saved == ALL_BEFORE_SWARM_SHOT || saved == ALL_BEFORE_WATER || saved == ALL_BEFORE_PLATFORM ? ALL : saved;
+		return saved == 4294967295L
+			? 17386027614207L
+			: (
+				saved != 63L
+						&& saved != 127L
+						&& saved != 255L
+						&& saved != 511L
+						&& saved != 1023L
+						&& saved != 2047L
+						&& saved != 4095L
+						&& saved != 8191L
+						&& saved != 16383L
+						&& saved != 32767L
+						&& saved != 65535L
+						&& saved != 131071L
+						&& saved != 262143L
+						&& saved != 524287L
+						&& saved != 1048575L
+						&& saved != 2097151L
+						&& saved != 4194303L
+						&& saved != 8388607L
+						&& saved != 16777215L
+						&& saved != 33554431L
+						&& saved != 268435455L
+						&& saved != 1073741823L
+						&& saved != 2147483647L
+					? saved
+					: 17386027614207L
+			);
 	}
 
 	/** Names used by the /nano chat command, in the order they're listed. */
-	public static final List<String> NAMES = List.of("block", "boat", "glider", "cushion", "squeeze", "climb", "ball", "swarm", "wall", "bridge", "tools", "say", "scan", "suit", "thrust", "mimic", "grapple", "copyname", "mobcopy", "chameleon", "landing", "kinetic", "decoy", "size", "flow", "slip", "seeds", "swarmshot", "arrows", "water", "platform", "pull", "vein", "marker", "listen", "junk", "sharemarkers", "lavashell", "cocoon", "lightning", "reach");
+	public static final List<String> NAMES = List.of(
+		"block",
+		"boat",
+		"glider",
+		"cushion",
+		"squeeze",
+		"climb",
+		"ball",
+		"swarm",
+		"wall",
+		"bridge",
+		"tools",
+		"say",
+		"scan",
+		"suit",
+		"thrust",
+		"mimic",
+		"grapple",
+		"copyname",
+		"mobcopy",
+		"chameleon",
+		"landing",
+		"kinetic",
+		"decoy",
+		"size",
+		"flow",
+		"slip",
+		"seeds",
+		"swarmshot",
+		"arrows",
+		"water",
+		"platform",
+		"pull",
+		"vein",
+		"marker",
+		"listen",
+		"junk",
+		"sharemarkers",
+		"lavashell",
+		"cocoon",
+		"lightning",
+		"reach",
+		"heat",
+		"stepback"
+	);
 
 	public static long byName(final String name) {
 		return switch (name) {
-			case "block" -> BLOCK;
-			case "boat" -> BOAT;
-			case "glider" -> GLIDER;
-			case "cushion" -> CUSHION;
-			case "squeeze" -> SQUEEZE;
-			case "climb" -> CLIMB;
-			case "ball" -> BALL;
-			case "swarm" -> SWARM;
-			case "wall" -> WALL;
-			case "bridge" -> BRIDGE;
-			case "tools" -> TOOLS;
-			case "say" -> SAY;
-			case "scan" -> SCAN;
-			case "suit" -> SUIT;
-			case "thrust" -> THRUST;
-			case "mimic" -> MIMIC;
-			case "grapple" -> GRAPPLE;
-			case "copyname" -> COPY_NAME;
-			case "mobcopy" -> MOB_COPY;
-			case "chameleon" -> CHAMELEON;
-			case "landing" -> LANDING;
-			case "kinetic" -> KINETIC;
-			case "decoy" -> DECOY;
-			case "size" -> SIZE;
-			case "flow" -> FLOW;
-			case "slip" -> SLIP;
-			case "seeds" -> SEEDS;
-			case "swarmshot" -> SWARM_SHOT;
-			case "arrows" -> ARROWS;
-			case "water" -> WATER;
-			case "platform" -> PLATFORM;
-			case "pull" -> PULL;
-			case "vein" -> VEIN;
-			case "marker" -> MARKER;
-			case "listen" -> LISTEN;
-			case "junk" -> JUNK;
-			case "sharemarkers" -> SHARE_MARKERS;
-			case "lavashell" -> LAVA_SHELL;
-			case "cocoon" -> COCOON;
-			case "lightning" -> LIGHTNING;
-			case "reach" -> REACH;
-			case "all" -> MASTER;
-			default -> 0;
+			case "block" -> 2L;
+			case "boat" -> 4L;
+			case "glider" -> 8L;
+			case "cushion" -> 16L;
+			case "squeeze" -> 32L;
+			case "climb" -> 64L;
+			case "ball" -> 128L;
+			case "swarm" -> 256L;
+			case "wall" -> 512L;
+			case "bridge" -> 1024L;
+			case "tools" -> 2048L;
+			case "say" -> 4096L;
+			case "scan" -> 8192L;
+			case "suit" -> 16384L;
+			case "thrust" -> 32768L;
+			case "mimic" -> 65536L;
+			case "grapple" -> 131072L;
+			case "copyname" -> 262144L;
+			case "mobcopy" -> 524288L;
+			case "chameleon" -> 1048576L;
+			case "landing" -> 2097152L;
+			case "kinetic" -> 4194304L;
+			case "decoy" -> 8388608L;
+			case "size" -> 16777216L;
+			case "flow" -> 33554432L;
+			case "slip" -> 67108864L;
+			case "seeds" -> 134217728L;
+			case "swarmshot" -> 268435456L;
+			case "arrows" -> 536870912L;
+			case "water" -> 1073741824L;
+			case "platform" -> 2147483648L;
+			case "pull" -> 4294967296L;
+			case "vein" -> 8589934592L;
+			case "marker" -> 17179869184L;
+			case "listen" -> 34359738368L;
+			case "junk" -> 68719476736L;
+			case "sharemarkers" -> 137438953472L;
+			case "lavashell" -> 274877906944L;
+			case "cocoon" -> 549755813888L;
+			case "lightning" -> 1099511627776L;
+			case "reach" -> 2199023255552L;
+			case "heat" -> 4398046511104L;
+			case "stepback" -> 8796093022208L;
+			case "all" -> 1L;
+			default -> 0L;
 		};
 	}
 

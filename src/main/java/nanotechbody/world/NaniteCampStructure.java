@@ -6,9 +6,12 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.Structure.GenerationContext;
+import net.minecraft.world.level.levelgen.structure.Structure.GenerationStub;
+import net.minecraft.world.level.levelgen.structure.Structure.StructureSettings;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 
 /**
@@ -31,28 +34,20 @@ public class NaniteCampStructure extends Structure {
 
 	@Override
 	protected Optional<GenerationStub> findGenerationPoint(final GenerationContext context) {
-		final WorldgenRandom random = context.random();
-		final ChunkPos chunk = context.chunkPos();
-		final int x = chunk.getMinBlockX() + 4;
-		final int z = chunk.getMinBlockZ() + 4;
-		final int surface = context.chunkGenerator().getFirstFreeHeight(x + 4, z + 4, Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(),
-			context.randomState());
+		WorldgenRandom random = context.random();
+		ChunkPos chunk = context.chunkPos();
+		int x = chunk.getMinBlockX() + 4;
+		int z = chunk.getMinBlockZ() + 4;
+		int surface = context.chunkGenerator().getFirstFreeHeight(x + 4, z + 4, Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState());
 		if (this.underground) {
-			// the bunker: between y 2 and 25, in the rock, with at least 6 blocks of ground over its roof (none where the
-			// ground isn't that deep, as in a flat world)
-			final int y = Math.min(2 + random.nextInt(24), surface - 12);
-			if (y < context.heightAccessor().getMinY() + 2) {
-				return Optional.empty();
-			}
-			return Optional.of(new GenerationStub(new BlockPos(x + 4, y, z + 4), pieces -> pieces.addPiece(new NaniteCampPiece(random, x, y, z, true))));
+			int y = Math.min(2 + random.nextInt(24), surface - 12);
+			return y < context.heightAccessor().getMinY() + 2
+				? Optional.empty()
+				: Optional.of(new GenerationStub(new BlockPos(x + 4, y, z + 4), pieces -> pieces.addPiece(new NaniteCampPiece(random, x, y, z, true))));
+		} else {
+			return DryLand.near(context, x + 4, z + 4, 5)
+				.map(at -> new GenerationStub(at, pieces -> pieces.addPiece(new NaniteCampPiece(random, at.getX() - 4, at.getY(), at.getZ() - 4, false))));
 		}
-		// the camp: on dry land, not under water
-		final int floor = context.chunkGenerator().getFirstFreeHeight(x + 4, z + 4, Heightmap.Types.OCEAN_FLOOR_WG, context.heightAccessor(),
-			context.randomState());
-		if (surface != floor || surface <= context.chunkGenerator().getSeaLevel()) {
-			return Optional.empty();
-		}
-		return Optional.of(new GenerationStub(new BlockPos(x + 4, surface, z + 4), pieces -> pieces.addPiece(new NaniteCampPiece(random, x, surface, z, false))));
 	}
 
 	@Override

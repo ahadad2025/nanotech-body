@@ -209,7 +209,7 @@ public final class SwarmShotLook {
 				}
 			}
 			// gone (sunk into whoever threw it), or never heard from again
-			if (shot.phase == SwarmShotRules.GONE && shot.ticks > ABSORB || shot.age > 400) {
+			if (shot.phase == SwarmShotRules.GONE && shot.ticks > ABSORB || shot.age > 460) {
 				it.remove();
 			}
 		}

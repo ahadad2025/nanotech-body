@@ -1,30 +1,101 @@
 package nanotechbody.client;
 
-import nanotechbody.Txt;
-import nanotechbody.client.look.ScanPulse;
-import nanotechbody.client.mixin.HudAccessor;
-import org.jspecify.annotations.Nullable;
-import net.minecraft.network.chat.Component;
 import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.KeyMapping;
-import net.minecraft.resources.Identifier;
+import com.mojang.blaze3d.platform.InputConstants.Key;
+import it.unimi.dsi.fastutil.longs.Long2DoubleMap;
+import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.BooleanSupplier;
+import java.util.regex.Pattern;
 import nanotechbody.NanotechBody;
+import nanotechbody.Txt;
+import nanotechbody.bloom.LatticeBlock;
+import nanotechbody.client.look.AimMark;
+import nanotechbody.client.look.FirstSteps;
+import nanotechbody.client.look.GrabMark;
+import nanotechbody.client.look.GrappleLook;
+import nanotechbody.client.look.ListenLook;
+import nanotechbody.client.look.MarkerLook;
+import nanotechbody.client.look.ScanPulse;
+import nanotechbody.client.look.SentryView;
+import nanotechbody.client.look.ShareStream;
+import nanotechbody.client.look.SwingCamera;
+import nanotechbody.client.look.VisorZoom;
+import nanotechbody.client.mixin.HudAccessor;
+import nanotechbody.client.seed.SeedClient;
+import nanotechbody.client.water.WaterClient;
+import nanotechbody.form.ClimbRules;
+import nanotechbody.form.DecoyRules;
+import nanotechbody.form.EnergyRules;
 import nanotechbody.form.FormRules;
 import nanotechbody.form.FormSwitch;
-import nanotechbody.form.NanoAttachments;
-import nanotechbody.form.NanoFeatures;
+import nanotechbody.form.GapRules;
 import nanotechbody.form.GrappleHold;
 import nanotechbody.form.GrappleRules;
+import nanotechbody.form.Inside;
+import nanotechbody.form.InsideKind;
+import nanotechbody.form.KineticRules;
+import nanotechbody.form.Looks;
+import nanotechbody.form.LooksMore;
+import nanotechbody.form.MobCopy;
+import nanotechbody.form.NanoAttachments;
+import nanotechbody.form.NanoFeatures;
 import nanotechbody.form.NanoForm;
 import nanotechbody.form.NanoState;
+import nanotechbody.form.NanoUse;
+import nanotechbody.form.RiptideRules;
+import nanotechbody.form.SizeRules;
+import nanotechbody.form.SuitColors;
+import nanotechbody.form.SwarmShotRules;
+import nanotechbody.form.ThrustRules;
+import nanotechbody.form.WorldPowers;
+import nanotechbody.form.YankRules;
+import nanotechbody.lost.StepBack;
 import nanotechbody.net.NanoPayloads;
 import nanotechbody.server.NanoServer;
+import nanotechbody.server.SuitEnchanting;
+import nanotechbody.water.WaterRules;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.KeyMapping.Category;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Avatar;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.PlayerRideable;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ResolvableProfile;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Turns key presses into form requests (the world double-checks every request). From 1.16.0 the main powers have their
@@ -145,13 +216,35 @@ public final class NanoInput {
 	public static final KeyMapping MARKER_KEY = new KeyMapping("key.nanotechbody.marker", InputConstants.UNKNOWN.getValue(), KEYS);
 	/** (1.21.0) Hold to zoom the visor in (suited, first person); the mouse wheel picks how far while you hold it. See VisorZoom. */
 	public static final KeyMapping ZOOM_KEY = new KeyMapping("key.nanotechbody.zoom", InputConstants.KEY_K, KEYS);
+	public static final KeyMapping STEP_BACK_KEY = new KeyMapping("key.nanotechbody.step_back", 53, KEYS);
 	/** All the keys above, for registering. */
 	public static final KeyMapping[] GESTURE_KEYS = {COPY_KEY, BALL_KEY, SWARM_KEY, THRUST_KEY, GLIDE_KEY, BLAST_KEY, BRIDGE_KEY, CLIMB_KEY, SWARM_SHOT_KEY,
 		PLATFORM_KEY, LISTEN_KEY, MARKER_KEY};
 	/** Every Nanotech Body key (for spotting keys shared with other mods: see KeyClash). */
-	public static final KeyMapping[] ALL_KEYS = {WALL_KEY, EMOTE_KEY, SCAN_KEY, SUIT_KEY, DECOY_KEY, MENU_KEY, WHEEL_KEY, SIZE_KEY,
-		COPY_KEY, BALL_KEY, SWARM_KEY, THRUST_KEY, GLIDE_KEY, BLAST_KEY, BRIDGE_KEY, CLIMB_KEY, SWARM_SHOT_KEY, WATER_KEY, PLATFORM_KEY, LISTEN_KEY,
-		MARKER_KEY, ZOOM_KEY};
+	public static final KeyMapping[] ALL_KEYS = {WALL_KEY,
+		EMOTE_KEY,
+		SCAN_KEY,
+		SUIT_KEY,
+		DECOY_KEY,
+		MENU_KEY,
+		WHEEL_KEY,
+		SIZE_KEY,
+		COPY_KEY,
+		BALL_KEY,
+		SWARM_KEY,
+		THRUST_KEY,
+		GLIDE_KEY,
+		BLAST_KEY,
+		BRIDGE_KEY,
+		CLIMB_KEY,
+		SWARM_SHOT_KEY,
+		WATER_KEY,
+		PLATFORM_KEY,
+		LISTEN_KEY,
+		MARKER_KEY,
+		ZOOM_KEY,
+		STEP_BACK_KEY
+	};
 	/** Thrusters asked for from the ground: sent once the hop has you in the air (a tick number, or -1). */
 	private static int thrustAfterHop = -1;
 	/** Your size last tick (a change shows a label). */
@@ -180,21 +273,32 @@ public final class NanoInput {
 	}
 
 	/** Kinetic charge: a punch while crouching (at a mob or the air, not a block) lets the stored charge out. */
-	public static void kineticPunch(final Minecraft minecraft) {
-		final LocalPlayer player = minecraft.player;
-		if (player == null || !worldHasMod() || !player.isShiftKeyDown() || !NanoSettings.gesture(nanotechbody.form.Gestures.BLAST)) {
-			return;
-		}
-		final NanoState state = NanoAttachments.get(player);
-		if (nanotechbody.form.KineticRules.releasesFrom(state.form()) && state.feature(NanoFeatures.KINETIC)
-			&& NanoAttachments.charge(player) >= nanotechbody.form.KineticRules.MIN_RELEASE
-			&& !(minecraft.hitResult != null && minecraft.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK)) {
-			send(new NanoPayloads.Action(NanoPayloads.Action.KINETIC));
-		} else if (nanotechbody.form.KineticRules.releasesFrom(state.form()) && state.feature(NanoFeatures.KINETIC) && NanoAttachments.charge(player) > 0
-			&& !(minecraft.hitResult != null && minecraft.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) && tick - shotToldAt > 40) {
-			// (1.9.0) charged a little, but not enough to let out yet: say so
-			shotToldAt = tick;
-			label(Txt.s("why_not.blast_charge", "Not charged enough yet: take a few more hits"));
+	public static boolean kineticPunch(final Minecraft minecraft) {
+		LocalPlayer player = minecraft.player;
+		if (player != null && worldHasMod() && player.isShiftKeyDown() && NanoSettings.gesture(32)) {
+			NanoState state = NanoAttachments.get(player);
+			if (!KineticRules.releasesFrom(state.form())
+				|| !state.feature(4194304L)
+				|| NanoAttachments.charge(player) < 2
+				|| minecraft.hitResult instanceof BlockHitResult block
+					&& block.getType() == Type.BLOCK
+					&& !(player.level().getBlockState(block.getBlockPos()).getBlock() instanceof LatticeBlock)) {
+				if (KineticRules.releasesFrom(state.form())
+					&& state.feature(4194304L)
+					&& NanoAttachments.charge(player) > 0
+					&& (minecraft.hitResult == null || minecraft.hitResult.getType() != Type.BLOCK)
+					&& tick - shotToldAt > 40) {
+					shotToldAt = tick;
+					label(Txt.s("why_not.blast_charge", "Not charged enough yet: take a few more hits", new Object[0]));
+				}
+
+				return false;
+			} else {
+				send(new NanoPayloads.Action(17));
+				return minecraft.hitResult != null && minecraft.hitResult.getType() == Type.BLOCK;
+			}
+		} else {
+			return false;
 		}
 	}
 
@@ -238,8 +342,8 @@ public final class NanoInput {
 		return true;
 	}
 	/** When "too far to grab" or "too far" for a swarm shot was last said (a tick number): at most every 2 seconds. */
-	private static int grappleToldAt = -100;
 	private static int shotToldAt = -100;
+	private static int grappleToldAt = -100;
 	/** Has the use button (right-click) been let go since the grapple arm last fired? Holding it down doesn't keep firing. */
 	private static boolean useFresh = true;
 	/** (1.32.0) The grapple arm's last shot, and the last click with it (tick numbers): two clicks close together are a double-click. */
@@ -247,6 +351,12 @@ public final class NanoInput {
 	private static int clickedAt = -100;
 	/** (1.32.0) Which press of the button this is (counted up at each), and the one the last click with the arm was: holding it down isn't clicking again. */
 	private static int press;
+	private static boolean using;
+	private static int usingPress = -1;
+	private static int usedPress = -1;
+	private static final int ASKS = 8;
+	private static int askedPress = -1;
+	private static int askedAt;
 	private static int clickedPress = -1;
 	/**
 	 * (1.32.0) The arm has hold of a mob, and it isn't known yet whether that's one click, held (you go onto its strand) or
@@ -262,6 +372,7 @@ public final class NanoInput {
 	private static boolean holdFired;
 	/** (1.32.0) A click at a block that waits a moment, in case it's the first of two at the hostile mob beside it (see grappleClick). */
 	private static @Nullable BlockHitResult waiting;
+	private static boolean waitingPulls;
 	/**
 	 * (1.32.0) It holds on with no button held down: fired from the power wheel, or a screen (your inventory, the chat) opened
 	 * while it held, which lets go of every key. A right-click lets go. And was the button down a tick ago?
@@ -276,9 +387,15 @@ public final class NanoInput {
 	private static int latchNotes;
 	/** The hold the wall climber was asked to take over from (by its start), so it's asked once. */
 	private static long climbAsked = Long.MIN_VALUE;
-	/** (1.32.0) In the air, aimed at the sky: where the arm would grab (a few glints show it), and when that was worked out. */
-	private static @Nullable BlockHitResult skyGrab;
-	private static int skyGrabAt = -100;
+	private static int climbLostAt = -100;
+	private static NanoInput.@Nullable Grab spot;
+	private static int spotAt = -100;
+	private static float spotYaw;
+	private static float spotPitch;
+	private static int stood;
+	private static Vec3 stoodAt = Vec3.ZERO;
+	private static float stoodYaw;
+	private static float stoodPitch;
 
 	/** When the nanites last went back in (a tick number; NOT_BACK while they're out), and how long that stays quiet. */
 	private static int backAt;
@@ -327,303 +444,350 @@ public final class NanoInput {
 
 	public static void tick(final Minecraft minecraft) {
 		tick++;
-		nanotechbody.client.water.WaterClient.tick(minecraft);
-		final LocalPlayer player = minecraft.player;
-		final boolean powers = player != null && minecraft.level != null && worldHasMod();
-		while (MENU_KEY.consumeClick()) {
-			if (minecraft.gui.screen() == null && player != null) {
-				minecraft.gui.setScreen(new NanoScreen(null));
-			}
-		}
+		WaterClient.tick(minecraft);
+		if (!SentryView.tick(minecraft)) {
+			LocalPlayer player = minecraft.player;
+			boolean powers = player != null && minecraft.level != null && worldHasMod();
 
-		while (minecraft.options.keyShift.consumeClick()) {
-			if (powers && grappleHolding(player)) {
-				continue; // (1.32.0) holding on with the grapple arm, crouch lets out more strand (and does nothing else)
+			while (MENU_KEY.consumeClick()) {
+				if (minecraft.gui.screen() == null && player != null) {
+					minecraft.gui.setScreen(new NanoScreen(null));
+				}
 			}
+
+			while (minecraft.options.keyShift.consumeClick()) {
+				if (!powers || !grappleHolding(player)) {
+					if (powers) {
+						ballTap(NanoAttachments.get(player));
+					}
+
+					taps = tick - lastTap <= 7 ? taps + 1 : 1;
+					if (taps == 1) {
+						tapsFrom = powers ? NanoAttachments.get(player).form() : NanoForm.HUMAN;
+					}
+
+					lastTap = tick;
+					tapsEnd = tick + 7 + 1;
+				}
+			}
+
 			if (powers) {
-				ballTap(NanoAttachments.get(player));
-			}
-			// Taps are counted until they stop coming: exactly two is a double tap. Three or more is crouch spam (the
-			// Minecraft hello), which shouldn't turn you into the friend you're waving at, or the block behind them.
-			taps = tick - lastTap <= DOUBLE_TAP ? taps + 1 : 1;
-			if (taps == 1) {
-				// (the form the taps started in: a ball's tap stands it up, so its double tap isn't a copy)
-				tapsFrom = powers ? NanoAttachments.get(player).form() : NanoForm.HUMAN;
-			}
-			lastTap = tick;
-			tapsEnd = tick + DOUBLE_TAP + 1;
-		}
-		if (!powers) {
-			return;
-		}
-		if (player.isSprinting()) {
-			lastSprint = tick;
-		}
+				if (player.isSprinting()) {
+					lastSprint = tick;
+				}
 
-		final NanoState state = NanoAttachments.get(player);
-		if (!state.absorbed()) {
-			withoutNanites(minecraft, player, state);
-			return;
-		}
-		if (backAt == NOT_BACK) {
-			backAt = tick; // (just taken in: see the charge, below)
-		}
-		if (state.form() != lastForm) {
-			final NanoForm previous = lastForm;
-			lastForm = state.form();
-			// (coming back from the grapple arm or the cushion doesn't say "Cube form" either: they're over in a moment; and
-			// the everyday ones, gliding, climbing, the ball, thrusters and back, only say their name the first couple of
-			// times, so they blend into play instead of announcing themselves every jump)
-			final boolean everyday = lastForm == NanoForm.HUMAN || lastForm == NanoForm.GLIDER || lastForm == NanoForm.CLIMB
-				|| lastForm == NanoForm.BALL || lastForm == NanoForm.THRUST;
-			final boolean quiet = everyday && LABELS_SHOWN.merge(lastForm, 1, Integer::sum) > EVERYDAY_LABELS;
-			final String label = quiet || (previous == NanoForm.GRAPPLE || previous == NanoForm.CUSHION) && lastForm == NanoForm.HUMAN ? null
-				: label(lastForm);
-			final HudAccessor hud = (HudAccessor) minecraft.gui.hud;
-			// a power that ended because the energy ran out says so (instead of the new form's name), so it's clear why
-			// (running out leaves you as yourself, or gliding: a switch straight into another form isn't running out)
-			final boolean ranOut = nanotechbody.form.EnergyRules.fair(player) && NanoAttachments.energy(player) < 1.0F
-				&& (previous == NanoForm.THRUST || previous == NanoForm.SWARM || previous == NanoForm.WALL || previous == NanoForm.MOB)
-				&& (lastForm == NanoForm.HUMAN || lastForm == NanoForm.GLIDER);
-			// jumped out of the boat, still in the water: the first few times, how to get back in (instead of "Cube form")
-			final boolean jumpedOut = previous == NanoForm.BOAT && lastForm == NanoForm.HUMAN && player.isInWater() && tick - lastJumpTap <= 10;
-			if (ranOut) {
-				shownLabel = (lastForm == NanoForm.GLIDER ? Txt.t("energy.out_gliding_short", "Out of energy: gliding") : Txt.t("energy.out", "Out of energy")).withColor(0xFFB030);
-				minecraft.gui.hud.setOverlayMessage(shownLabel, false);
-			} else if (NanoSettings.labels && jumpedOut && boatHints < BOAT_HINTS) {
-				boatHints++;
-				shownLabel = Txt.t("label.out_of_boat", "Out of the boat: tap jump to get back in").withColor(0x7FE8FF);
-				minecraft.gui.hud.setOverlayMessage(shownLabel, false);
-			} else if (NanoSettings.labels && label != null) {
-				shownLabel = Component.literal(label).withColor(0x7FE8FF);
-				minecraft.gui.hud.setOverlayMessage(shownLabel, false);
-			} else if (shownLabel != null && hud.nanotech$getOverlayMessage() == shownLabel) {
-				// back to normal: our label fades out quickly (anyone else's message is left alone)
-				hud.nanotech$setOverlayMessageTime(Math.min(hud.nanotech$getOverlayMessageTime(), 10));
-			}
-		}
-		if (state.blending() != lastBlending) {
-			lastBlending = state.blending();
-			if (lastBlending && NanoSettings.labels) {
-				// blending in says so, the way a form change does (blending out just fades it)
-				shownLabel = Txt.t("label.chameleon", "Chameleon").withColor(0x7FE8FF);
-				minecraft.gui.hud.setOverlayMessage(shownLabel, false);
-			} else if (!lastBlending && shownLabel != null && ((HudAccessor) minecraft.gui.hud).nanotech$getOverlayMessage() == shownLabel) {
-				((HudAccessor) minecraft.gui.hud).nanotech$setOverlayMessageTime(Math.min(((HudAccessor) minecraft.gui.hud).nanotech$getOverlayMessageTime(), 10));
-			}
-		}
-		if (!minecraft.options.keyUse.isDown()) {
-			if (!useFresh || press == clickedPress) {
-				press++;
-			}
-			useFresh = true;
-		}
-		final boolean jumpDown = minecraft.options.keyJump.isDown();
-		// (creative: was the game's own flying already on before this tick's presses? Its double jump switched it on this tick
-		// otherwise, and that second jump isn't the thrusters' third)
-		flewBefore = lastFlying;
-		lastFlying = player.getAbilities().flying;
-		// (a tap so quick it's let go again by the next tick still counts; a key held down repeating doesn't)
-		boolean jumpClicked = false;
-		while (minecraft.options.keyJump.consumeClick()) {
-			jumpClicked = true;
-		}
-		if (!jumpWasDown && (jumpDown || jumpClicked)) {
-			if (grappleHolding(player)) {
-				// (1.32.0) holding on with the grapple arm, jump reels you in (and does nothing else)
-				lastJumpTap = -100;
-			} else if (rainStart(player)) {
-				// Control + Space in the rain (1.16.1): the rain holds you (not the first of two jumps for the thrusters)
-				lastJumpTap = -100;
-			} else if (minecraft.options.keyShift.isDown() && state.form() != NanoForm.THRUST) {
-				if (state.form() == NanoForm.SWARM) {
-					send(new NanoPayloads.Action(NanoPayloads.Action.UNSWARM));
-				} else if (FormSwitch.swarmGesture(state.form()) && NanoSettings.gesture(nanotechbody.form.Gestures.SWARM)) {
-					// (straight from most forms: a disguise, the ball, a wall, the glider... see FormSwitch)
-					if (state.feature(NanoFeatures.SWARM)) {
-						send(new NanoPayloads.Action(NanoPayloads.Action.SWARM));
-					} else {
-						cold(state, NanoFeatures.SWARM);
+				NanoState state = NanoAttachments.get(player);
+				if (!state.absorbed()) {
+					withoutNanites(minecraft, player, state);
+				} else {
+					if (backAt == Integer.MIN_VALUE) {
+						backAt = tick;
+					}
+
+					if (state.form() != lastForm) {
+						NanoForm previous = lastForm;
+						lastForm = state.form();
+						boolean everyday = lastForm == NanoForm.HUMAN
+							|| lastForm == NanoForm.GLIDER
+							|| lastForm == NanoForm.CLIMB
+							|| lastForm == NanoForm.BALL
+							|| lastForm == NanoForm.THRUST;
+						boolean quiet = everyday && LABELS_SHOWN.merge(lastForm, 1, Integer::sum) > 2;
+						String label = !quiet && (previous != NanoForm.GRAPPLE && previous != NanoForm.CUSHION || lastForm != NanoForm.HUMAN)
+							? label(lastForm)
+							: null;
+						HudAccessor hud = (HudAccessor)minecraft.gui.hud;
+						boolean ranOut = EnergyRules.fair(player)
+							&& NanoAttachments.energy(player) < 1.0F
+							&& (previous == NanoForm.THRUST || previous == NanoForm.SWARM || previous == NanoForm.WALL || previous == NanoForm.MOB)
+							&& (lastForm == NanoForm.HUMAN || lastForm == NanoForm.GLIDER);
+						boolean jumpedOut = previous == NanoForm.BOAT && lastForm == NanoForm.HUMAN && player.isInWater() && tick - lastJumpTap <= 10;
+						if (ranOut) {
+							shownLabel = (lastForm == NanoForm.GLIDER
+									? Txt.t("energy.out_gliding_short", "Out of energy: gliding", new Object[0])
+									: Txt.t("energy.out", "Out of energy", new Object[0]))
+								.withColor(16756784);
+							minecraft.gui.hud.setOverlayMessage(shownLabel, false);
+						} else if (NanoSettings.labels && jumpedOut && boatHints < 3) {
+							boatHints++;
+							shownLabel = Txt.t("label.out_of_boat", "Out of the boat: tap jump to get back in", new Object[0]).withColor(8382719);
+							minecraft.gui.hud.setOverlayMessage(shownLabel, false);
+						} else if (NanoSettings.labels && label != null) {
+							shownLabel = Component.literal(label).withColor(8382719);
+							minecraft.gui.hud.setOverlayMessage(shownLabel, false);
+						} else if (shownLabel != null && hud.nanotech$getOverlayMessage() == shownLabel) {
+							hud.nanotech$setOverlayMessageTime(Math.min(hud.nanotech$getOverlayMessageTime(), 10));
+						}
+					}
+
+					if (state.blending() != lastBlending) {
+						lastBlending = state.blending();
+						if (lastBlending && NanoSettings.labels) {
+							shownLabel = Txt.t("label.chameleon", "Chameleon", new Object[0]).withColor(8382719);
+							minecraft.gui.hud.setOverlayMessage(shownLabel, false);
+						} else if (!lastBlending && shownLabel != null && ((HudAccessor)minecraft.gui.hud).nanotech$getOverlayMessage() == shownLabel) {
+							((HudAccessor)minecraft.gui.hud)
+								.nanotech$setOverlayMessageTime(Math.min(((HudAccessor)minecraft.gui.hud).nanotech$getOverlayMessageTime(), 10));
+						}
+					}
+
+					if (!minecraft.options.keyUse.isDown()) {
+						if (!useFresh || press == clickedPress) {
+							press++;
+						}
+
+						useFresh = true;
+					}
+
+					boolean jumpDown = minecraft.options.keyJump.isDown();
+					flewBefore = lastFlying;
+					lastFlying = player.getAbilities().flying;
+					boolean jumpClicked = false;
+
+					while (minecraft.options.keyJump.consumeClick()) {
+						jumpClicked = true;
+					}
+
+					if (!jumpWasDown && (jumpDown || jumpClicked)) {
+						if (WaterRules.pulling(player)) {
+							lastJumpTap = -100;
+						} else if (grappleHolding(player)) {
+							if (latched && tick - lastJumpTap <= 7) {
+								grappleLetGo(player);
+								lastJumpTap = -100;
+							} else {
+								lastJumpTap = tick;
+							}
+						} else if (rainStart(player)) {
+							lastJumpTap = -100;
+						} else if (!minecraft.options.keyShift.isDown() || state.form() == NanoForm.THRUST) {
+							thrustTap(player, state);
+						} else if (state.form() == NanoForm.SWARM) {
+							send(new NanoPayloads.Action(7));
+						} else if (FormSwitch.swarmGesture(state.form()) && NanoSettings.gesture(4)) {
+							if (state.feature(256L)) {
+								send(new NanoPayloads.Action(6));
+							} else {
+								cold(state, 256L);
+							}
+						}
+					}
+
+					jumpWasDown = jumpDown;
+					creativeWings(player);
+					if (thrustPending >= 0) {
+						if (jumpDown && !player.onGround() && FormSwitch.thrustGesture(state.form())) {
+							if (tick - thrustPending >= 3) {
+								thrustPending = -1;
+								lightThrusters(player);
+							}
+						} else {
+							thrustPending = -1;
+						}
+					}
+
+					gestureKeys(player, state);
+					ControlsMove.tell(minecraft);
+					cruiseTick(minecraft, player, state);
+					platformTaps(minecraft, player, state);
+
+					while (WHEEL_KEY.consumeClick()) {
+						if (minecraft.gui.screen() == null && state.absorbed() && !player.isSpectator()) {
+							PowerWheel.open(minecraft, player);
+						}
+					}
+
+					int charge = NanoAttachments.charge(player);
+					if (charge != lastCharge) {
+						if (tick - backAt > 20) {
+							if (charge > lastCharge && state.feature(4194304L)) {
+								label(
+									charge >= 20
+										? Txt.s("label.fully_charged", "Fully charged: crouch and punch", new Object[0])
+										: Txt.s("label.charge", "Charge %s%%", new Object[]{Math.round(100.0F * KineticRules.power(charge))})
+								);
+							} else if (charge == 0 && lastCharge >= 2 && player.isAlive()) {
+								label(Txt.s("label.blast", "Kinetic blast", new Object[0]));
+							}
+						}
+
+						lastCharge = charge;
+					}
+
+					if (state.form() == NanoForm.BALL && state.feature(4194304L) && charge >= 2 && tick - lastBowl > 10) {
+						Vec3 motion = player.getDeltaMovement();
+						if (motion.horizontalDistance() > 0.25) {
+							AABB ahead = player.getBoundingBox().expandTowards(motion.x * 2.0, 0.0, motion.z * 2.0);
+							if (!player.level()
+								.getEntitiesOfClass(Entity.class, ahead, e -> e != player && e.isAlive() && !e.isSpectator() && KineticRules.bowlsAt(e))
+								.isEmpty()) {
+								lastBowl = tick;
+								send(new NanoPayloads.Action(28));
+							}
+						}
+					}
+
+					boolean wallDown = WALL_KEY.isDown();
+					if (wallDown && !wallWasDown && FormSwitch.byKey(state.form(), NanoForm.WALL) && state.feature(512L)) {
+						send(new NanoPayloads.Action(8));
+					} else if (wallDown && !wallWasDown && FormSwitch.byKey(state.form(), NanoForm.WALL)) {
+						cold(state, 512L);
+					} else if (!wallDown && wallWasDown) {
+						send(new NanoPayloads.Action(9));
+					}
+
+					wallWasDown = wallDown;
+					if (!Inside.of(minecraft.player).isEmpty()) {
+						Inside inside = Inside.of(minecraft.player);
+						int hinted = NanoSettings.takeInHinted;
+
+						for (InsideKind kind : InsideKind.values()) {
+							if (inside.has(kind)) {
+								hinted |= 1 << kind.ordinal();
+							}
+						}
+
+						if (!NanoSettings.tookIn || hinted != NanoSettings.takeInHinted) {
+							NanoSettings.tookIn = true;
+							NanoSettings.takeInHinted = hinted;
+							NanoSettings.save();
+						}
+					}
+
+					while (SUIT_KEY.consumeClick()) {
+						boolean crouchKey = minecraft.options.keyShift.isDown() || NanoSettings.simpleControls && state.absorbed();
+						if (state.absorbed()
+							&& (SuitEnchanting.isBook(minecraft.player.getMainHandItem()) || SuitEnchanting.isBook(minecraft.player.getOffhandItem()))) {
+							send(new NanoPayloads.Action(30));
+						} else if (!crouchKey || minecraft.player.getMainHandItem().isEmpty() && minecraft.player.getOffhandItem().isEmpty()) {
+							if (crouchKey && state.absorbed() && ShareStream.aimed(minecraft.player) != null) {
+								send(new NanoPayloads.Action(63));
+								if ((NanoSettings.takeInHinted & 268435456) == 0) {
+									NanoSettings.takeInHinted |= 268435456;
+									NanoSettings.save();
+								}
+							} else if (crouchKey && state.absorbed()) {
+								PowerWheel.openInside(minecraft, minecraft.player);
+							} else if (crouchKey) {
+								label(Txt.s("inside.absorb_first", "Absorb nanites first: it's your nanites that take things in", new Object[0]));
+							} else if (state.suited() || state.feature(16384L)) {
+								send(new NanoPayloads.Action(10));
+							}
+						} else {
+							send(new NanoPayloads.Action(31));
+						}
+					}
+
+					if (!state.mimic().equals(lastMimic)) {
+						lastMimic = state.mimic();
+						if (NanoSettings.labels) {
+							String text = lastMimic.<String>map(
+									profile -> profile.name()
+										.map(name -> Txt.s("label.copied_skin_of", "Copied %s's skin", new Object[]{name}))
+										.orElse(Txt.s("label.copied_a_skin", "Copied a skin", new Object[0]))
+								)
+								.orElse(Txt.s("label.own_skin_again", "Your own skin again", new Object[0]));
+							shownLabel = Component.literal(text).withColor(8382719);
+							minecraft.gui.hud.setOverlayMessage(shownLabel, false);
+						}
+					}
+
+					if (state.suited() != lastSuited) {
+						lastSuited = state.suited();
+						if (NanoSettings.labels) {
+							shownLabel = (lastSuited ? Txt.t("label.suited_up", "Suited up", new Object[0]) : Txt.t("label.suit_off", "Suit off", new Object[0]))
+								.withColor(8382719);
+							minecraft.gui.hud.setOverlayMessage(shownLabel, false);
+						}
+					}
+
+					grappleTick(minecraft, player, state);
+					boolean decoyOut = DecoyRules.out(player);
+
+					while (DECOY_KEY.consumeClick()) {
+						if (!decoyOut && (!state.feature(8388608L) || !DecoyRules.sendsFrom(state.form()))) {
+							cold(state, 8388608L);
+						} else {
+							send(new NanoPayloads.Action(18));
+						}
+					}
+
+					while (STEP_BACK_KEY.consumeClick()) {
+						if (StepBack.has(player) && state.feature(8796093022208L)) {
+							send(new NanoPayloads.Action(70));
+						} else if (StepBack.has(player)) {
+							cold(state, 8796093022208L);
+						}
+					}
+
+					if (decoyOut != lastDecoy) {
+						lastDecoy = decoyOut;
+						label(
+							decoyOut
+								? Txt.s("label.decoy_out", "Decoy out: you're see-through", new Object[0])
+								: Txt.s("label.decoy_back", "Decoy back", new Object[0])
+						);
+					}
+
+					int size = SizeRules.size(player);
+
+					while (SIZE_KEY.consumeClick()) {
+						if (size == 0 && (!state.feature(16777216L) || !SizeRules.keepsSize(state.form()))) {
+							cold(state, 16777216L);
+						} else {
+							send(new NanoPayloads.Action(19));
+						}
+					}
+
+					if (size != lastSize) {
+						boolean ranOut = lastSize == 1 && size == 0 && EnergyRules.fair(player) && NanoAttachments.energy(player) < 1.0F;
+						lastSize = size;
+						if (ranOut) {
+							shownLabel = Txt.t("energy.out_own_size", "Out of energy: back to your own size", new Object[0]).withColor(16756784);
+							minecraft.gui.hud.setOverlayMessage(shownLabel, false);
+						} else {
+							label(SizeRules.label(size));
+						}
+					}
+
+					while (SCAN_KEY.consumeClick()) {
+						if (state.feature(8192L) && ScanPulse.ready()) {
+							ScanPulse.start(minecraft);
+							FirstSteps.done(1);
+						}
+					}
+
+					while (EMOTE_KEY.consumeClick()) {
+						sayAgain(state);
+					}
+
+					if (tapsEnd >= 0 && tick >= tapsEnd) {
+						tapsEnd = -1;
+						int count = taps;
+						taps = 0;
+						if (count != 2
+							|| !FormSwitch.copyGesture(tapsFrom)
+							|| !NanoSettings.gesture(1) && state.form() != NanoForm.BLOCK && state.form() != NanoForm.MOB && !state.mimic().isPresent()) {
+							if (count == 1 && state.form() == NanoForm.BLOCK && !state.snapped() && !minecraft.options.keyShift.isDown()) {
+								send(new NanoPayloads.Action(0));
+							}
+						} else {
+							doubleTap(player, state);
+						}
+					}
+
+					if (state.form() == NanoForm.HUMAN
+						&& state.feature(32L)
+						&& player.isShiftKeyDown()
+						&& player.input.keyPresses.forward()
+						&& player.horizontalCollision
+						&& tick - lastSqueezeAsk > 10) {
+						lastSqueezeAsk = tick;
+						GapRules.asked(player);
+						send(new NanoPayloads.Action(2));
 					}
 				}
-			} else {
-				thrustTap(player, state);
 			}
-		}
-		jumpWasDown = jumpDown;
-		creativeWings(player);
-		if (thrustPending >= 0) {
-			if (!jumpDown || player.onGround() || !FormSwitch.thrustGesture(state.form())) {
-				thrustPending = -1; // let go (or landed) too soon: that was just two hops
-			} else if (tick - thrustPending >= THRUST_HOLD) {
-				thrustPending = -1;
-				lightThrusters(player);
-			}
-		}
-		gestureKeys(player, state);
-		ControlsMove.tell(minecraft);
-		cruiseTick(minecraft, player, state);
-		platformTaps(minecraft, player, state);
-		while (WHEEL_KEY.consumeClick()) {
-			if (minecraft.gui.screen() == null && state.absorbed() && !player.isSpectator()) {
-				PowerWheel.open(minecraft, player);
-			}
-		}
-		final int charge = NanoAttachments.charge(player);
-		if (charge != lastCharge) {
-			if (tick - backAt <= BACK_QUIET) {
-				// just taken in, with a charge the Nanites item was holding: back without a word (the world's welcome
-				// back is what shows)
-			} else if (charge > lastCharge && state.feature(NanoFeatures.KINETIC)) {
-				label(charge >= nanotechbody.form.KineticRules.MAX ? Txt.s("label.fully_charged", "Fully charged: crouch and punch")
-					: Txt.s("label.charge", "Charge %s%%", Math.round(100.0F * nanotechbody.form.KineticRules.power(charge))));
-			} else if (charge == 0 && lastCharge >= nanotechbody.form.KineticRules.MIN_RELEASE && player.isAlive()) {
-				label(Txt.s("label.blast", "Kinetic blast"));
-			}
-			lastCharge = charge;
-		}
-		// a charged ball rolling hard into something: bowling (the charge goes off into it)
-		if (state.form() == NanoForm.BALL && state.feature(NanoFeatures.KINETIC) && charge >= nanotechbody.form.KineticRules.MIN_RELEASE
-			&& tick - lastBowl > 10) {
-			final net.minecraft.world.phys.Vec3 motion = player.getDeltaMovement();
-			if (motion.horizontalDistance() > nanotechbody.form.KineticRules.BOWL_SPEED) {
-				final net.minecraft.world.phys.AABB ahead = player.getBoundingBox().expandTowards(motion.x * 2.0, 0.0, motion.z * 2.0);
-				if (!player.level().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, ahead,
-					e -> e != player && e.isAlive() && !e.isSpectator() && nanotechbody.form.KineticRules.bowlsAt(e)).isEmpty()) {
-					lastBowl = tick;
-					send(new NanoPayloads.Action(NanoPayloads.Action.BOWL));
-				}
-			}
-		}
-		final boolean wallDown = WALL_KEY.isDown();
-		if (wallDown && !wallWasDown && FormSwitch.byKey(state.form(), NanoForm.WALL) && state.feature(NanoFeatures.WALL)) {
-			send(new NanoPayloads.Action(NanoPayloads.Action.WALL));
-		} else if (wallDown && !wallWasDown && FormSwitch.byKey(state.form(), NanoForm.WALL)) {
-			cold(state, NanoFeatures.WALL);
-		} else if (!wallDown && wallWasDown) {
-			send(new NanoPayloads.Action(NanoPayloads.Action.UNWALL));
-		}
-		wallWasDown = wallDown;
-		if (!nanotechbody.form.Inside.of(minecraft.player).isEmpty()) {
-			// (something's been taken in: the hint for that kind of thing has done its job)
-			final nanotechbody.form.Inside inside = nanotechbody.form.Inside.of(minecraft.player);
-			int hinted = NanoSettings.takeInHinted;
-			for (nanotechbody.form.InsideKind kind : nanotechbody.form.InsideKind.values()) {
-				if (inside.has(kind)) {
-					hinted |= 1 << kind.ordinal();
-				}
-			}
-			if (!NanoSettings.tookIn || hinted != NanoSettings.takeInHinted) {
-				NanoSettings.tookIn = true;
-				NanoSettings.takeInHinted = hinted;
-				NanoSettings.save();
-			}
-		}
-		while (SUIT_KEY.consumeClick()) {
-			// (the crouch key itself, not the crouching pose: it works with toggled crouching, swimming, flying, in the ball;
-			// with Simple controls, taking in needs no crouch: the suit is on the power wheel instead)
-			final boolean crouchKey = minecraft.options.keyShift.isDown() || NanoSettings.simpleControls && state.absorbed();
-			if (state.absorbed() && (nanotechbody.server.SuitEnchanting.isBook(minecraft.player.getMainHandItem())
-				|| nanotechbody.server.SuitEnchanting.isBook(minecraft.player.getOffhandItem()))) {
-				// an enchanted book in hand: the suit soaks it up instead (see SuitEnchanting.soak)
-				send(new NanoPayloads.Action(NanoPayloads.Action.SOAK));
-			} else if (crouchKey && (!minecraft.player.getMainHandItem().isEmpty() || !minecraft.player.getOffhandItem().isEmpty())) {
-				// crouch + the suit key with something in hand: the nanites take it in (the world says if they can't)
-				send(new NanoPayloads.Action(NanoPayloads.Action.TAKE_IN));
-			} else if (crouchKey && state.absorbed() && nanotechbody.client.look.ShareStream.aimed(minecraft.player) != null) {
-				// (1.30.0) ...looking at a friend with nanites in them (or giving already): share your energy with them, or stop
-				send(new NanoPayloads.Action(NanoPayloads.Action.SHARE));
-				if ((NanoSettings.takeInHinted & nanotechbody.client.look.ControlHints.SHARE_HINTED) == 0) {
-					NanoSettings.takeInHinted |= nanotechbody.client.look.ControlHints.SHARE_HINTED; // (the hint's done its job)
-					NanoSettings.save();
-				}
-			} else if (crouchKey && state.absorbed()) {
-				// ...with empty hands: what's inside you, on the power wheel
-				PowerWheel.openInside(minecraft, minecraft.player);
-			} else if (crouchKey) {
-				label(Txt.s("inside.absorb_first", "Absorb nanites first: it's your nanites that take things in"));
-			} else if (state.suited() || state.feature(NanoFeatures.SUIT)) {
-				send(new NanoPayloads.Action(NanoPayloads.Action.SUIT));
-			}
-		}
-		if (!state.mimic().equals(lastMimic)) {
-			lastMimic = state.mimic();
-			if (NanoSettings.labels) {
-				final String text = lastMimic.map(profile -> profile.name().map(name -> Txt.s("label.copied_skin_of", "Copied %s's skin", name))
-					.orElse(Txt.s("label.copied_a_skin", "Copied a skin"))).orElse(Txt.s("label.own_skin_again", "Your own skin again"));
-				shownLabel = Component.literal(text).withColor(0x7FE8FF);
-				minecraft.gui.hud.setOverlayMessage(shownLabel, false);
-			}
-		}
-		if (state.suited() != lastSuited) {
-			lastSuited = state.suited();
-			if (NanoSettings.labels) {
-				shownLabel = (lastSuited ? Txt.t("label.suited_up", "Suited up") : Txt.t("label.suit_off", "Suit off")).withColor(0x7FE8FF);
-				minecraft.gui.hud.setOverlayMessage(shownLabel, false);
-			}
-		}
-		grappleTick(minecraft, player, state);
-		final boolean decoyOut = nanotechbody.form.DecoyRules.out(player);
-		while (DECOY_KEY.consumeClick()) {
-			if (decoyOut || state.feature(NanoFeatures.DECOY) && nanotechbody.form.DecoyRules.sendsFrom(state.form())) {
-				send(new NanoPayloads.Action(NanoPayloads.Action.DECOY));
-			} else {
-				cold(state, NanoFeatures.DECOY);
-			}
-		}
-		if (decoyOut != lastDecoy) {
-			lastDecoy = decoyOut;
-			label(decoyOut ? Txt.s("label.decoy_out", "Decoy out: you're see-through") : Txt.s("label.decoy_back", "Decoy back"));
-		}
-		final int size = nanotechbody.form.SizeRules.size(player);
-		while (SIZE_KEY.consumeClick()) {
-			if (size != nanotechbody.form.SizeRules.NORMAL || state.feature(NanoFeatures.SIZE) && nanotechbody.form.SizeRules.keepsSize(state.form())) {
-				send(new NanoPayloads.Action(NanoPayloads.Action.SIZE));
-			} else {
-				cold(state, NanoFeatures.SIZE);
-			}
-		}
-		if (size != lastSize) {
-			final boolean ranOut = lastSize == nanotechbody.form.SizeRules.GIANT && size == nanotechbody.form.SizeRules.NORMAL
-				&& nanotechbody.form.EnergyRules.fair(player) && NanoAttachments.energy(player) < 1.0F;
-			lastSize = size;
-			if (ranOut) {
-				shownLabel = Txt.t("energy.out_own_size", "Out of energy: back to your own size").withColor(0xFFB030);
-				minecraft.gui.hud.setOverlayMessage(shownLabel, false);
-			} else {
-				label(nanotechbody.form.SizeRules.label(size));
-			}
-		}
-		while (SCAN_KEY.consumeClick()) {
-			if (state.feature(NanoFeatures.SCAN) && ScanPulse.ready()) {
-				ScanPulse.start(minecraft);
-				nanotechbody.client.look.FirstSteps.done(nanotechbody.client.look.FirstSteps.SCAN);
-			}
-		}
-		while (EMOTE_KEY.consumeClick()) {
-			sayAgain(state);
-		}
-		if (tapsEnd >= 0 && tick >= tapsEnd) {
-			tapsEnd = -1;
-			final int count = taps;
-			taps = 0;
-			if (count == 2 && FormSwitch.copyGesture(tapsFrom) && (NanoSettings.gesture(nanotechbody.form.Gestures.TAPS)
-				|| state.form() == NanoForm.BLOCK || state.form() == NanoForm.MOB || state.mimic().isPresent())) {
-				doubleTap(player, state);
-			} else if (count == 1 && state.form() == NanoForm.BLOCK && !state.snapped() && !minecraft.options.keyShift.isDown()) {
-				// A quick tap (not held down to sneak around) locks a block disguise onto the grid.
-				send(new NanoPayloads.Action(NanoPayloads.Action.SNAP));
-			}
-		}
-
-		if (state.form() == NanoForm.HUMAN
-			&& state.feature(NanoFeatures.SQUEEZE)
-			&& player.isShiftKeyDown()
-			&& player.input.keyPresses.forward()
-			&& player.horizontalCollision
-			&& tick - lastSqueezeAsk > 10) {
-			lastSqueezeAsk = tick;
-			send(new NanoPayloads.Action(NanoPayloads.Action.SQUEEZE));
 		}
 	}
 
@@ -636,6 +800,17 @@ public final class NanoInput {
 	private static int handUsing = -1;
 	/** This player's trident thrown from inside them, on its way back (its entity's number; -1: back in them). */
 	private static int tridentOut = -1;
+	private static final Pattern HANDY = Pattern.compile("villager|wandering_trader|boat$|raft$|minecart$|armor_stand$|item_frame$|leash_knot$");
+	private static final Pattern USABLE = Pattern.compile(
+		"trapdoor|button|lever|fence_gate|_table|loom|stonecutter|grindstone|anvil|note_block|cake|candle|composter|respawn_anchor|flower_pot|potted_|repeater|sweet_berry_bush|cave_vines|dragon_egg|redstone_ore|chest|barrel|shulker_box|furnace|smoker|hopper|dropper|dispenser|crafter|door|beacon|brewing_stand|bed$|bell$|jukebox|lectern|_sign$|comparator|daylight_detector|bookshelf|_shelf$|decorated_pot|vault|command_block|structure_block|copper_golem_statue"
+	);
+	private static final Pattern NOT_BARE = Pattern.compile("^(bookshelf|tnt|campfire|soul_campfire|bee_nest|beehive|lodestone|.*cauldron)$");
+	private static final Pattern OURS = Pattern.compile(
+		"^(nanite_beacon|nanite_rod|sentry_eye|glimmer_jar.*|cube_cache|nanite_cocoon|hive_vault|nanite_digger|glow_nanites)$"
+	);
+	private static final double A_STEP = 1.5;
+	private static final double BESIDE = 0.08;
+	private static final double OUT_OF_REACH = 16.0;
 
 	/** The world says where this player's thrown trident is (-1: back in them), see HandUseServer.tridentOut. */
 	public static void tridentOut(final int entityId) {
@@ -718,6 +893,9 @@ public final class NanoInput {
 			press++;
 		}
 		if (latched && minecraft.player != null) {
+			if (useFresh && tick - clickedAt <= 8 && minecraft.player.getMainHandItem().isEmpty() && pullable(minecraft.player) != null) {
+				return;
+			}
 			grappleLetGo(minecraft.player);
 			useFresh = false; // (this press let go: it doesn't fire the arm again)
 		}
@@ -729,77 +907,171 @@ public final class NanoInput {
 	 * moves a mob: the one you aim at, or a hostile one near your aim, is pulled to you (see YankRules).
 	 */
 	public static void grappleClick(final Minecraft minecraft) {
-		final LocalPlayer player = minecraft.player;
-		if (player == null || minecraft.level == null || !useFresh || !worldHasMod() || !player.getMainHandItem().isEmpty()) {
-			return;
-		}
-		if (minecraft.hitResult != null && minecraft.hitResult.getType() != HitResult.Type.MISS) {
-			return; // something in reach: that's what a right-click is for
-		}
-		final NanoState state = NanoAttachments.get(player);
-		final NanoForm form = state.form();
-		if (!state.feature(NanoFeatures.GRAPPLE) || player.isSpectator() || player.isPassenger() || player.getAbilities().flying
-			|| form != NanoForm.GRAPPLE && !FormSwitch.byKey(form, NanoForm.GRAPPLE)) {
-			return;
-		}
-		final boolean fresh = press != clickedPress;
-		final boolean second = fresh && tick - clickedAt <= GrappleRules.DOUBLE;
-		if (fresh) {
-			clickedAt = tick;
-			clickedPress = press;
-		}
-		waiting = null;
-		// (1.30.1: in water the arm grabs a mob too; 1.32.0: and a block)
-		BlockHitResult far = grappleAim(player);
-		final net.minecraft.world.phys.Vec3 blocked = far != null ? far.getLocation() : null;
-		final boolean mobs = ClientPlayNetworking.canSend(NanoPayloads.Yank.TYPE) && (nanotechbody.form.YankRules.from(form) || form == NanoForm.GRAPPLE);
-		if (second && mobs) {
-			// two clicks: a mob's pulled to you, the hostile one nearest your aim, or the one the first click has already
-			final net.minecraft.world.entity.Entity mob = mobAim(player, blocked, true, true);
-			if (mob != null || yankFired) {
-				if (mob != null && !(yankFired && mob.getId() == yankMob)) {
-					fireAt(player, mob);
+		LocalPlayer player = minecraft.player;
+		if (player != null && minecraft.level != null && useFresh && worldHasMod() && player.getMainHandItem().isEmpty()) {
+			if (minecraft.hitResult == null || minecraft.hitResult.getType() == Type.MISS) {
+				if (press != usedPress) {
+					int meant = meantFor(minecraft, player);
+					if (meant != 1) {
+						if (meant == 2) {
+							if (askedPress != press) {
+								askedPress = press;
+								askedAt = tick;
+							}
+
+							if (tick - askedAt < 8) {
+								return;
+							}
+						}
+
+						NanoState state = NanoAttachments.get(player);
+						NanoForm form = state.form();
+						if (state.feature(131072L)
+							&& !player.isSpectator()
+							&& !player.isPassenger()
+							&& !player.getAbilities().flying
+							&& (form == NanoForm.GRAPPLE || FormSwitch.byKey(form, NanoForm.GRAPPLE))) {
+							boolean fresh = press != clickedPress;
+							boolean second = fresh && tick - clickedAt <= 8;
+							if (fresh) {
+								clickedAt = tick;
+								clickedPress = press;
+							}
+
+							waiting = null;
+							BlockHitResult far = grappleAim(player);
+							Vec3 blocked = far != null ? far.getLocation() : null;
+							boolean mobs = ClientPlayNetworking.canSend(NanoPayloads.Yank.TYPE) && (YankRules.from(form) || form == NanoForm.GRAPPLE);
+							if (second && mobs) {
+								Entity mob = mobAim(player, blocked, true, true);
+								if (mob != null || yankFired) {
+									if (mob != null && (!yankFired || mob.getId() != yankMob)) {
+										fireAt(player, mob);
+									}
+
+									useFresh = false;
+									clickedAt = -100;
+									yankPull = true;
+									yankLet = false;
+									send(new NanoPayloads.Action(65));
+									return;
+								}
+							}
+
+							NanoInput.Grab shown = marked(player);
+							NanoInput.Grab grab = shown == null || !mobs && shown.mob() != null ? choose(player, mobs) : shown;
+							if (grab != null && grab.mob() != null) {
+								useFresh = false;
+								GrappleRules.pullsNext = grab.pulls();
+								fireAt(player, grab.mob());
+							} else {
+								far = grab == null ? null : grab.block();
+								if (far != null) {
+									useFresh = false;
+									firedAt = tick;
+									waitingPulls = grab.pulls();
+									if (mobs && form != NanoForm.HUMAN && form != NanoForm.GRAPPLE && mobAim(player, blocked, true, true) != null) {
+										waiting = far;
+									} else {
+										fireAt(far, waitingPulls);
+									}
+								} else {
+									if (NanoUse.choice(player) == 0 && tick - grappleToldAt > 40 && (player.onGround() || tick - clickedAt > 15)) {
+										grappleToldAt = tick;
+										label(Txt.s("why_not.grapple_far", "Too far to grab: %s blocks at most", new Object[]{(int)GrappleRules.range()}));
+									}
+								}
+							}
+						}
+					}
 				}
-				useFresh = false;
-				clickedAt = -100;
-				yankPull = true;
-				yankLet = false;
-				send(new NanoPayloads.Action(NanoPayloads.Action.YANK_PULL));
-				return;
 			}
 		}
-		// one click: what's right under the crosshair (or a hostile mob near it, when there's nothing else there to grab)
-		final net.minecraft.world.entity.Entity mob = mobs ? mobAim(player, blocked, false, far == null) : null;
-		if (mob != null) {
-			useFresh = false;
-			fireAt(player, mob);
-			return;
-		}
-		// in the air, aimed at open sky (or low and a way off, flying on from a swing): the best spot to swing from, if there's one
-		final BlockHitResult swing = swingSpot(player, far);
-		if (swing != null) {
-			far = swing;
-		}
-		if (far == null) {
-			if (nanotechbody.form.NanoUse.choice(player) == nanotechbody.form.NanoUse.GRAPPLE && tick - grappleToldAt > 40
-				&& (player.onGround() || tick - clickedAt > 15)) {
-				// (1.9.0: say why nothing happened, now and then: nothing to grab within reach; 1.32.0: in the air, it keeps
-				// trying for as long as the button's held)
-				grappleToldAt = tick;
-				label(Txt.s("why_not.grapple_far", "Too far to grab: %s blocks at most", (int) GrappleRules.range()));
+	}
+
+	public static void useBegins() {
+		Minecraft minecraft = Minecraft.getInstance();
+		if (minecraft.gameMode != null && !minecraft.gameMode.isDestroying()) {
+			if (using) {
+				usedPress = usingPress;
 			}
-			return;
+
+			using = true;
+			usingPress = press;
 		}
-		useFresh = false;
-		firedAt = tick;
-		if (mobs && form != NanoForm.HUMAN && form != NanoForm.GRAPPLE && mobAim(player, blocked, true, true) != null) {
-			// flying (or on a wall) with a hostile mob near your aim: if this is the first of two clicks at it, it shouldn't
-			// take you out of that, so it waits until it's clear it isn't
-			waiting = far;
-			return;
+	}
+
+	public static void useDidNothing() {
+		using = false;
+	}
+
+	private static int meantFor(final Minecraft minecraft, final LocalPlayer player) {
+		Vec3 eye = player.getEyePosition();
+		Vec3 look = player.getViewVector(1.0F);
+		double reach = player.blockInteractionRange() + 1.5;
+		BlockHitResult seen = sees(player, eye, look, 16.0);
+		double open = seen.getType() == Type.MISS ? 16.0 : seen.getLocation().distanceTo(eye);
+		boolean opens = seen.getType() != Type.MISS && usable(minecraft, seen.getBlockPos());
+		if (opens && open <= reach) {
+			return 1;
 		}
+
+		Vec3 right = Math.abs(look.y) > 0.98 ? new Vec3(1.0, 0.0, 0.0) : look.cross(new Vec3(0.0, 1.0, 0.0)).normalize();
+		Vec3 up = right.cross(look);
+
+		for (int k = 0; k < 8; k++) {
+			BlockHitResult by = sees(
+				player, eye, look.add(right.scale(Math.cos(k * Math.PI / 4.0) * 0.08)).add(up.scale(Math.sin(k * Math.PI / 4.0) * 0.08)), reach
+			);
+			if (by.getType() != Type.MISS && usable(minecraft, by.getBlockPos())) {
+				return 1;
+			}
+		}
+
+		double far = Math.min(open, player.entityInteractionRange() + 1.5);
+
+		for (Entity one : player.level().getEntities(player, player.getBoundingBox().expandTowards(look.scale(far)).inflate(1.0), NanoInput::handy)) {
+			AABB box = one.getBoundingBox().inflate(one.getPickRadius() + 0.08 * eye.distanceTo(one.position()));
+			if (box.contains(eye) || box.clip(eye, eye.add(look.scale(far))).isPresent()) {
+				return 1;
+			}
+		}
+
+		return opens ? 2 : 0;
+	}
+
+	private static boolean usable(final Minecraft minecraft, final BlockPos pos) {
+		Identifier id = BuiltInRegistries.BLOCK.getKey(minecraft.level.getBlockState(pos).getBlock());
+
+		return switch (id.getNamespace()) {
+			case "minecraft" -> USABLE.matcher(id.getPath()).find() && !NOT_BARE.matcher(id.getPath()).find();
+			case "nanotechbody" -> OURS.matcher(id.getPath()).find();
+			default -> SeedClient.opens(minecraft, pos);
+		};
+	}
+
+	private static BlockHitResult sees(final LocalPlayer player, final Vec3 eye, final Vec3 look, final double far) {
+		return player.level().clip(new ClipContext(eye, eye.add(look.scale(far)), Block.OUTLINE, Fluid.NONE, player));
+	}
+
+	private static boolean handy(final Entity one) {
+		return one instanceof PlayerRideable
+			|| one instanceof TamableAnimal tame && tame.isTame()
+			|| HANDY.matcher(BuiltInRegistries.ENTITY_TYPE.getKey(one.getType()).getPath()).find();
+	}
+
+	private static void fireAt(final BlockHitResult block, final boolean pulls) {
 		fired(false);
-		send(new NanoPayloads.Grapple(far.getLocation()));
+		GrappleRules.pullsNext = pulls;
+		send(new NanoPayloads.Grapple(block.getLocation()));
+		if (pulls) {
+			send(new NanoPayloads.Action(68));
+		}
+	}
+
+	private static @Nullable Entity pullable(final LocalPlayer player) {
+		BlockHitResult far = grappleAim(player);
+		return ClientPlayNetworking.canSend(NanoPayloads.Yank.TYPE) ? mobAim(player, far != null ? far.getLocation() : null, true, true) : null;
 	}
 
 	/** (1.32.0) The mob the arm would go for where you look: to pull it to you, or to hold you; locking on to hostile ones near your aim, or not. */
@@ -808,27 +1080,28 @@ public final class NanoInput {
 		return nanotechbody.form.YankRules.aim(player, player.getEyePosition(), player.getViewVector(1.0F), blocked, pull, lock);
 	}
 
-	/** (1.32.0) The mob the power wheel's grapple would go for (right under your crosshair, nearer than any block), or null. */
-	static net.minecraft.world.entity.@Nullable Entity grappleMobAim(final LocalPlayer player) {
-		final BlockHitResult far = grappleAim(player);
-		return ClientPlayNetworking.canSend(NanoPayloads.Yank.TYPE) && nanotechbody.form.YankRules.from(NanoAttachments.get(player).form())
-			? mobAim(player, far != null ? far.getLocation() : null, false, false) : null;
+	static NanoInput.@Nullable Grab grappleGrab(final LocalPlayer player) {
+		return choose(player, ClientPlayNetworking.canSend(NanoPayloads.Yank.TYPE) && YankRules.from(NanoAttachments.get(player).form()));
 	}
 
 	/** (1.32.0) The power wheel fires the arm at a mob or a block: no button's held down, so it holds on by itself until you right-click. */
-	public static void grappleFromWheel(final net.minecraft.world.entity.@Nullable Entity mob, final @Nullable BlockHitResult block) {
-		if (mob == null && block == null) {
-			return;
+	public static void grappleFromWheel(@Nullable final Entity mob, @Nullable final BlockHitResult block) {
+		grappleFromWheel(mob == null && block == null ? null : new NanoInput.Grab(block, mob, false, 0.0));
+	}
+
+	public static void grappleFromWheel(final NanoInput.@Nullable Grab grab) {
+		if (grab != null) {
+			waiting = null;
+			if (grab.mob() != null) {
+				GrappleRules.pullsNext = grab.pulls();
+				fireAt(Minecraft.getInstance().player, grab.mob());
+			} else {
+				fireAt(grab.block(), grab.pulls());
+			}
+
+			latched = true;
+			latchTold = false;
 		}
-		waiting = null;
-		if (mob != null) {
-			fireAt(Minecraft.getInstance().player, mob);
-		} else {
-			fired(false);
-			send(new NanoPayloads.Grapple(block.getLocation()));
-		}
-		latched = true;
-		latchTold = false;
 	}
 
 	/** (1.32.0) Has the arm got hold of anything (a block, a mob)? The power wheel lets go of it. */
@@ -874,22 +1147,131 @@ public final class NanoInput {
 		return hold == null || GrappleRules.releasedStart == hold.start() ? null : hold;
 	}
 
-	/**
-	 * (1.32.0) In the air: the spot the arm picks by itself to swing from, the way Spider-Man does (a treetop, a roof's edge, the
-	 * side of a cliff), or null to take what's under your crosshair ({@code far}, null: nothing). What you aim at is what you get
-	 * when it's well up above you, something to swing from. Open sky, or something level with you or below (you're looking where
-	 * you're going), and it picks the best one ahead, if there is one. With jump held you mean to pull yourself right to what you
-	 * aim at, so it never does.
-	 */
-	private static @Nullable BlockHitResult swingSpot(final LocalPlayer player, final @Nullable BlockHitResult far) {
-		if (player.onGround() || player.isInWater() || Minecraft.getInstance().options.keyJump.isDown()) {
-			return null;
+	private static NanoInput.@Nullable Grab choose(final LocalPlayer player, final boolean mobs) {
+		BlockHitResult far = grappleAim(player);
+		Vec3 eye = player.getEyePosition();
+		Entity mob = mobs ? mobAim(player, far != null ? far.getLocation() : null, false, far == null) : null;
+		if (mob != null) {
+			Vec3 at = mob.getBoundingBox().getCenter();
+			return new NanoInput.Grab(null, mob, at.y - eye.y < at.distanceTo(eye) * 0.34, 0.0);
 		}
-		if (far == null) {
-			return pickSpot(player, false);
+
+		double rise = far == null ? 0.0 : (far.getLocation().y - eye.y) / Math.max(0.1, far.getLocation().distanceTo(eye));
+		if (far == null || !(player.getXRot() < -50.0) && (!Minecraft.getInstance().options.keyJump.isDown() || player.onGround()) && !player.isInWater()) {
+			if (far != null && rise >= 0.34) {
+				return new NanoInput.Grab(far, null, false, 0.0);
+			} else {
+				long start = System.nanoTime();
+				NanoInput.Grab best = player.isInWater() ? null : bestSpot(player, mobs);
+				spotNanos = spotNanos + (System.nanoTime() - start);
+				spotPicks++;
+				if (best != null && best.takes() > (far == null ? 0.0 : (far.getDirection() == Direction.UP ? 0.12 : 0.5))) {
+					return best;
+				} else {
+					return far == null ? null : new NanoInput.Grab(far, null, true, 0.0);
+				}
+			}
+		} else {
+			return new NanoInput.Grab(far, null, true, 0.0);
 		}
-		final double rise = far.getLocation().y - player.getEyeY();
-		return rise < far.getLocation().distanceTo(player.getEyePosition()) * GrappleRules.SWING_SLANT ? pickSpot(player, true) : null;
+	}
+
+	private static NanoInput.@Nullable Grab marked(final LocalPlayer player) {
+		return spot == null
+				|| tick - spotAt > (stood > 4 ? 20 : 4) + 1
+				|| !(Math.abs(Mth.wrapDegrees(player.getYRot() - spotYaw)) + Math.abs(player.getXRot() - spotPitch) < 1.5F)
+				|| spot.mob() != null && !spot.mob().isAlive()
+			? null
+			: spot;
+	}
+
+	private static double closeness(final LocalPlayer player, final Vec3 at) {
+		Vec3 to = at.subtract(player.getEyePosition());
+		double off = Math.toDegrees(Math.acos(Math.clamp(to.dot(player.getViewVector(1.0F)) / Math.max(0.01, to.length()), -1.0, 1.0)));
+		return off > 35.0 && player.getXRot() < -50.0 ? 0.0 : 1.0 - 0.55 * Math.clamp((off - 12.0) / 48.0, 0.0, 1.0);
+	}
+
+	private static NanoInput.@Nullable Grab bestSpot(final LocalPlayer player, final boolean mobs) {
+		Vec3 eye = player.getEyePosition();
+		double reach = Math.min(35.0, GrappleRules.range());
+		float lowest = Math.clamp(-player.getXRot() - 10.0F, 3.0F, 45.0F);
+		BlockHitResult ground = player.level().clip(new ClipContext(eye, eye.add(0.0, -60.0, 0.0), Block.COLLIDER, Fluid.ANY, player));
+		double least = ground.getType() == Type.BLOCK ? ground.getLocation().y + 4.5 : Double.NEGATIVE_INFINITY;
+		List<BlockHitResult> found = new ArrayList<>();
+		Map<BlockHitResult, Double> likely = new IdentityHashMap<>();
+
+		for (int up = 0; up <= 8; up++) {
+			for (int side = -6; side <= 6; side++) {
+				Vec3 way = Vec3.directionFromRotation(-Math.min(80.0F, lowest + up * 5.0F), player.getYRot() + side * 5.0F);
+				BlockHitResult hit = player.level().clip(new ClipContext(eye, eye.add(way.scale(reach)), Block.COLLIDER, Fluid.NONE, CollisionContext.empty()));
+				if (hit.getType() == Type.BLOCK) {
+					Vec3 at = hit.getLocation();
+					double rise = at.y - eye.y;
+					double ahead = Math.hypot(at.x - eye.x, at.z - eye.z);
+					if (!(rise < 0.3) && !(ahead < 3.0) && !(rise < at.distanceTo(eye) * 0.05) && !(at.y < least)) {
+						double slant = rise / Math.max(0.1, at.distanceTo(eye));
+						likely.put(
+							hit,
+							Math.min(rise, 16.0) * 0.4
+								+ Math.min(slant, 0.6) * 12.0
+								- Math.abs(slant - 0.6) * 4.0
+								- Math.max(0.0, ahead - 20.0) * 0.2
+								- Math.abs(side) * 0.5
+						);
+						found.add(hit);
+					}
+				}
+			}
+		}
+
+		found.sort(Comparator.comparingDouble(hit -> -likely.get(hit)));
+		List<BlockHitResult> tries = new ArrayList<>();
+
+		for (BlockHitResult hit : found) {
+			if (tries.size() < 10 && tries.stream().noneMatch(other -> other.getLocation().distanceToSqr(hit.getLocation()) < 6.0)) {
+				tries.add(hit);
+			}
+		}
+
+		List<NanoInput.Grab> all = new ArrayList<>();
+
+		for (BlockHitResult hit : tries) {
+			all.add(new NanoInput.Grab(hit, null, false, 0.0));
+		}
+
+		if (mobs) {
+			double yaw = Math.toRadians(player.getYRot());
+
+			for (Entity entity : player.level().getEntities(player, player.getBoundingBox().inflate(reach), e -> e.getBbWidth() >= 0.9 && YankRules.holdable(e))) {
+				Vec3 at = entity.getBoundingBox().getCenter();
+				Vec3 to = at.subtract(eye);
+				double ahead = to.horizontalDistance();
+				if (ahead >= 3.0
+					&& to.length() <= reach
+					&& to.y >= to.length() * 0.34
+					&& (-Math.sin(yaw) * to.x + Math.cos(yaw) * to.z) / ahead >= 0.86
+					&& player.level().clip(new ClipContext(eye, at, Block.COLLIDER, Fluid.NONE, player)).getType() == Type.MISS) {
+					all.add(new NanoInput.Grab(null, entity, false, 0.0));
+				}
+			}
+		}
+
+		NanoInput.Grab best = null;
+		NanoInput.Grab had = null;
+		double roof = GrappleRules.headroom(player);
+		Long2DoubleMap seen = new Long2DoubleOpenHashMap();
+
+		for (NanoInput.Grab one : all) {
+			double close = closeness(player, one.at());
+			double takes = close <= 0.0 ? 0.0 : GrappleRules.swingFrom(player, one.at(), seen, roof) * close;
+			if (!(takes <= 0.0)) {
+				NanoInput.Grab tried = new NanoInput.Grab(one.block(), one.mob(), false, takes);
+				best = best != null && !(takes > best.takes()) ? best : tried;
+				had = spot == null || spot.pulls() || !tried.near(spot) || had != null && !(takes > had.takes()) ? had : tried;
+			}
+		}
+
+		return had != null && best.takes() < had.takes() * 1.2 ? had : best;
 	}
 
 	/** How far to each side of where you look it searches for a spot, and how far above the horizon, in steps of this (degrees). */
@@ -900,78 +1282,25 @@ public final class NanoInput {
 	private static final int SPOT_TRIES = 10;
 	/** A swing worth having gets you along this fast (blocks a tick: ten a second; see GrappleRules.swingFrom). */
 	private static final double SPOT_GOOD = 0.5;
+	private static final double SPOT_POOR = 0.12;
+	private static final double SPOT_BETTER = 1.2;
+	private static final int SPOT_EVERY = 4;
+	private static final double SPOT_OFF_FROM = 12.0;
+	private static final double SPOT_OFF_TO = 60.0;
+	private static final double SPOT_OFF_LEAST = 0.45;
+	private static final double SPOT_OFF_STEEP = 35.0;
+	private static final double SPOT_BIG = 0.9;
 	/** The spots it looks for are no further off than this, and at least this far up from the ground under you (blocks). */
 	private static final double SPOT_REACH = 35.0;
 	private static final double SPOT_ROOM = 4.5;
 
-	/**
-	 * Rays out ahead, above the horizon and to either side of where you look: the likeliest spots (above you, out ahead, not
-	 * too far off) are tried out, a swing on each (see GrappleRules.swingFrom), and the one that gets you along quickest without
-	 * running you into anything wins. {@code good}: only one worth having; else the best there is.
-	 */
-	private static @Nullable BlockHitResult pickSpot(final LocalPlayer player, final boolean good) {
-		final long start = System.nanoTime();
-		final BlockHitResult spot = likeliestSpot(player, good);
-		spotNanos += System.nanoTime() - start;
-		spotPicks++;
-		return spot;
-	}
-
 	/** For the tests: how long picking spots has taken in all, and how many times. */
 	public static long spotNanos;
 	public static int spotPicks;
-
-	private static @Nullable BlockHitResult likeliestSpot(final LocalPlayer player, final boolean good) {
-		final net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
-		final double reach = Math.min(SPOT_REACH, GrappleRules.range());
-		final float lowest = Math.clamp(-player.getXRot() - 10.0F, 3.0F, 45.0F);
-		// (with room to hang from it: well up off the ground under you)
-		final BlockHitResult ground = player.level().clip(new net.minecraft.world.level.ClipContext(eye, eye.add(0.0, -60.0, 0.0),
-			net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, player));
-		final double least = ground.getType() == HitResult.Type.BLOCK ? ground.getLocation().y + SPOT_ROOM : Double.NEGATIVE_INFINITY;
-		final java.util.List<BlockHitResult> found = new java.util.ArrayList<>();
-		final java.util.Map<BlockHitResult, Double> likely = new java.util.IdentityHashMap<>();
-		for (int up = 0; up <= SPOT_UPS; up++) {
-			for (int side = -SPOT_SIDES; side <= SPOT_SIDES; side++) {
-				final net.minecraft.world.phys.Vec3 way = net.minecraft.world.phys.Vec3.directionFromRotation(-Math.min(80.0F, lowest + up * SPOT_STEP),
-					player.getYRot() + side * SPOT_STEP);
-				final BlockHitResult hit = player.level().clip(new net.minecraft.world.level.ClipContext(eye, eye.add(way.scale(reach)),
-					net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE,
-					net.minecraft.world.phys.shapes.CollisionContext.empty()));
-				if (hit.getType() != HitResult.Type.BLOCK) {
-					continue;
-				}
-				final net.minecraft.world.phys.Vec3 at = hit.getLocation();
-				final double rise = at.y - eye.y;
-				final double ahead = Math.hypot(at.x - eye.x, at.z - eye.z);
-				if (rise < 0.3 || ahead < 3.0 || rise < at.distanceTo(eye) * 0.05 || at.y < least) {
-					continue; // above you (you'll come down a bit by the time it holds) and out ahead, or it's no good to swing from
-				}
-				final double slant = rise / Math.max(0.1, at.distanceTo(eye));
-				likely.put(hit, Math.min(rise, 16.0) * 0.4 + Math.min(slant, 0.6) * 12.0 - Math.abs(slant - 0.6) * 4.0 - Math.max(0.0, ahead - 20.0) * 0.2
-					- Math.abs(side) * 0.5);
-				found.add(hit);
-			}
-		}
-		found.sort(java.util.Comparator.comparingDouble((BlockHitResult hit) -> -likely.get(hit)));
-		final java.util.List<BlockHitResult> tries = new java.util.ArrayList<>();
-		for (BlockHitResult hit : found) {
-			if (tries.size() < SPOT_TRIES && tries.stream().noneMatch(other -> other.getLocation().distanceToSqr(hit.getLocation()) < 6.0)) {
-				tries.add(hit);
-			}
-		}
-		BlockHitResult best = null;
-		double fastest = good ? SPOT_GOOD : Double.NEGATIVE_INFINITY;
-		final it.unimi.dsi.fastutil.longs.Long2DoubleMap seen = new it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap();
-		for (BlockHitResult hit : tries) {
-			final double takes = GrappleRules.swingFrom(player, hit.getLocation(), seen);
-			if (takes > fastest) {
-				fastest = takes;
-				best = hit;
-			}
-		}
-		return best;
-	}
+	private static final float SPOT_DOWN = 38.0F;
+	private static final int SPOT_IDLE = 70;
+	private static final int SPOT_STILL = 20;
+	private static final BooleanSupplier VISOR_ZOOM = VisorZoom::held;
 
 	/** Where the grapple arm would grab, aiming where you look (within its reach), or null if there's nothing there. */
 	static @Nullable BlockHitResult grappleAim(final LocalPlayer player) {
@@ -1027,122 +1356,179 @@ public final class NanoInput {
 	 * In the air, the glints that show where the arm would grab if you aimed at the sky.
 	 */
 	private static void grappleTick(final Minecraft minecraft, final LocalPlayer player, final NanoState state) {
-		nanotechbody.client.look.SwingCamera.tick(player);
-		final boolean useDown = minecraft.options.keyUse.isDown();
-		final boolean screen = minecraft.gui.screen() != null;
+		if (state.form() == NanoForm.CLIMB && (ClimbRules.lost(player) || ClimbRules.leapt(player)) && tick - climbLostAt > 5) {
+			climbLostAt = tick;
+			send(new NanoPayloads.Action(27));
+		}
+
+		SwingCamera.tick(player);
+		boolean useDown = minecraft.options.keyUse.isDown();
+		boolean screen = minecraft.gui.screen() != null;
 		if (activeHold(player) == null && !yankFired && !holdFired) {
 			latched = false;
 		} else if (screen && useWas && !useDown) {
-			latched = true; // (the screen let go of the button, not you)
+			latched = true;
 			latchTold = false;
 		}
+
 		useWas = useDown;
 		if (latched && !latchTold && !screen) {
 			latchTold = true;
-			if (latchNotes < TAP_NOTES) {
+			if (latchNotes < 3) {
 				latchNotes++;
-				label(Txt.s("label.grapple_latched", "Holding on: right-click to let go"));
+				label(Txt.s("label.grapple_latched2", "Holding on by itself: right-click or jump twice to let go", new Object[0]));
 			}
 		}
-		// in the air with the button held and nothing in reach yet: it keeps trying, and takes hold as soon as there's something
-		// (falling back in among the trees, say; the game itself would only try again four times a second or so)
-		if (useDown && useFresh && !screen && press == clickedPress && tick > clickedAt && (tick & 1) == 0 && waiting == null && !yankFired && !holdFired
-			&& activeHold(player) == null && !player.onGround() && !player.isUsingItem()
-			&& nanotechbody.form.NanoUse.choice(player) == nanotechbody.form.NanoUse.GRAPPLE) {
+
+		if (useDown
+			&& useFresh
+			&& !screen
+			&& press == clickedPress
+			&& tick > clickedAt
+			&& (tick & 1) == 0
+			&& waiting == null
+			&& !yankFired
+			&& !holdFired
+			&& activeHold(player) == null
+			&& !player.onGround()
+			&& !player.isUsingItem()
+			&& NanoUse.choice(player) == 0) {
 			grappleClick(minecraft);
 		}
-		final boolean held = useDown || latched;
-		final int since = tick - firedAt;
+
+		boolean held = useDown || latched;
+		int since = tick - firedAt;
 		if (waiting != null) {
-			// a click at a block, a hostile mob near your aim: held, it's for the block after all
-			if (held && since >= GrappleRules.HELD) {
-				final BlockHitResult block = waiting;
+			if (held && since >= 4) {
+				BlockHitResult block = waiting;
 				waiting = null;
-				fired(false);
-				send(new NanoPayloads.Grapple(block.getLocation()));
-			} else if (!held && since > GrappleRules.DOUBLE) {
+				fireAt(block, waitingPulls);
+			} else if (!held && since > 8) {
 				waiting = null;
 				tapNote(false);
 			}
 		}
+
 		if (yankFired) {
-			final boolean out = nanotechbody.client.look.GrappleLook.yankOf(player.getId()) >= 0;
+			boolean out = GrappleLook.yankOf(player.getId()) >= 0;
 			yankSeen |= out;
-			if (yankSeen ? !out : since > 40) {
-				yankFired = false; // (the world's let go of it, or never took it)
-			} else if (yankPull) {
-				if (!held && !yankLet) {
-					grappleLetGo(player);
+			if (yankSeen ? out : since <= 40) {
+				if (yankPull) {
+					if (!held && !yankLet) {
+						grappleLetGo(player);
+					}
+				} else if (held && since >= 4) {
+					yankFired = false;
+					holdFired = true;
+					send(new NanoPayloads.Action(67));
+				} else if (!held && since > 8 && !yankLet) {
+					yankFired = false;
+					holdFired = true;
+					latched = true;
+					latchTold = false;
+					send(new NanoPayloads.Action(67));
 				}
-			} else if (held && since >= GrappleRules.HELD) {
-				// one click, held: the mob holds you
+			} else {
 				yankFired = false;
-				holdFired = true;
-				send(new NanoPayloads.Action(NanoPayloads.Action.YANK_HOLD));
-			} else if (!held && since > GrappleRules.DOUBLE && !yankLet) {
-				// a quick tap, and no second one
-				grappleLetGo(player);
-				tapNote(true);
 			}
 		}
-		final GrappleHold hold = activeHold(player);
-		skyGlints(player, state, hold);
+
+		GrappleHold hold = activeHold(player);
+		mark(player, state, hold);
 		if (hold == null) {
 			GrappleRules.reelIn = false;
 			GrappleRules.letOut = false;
 			if (holdFired && !held) {
-				grappleLetGo(player); // (before the world's even said the arm's out)
-				tapNote(false);
+				latched = true;
+				latchTold = false;
 			} else if (holdFired && since > 40) {
-				holdFired = false; // (the world never took it)
+				holdFired = false;
 			}
-			return;
-		}
-		holdFired = false;
-		if (!held) {
-			grappleLetGo(player);
-			if (since <= TAP) {
-				tapNote(false);
+		} else {
+			holdFired = false;
+			if (!held) {
+				if (since > 5) {
+					grappleLetGo(player);
+					return;
+				}
+
+				latched = true;
+				latchTold = false;
 			}
-			return;
-		}
-		final boolean energy = !nanotechbody.form.EnergyRules.fair(player) || NanoAttachments.energy(player) >= 1.0F;
-		GrappleRules.strong = energy;
-		GrappleRules.reelIn = minecraft.options.keyJump.isDown() && energy;
-		GrappleRules.letOut = minecraft.options.keyShift.isDown() && !GrappleRules.reelIn;
-		// reeled all the way up to a wall: the wall climber takes over, if it's on and there's a wall to hold
-		if (GrappleRules.reelIn && climbAsked != hold.start() && GrappleRules.elapsed(player, hold) >= GrappleRules.shoot(player) && !hold.onMob()
-			&& GrappleRules.wall(player.level(), hold) && GrappleRules.arrived(player, hold) && state.feature(NanoFeatures.CLIMB)
-			&& nanotechbody.form.ClimbRules.canHold(player) && nanotechbody.form.ClimbRules.wall(player) != null) {
-			climbAsked = hold.start();
-			send(new NanoPayloads.Action(NanoPayloads.Action.GRAPPLE_ARRIVED));
+
+			boolean energy = !EnergyRules.fair(player) || NanoAttachments.energy(player) >= 1.0F;
+			GrappleRules.strong = energy;
+			GrappleRules.reelIn = minecraft.options.keyJump.isDown() && energy;
+			GrappleRules.letOut = minecraft.options.keyShift.isDown() && !GrappleRules.reelIn;
+			if (GrappleRules.reelIn
+				&& climbAsked != hold.start()
+				&& GrappleRules.elapsed(player, hold) >= GrappleRules.shoot(player)
+				&& !hold.onMob()
+				&& GrappleRules.wall(player.level(), hold)
+				&& GrappleRules.arrived(player, hold)
+				&& state.feature(64L)
+				&& ClimbRules.canHold(player)
+				&& ClimbRules.wall(player) != null) {
+				climbAsked = hold.start();
+				send(new NanoPayloads.Action(15));
+			}
 		}
 	}
 
-	/**
-	 * (1.32.0) In the air with an empty hand: a few glints of nanites where the arm would grab if you right-clicked now, when it
-	 * picks the spot itself (see swingSpot), so you can see what you'd swing from. Worked out every few ticks.
-	 */
-	private static void skyGlints(final LocalPlayer player, final NanoState state, final @Nullable GrappleHold hold) {
-		if (hold != null && GrappleRules.releasedStart != hold.start() || player.onGround() || player.isInWater() || !player.getMainHandItem().isEmpty()
-			|| !state.feature(NanoFeatures.GRAPPLE) || player.isSpectator() || player.isPassenger() || player.getAbilities().flying
-			|| !FormSwitch.byKey(state.form(), NanoForm.GRAPPLE) || nanotechbody.form.NanoUse.choice(player) != nanotechbody.form.NanoUse.GRAPPLE) {
-			skyGrab = null;
-			return;
+	private static void mark(final LocalPlayer player, final NanoState state, @Nullable final GrappleHold hold) {
+		boolean stays = player.onGround()
+			&& player.position().distanceToSqr(stoodAt) < 0.06
+			&& Math.abs(Mth.wrapDegrees(player.getYRot() - stoodYaw)) + Math.abs(player.getXRot() - stoodPitch) < 4.0F;
+		stood = stays ? stood + 1 : 0;
+		if (!stays) {
+			stoodAt = player.position();
+			stoodYaw = player.getYRot();
+			stoodPitch = player.getXRot();
 		}
-		if (tick - skyGrabAt >= 4) {
-			skyGrabAt = tick;
-			skyGrab = swingSpot(player, grappleAim(player));
-		}
-		if (skyGrab != null) {
-			final net.minecraft.world.phys.Vec3 at = skyGrab.getLocation();
-			final java.util.SplittableRandom random = new java.util.SplittableRandom(tick * 31L);
-			for (int k = 0; k < 2; k++) {
-				nanotechbody.client.look.Dust.nanite(at.x + (random.nextDouble() - 0.5) * 0.4, at.y + (random.nextDouble() - 0.5) * 0.4,
-					at.z + (random.nextDouble() - 0.5) * 0.4, 0.0F, 0.02F, 0.0F, 0.3F, 0xFF56E6F0, 0.6F / 16.0F, 0.0F, 3.0F, nanotechbody.client.look.Dust.NO_FLOOR,
-					-1, 0.0F, true);
+
+		Minecraft minecraft = Minecraft.getInstance();
+		if (hold == null
+			&& !yankFired
+			&& !holdFired
+			&& stood <= 70
+			&& !(player.getXRot() > 38.0F)
+			&& !player.isInWater()
+			&& player.getMainHandItem().isEmpty()
+			&& !player.isUsingItem()
+			&& NanoSettings.aimMark
+			&& state.absorbed()
+			&& state.feature(131072L)
+			&& !player.isSpectator()
+			&& !player.isPassenger()
+			&& !player.getAbilities().flying
+			&& !handsBusy(minecraft)
+			&& (state.form() == NanoForm.HUMAN || state.form() == NanoForm.THRUST)
+			&& FormSwitch.byKey(state.form(), NanoForm.GRAPPLE)
+			&& NanoUse.choice(player) == 0
+			&& !VISOR_ZOOM.getAsBoolean()
+			&& (minecraft.hitResult == null || minecraft.hitResult.getType() == Type.MISS)
+			&& EnergyRules.affords(player, 1.0F)) {
+			if (tick - spotAt >= (stood > 4 ? 20 : 4)) {
+				spotAt = tick;
+				spotYaw = player.getYRot();
+				spotPitch = player.getXRot();
+				spot = meantFor(minecraft, player) != 0
+					? null
+					: choose(player, ClientPlayNetworking.canSend(NanoPayloads.Yank.TYPE) && YankRules.from(state.form()));
 			}
+
+			if (spot != null) {
+				GrabMark.draw(player, spot.at(), spot.block() == null ? null : spot.block().getDirection(), spot.mob(), spot.pulls());
+			}
+		} else {
+			spot = null;
 		}
+	}
+
+	public static @Nullable String markNow() {
+		return spot == null
+			? null
+			: (spot.mob() != null ? "mob " + spot.mob().getId() : spot.block().getBlockPos().toShortString()) + (spot.pulls() ? " pulls" : " swings");
 	}
 
 	/**
@@ -1255,57 +1641,55 @@ public final class NanoInput {
 	 * lights them too, and two quick presses while flying on them cut them.
 	 */
 	private static void thrustTap(final LocalPlayer player, final NanoState state) {
-		final boolean quick = tick - lastJumpTap <= DOUBLE_TAP;
-		final boolean quickAir = tick - lastJumpTap <= THRUST_TAP;
+		boolean quick = tick - lastJumpTap <= 7;
+		boolean quickAir = tick - lastJumpTap <= 11;
 		lastJumpTap = tick;
-		if (state.form() == NanoForm.PLATFORM) {
-			// on the building platform, jump held lifts it; jumping twice takes it in
-			if (quick) {
+		if (!state.feature(64L)
+			|| (state.form() != NanoForm.CLIMB || !ClimbRules.justCaught(player))
+				&& (state.form() != NanoForm.HUMAN || !NanoSettings.gesture(128) || !ClimbRules.pushesAt(player, ClimbRules.input(player)))) {
+			if (state.form() == NanoForm.PLATFORM) {
+				if (quick) {
+					lastJumpTap = -100;
+					send(new NanoPayloads.Action(52));
+				}
+			} else if (quickAir && RiptideRules.airSwimming(player) && state.form() == NanoForm.HUMAN) {
 				lastJumpTap = -100;
-				send(new NanoPayloads.Action(NanoPayloads.Action.UNPLATFORM));
-			}
-			return;
-		}
-		if (quickAir && nanotechbody.form.RiptideRules.airSwimming(player) && state.form() == NanoForm.HUMAN) {
-			// (1.30.0) held by the rain, two quick jumps take off from it (they did nothing with an elytra, worn or inside:
-			// one can't open while the rain holds you, and it stood in for the thrusters)
-			lastJumpTap = -100;
-			rainTakeOff(player, state);
-			return;
-		}
-		if (!state.feature(NanoFeatures.THRUST)) {
-			if (quickAir && !player.onGround() && FormSwitch.thrustGesture(state.form()) && NanoSettings.gesture(nanotechbody.form.Gestures.THRUST)) {
-				cold(state, NanoFeatures.THRUST);
-			}
-			return;
-		}
-		if (state.form() == NanoForm.THRUST) {
-			if (quick) {
-				lastJumpTap = -100;
-				send(new NanoPayloads.Action(NanoPayloads.Action.UNTHRUST));
-			}
-		} else if (NanoSettings.gesture(nanotechbody.form.Gestures.THRUST) && state.form() == NanoForm.GLIDER) {
-			// gliding: one press lights them
-			lastJumpTap = -100;
-			send(new NanoPayloads.Action(NanoPayloads.Action.THRUST));
-		} else if (NanoSettings.gesture(nanotechbody.form.Gestures.THRUST) && FormSwitch.thrustGesture(state.form()) && quickAir
-			&& player.getAbilities().mayfly && player.getAbilities().flying && flewBefore && !player.isSpectator() && !player.isInWater() && !player.isPassenger()
-			&& !FormRules.hasRealGlider(player)) {
-			// creative (1.9.0): two quick jumps are the game's own flying, so a third, quickly, lights the thrusters instead
-			lastJumpTap = -100;
-			player.getAbilities().flying = false;
-			player.onUpdateAbilities();
-			lightThrusters(player);
-		} else if (quickAir && doubleJumpLights(player, state)) {
-			// two quick presses, the second one in the air: well clear of the ground they light at once; just above it, the
-			// second one has to be held a moment (see the tick), so the next hop of someone bounding along never lights them
-			// (switched off, they light from their own key instead; jumping twice still turns them off). From most forms
-			// too (1.9.0): a block or a mob copy jumps twice and takes off, the disguise dropping as the jets light
-			lastJumpTap = -100;
-			if (player.getDeltaMovement().y > -0.16 || player.level().noCollision(player, player.getBoundingBox().move(0.0, -THRUST_CLEAR, 0.0))) {
-				lightThrusters(player);
+				rainTakeOff(player, state);
+			} else if (!state.feature(32768L)) {
+				if (quickAir && !player.onGround() && FormSwitch.thrustGesture(state.form()) && NanoSettings.gesture(8)) {
+					cold(state, 32768L);
+				}
 			} else {
-				thrustPending = tick;
+				if (state.form() == NanoForm.THRUST) {
+					if (quick) {
+						lastJumpTap = -100;
+						send(new NanoPayloads.Action(12));
+					}
+				} else if (NanoSettings.gesture(8) && state.form() == NanoForm.GLIDER) {
+					lastJumpTap = -100;
+					send(new NanoPayloads.Action(11));
+				} else if (NanoSettings.gesture(8)
+					&& FormSwitch.thrustGesture(state.form())
+					&& quickAir
+					&& player.getAbilities().mayfly
+					&& player.getAbilities().flying
+					&& flewBefore
+					&& !player.isSpectator()
+					&& !player.isInWater()
+					&& !player.isPassenger()
+					&& !FormRules.hasRealGlider(player)) {
+					lastJumpTap = -100;
+					player.getAbilities().flying = false;
+					player.onUpdateAbilities();
+					lightThrusters(player);
+				} else if (quickAir && doubleJumpLights(player, state)) {
+					lastJumpTap = -100;
+					if (!(player.getDeltaMovement().y > -0.16) && !player.level().noCollision(player, player.getBoundingBox().move(0.0, -1.0, 0.0))) {
+						thrustPending = tick;
+					} else {
+						lightThrusters(player);
+					}
+				}
 			}
 		}
 	}
@@ -1660,8 +2044,9 @@ public final class NanoInput {
 	}
 
 	/**
-	 * A punch at a mob out of reach, with an empty hand (not crouching: that's the kinetic blast): a swarm shot at it. Only
-	 * at a mob (punching the air at nothing does nothing, as always); the punch itself still happens.
+	 * A punch at a mob out of reach, with an empty hand (not crouching: that's the kinetic blast): a swarm shot at it. (1.33.0:
+	 * at an end crystal, a shulker's bullet, a fireball or a wind charge too.) Only at one of those (punching the air at
+	 * nothing does nothing, as always); the punch itself still happens.
 	 */
 	public static void swarmPunch(final Minecraft minecraft) {
 		final LocalPlayer player = minecraft.player;
@@ -1700,15 +2085,9 @@ public final class NanoInput {
 		}
 		final net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
 		final net.minecraft.world.phys.Vec3 look = player.getViewVector(1.0F);
-		final BlockHitResult wall = player.level().clip(new net.minecraft.world.level.ClipContext(eye, eye.add(look.scale(nanotechbody.form.SwarmShotRules.RANGE)),
-			net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, player));
-		final net.minecraft.world.entity.Entity target = nanotechbody.form.SwarmShotRules.aim(player, eye, look,
-			wall.getType() == HitResult.Type.BLOCK ? wall.getLocation() : null, mobsOnly);
-		if (target == null && mobsOnly && "far".equals(nanotechbody.client.look.AimMark.describe()) && tick - shotToldAt > 40) {
-			// (1.9.0: a mob under the crosshair, but past the shot's reach: say so)
-			shotToldAt = tick;
-			label(Txt.s("why_not.shot_far", "Too far: %s blocks at most", (int) nanotechbody.form.SwarmShotRules.RANGE));
-		}
+		final BlockHitResult wall = nanotechbody.form.SwarmShotRules.inTheWay(player.level(), eye, eye.add(look.scale(nanotechbody.form.SwarmShotRules.RANGE)),
+			net.minecraft.world.phys.shapes.CollisionContext.of(player));
+		final net.minecraft.world.entity.Entity target = nanotechbody.form.SwarmShotRules.aim(player, eye, look, wall != null ? wall.getLocation() : null, mobsOnly);
 		if (target == null && mobsOnly || target != null && notWithin > 0.0 && target.getBoundingBox().distanceToSqr(eye) <= notWithin * notWithin) {
 			return;
 		}
@@ -1764,6 +2143,16 @@ public final class NanoInput {
 	public static void send(final CustomPacketPayload payload) {
 		if (worldHasMod()) {
 			ClientPlayNetworking.send(payload);
+		}
+	}
+
+	record Grab(@Nullable BlockHitResult block, @Nullable Entity mob, boolean pulls, double takes) {
+		Vec3 at() {
+			return this.mob != null ? this.mob.getBoundingBox().getCenter() : this.block.getLocation();
+		}
+
+		private boolean near(NanoInput.Grab other) {
+			return this.mob != null ? this.mob == other.mob : other.mob == null && this.at().distanceToSqr(other.at()) < 4.0;
 		}
 	}
 }

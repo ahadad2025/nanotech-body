@@ -1,6 +1,5 @@
 package nanotechbody.gadget;
 
-import nanotechbody.Txt;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -8,12 +7,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import nanotechbody.NanoSounds;
+import nanotechbody.Txt;
 import nanotechbody.block.NanoBlocks;
 import nanotechbody.item.NanoItems;
+import nanotechbody.seed.SeedData;
 import nanotechbody.seed.SeedPayloads;
 import nanotechbody.seed.SeedServer;
+import nanotechbody.server.Advance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -54,6 +57,8 @@ public class NaniteDiggerBlockEntity extends BlockEntity {
 	private boolean running;
 	private long started;
 	private int length;
+	private boolean bySignal;
+	private int paused = -1;
 	private int next;
 
 	public NaniteDiggerBlockEntity(final BlockPos pos, final BlockState state) {
@@ -100,41 +105,78 @@ public class NaniteDiggerBlockEntity extends BlockEntity {
 			stack.shrink(add);
 		}
 		this.setChanged();
-		level.playSound(null, this.worldPosition, NanoSounds.ABSORB, SoundSource.BLOCKS, 0.5F, 1.5F);
+		level.playSound(null, this.worldPosition, NanoSounds.ABSORB_SMALL, SoundSource.BLOCKS, 0.5F, 0.9F + level.getRandom().nextFloat() * 0.2F);
 		SeedServer.effect(level, this.worldPosition, SeedPayloads.Effect.DIG_LOADED, player.getId());
 		player.sendOverlayMessage(Txt.t("digger.filled", "Nanite Digger: %s Seed Nanites, %s. Right-click it with an empty hand to start", this.seeds, tunnel(this.seeds)));
 	}
 
 	/** Started by a player (an empty hand) or by redstone (null). */
-	void start(final ServerLevel level, final @Nullable Player player) {
-		if (player instanceof net.minecraft.server.level.ServerPlayer starter) {
-			nanotechbody.server.Advance.award(starter, "let_it_dig");
+	void start(final ServerLevel level, @Nullable final Player player) {
+		if (player instanceof ServerPlayer starter) {
+			Advance.award(starter, "let_it_dig");
 		}
+
 		if (this.running) {
 			if (player != null) {
-				player.sendOverlayMessage(Txt.t("nanite_digger_block_entity.its_already_digging", "It's already digging"));
+				player.sendOverlayMessage(Txt.t("nanite_digger_block_entity.its_already_digging", "It's already digging", new Object[0]));
 			}
-			return;
-		}
-		if (this.seeds <= 0) {
+		} else if (this.paused >= 0) {
+			this.owner = player != null ? player.getUUID() : this.owner;
+			this.length = this.length + this.seeds * 3;
+			this.seeds = 0;
+			this.started = level.getGameTime() - this.paused;
+			this.paused = -1;
+			this.go(level, player == null);
+		} else if (this.seeds <= 0) {
 			if (player != null) {
-				player.sendOverlayMessage(Txt.t("nanite_digger_block_entity.fill_it_with_seed_nanites", "Fill it with Seed Nanites first: each one digs a 3 by 3 tunnel 3 blocks further"));
+				player.sendOverlayMessage(
+					Txt.t(
+						"nanite_digger_block_entity.fill_it_with_seed_nanites",
+						"Fill it with Seed Nanites first: each one digs a 3 by 3 tunnel 3 blocks further",
+						new Object[0]
+					)
+				);
 			}
-			return;
+		} else {
+			if (player != null) {
+				this.owner = player.getUUID();
+			}
+
+			this.length = this.seeds * 3;
+			this.seeds = 0;
+			this.started = level.getGameTime();
+			this.next = 0;
+			this.go(level, player == null);
 		}
-		if (player != null) {
-			this.owner = player.getUUID();
+	}
+
+	void signalOver(final ServerLevel level) {
+		if (this.running && this.bySignal) {
+			this.running = false;
+			this.paused = (int)(level.getGameTime() - this.started);
+			level.setBlock(this.worldPosition, this.getBlockState().setValue(NaniteDiggerBlock.RUNNING, false), 3);
+			level.playSound(null, this.worldPosition, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.35F, 1.7F);
+			this.setChanged();
 		}
+	}
+
+	private int unused() {
+		if (this.paused >= 0 && this.length > 0) {
+			List<NaniteDiggerBlockEntity.Spot> order = order(this.length);
+			return this.next >= order.size() ? 0 : Math.max(0, (this.length - order.get(this.next).along) / 3);
+		} else {
+			return 0;
+		}
+	}
+
+	private void go(final ServerLevel level, final boolean signal) {
 		this.running = true;
-		this.length = this.seeds * PER_SEED;
-		this.seeds = 0;
-		this.started = level.getGameTime();
-		this.next = 0;
-		level.setBlock(this.worldPosition, this.getBlockState().setValue(NaniteDiggerBlock.RUNNING, true), Block.UPDATE_ALL);
+		this.bySignal = signal;
+		level.setBlock(this.worldPosition, this.getBlockState().setValue(NaniteDiggerBlock.RUNNING, true), 3);
 		this.setChanged();
 		level.playSound(null, this.worldPosition, NanoSounds.SCATTER, SoundSource.BLOCKS, 0.9F, 0.8F);
 		level.playSound(null, this.worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.4F, 1.6F);
-		SeedServer.effect(level, this.worldPosition, SeedPayloads.Effect.DIG_STARTED, this.getBlockState().getValue(NaniteDiggerBlock.FACING).get3DDataValue());
+		SeedServer.effect(level, this.worldPosition, 9, this.getBlockState().getValue(NaniteDiggerBlock.FACING).get3DDataValue());
 	}
 
 	/** One block of the tunnel: how far along, how far off to each side, and when the wave reaches it (ticks). */
@@ -253,8 +295,9 @@ public class NaniteDiggerBlockEntity extends BlockEntity {
 	/** Taken away while it still holds Seed Nanites: they drop out. */
 	@Override
 	public void preRemoveSideEffects(final BlockPos pos, final BlockState state) {
-		if (this.level != null && !this.level.isClientSide() && this.seeds > 0) {
-			Block.popResource(this.level, pos, new ItemStack(NanoItems.SEED_NANITES, this.seeds));
+		int left = this.seeds + this.unused();
+		if (this.level != null && !this.level.isClientSide() && left > 0) {
+			Block.popResource(this.level, pos, new ItemStack(NanoItems.SEED_NANITES, left));
 		}
 	}
 
@@ -269,6 +312,8 @@ public class NaniteDiggerBlockEntity extends BlockEntity {
 		output.putLong("started", this.started);
 		output.putInt("length", this.length);
 		output.putInt("next", this.next);
+		output.putBoolean("by_signal", this.bySignal);
+		output.putInt("paused", this.paused);
 	}
 
 	@Override
@@ -280,5 +325,7 @@ public class NaniteDiggerBlockEntity extends BlockEntity {
 		this.started = input.getLongOr("started", 0L);
 		this.length = input.getIntOr("length", 0);
 		this.next = input.getIntOr("next", 0);
+		this.bySignal = input.getBooleanOr("by_signal", false);
+		this.paused = input.getIntOr("paused", -1);
 	}
 }

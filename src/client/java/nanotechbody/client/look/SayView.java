@@ -1,5 +1,6 @@
 package nanotechbody.client.look;
 
+import nanotechbody.NanoMath;
 import nanotechbody.client.NanoSettings;
 import nanotechbody.client.cloud.SayShape;
 import nanotechbody.form.NanoAttachments;

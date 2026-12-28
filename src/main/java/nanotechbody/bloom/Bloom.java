@@ -1,29 +1,48 @@
 package nanotechbody.bloom;
 
 import com.mojang.serialization.MapCodec;
+import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 import nanotechbody.NanotechBody;
+import nanotechbody.bloom.GlimmerJarBlock.Color;
+import nanotechbody.hive.Hive;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.random.Weighted;
 import net.minecraft.util.random.WeightedList;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityType.Builder;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.FoodOnAStickItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.JukeboxSong;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.SolidBucketItem;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.SaplingBlock;
-import net.minecraft.world.level.block.TransparentBlock;
-import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockBehaviour.OffsetType;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -109,6 +128,32 @@ public final class Bloom {
 		return Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties().setId(key).useBlockDescriptionPrefix().rarity(rarity)));
 	}
 
+	private static Item tipItem(final Block block, final Rarity rarity, final String tip, final String... english) {
+		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, BuiltInRegistries.BLOCK.getKey(block));
+		return Registry.register(
+			BuiltInRegistries.ITEM,
+			key,
+			new TipItem(block, new net.minecraft.world.item.Item.Properties().setId(key).useBlockDescriptionPrefix().rarity(rarity), tip, english)
+		);
+	}
+
+	private static Block part(final String name, final Function<Properties, Block> made, final ToIntFunction<BlockState> light) {
+		return block(
+			name,
+			made,
+			Properties.of()
+				.mapColor(MapColor.DIAMOND)
+				.strength(0.8F)
+				.sound(BlockSoundSets.GLASS)
+				.lightLevel(light)
+				.noOcclusion()
+				.isValidSpawn((state, level, pos, type) -> false)
+				.isRedstoneConductor((state, level, pos) -> false)
+				.isSuffocating((state, level, pos) -> false)
+				.isViewBlocking((state, level, pos, box) -> false)
+		);
+	}
+
 	// ---------------------------------------------------------------- the shapes it grows
 
 	public static final ResourceKey<Feature> LATTICE_TREE = ResourceKey.create(Registries.FEATURE, id("lattice_tree"));
@@ -130,7 +175,12 @@ public final class Bloom {
 	public static final Block LATTICE = block("lattice", LatticeBlock::new, BlockBehaviour.Properties.of()
 		.mapColor(MapColor.DIAMOND).strength(0.8F).sound(BlockSoundSets.GLASS).lightLevel(state -> state.getValue(LatticeBlock.CHARGED) ? 12 : 6)
 		.noOcclusion()
-		.isValidSpawn(Blocks::never).isRedstoneConductor(Blocks::never).isSuffocating(Blocks::never).isViewBlocking((state, level, pos, box) -> false));
+		.isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos, box) -> false));
+	public static final Block LATTICE_REPEATER = part("lattice_repeater", LatticePart.Repeater::new, state -> 6);
+	public static final Block LATTICE_COMPARATOR = part("lattice_comparator", LatticePart.Comparator::new, state -> 6);
+	public static final Block LATTICE_TORCH = part("lattice_torch", LatticePart.Torch::new, state -> state.getValue(LatticePart.Torch.LIT) ? 7 : 6);
+	public static final Block LATTICE_OBSERVER = part("lattice_observer", LatticePart.Observer::new, state -> 6);
+	public static final Block LATTICE_BULB = part("lattice_bulb", LatticePart.Bulb::new, LatticePart.Bulb::light);
 
 	/** Its leaves: clusters of little glowing cubes, a mote now and then drifting down from them. */
 	public static final Block GLIMLEAF = block("glimleaf", GlimleafBlock::new,
@@ -167,6 +217,20 @@ public final class Bloom {
 	/** (1.25.0) Looks just like Bloom Moss, until something steps on it (see MossTrapBlock). */
 	public static final Block MOSS_TRAP = block("moss_trap", MossTrapBlock::new, BlockBehaviour.Properties.of()
 		.mapColor(MapColor.COLOR_CYAN).strength(0.6F).sound(BlockSoundSets.MOSS));
+	public static final Block BURNT_SENTRY = block(
+		"burnt_sentry",
+		BurntSentryBlock::new,
+		Properties.of()
+			.mapColor(MapColor.COLOR_BLACK)
+			.strength(1.0F, 6.0F)
+			.sound(BlockSoundSets.LANTERN)
+			.lightLevel(BurntSentryBlock::light)
+			.noOcclusion()
+			.isValidSpawn((state, level, pos, type) -> false)
+			.isRedstoneConductor((state, level, pos) -> false)
+			.isSuffocating((state, level, pos) -> false)
+			.isViewBlocking((state, level, pos, box) -> false)
+	);
 
 	/** (1.25.0) Watches the way its lens faces; a redstone signal while it sees something (see SentryEyeBlock). */
 	public static final Block SENTRY_EYE = block("sentry_eye", SentryEyeBlock::new, BlockBehaviour.Properties.of()
@@ -185,10 +249,30 @@ public final class Bloom {
 	public static final Block SHARD_GLASS_PANE = block("shard_glass_pane", ShardGlassPaneBlock::new, glass());
 
 	public static final Item BLOOM_MOSS_ITEM = item(BLOOM_MOSS, Rarity.COMMON);
-	public static final Item MOSS_TRAP_ITEM = item(MOSS_TRAP, Rarity.UNCOMMON);
+	public static final Item MOSS_TRAP_ITEM = tipItem(
+		MOSS_TRAP, Rarity.UNCOMMON, "moss_trap", "Looks like moss and bites what steps on it.", "Crouch to cross it; a redstone signal", "puts it to sleep."
+	);
 	/** (1.25.0) What a Lurker leaves: its jaw, teeth and all (a Moss Trap's makings). */
 	public static final Item LURKER_JAW = plainItem("lurker_jaw", Rarity.COMMON);
-	public static final Item SENTRY_EYE_ITEM = item(SENTRY_EYE, Rarity.UNCOMMON);
+	public static final Item SENTRY_EYE_ITEM = tipItem(
+		SENTRY_EYE,
+		Rarity.UNCOMMON,
+		"sentry_eye",
+		"A redstone signal while it sees something:",
+		"the nearer, the stronger (8 blocks).",
+		"Right-click it for what it looks for."
+	);
+	public static final Item BURNT_SENTRY_ITEM = tipItem(
+		BURNT_SENTRY,
+		Rarity.UNCOMMON,
+		"burnt_sentry",
+		"On Lattice with a redstone signal on it,",
+		"it warms up and wakes after a while.",
+		"It belongs to the first one it sees:",
+		"right-click it, walk its round, right-click",
+		"it again. It tells you who comes into its",
+		"light, and meanwhile its Lattice has a signal."
+	);
 	/** (1.26.0) What a Shardling leaves now and then: a crystal of its shards (Shard Glass and Shard Arrows). */
 	public static final Item SHARDLING_CRYSTAL = plainItem("shardling_crystal", Rarity.COMMON);
 	public static final Item CUBE_CACHE_ITEM = cubeCacheItem();
@@ -241,7 +325,20 @@ public final class Bloom {
 	 * page, or crouch + N holding it) it takes one upgrade from III to IV. Fire and lava don't burn it.
 	 */
 	public static final Item SWARM_HEART = swarmHeart();
-	public static final Item LATTICE_ITEM = item(LATTICE, Rarity.COMMON);
+	public static final Item LATTICE_ITEM = tipItem(
+		LATTICE,
+		Rarity.COMMON,
+		"lattice",
+		"Pieces that touch are one line: a redstone",
+		"signal loses nothing on it, up and down too.",
+		"Dye it, and it only joins its own color.",
+		"A repeater, comparator, torch, observer or",
+		"copper bulb goes inside it.",
+		"With a signal on it, it opens blocks with",
+		"Seed Nanites in them that it touches.",
+		"With a signal on it, it also stands in for",
+		"missing obsidian in a Nether portal."
+	);
 	public static final Item GLIMLEAF_ITEM = item(GLIMLEAF, Rarity.COMMON);
 	public static final Item LATTICE_SEEDLING_ITEM = item(LATTICE_SEEDLING, Rarity.COMMON);
 	public static final Item CUBE_BLOOM_ITEM = item(CUBE_BLOOM, Rarity.COMMON);
@@ -251,6 +348,9 @@ public final class Bloom {
 	public static void init() {
 		// (the fields above register themselves when this class loads)
 		Storms.init();
+		LatticeStrand.init();
+		LatticeLines.init();
+		TameSentry.init();
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> {
 			output.accept(LURKER_JAW);
 			output.accept(SENTRY_LENS);
@@ -273,6 +373,7 @@ public final class Bloom {
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.REDSTONE_BLOCKS).register(output -> {
 			output.accept(SENTRY_EYE_ITEM);
+			output.accept(BURNT_SENTRY_ITEM);
 			output.accept(MOSS_TRAP_ITEM);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS).register(output -> {

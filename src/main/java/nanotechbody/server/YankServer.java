@@ -5,19 +5,24 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import nanotechbody.NanoDamage;
 import nanotechbody.NanoSounds;
 import nanotechbody.NanotechBody;
 import nanotechbody.Txt;
+import nanotechbody.bloom.Lurker;
+import nanotechbody.burnt.Cinder;
 import nanotechbody.form.EnergyRules;
+import nanotechbody.form.GrappleHold;
+import nanotechbody.form.GrappleRules;
 import nanotechbody.form.NanoAttachments;
 import nanotechbody.form.NanoFeatures;
-import nanotechbody.form.NanoForm;
 import nanotechbody.form.NanoState;
 import nanotechbody.form.YankRules;
 import nanotechbody.net.NanoPayloads;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -143,6 +148,10 @@ public final class YankServer {
 			// (1.25.0) grabbed in its sleep, a Lurker wakes (it would have stayed rooted to its block)
 			lurker.wakeUp(player);
 		}
+
+						if (target instanceof Cinder cinder) {
+							cinder.wake(player);
+						}
 		final long now = player.level().getGameTime();
 		final Run run = new Run(entityId, now);
 		run.speed = target.getDeltaMovement();

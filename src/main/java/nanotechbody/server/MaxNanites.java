@@ -6,10 +6,13 @@ import java.util.Comparator;
 import java.util.List;
 import nanotechbody.NanotechBody;
 import nanotechbody.Txt;
+import nanotechbody.burnt.Burnt;
 import nanotechbody.form.KineticRules;
 import nanotechbody.form.SuitEnchants;
 import nanotechbody.form.Upgrades;
+import nanotechbody.form.Upgrades.Track;
 import nanotechbody.item.NanoItems;
+import nanotechbody.lost.Lost;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandPermissionLevels;
@@ -18,6 +21,8 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup.RegistryLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -34,6 +39,7 @@ import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments.Mutable;
 
 /**
  * /nanoworld max (1.20.0, for operators; /nano max on your own screen asks for it): a maxed-out Nanites item, like the command-block /give from 1.19.5. It carries every
@@ -140,6 +146,8 @@ public final class MaxNanites {
 		inside.add(shulker);
 		inside.add(maxed(Items.ELYTRA, enchantments));
 		inside.add(new ItemStack(vanilla("lightning_rod")));
+		inside.add(new ItemStack(Burnt.HEAT_COIL));
+		inside.add(new ItemStack(Lost.STRAY_MEMORY));
 		nanites.set(NanoItems.CARRIED, ItemContainerContents.fromItems(inside));
 		return nanites;
 	}

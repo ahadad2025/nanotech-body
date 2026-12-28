@@ -9,16 +9,26 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import nanotechbody.client.NanoLook;
 import nanotechbody.client.cloud.CloudRegistry;
 import nanotechbody.client.look.Glow;
 import nanotechbody.client.look.NaniteArmor;
 import nanotechbody.client.look.Pixels;
+import nanotechbody.client.look.Pixels.Image;
 import nanotechbody.client.look.SuitLook;
+import nanotechbody.client.look.SuitLook.Pose;
+import nanotechbody.client.look.TileTextures;
 import nanotechbody.client.mixin.ModelPartAccessor;
+import nanotechbody.client.voxel.VoxelLevels.Detail;
+import nanotechbody.form.Looks;
+import nanotechbody.form.SuitColors;
 import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.ModelPart.Cube;
 import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
@@ -416,19 +426,7 @@ public final class SuitRenderer {
 				continue;
 			}
 			final float grow = PLATE_FILL * (1.0F + 0.35F * Mth.sin(p * Mth.PI));
-			final int style = frame.style();
-			final int color;
-			if (role == EYES) {
-				color = visorColor(frame.colors, style);
-			} else if (role == MASK) {
-				color = fine && eyes(style, frame.eyes(), cx, cy) ? visorColor(frame.colors, style) : plate(frame.colors, FACEPLATE, 0.33F, style);
-			} else if (cy > box[1] + box[4] - 1.0F) {
-				color = plate(frame.colors, GAUNTLET_SEAM, 0.35F, style); // the palm and knuckles
-			} else if (Math.abs(cy - WRIST) < 0.5F) {
-				color = plate(frame.colors, GAUNTLET_SEAM, 0.35F, style);
-			} else {
-				color = edge(cx, cy, cz, box) ? plate(frame.colors, GAUNTLET_EDGE, 1.0F, style) : plate(frame.colors, GAUNTLET_BASE, 0.6F, style);
-			}
+			final int color = plateColor(frame, role, cx, cy, cz, box, fine);
 			final float hx = data[o + VoxelCube.HALF] * grow;
 			final float hy = data[o + VoxelCube.HALF + 1] * grow;
 			final float hz = data[o + VoxelCube.HALF + 2] * grow;
@@ -458,6 +456,21 @@ public final class SuitRenderer {
 				}
 			}
 		}
+	}
+
+	/** The color of the mask's or a gauntlet's plate here (in the part's own pixels). */
+	private static int plateColor(final Frame frame, final int role, final float cx, final float cy, final float cz, final float[] box, final boolean fine) {
+		final int style = frame.style();
+		if (role == EYES) {
+			return visorColor(frame.colors, style);
+		}
+		if (role == MASK) {
+			return fine && eyes(style, frame.eyes(), cx, cy) ? visorColor(frame.colors, style) : plate(frame.colors, FACEPLATE, 0.33F, style);
+		}
+		if (cy > box[1] + box[4] - 1.0F || Math.abs(cy - WRIST) < 0.5F) {
+			return plate(frame.colors, GAUNTLET_SEAM, 0.35F, style); // the palm and knuckles, and the wrist
+		}
+		return edge(cx, cy, cz, box) ? plate(frame.colors, GAUNTLET_EDGE, 1.0F, style) : plate(frame.colors, GAUNTLET_BASE, 0.6F, style);
 	}
 
 	/**
@@ -589,6 +602,21 @@ public final class SuitRenderer {
 		poseStack.popPose();
 	}
 
+	private static void sheen(final SuitRenderer.Frame frame) {
+		float level = (float)Math.sqrt(frame.chestX * frame.chestX + frame.chestZ * frame.chestZ);
+		float off = (float)(Math.atan2(-frame.chestX, -frame.chestZ) / (Math.PI * 2)) - 0.11111111F;
+		off -= Math.round(off);
+		sheenAt = 0.11111111F + off * 0.5F + (level < 0.001F ? 0.0F : (float)Math.toDegrees(Math.atan2(frame.chestY, level)) / 600.0F);
+		sheenShare = Math.min(1.0F, (0.5F - Math.abs(off)) / 0.06F);
+	}
+
+	private static float sheen(final float turns) {
+		float x = turns - Math.round(turns);
+		float y = turns - 0.42F;
+		y -= Math.round(y);
+		return 0.7F * (float)Math.exp(-x * x / 0.0081F) + 0.3F * (float)Math.exp(-x * x / 0.0025F) + 0.18F * (float)Math.exp(-y * y / 0.0036F);
+	}
+
 	/**
 	 * (1.18.0) This pass draws the soft glow round each steady light instead of the lights themselves (see Glow.halo): from
 	 * lights this bright, this many times the light's size across, this strong at its middle.
@@ -607,6 +635,15 @@ public final class SuitRenderer {
 	private static final float GLINT_SPEED = 0.016F;
 	private static final float GLINT_BAND = 0.12F;
 	private static final float GLINT_STRENGTH = 0.36F;
+	private static final float SHEEN = 0.16F;
+	private static final float SHEEN_GLINT = 0.22F;
+	private static final float SHEEN_LEAN = 0.006F;
+	private static final float SHEEN_LIGHT = 0.11111111F;
+	private static final int SHEEN_COLOR = 15266047;
+	private static final int SHEEN_VIOLET = 12091647;
+	private static final int SIDES = 51;
+	private static float sheenAt;
+	private static float sheenShare;
 
 	private static void glowCube(final VoxelCube voxels, final int role, final PoseStack.Pose pose, final VertexConsumer buffer,
 		final Frame frame, final float time, final boolean glint, final int arm) {
@@ -633,6 +670,11 @@ public final class SuitRenderer {
 			? 1.0F + 1.5F * flashes * (float) Math.exp(-since / 0.3F) * Math.min(1.0F, since / 0.05F) : 1.0F;
 		final float level = lightLevel(style) * boot;
 		final float pulse = 0.88F + 0.12F * Mth.sin(time * 0.12F);
+		boolean shines = halos && fine && role != 7;
+		byte[] under = role != 3 || !shines && !glint ? null : under(voxels, frame);
+		if (shines) {
+			sheen(frame);
+		}
 		for (int n = 0; n < voxels.count; n++) {
 			final int o = n * VoxelCube.STRIDE;
 			float cx = data[o];
@@ -707,7 +749,7 @@ public final class SuitRenderer {
 					violet = 1.0F;
 				}
 			}
-			if (glint && p > 0.5F && glintStrength > 0.0F) {
+			if (glint && p > 0.5F && glintStrength > 0.0F && (under == null || under[n] == 0)) {
 				// enchanted: a slanting band of violet light passes over the piece every few seconds
 				final float phase = (wy + (wx + wz) * 0.35F) * frame.perBlock / GLINT_SPACING - time * glintSpeed;
 				final float band = phase - (float) Math.floor(phase);
@@ -736,6 +778,32 @@ public final class SuitRenderer {
 						strength = wave;
 						hot = Math.max(hot, 0.55F);
 					}
+						}
+					}
+
+					if (shines && steady <= 0.0F && p > 0.9F && (under == null || under[n] == 0)) {
+						int faces = (int)data[o + 22] & 51;
+						float dx = cx - box[0];
+						float dz = cz - box[2];
+						float ox = xx * dx + zx * dz;
+						float oz = xz * dx + zz * dz;
+						float shine = faces != 0 && !(ox * ox + oz * oz < 1.0E-9F)
+							? sheenShare * (glint ? 0.22F : 0.16F) * sheen((float)(Math.atan2(ox, oz) / (Math.PI * 2)) - sheenAt + (cy - box[1]) * 0.006F)
+							: 0.0F;
+						if (shine >= 0.008F) {
+							float hx = data[o + 3] * 1.02F * shaped[3];
+							float hy = data[o + 3 + 1] * shaped[4];
+							float hz = data[o + 3 + 2] * 1.02F * shaped[5];
+							axes[0] = xx * hx;
+							axes[1] = xy * hx;
+							axes[2] = xz * hx;
+							axes[3] = yx * hy;
+							axes[4] = yy * hy;
+							axes[5] = yz * hy;
+							axes[6] = zx * hz;
+							axes[7] = zy * hz;
+							axes[8] = zz * hz;
+							Glow.faces(buffer, wx, wy, wz, axes, faces, Math.round(shine * 255.0F) << 24 | (glint ? 12091647 : 15266047));
 				}
 			}
 			if (halos) {
@@ -826,56 +894,59 @@ public final class SuitRenderer {
 		if ((chest == nanotechbody.form.Looks.CHEST_CORE || !body) && (pattern == nanotechbody.form.Looks.PATTERN_NONE || !body && !legs)) {
 			return usual;
 		}
-		return CHEST_LIGHTS[chest * nanotechbody.form.Looks.PATTERNS + pattern].computeIfAbsent(voxels, v -> {
-			final byte[] out = usual.clone();
-			if (pattern != nanotechbody.form.Looks.PATTERN_NONE && (body || legs)) {
-				// (1.22.0) the pattern: lines of the suit's light across its plates, where the picture has no light of its own
-				for (int n = 0; n < v.count; n++) {
-					if (out[n] != 0) {
-						continue;
-					}
-					final int o = n * VoxelCube.STRIDE;
-					final int faces = (int) v.data[o + VoxelCube.FACES];
-					for (int face = 0; face < 6; face++) {
-						if ((faces & (1 << face)) == 0) {
-							continue;
-						}
-						final int px = (int) Math.floor(v.data[o + VoxelCube.UV + face * 2] * 64.0F);
-						final int py = (int) Math.floor(v.data[o + VoxelCube.UV + face * 2 + 1] * 32.0F);
-						// (not on the helmet: the top half of the picture)
-						if (py >= 16 && onPattern(pattern, px, py)) {
-							out[n] = 3;
-						}
-						break;
-					}
-				}
-			}
-			if (chest == nanotechbody.form.Looks.CHEST_CORE || !body) {
-				return out;
-			}
+		return CHEST_LIGHTS[chest * nanotechbody.form.Looks.PATTERNS + pattern].computeIfAbsent(voxels, v -> picked(v, usual, chest, pattern, body, legs));
+	}
+
+	/** Those lights ({@code usual}) with the picked chest light and pattern. */
+	private static byte[] picked(final VoxelCube v, final byte[] usual, final int chest, final int pattern, final boolean body, final boolean legs) {
+		final byte[] out = usual.clone();
+		if (pattern != nanotechbody.form.Looks.PATTERN_NONE && (body || legs)) {
+			// (1.22.0) the pattern: lines of the suit's light across its plates, where the picture has no light of its own
 			for (int n = 0; n < v.count; n++) {
+				if (out[n] != 0) {
+					continue;
+				}
 				final int o = n * VoxelCube.STRIDE;
 				final int faces = (int) v.data[o + VoxelCube.FACES];
 				for (int face = 0; face < 6; face++) {
 					if ((faces & (1 << face)) == 0) {
 						continue;
 					}
-					// (the chestplate's front, in its 64 by 32 picture: 20..28 across, 20..32 down; the core sits round 24, 24)
-					final float px = (float) Math.floor(v.data[o + VoxelCube.UV + face * 2] * 64.0F) + 0.5F;
-					final float py = (float) Math.floor(v.data[o + VoxelCube.UV + face * 2 + 1] * 32.0F) + 0.5F;
-					if (px < 20.0F || px >= 28.0F || py < 20.0F || py >= 32.0F) {
-						continue;
-					}
-					final float dx = Math.abs(px - 24.0F);
-					final float dy = py - 24.0F;
-					if (dx < 3.0F && Math.abs(dy) < 3.0F) {
-						out[n] = (byte) (chestShape(chest, dx, dy) ? 2 : 0);
+					final int px = (int) Math.floor(v.data[o + VoxelCube.UV + face * 2] * 64.0F);
+					final int py = (int) Math.floor(v.data[o + VoxelCube.UV + face * 2 + 1] * 32.0F);
+					// (not on the helmet: the top half of the picture)
+					if (py >= 16 && onPattern(pattern, px, py)) {
+						out[n] = 3;
 					}
 					break;
 				}
 			}
+		}
+		if (chest == nanotechbody.form.Looks.CHEST_CORE || !body) {
 			return out;
-		});
+		}
+		for (int n = 0; n < v.count; n++) {
+			final int o = n * VoxelCube.STRIDE;
+			final int faces = (int) v.data[o + VoxelCube.FACES];
+			for (int face = 0; face < 6; face++) {
+				if ((faces & (1 << face)) == 0) {
+					continue;
+				}
+				// (the chestplate's front, in its 64 by 32 picture: 20..28 across, 20..32 down; the core sits round 24, 24)
+				final float px = (float) Math.floor(v.data[o + VoxelCube.UV + face * 2] * 64.0F) + 0.5F;
+				final float py = (float) Math.floor(v.data[o + VoxelCube.UV + face * 2 + 1] * 32.0F) + 0.5F;
+				if (px < 20.0F || px >= 28.0F || py < 20.0F || py >= 32.0F) {
+					continue;
+				}
+				final float dx = Math.abs(px - 24.0F);
+				final float dy = py - 24.0F;
+				if (dx < 3.0F && Math.abs(dy) < 3.0F) {
+					out[n] = (byte) (chestShape(chest, dx, dy) ? 2 : 0);
+				}
+				break;
+			}
+		}
+		return out;
 	}
 
 	/**
@@ -939,6 +1010,7 @@ public final class SuitRenderer {
 		};
 	}
 	private static final Map<Identifier, Pixels.@Nullable Image> PICTURES = new HashMap<>();
+	private static final Map<VoxelCube, byte[]> UNDER = Collections.synchronizedMap(new WeakHashMap<>());
 
 	/** For each cube of a nanite armor piece: 2 for its brightest light (the chest's core), 1 for a light line, 0 for none. */
 	private static byte @Nullable [] lights(final VoxelCube voxels, final @Nullable Identifier texture) {
@@ -970,9 +1042,207 @@ public final class SuitRenderer {
 		});
 	}
 
+	private static byte @Nullable [] under(final VoxelCube voxels, final SuitRenderer.Frame frame) {
+		if (frame.texture != null && !NaniteArmor.isLights(frame.texture)) {
+			Identifier lights = frame.texture.withPath(path -> path.replace("/nanite.png", "/nanite_lights.png"));
+			return UNDER.computeIfAbsent(
+				voxels,
+				v -> {
+					Image image = PICTURES.computeIfAbsent(lights, Pixels::read);
+					byte[] out = new byte[v.count];
+					if (image != null && NaniteArmor.isLights(lights)) {
+						for (int n = 0; n < v.count; n++) {
+							int o = n * 23;
+							int faces = (int)v.data[o + 22];
+
+							for (int face = 0; face < 6; face++) {
+								if ((faces & 1 << face) != 0) {
+									out[n] = (byte)Math.max(
+										out[n],
+										NaniteArmor.light(
+											image.at(
+												Math.clamp((int)(v.data[o + 6 + face * 2] * image.width()), 0, image.width() - 1),
+												Math.clamp((int)(v.data[o + 6 + face * 2 + 1] * image.height()), 0, image.height() - 1)
+											),
+											true
+										)
+									);
+								}
+							}
+						}
+
+						return out;
+					} else {
+						return out;
+					}
+				}
+			);
+		} else {
+			return null;
+		}
+	}
+
+	// ------------------------------------------------------------------ the suit on loose cubes
+
+	/** A loose cube's light: none, a line of light, the chest's core, the picked pattern, the eyes, the wrist's band. */
+	public static final byte DARK = 0;
+	public static final byte LINE = 1;
+	public static final byte CORE = 2;
+	public static final byte PATTERN = 3;
+	public static final byte EYE = 4;
+	public static final byte BAND = 5;
+	private static final Map<VoxelCube, Map<Integer, byte[]>> LOOSE = Collections.synchronizedMap(new WeakHashMap<>());
+
+	/**
+	 * (1.33.0) What the suit makes of one layer of a body that has come apart into loose cubes (see CubeCloud: a hit, a
+	 * landing, streaming through bars or through a block with your nanites in it). Before, for that moment, the mask, the
+	 * gauntlets and all the suit's lights were gone, its armor stood off you, and your own face looked out.
+	 */
+	public static final class Loose {
+		private final Frame frame;
+		/** How far a cube of a worn piece grows, so the pieces close up the way they do at rest. */
+		public final float size;
+
+		private Loose(final Frame frame) {
+			this.frame = frame;
+			final float fill = nanotechbody.client.NanoSettings.cubeFill;
+			final float solid = solid(frame, frame.armor ? ARMOR : UNTOUCHED) && fill > 0.0F ? Math.max(1.0F, 0.985F / fill) : 1.0F;
+			this.size = frame.armor && nanotechbody.form.Looks.plates(frame.looks) && fill > 0.0F ? Math.max(solid, SuitFit.fill(frame.style()) / fill) : solid;
+		}
+
+		/** For this layer, or null: nothing of the suit's (real armor, or not suited, or only just changing). */
+		public static @Nullable Loose of(final Model model, final Object state, final @Nullable Identifier texture, final boolean skin) {
+			final Frame frame = frame(model, state, texture, skin);
+			return frame == null || !frame.pose.on() || frame.pose.seconds() < SuitLook.CHANGE_TIME * 0.4F ? null : new Loose(frame);
+		}
+
+		/** What this part does (for the calls below). */
+		public int role(final ModelPart part) {
+			return this.frame.role(part);
+		}
+
+		/** Folded away under the suit: the skin's outer layers. */
+		public boolean folded(final int role) {
+			return role == OVERLAY;
+		}
+
+		/** Which sleeve a part of a worn piece is (see SuitFit.shape). */
+		public int arm(final ModelPart part) {
+			return this.frame.arm(part);
+		}
+
+		/** A nanite piece's cube: where the style puts it and how it stretches it ({@code out}: see SuitFit.shape). False: not a nanite piece. */
+		public boolean shape(final int arm, final VoxelCube voxels, final int o, final float[] out) {
+			if (!this.frame.armor) {
+				return false;
+			}
+			SuitFit.shape(this.frame.style(), arm, voxels.box, voxels.data, o, out);
+			return true;
+		}
+
+		/** This cube's light. */
+		public byte lamp(final int role, final VoxelCube voxels, final int n) {
+			if (role == ARMOR) {
+				final byte[] lights = lights(voxels, this.frame);
+				return lights == null ? DARK : lights[n];
+			}
+			final int o = n * VoxelCube.STRIDE;
+			final float x = voxels.data[o];
+			final float y = voxels.data[o + 1];
+			if (!plated(this.frame, role, x, y, voxels.data[o + 2], voxels.box, true)) {
+				return DARK;
+			}
+			return role == MASK || role == EYES ? eyes(this.frame.style(), this.frame.eyes(), x, y) ? EYE : DARK : Math.abs(y - WRIST) < 0.5F ? BAND : DARK;
+		}
+
+		/** This cube as one of the suit's plates (its color), or 0: it stays what it is. */
+		public int plate(final int role, final VoxelCube voxels, final int n, final byte lamp) {
+			if (role == ARMOR) {
+				// (its lights are a picture of their own, over the plates': here they're the cube's own color)
+				return lamp == DARK || lamp == PATTERN ? 0
+					: 0xFF000000 | nanotechbody.form.SuitColors.lightPaint(this.frame.colors, this.frame.style());
+			}
+			final int o = n * VoxelCube.STRIDE;
+			final float x = voxels.data[o];
+			final float y = voxels.data[o + 1];
+			final float z = voxels.data[o + 2];
+			return role != MASK && role != EYES && role != GAUNTLET || !plated(this.frame, role, x, y, z, voxels.box, true) ? 0
+				: plateColor(this.frame, role, x, y, z, voxels.box, true);
+		}
+
+		/** The lights over a nanite piece's plates (they come from the lights' own picture). */
+		private static byte @Nullable [] lights(final VoxelCube voxels, final Frame frame) {
+			final byte[] usual = under(voxels, frame);
+			if (usual == null) {
+				return null;
+			}
+			final int chest = frame.chest();
+			final int pattern = nanotechbody.form.Looks.pattern(frame.looks);
+			final boolean body = frame.texture.getPath().contains("/humanoid/");
+			final boolean legs = frame.texture.getPath().contains("humanoid_leggings");
+			if ((chest == nanotechbody.form.Looks.CHEST_CORE || !body) && (pattern == nanotechbody.form.Looks.PATTERN_NONE || !body && !legs)) {
+				return usual;
+			}
+			return LOOSE.computeIfAbsent(voxels, v -> new HashMap<>())
+				.computeIfAbsent(chest * nanotechbody.form.Looks.PATTERNS + pattern, key -> picked(voxels, usual, chest, pattern, body, legs));
+		}
+	}
+
+	/** How strong this light is right now on a loose cube (the same as glowCube's steady ones; {@code out[1]}: how white). */
+	public static void lamp(final byte lamp, final int style, final float time, final float[] out) {
+		final float level = lightLevel(style);
+		final float pulse = 0.88F + 0.12F * Mth.sin(time * 0.12F);
+		switch (lamp) {
+			case CORE -> {
+				out[0] = pulse * level;
+				out[1] = 0.9F;
+			}
+			case LINE -> {
+				out[0] = 0.55F * pulse * level;
+				out[1] = 0.3F;
+			}
+			case PATTERN -> {
+				out[0] = 0.4F * pulse;
+				out[1] = 0.22F;
+			}
+			case EYE -> {
+				out[0] = 0.95F * level;
+				out[1] = 0.65F;
+			}
+			case BAND -> {
+				out[0] = 0.4F * pulse * level;
+				out[1] = 0.25F;
+			}
+			default -> {
+				out[0] = 0.0F;
+				out[1] = 0.0F;
+			}
+		}
+	}
+
+	/** The suit's lights' color for this player (RGB). */
+	public static int lampColor(final int colors, final int style) {
+		return lightRgb(colors, style);
+	}
+
+	/** The soft glow round a loose cube's light (see glowCube): {@code size} the light's own size, {@code facing} how much it faces you. */
+	public static void lampHalo(final VertexConsumer buffer, final float x, final float y, final float z, final float size, final float facing,
+		final byte lamp, final float strength, final float hot, final int rgb) {
+		final float distance = (float) Math.sqrt(x * x + y * y + z * z);
+		if (strength < HALO_FROM || facing <= 0.05F || distance < 1.0E-3F) {
+			return;
+		}
+		final float radius = size * HALO_SIZE;
+		final float lift = radius * HALO_LIFT / distance;
+		Glow.halo(buffer, x - x * lift, y - y * lift, z - z * lift, radius,
+			Glow.color(strength * HALO_STRENGTH * Math.min(1.0F, facing / 0.35F) * (lamp == EYE ? HALO_FACE : 1.0F), hot * 0.4F, 0.0F, rgb));
+	}
+
 	/** Forgets what it read off pictures (a skin or resource pack can change between worlds). */
 	public static void clear() {
 		LIGHTS.clear();
+		UNDER.clear();
+		LOOSE.clear();
 		for (Map<VoxelCube, byte[]> map : CHEST_LIGHTS) {
 			map.clear();
 		}

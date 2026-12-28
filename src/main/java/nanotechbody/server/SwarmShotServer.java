@@ -1,26 +1,34 @@
 package nanotechbody.server;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import nanotechbody.NanoDamage;
 import nanotechbody.NanoSounds;
 import nanotechbody.NanotechBody;
 import nanotechbody.Txt;
-import nanotechbody.form.EnergyRules;
 import nanotechbody.form.NanoAttachments;
 import nanotechbody.form.NanoFeatures;
 import nanotechbody.form.NanoState;
 import nanotechbody.form.ShotHits;
+import nanotechbody.form.SuitEnchants;
+import nanotechbody.form.SuitEnchants.Part;
 import nanotechbody.form.SwarmShotRules;
+import nanotechbody.lost.Steps;
 import nanotechbody.mixin.ItemEntityAccess;
 import nanotechbody.net.NanoPayloads;
+import nanotechbody.pickup.PickupFilter;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -29,16 +37,26 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import org.jspecify.annotations.Nullable;
@@ -173,14 +191,14 @@ public final class SwarmShotServer {
 		final ServerLevel level = player.level();
 		final Vec3 eye = player.getEyePosition();
 		final Vec3 look = player.getLookAngle();
-		final BlockHitResult wall = level.clip(new ClipContext(eye, eye.add(look.scale(SwarmShotRules.RANGE)), ClipContext.Block.COLLIDER,
-			ClipContext.Fluid.NONE, player));
-		final Vec3 blocked = wall.getType() == HitResult.Type.BLOCK ? wall.getLocation() : null;
+		final BlockHitResult wall = SwarmShotRules.inTheWay(level, eye, eye.add(look.scale(SwarmShotRules.RANGE)), CollisionContext.of(player));
+		final Vec3 blocked = wall != null ? wall.getLocation() : null;
 		Entity target = null;
 		if (entityId >= 0) {
+			// (what your game saw: it's believed if it could be true)
 			final Entity seen = level.getEntity(entityId);
 			if (seen != null && SwarmShotRules.target(seen, player) && seen.distanceTo(player) <= SwarmShotRules.RANGE + 4.0
-				&& player.hasLineOfSight(seen) && SwarmShotRules.believable(eye, look, seen)) {
+				&& SwarmShotRules.sees(player, seen) && SwarmShotRules.believable(eye, look, seen)) {
 				target = seen;
 			}
 		}
@@ -189,25 +207,24 @@ public final class SwarmShotServer {
 		}
 		final Vec3 point = target != null ? SwarmShotRules.middle(target)
 			: blocked != null ? blocked.subtract(look.scale(0.4)) : eye.add(look.scale(SwarmShotRules.RANGE));
-		if (!NanoServer.spendShot(player, EnergyRules.SWARM_SHOT)) {
+		if (!NanoServer.spendShot(player, nanotechbody.form.EnergyRules.SWARM_SHOT)) {
 			return;
 		}
+		Steps.shot(player.getUUID());
 		final Vec3 from = SwarmShotRules.hand(player);
-		final nanotechbody.form.SuitEnchants.Part blast = nanotechbody.form.SuitEnchants.Part.BLAST;
-		final int quick = nanotechbody.form.SuitEnchants.level(player, blast, net.minecraft.world.item.enchantment.Enchantments.QUICK_CHARGE);
-		// out of your hand the way you look, a little up, and on: it curves in to its target from there
+		final int quick = SuitEnchants.level(player, Part.BLAST, Enchantments.QUICK_CHARGE);
+		// (a little up at first: a throw)
 		final Vec3 speed = look.scale(SwarmShotRules.flySpeed(quick)).add(0.0, 0.12, 0.0);
 		final Swarm swarm = new Swarm(nextId++, player, target != null ? target.getId() : -1, point, from, speed);
-		if (target == null && blocked != null) {
+		if (target == null) {
 			swarm.wall = wall;
 		}
 		enchant(player, swarm);
-		swarm.atPlayer = target instanceof net.minecraft.world.entity.player.Player;
+		swarm.atPlayer = target instanceof Player;
 		SWARMS.add(swarm);
 		tell(level, player, swarm);
-		// Multishot: two more swarms, for the two other monsters nearest your aim (none if there are none: it doesn't gang up)
-		if (nanotechbody.form.SuitEnchants.level(player, blast, net.minecraft.world.item.enchantment.Enchantments.MULTISHOT) > 0
-			&& target != null && SwarmShotRules.stings(target, player)) {
+		if (SuitEnchants.level(player, Part.BLAST, Enchantments.MULTISHOT) > 0 && target != null && SwarmShotRules.stings(target, player)) {
+			// Multishot: two more, for two more monsters near your aim
 			for (Entity more : moreTargets(player, eye, look, target)) {
 				if (out(player) >= SwarmShotRules.MAX_OUT) {
 					break;
@@ -221,8 +238,8 @@ public final class SwarmShotServer {
 			}
 		}
 		sound(level, from, NanoSounds.EXPEL, 0.55F, 1.5F);
-		NanotechBody.event("[nanotech] {} threw a swarm shot at {}", player.getName().getString(),
-			target != null ? target.getType().getDescription().getString() : String.format(java.util.Locale.ROOT, "a spot %.0f blocks off", eye.distanceTo(point)));
+		NanotechBody.event("[nanotech] {} threw a swarm shot at {}", player.getName().getString(), target != null
+			? target.getType().getDescription().getString() : String.format(Locale.ROOT, "a spot %.0f blocks off", eye.distanceTo(point)));
 	}
 
 	/** (Tests: swarms that went on to another mob, Multishot's extra swarms, lightning called, and the last sting's damage.) */
@@ -251,11 +268,12 @@ public final class SwarmShotServer {
 	private static List<Entity> moreTargets(final ServerPlayer player, final Vec3 eye, final Vec3 look, final Entity first) {
 		final double cone = Math.cos(Math.toRadians(SwarmShotRules.MULTISHOT_CONE));
 		final List<Entity> found = new ArrayList<>();
-		for (Entity entity : player.level().getEntities(player, player.getBoundingBox().inflate(SwarmShotRules.RANGE),
+		for (Entity entity : player.level().getEntities(player, player.getBoundingBox().inflate(SwarmShotRules.CLOSE),
 			e -> e != first && SwarmShotRules.picks(e, player, first instanceof net.minecraft.world.entity.player.Player))) {
 			final Vec3 to = SwarmShotRules.middle(entity).subtract(eye);
 			final double distance = to.length();
-			if (distance > 1.0E-3 && distance <= SwarmShotRules.RANGE && to.scale(1.0 / distance).dot(look) >= cone && player.hasLineOfSight(entity)) {
+			if (distance > 1.0E-3 && distance <= SwarmShotRules.CLOSE && to.scale(1.0 / distance).dot(look) >= cone
+				&& SwarmShotRules.sees(player, entity)) {
 				found.add(entity);
 			}
 		}
@@ -355,8 +373,8 @@ public final class SwarmShotServer {
 			start(level, owner, swarm, SwarmShotRules.STING);
 			return;
 		}
-		final BlockHitResult hit = level.clip(new ClipContext(swarm.pos, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
-		if (hit.getType() == HitResult.Type.BLOCK) {
+		final BlockHitResult hit = SwarmShotRules.inTheWay(level, swarm.pos, next, CollisionContext.empty());
+		if (hit != null) {
 			// a wall in the way: it bursts there (and still gets its target, if that's right there)
 			final net.minecraft.core.Direction side = hit.getDirection();
 			swarm.pos = hit.getLocation().add(side.getStepX() * 0.25, side.getStepY() * 0.25, side.getStepZ() * 0.25);
@@ -481,7 +499,7 @@ public final class SwarmShotServer {
 				orb.teleportTo(owner.getX(), owner.getY() + 0.2, owner.getZ());
 			}
 		}
-		sound(level, home, NanoSounds.ABSORB, 0.35F, 1.7F);
+		sound(level, home, NanoSounds.ABSORB_SMALL, 0.35F, 1.0F);
 		start(level, owner, swarm, SwarmShotRules.GONE);
 	}
 

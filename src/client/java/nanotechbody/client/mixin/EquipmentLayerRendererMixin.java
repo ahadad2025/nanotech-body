@@ -4,15 +4,24 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
+import nanotechbody.client.NanoLook;
 import nanotechbody.client.NanoSettings;
 import nanotechbody.client.cloud.CloudRegistry;
 import nanotechbody.client.cloud.Layer;
 import nanotechbody.client.cloud.PlayerFrame;
+import nanotechbody.client.look.NaniteArmor;
+import nanotechbody.client.look.SuitLook.Pose;
 import nanotechbody.client.look.TileTextures;
+import nanotechbody.client.look.TileTextures.Tiles;
+import nanotechbody.client.voxel.SuitFit;
 import nanotechbody.client.voxel.VoxelLevels;
 import nanotechbody.client.voxel.VoxelSubmit;
+import nanotechbody.form.Looks;
+import nanotechbody.form.SuitColors;
+import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.layers.EquipmentLayerRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -38,23 +47,11 @@ public abstract class EquipmentLayerRendererMixin {
 	private static final String SUBMIT_MODEL =
 		"Lnet/minecraft/client/renderer/OrderedSubmitNodeCollector;submitModel(Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;IIILnet/minecraft/client/renderer/texture/UvMapping;I)V";
 
-	/** The armor itself (first call in the method): we also know which picture it's painted with. */
 	@WrapOperation(method = RENDER_LAYERS, at = @At(value = "INVOKE", target = SUBMIT_MODEL, ordinal = 0))
-	private void nanotech$cubeArmor(
-		final OrderedSubmitNodeCollector collector,
-		final Model model,
-		final Object state,
-		final PoseStack poseStack,
-		final RenderType renderType,
-		final int light,
-		final int overlay,
-		final int color,
-		final @Nullable UvMapping uvMapping,
-		final int outlineColor,
-		final Operation<Void> original,
-		@Local(ordinal = 1) final Identifier layerTexture
-	) {
+	private void nanotech$cubeArmor(final OrderedSubmitNodeCollector collector, final Model model, final Object state, final PoseStack poseStack, final RenderType renderType, final int light, final int overlay, final int color, @Nullable final UvMapping uvMapping, final int outlineColor, final Operation<Void> original, @Local(ordinal = 1) final Identifier layerTexture, @Local(argsOnly = true) final SubmitNodeCollector all) {
+		VoxelSubmit.lights = all.order(8);
 		handle(collector, model, state, poseStack, renderType, light, overlay, color, uvMapping, outlineColor, original, layerTexture);
+		VoxelSubmit.lights = null;
 	}
 
 	/** The trim on top, and the trim's shine pass. */
@@ -137,7 +134,8 @@ public abstract class EquipmentLayerRendererMixin {
 			? 0xFF000000 | nanotechbody.form.SuitColors.platePaint(frame.suitColors, style) : color;
 		if (inForm) {
 			frame.addLayer(new Layer(
-				model, state, drawType, light, overlay, paint, uvMapping, size, poseStack.last().copy(), collector, outlineColor, texture, tiles
+				model, state, drawType, light, overlay, paint, uvMapping, size, poseStack.last().copy(), collector, outlineColor, texture, tiles,
+				suited != null && suited.on() ? nanotechbody.client.voxel.SuitFit.press(style) : 1.0F
 			));
 			if (frame.vanillaToo) {
 				original.call(collector, model, state, poseStack, renderType, light, overlay, color, uvMapping, outlineColor);

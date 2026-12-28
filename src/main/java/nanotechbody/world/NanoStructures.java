@@ -21,5 +21,6 @@ public final class NanoStructures {
 	/** (Touching the class registers them.) */
 	public static void init() {
 		FieldNotes.init();
+		Trail.init();
 	}
 }

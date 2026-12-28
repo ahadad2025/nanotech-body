@@ -1,14 +1,21 @@
 package nanotechbody.server;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 import nanotechbody.NanotechBody;
+import nanotechbody.Txt;
 import nanotechbody.form.EnergyRules;
 import nanotechbody.form.FormRules;
-import nanotechbody.form.NanoAttachments;
-import nanotechbody.form.NanoForm;
+import nanotechbody.form.Friendly;
+import nanotechbody.form.Looks;
 import nanotechbody.form.SuitEnchants;
+import nanotechbody.mixin.FireworkLifetimeAccessor;
+import nanotechbody.net.NanoPayloads;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -21,6 +28,7 @@ import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -59,8 +67,7 @@ public final class ElytraServer {
 			return;
 		}
 		final ServerLevel level = player.level();
-		// the push: an empty rocket on you (nothing to see of it; it pushes the way a rocket does, here and on your screen)
-		final FireworkRocketEntity rocket = new FireworkRocketEntity(level, ItemStack.EMPTY, player);
+		FireworkRocketEntity rocket = new FireworkRocketEntity(level, new ItemStack(Items.FIREWORK_ROCKET), player);
 		((nanotechbody.mixin.FireworkLifetimeAccessor) rocket).nanotech$setLifetime(BOOST_TICKS);
 		level.addFreshEntity(rocket);
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 1.0F, 1.1F);

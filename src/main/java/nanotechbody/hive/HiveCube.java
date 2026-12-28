@@ -1,7 +1,11 @@
 package nanotechbody.hive;
 
+import nanotechbody.lost.Echo;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -20,6 +24,7 @@ public class HiveCube extends ThrowableProjectile {
 	public static final float DAMAGE = 3.0F;
 	private static final int LIFE = 50;
 	private float damage = DAMAGE;
+	private static final EntityDataAccessor<Boolean> PALE = SynchedEntityData.defineId(HiveCube.class, EntityDataSerializers.BOOLEAN);
 	/** (Tests: how many cubes have hit something living.) */
 	public static int hits;
 
@@ -33,6 +38,15 @@ public class HiveCube extends ThrowableProjectile {
 
 	@Override
 	protected void defineSynchedData(final SynchedEntityData.Builder builder) {
+		builder.define(PALE, false);
+	}
+
+	public void setPale() {
+		this.entityData.set(PALE, true);
+	}
+
+	public boolean pale() {
+		return this.entityData.get(PALE);
 	}
 
 	@Override
@@ -50,7 +64,7 @@ public class HiveCube extends ThrowableProjectile {
 
 	@Override
 	protected boolean canHitEntity(final Entity entity) {
-		return !(entity instanceof HiveSwarm) && !HiveHelp.called(entity) && super.canHitEntity(entity);
+		return !(entity instanceof HiveSwarm) && !(entity instanceof Echo) && !HiveHelp.called(entity) && super.canHitEntity(entity);
 	}
 
 	@Override
@@ -67,7 +81,7 @@ public class HiveCube extends ThrowableProjectile {
 	protected void onHit(final HitResult hit) {
 		super.onHit(hit);
 		if (this.level() instanceof ServerLevel level) {
-			level.sendParticles(new DustParticleOptions(0x5CF2E8, 0.7F), this.getX(), this.getY(), this.getZ(), 5, 0.08, 0.08, 0.08, 0.02);
+			level.sendParticles(new DustParticleOptions(this.pale() ? 15001844 : 6091496, 0.7F), this.getX(), this.getY(), this.getZ(), 5, 0.08, 0.08, 0.08, 0.02);
 			this.discard();
 		}
 	}

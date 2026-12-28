@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/out_of_the_frying_pan",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nanotechbody:cube_cache"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.self_cleaning_oven"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.self_cleaning_oven.desc"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 10
+  }
+}

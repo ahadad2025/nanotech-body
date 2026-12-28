@@ -75,6 +75,15 @@ public final class CloudDraw {
 				cloud.drawLayer(index, pose, wrap(buffer, layer.uvMapping), layer.light, layerOverlay, layerColor, ticks, halfU, halfV, blendHere));
 		}
 
+		if (cloud.anyPlates()) {
+			// (1.33.0) the suit's mask, gauntlets and lines of light, in their own colors
+			final int plateLight = light;
+			final int plateOverlay = nanotechbody.client.look.ChillLook.frostOverlay(overlay, frost);
+			final TileTextures.Tiles plain = TileTextures.white(frame.plateTiles());
+			collector.submitCustomGeometry(rootStack, RenderTypes.entityCutout(plain != null ? plain.id() : WHITE), (pose, buffer) ->
+				cloud.drawPlates(pose, buffer, plateLight, plateOverlay, ticks, plain != null, blendHere));
+		}
+
 		if (cloud.anyFormColors()) {
 			final int formLight = light;
 			final int formOverlay = overlay;
@@ -90,7 +99,14 @@ public final class CloudDraw {
 		}
 
 		if (NanoSettings.glow && !frame.invisible) {
-			collector.submitCustomGeometry(rootStack, RenderTypes.lightning(), (pose, buffer) -> cloud.drawGlow(pose, buffer, ticks, blendHere, frame.kinetic));
+			collector.submitCustomGeometry(rootStack, RenderTypes.lightning(), (pose, buffer) -> {
+				cloud.drawGlow(pose, buffer, ticks, blendHere, frame.kinetic);
+				cloud.drawLamps(pose, buffer, ticks, blendHere, false);
+			});
+			if (cloud.anyLamps()) {
+				collector.submitCustomGeometry(rootStack, RenderTypes.beaconBeam(nanotechbody.client.look.Glow.HALO, true), (pose, buffer) ->
+					cloud.drawLamps(pose, buffer, ticks, blendHere, true));
+			}
 		}
 
 		if (view != null) {

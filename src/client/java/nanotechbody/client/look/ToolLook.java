@@ -5,21 +5,31 @@ import java.util.Iterator;
 import java.util.Map;
 import nanotechbody.NanoSounds;
 import nanotechbody.client.NanoLook;
+import nanotechbody.form.InsideKind;
+import nanotechbody.form.InsideLook;
+import nanotechbody.form.NanoAttachments;
+import nanotechbody.form.NanoForm;
+import nanotechbody.form.NanoState;
 import nanotechbody.form.NanoTools;
 import nanotechbody.form.NanoTools.Kind;
+import nanotechbody.form.NanoUse;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.LivingEntity.SwingDescription;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -211,7 +221,16 @@ public final class ToolLook {
 	}
 
 	private static void shiftSound(final Player player) {
-		player.level().playLocalSound(player.getX(), player.getY() + 1.0, player.getZ(), NanoSounds.SHIFT, SoundSource.PLAYERS, 0.22F,
-			1.55F + player.getRandom().nextFloat() * 0.15F, false);
+		player.level()
+			.playLocalSound(
+				player.getX(),
+				player.getY() + 1.0,
+				player.getZ(),
+				NanoSounds.TOOL_SHIFT,
+				SoundSource.PLAYERS,
+				0.3F,
+				0.95F + player.getRandom().nextFloat() * 0.1F,
+				false
+			);
 	}
 }

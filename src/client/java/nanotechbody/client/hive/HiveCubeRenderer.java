@@ -6,9 +6,11 @@ import nanotechbody.hive.HiveCube;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -18,6 +20,7 @@ public final class HiveCubeRenderer extends EntityRenderer<HiveCube, HiveCubeRen
 	public static final class State extends EntityRenderState {
 		float time;
 		final Vector3f way = new Vector3f();
+		boolean pale;
 	}
 
 	public HiveCubeRenderer(final EntityRendererProvider.Context context) {
@@ -33,6 +36,7 @@ public final class HiveCubeRenderer extends EntityRenderer<HiveCube, HiveCubeRen
 	public void extractRenderState(final HiveCube entity, final State state, final float partial) {
 		super.extractRenderState(entity, state, partial);
 		state.time = (entity.tickCount + partial) / 20.0F;
+		state.pale = entity.pale();
 		final Vec3 move = entity.getDeltaMovement();
 		state.way.set((float) move.x, (float) move.y, (float) move.z);
 	}
@@ -57,8 +61,19 @@ public final class HiveCubeRenderer extends EntityRenderer<HiveCube, HiveCubeRen
 					axes[j * 3 + 2] = axis.z;
 				}
 				turned.transformPosition(0.0F, 0.0F, 0.0F, p);
-				Glow.box(buffer, p.x, p.y, p.z, axes, Glow.color(i == 0 ? 0.95F : 0.55F - i * 0.15F, i == 0 ? 0.7F : 0.3F));
+				Glow.box(
+						buffer,
+						p.x,
+						p.y,
+						p.z,
+						axes,
+						state.pale ? pale(i == 0 ? 0.9F : 0.5F - i * 0.12F) : Glow.color(i == 0 ? 0.95F : 0.55F - i * 0.15F, i == 0 ? 0.7F : 0.3F)
+					);
 			}
 		});
+	}
+
+	private static int pale(final float bright) {
+		return ARGB.colorFromFloat(0.85F, 0.86F * bright, 0.88F * bright, bright);
 	}
 }

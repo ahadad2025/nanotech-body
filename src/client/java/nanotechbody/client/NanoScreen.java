@@ -1,24 +1,53 @@
 package nanotechbody.client;
 
-import nanotechbody.Txt;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
+import nanotechbody.Txt;
+import nanotechbody.client.MenuTab.Inside;
+import nanotechbody.client.look.HorizonMarks;
 import nanotechbody.client.look.TileTextures;
-import nanotechbody.client.voxel.VoxelLevels;
+import nanotechbody.client.pickup.PickupScreen;
+import nanotechbody.form.EnergyRules;
+import nanotechbody.form.Markers;
+import nanotechbody.form.Markers.Marker;
 import nanotechbody.form.NanoAttachments;
 import nanotechbody.form.NanoFeatures;
 import nanotechbody.form.NanoState;
+import nanotechbody.form.SuitColors;
+import nanotechbody.form.SuitEnchants;
+import nanotechbody.form.Upgrades;
+import nanotechbody.form.Upgrades.Track;
+import nanotechbody.form.WorldPowers;
 import nanotechbody.net.NanoPayloads;
+import nanotechbody.server.UpgradeServer;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.OptionsList;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsSubScreen;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -348,15 +377,13 @@ public final class NanoScreen extends OptionsSubScreen {
 	 * The powers' groups on the Powers tab: the power wheel's pages (Move, Body, Fight, World, Water), then the ones that
 	 * work by themselves. A power not named here goes in a last group of its own.
 	 */
-	private static final long[][] GROUPS = {
-		{NanoFeatures.GLIDER, NanoFeatures.THRUST, NanoFeatures.CLIMB, NanoFeatures.GRAPPLE, NanoFeatures.BRIDGE, NanoFeatures.PLATFORM, NanoFeatures.BALL,
-			NanoFeatures.BOAT, NanoFeatures.SQUEEZE},
-		{NanoFeatures.SWARM, NanoFeatures.MOB_COPY, NanoFeatures.BLOCK, NanoFeatures.MIMIC, NanoFeatures.COPY_NAME, NanoFeatures.SIZE, NanoFeatures.SUIT,
-			NanoFeatures.SAY, NanoFeatures.CHAMELEON},
-		{NanoFeatures.WALL, NanoFeatures.KINETIC, NanoFeatures.SWARM_SHOT, NanoFeatures.DECOY, NanoFeatures.LANDING},
-		{NanoFeatures.SCAN, NanoFeatures.MARKER, NanoFeatures.LISTEN, NanoFeatures.TOOLS, NanoFeatures.VEIN, NanoFeatures.REACH, NanoFeatures.PULL, NanoFeatures.SEEDS},
-		{NanoFeatures.WATER, NanoFeatures.LIGHTNING},
-		{NanoFeatures.CUSHION, NanoFeatures.FLOW, NanoFeatures.SLIP, NanoFeatures.ARROWS, NanoFeatures.JUNK, NanoFeatures.COCOON, NanoFeatures.LAVA_SHELL},
+	private static final long[][] GROUPS = new long[][]{
+		{8L, 32768L, 64L, 131072L, 1024L, 2147483648L, 128L, 4L, 32L, 8796093022208L},
+		{256L, 524288L, 2L, 65536L, 262144L, 16777216L, 16384L, 4096L, 1048576L},
+		{512L, 4194304L, 268435456L, 8388608L, 2097152L},
+		{8192L, 17179869184L, 34359738368L, 2048L, 8589934592L, 4398046511104L, 2199023255552L, 4294967296L, 134217728L},
+		{1073741824L, 1099511627776L},
+		{16L, 33554432L, 67108864L, 536870912L, 68719476736L, 549755813888L, 274877906944L}
 	};
 
 	private static Component groupName(final int group) {
@@ -526,90 +553,208 @@ public final class NanoScreen extends OptionsSubScreen {
 
 	/** Look: your look and the suit's colors (everyone sees them), then what only changes your own screen. */
 	private void lookPage() {
-		this.list.addBig(net.minecraft.client.gui.components.Button.builder(Txt.t("screen.your_look", "Your look..."),
-				button -> this.minecraft.gui.setScreen(new LookScreen(this)))
-			.tooltip(Tooltip.create(Txt.t("screen.your_look.tip", "How you look to everyone, with a turning preview of you: where what's inside"
-				+ " you shows, the suit's style and mask, the nanites' shape, the firework's picture...")))
-			.build());
-		this.list.addHeader(Txt.t("screen.suit_colors", "Suit colors (everyone sees them)").withStyle(ChatFormatting.AQUA));
-		this.list.addSmall(
-			suitColor(true, NanoSettings.suitPlates, Txt.t("screen.suit_plates", "Plates"),
-				Txt.t("screen.suit_plates.about", "The color of your suit's armor plates, mask and gauntlets.")),
-			suitColor(false, NanoSettings.suitLights, Txt.t("screen.suit_lights", "Lights"),
-				Txt.t("screen.suit_lights.about", "The color of your suit's light lines, eye slits and glow, and of its heads-up display.")));
-		// (1.23.0) any color, beyond the dyes
-		final Screen self = this;
-		this.list.addSmall(
-			Button.builder(Txt.t("screen.any_color.plates", "Any plate color..."), button -> this.minecraft.gui.setScreen(new ColorPickerScreen(self, true)))
-				.tooltip(Tooltip.create(Txt.t("screen.any_color.about", "216 colors to pick from, beyond the dyes."))).build(),
-			Button.builder(Txt.t("screen.any_color.lights", "Any light color..."), button -> this.minecraft.gui.setScreen(new ColorPickerScreen(self, false)))
-				.tooltip(Tooltip.create(Txt.t("screen.any_color.about", "216 colors to pick from, beyond the dyes."))).build());
-
-		this.list.addHeader(Txt.t("screen.only_on_your_screen", "Only on your screen").withStyle(ChatFormatting.AQUA));
-		this.list.addSmall(
-			lookSwitch("body", "Cube body", "Your body and other players' drawn as cubes. Off: the normal look (powers still work).",
-				NanoSettings.enabled, value -> NanoSettings.enabled = value),
-			lookSwitch("labels", "Form names", "Show a form's name for a moment when you change into it.", NanoSettings.labels,
-				value -> NanoSettings.labels = value));
-		this.list.addSmall(
-			lookSwitch("shimmer", "Shimmer", "Cubes catch the light as you move.", NanoSettings.shimmer, value -> NanoSettings.shimmer = value),
-			lookSwitch("glow", "Glow", "The nanites' light: between the cubes, sweeps, sparks, shockwaves and trails.", NanoSettings.glow,
-				value -> NanoSettings.glow = value));
-		this.list.addSmall(
-			lookSwitch("detail", "Close-up detail", "The machined look of each cube up close.", NanoSettings.detail, value -> {
-				NanoSettings.detail = value;
-				TileTextures.clear();
-			}),
-			lookSwitch("climbview", "Climbing view", "While climbing in first person, the view eases back off the wall so you can see yourself.",
-				NanoSettings.climbView, value -> NanoSettings.climbView = value));
-		this.list.addSmall(
-			lookSwitch("waveview", "Bridge wave view", "Riding your bridge's wave, the view sits just behind and above the wave. Off: plain first person.",
-				NanoSettings.waveView, value -> NanoSettings.waveView = value),
-			lookSwitch("flighttime", "Flight time left", "Flying on thrusters or as the swarm, the number by the energy bar is how long you can keep"
-				+ " flying at what you're spending now, and it beeps at 10 and 5 seconds left. Off: the plain number.",
-				NanoSettings.flightTime, value -> NanoSettings.flightTime = value));
-		this.list.addSmall(
-			lookSwitch("aimmark", "Swarm shot aiming mark", "With an empty hand, a mob a swarm shot would hit (within 32 blocks, nothing in the way)"
-				+ " gets a thin cyan frame; past 32 blocks it's grey, with the distance.", NanoSettings.aimMark, value -> NanoSettings.aimMark = value),
-			lookSwitch("trail", "Ball trail", "A fast ball leaves a short trail of its cubes behind it, yours and other players'.", NanoSettings.trail,
-				value -> NanoSettings.trail = value));
-		this.list.addSmall(
-			lookSwitch("hands", "Cube hands", "Your first-person hands made of cubes too.", NanoSettings.cubeHands, value -> NanoSettings.cubeHands = value),
-			lookSwitch("armor", "Cube armor", "Armor drawn as cubes over the body.", NanoSettings.cubeArmor, value -> NanoSettings.cubeArmor = value));
-		this.list.addSmall(
-			lookSwitch("skyview", "Sky view", "Up in the air in the suit, the visor marks creatures out in the open below (red: they'd hurt you),"
-				+ " villages, your markers and beacons, shows your height over the ground, and where a glide or a fall will come down.",
-				NanoSettings.skyView, value -> NanoSettings.skyView = value),
-			lookSwitch("threats", "Threat arrows", "In the suit, a red arrow round your crosshair points to each creature within 24 blocks that's"
-				+ " after you and out of view, with how far it is: at the top, in front of you; at the bottom, behind. It flashes when one is close"
-				+ " or a creeper is about to blow.", NanoSettings.threats, value -> NanoSettings.threats = value));
-		this.list.addSmall(
-			lookSwitch("threatping", "Threat ping", "A soft ping when a threat arrow comes up (higher when it's within 8 blocks).", NanoSettings.threatPing,
-				value -> NanoSettings.threatPing = value),
-			lookSwitch("visorclock", "Visor clock", "In the suit, the time of day under ARM (where there is one), and the name of a biome you come into under"
-				+ " the compass for a few seconds.", NanoSettings.visorClock, value -> NanoSettings.visorClock = value));
-		final CycleButton<Integer> quality = CycleButton.<Integer>builder(level -> switch (level) {
-				case VoxelLevels.HIGH -> Txt.t("screen.quality.high", "High");
-				case VoxelLevels.LOW -> Txt.t("screen.quality.low", "Low");
-				case VoxelLevels.LOWEST -> Txt.t("screen.quality.lowest", "Lowest");
-				default -> Txt.t("screen.quality.normal", "Normal");
+		this.list
+			.addBig(
+				Button.builder(Txt.t("screen.your_look", "Your look...", new Object[0]), button -> this.minecraft.gui.setScreen(new LookScreen(this)))
+					.tooltip(
+						Tooltip.create(
+							Txt.t(
+								"screen.your_look.tip",
+								"How you look to everyone, with a turning preview of you: where what's inside you shows, the suit's style and mask, the nanites' shape, the firework's picture...",
+								new Object[0]
+							)
+						)
+					)
+					.build()
+			);
+		this.list.addHeader(Txt.t("screen.suit_colors", "Suit colors (everyone sees them)", new Object[0]).withStyle(ChatFormatting.AQUA));
+		this.list
+			.addSmall(
+				suitColor(
+					true,
+					NanoSettings.suitPlates,
+					Txt.t("screen.suit_plates", "Plates", new Object[0]),
+					Txt.t("screen.suit_plates.about", "The color of your suit's armor plates, mask and gauntlets.", new Object[0])
+				),
+				suitColor(
+					false,
+					NanoSettings.suitLights,
+					Txt.t("screen.suit_lights", "Lights", new Object[0]),
+					Txt.t("screen.suit_lights.about", "The color of your suit's light lines, eye slits and glow, and of its heads-up display.", new Object[0])
+				)
+			);
+		Screen self = this;
+		this.list
+			.addSmall(
+				Button.builder(
+						Txt.t("screen.any_color.plates", "Any plate color...", new Object[0]),
+						button -> this.minecraft.gui.setScreen(new ColorPickerScreen(self, true))
+					)
+					.tooltip(Tooltip.create(Txt.t("screen.any_color.about", "216 colors to pick from, beyond the dyes.", new Object[0])))
+					.build(),
+				Button.builder(
+						Txt.t("screen.any_color.lights", "Any light color...", new Object[0]),
+						button -> this.minecraft.gui.setScreen(new ColorPickerScreen(self, false))
+					)
+					.tooltip(Tooltip.create(Txt.t("screen.any_color.about", "216 colors to pick from, beyond the dyes.", new Object[0])))
+					.build()
+			);
+		this.list.addHeader(Txt.t("screen.only_on_your_screen", "Only on your screen", new Object[0]).withStyle(ChatFormatting.AQUA));
+		this.list
+			.addSmall(
+				lookSwitch(
+					"body",
+					"Cube body",
+					"Your body and other players' drawn as cubes. Off: the normal look (powers still work).",
+					NanoSettings.enabled,
+					value -> NanoSettings.enabled = value
+				),
+				lookSwitch(
+					"labels", "Form names", "Show a form's name for a moment when you change into it.", NanoSettings.labels, value -> NanoSettings.labels = value
+				)
+			);
+		this.list
+			.addSmall(
+				lookSwitch("shimmer", "Shimmer", "Cubes catch the light as you move.", NanoSettings.shimmer, value -> NanoSettings.shimmer = value),
+				lookSwitch(
+					"glow",
+					"Glow",
+					"The nanites' light: between the cubes, sweeps, sparks, shockwaves and trails.",
+					NanoSettings.glow,
+					value -> NanoSettings.glow = value
+				)
+			);
+		this.list
+			.addSmall(
+				lookSwitch("detail", "Close-up detail", "The machined look of each cube up close.", NanoSettings.detail, value -> {
+					NanoSettings.detail = value;
+					TileTextures.clear();
+				}),
+				lookSwitch(
+					"climbview",
+					"Climbing view",
+					"While climbing in first person, the view eases back off the wall so you can see yourself.",
+					NanoSettings.climbView,
+					value -> NanoSettings.climbView = value
+				)
+			);
+		this.list
+			.addSmall(
+				lookSwitch(
+					"waveview",
+					"Bridge wave view",
+					"Riding your bridge's wave, the view sits just behind and above the wave. Off: plain first person.",
+					NanoSettings.waveView,
+					value -> NanoSettings.waveView = value
+				),
+				lookSwitch(
+					"flighttime",
+					"Flight time left",
+					"Flying on thrusters or as the swarm, the number by the energy bar is how long you can keep flying at what you're spending now, and it beeps at 10 and 5 seconds left. Off: the plain number.",
+					NanoSettings.flightTime,
+					value -> NanoSettings.flightTime = value
+				)
+			);
+		this.list
+			.addSmall(
+				lookSwitch(
+					"aimmarks",
+					"Aiming marks",
+					"With an empty hand, four small corners show what your grapple arm would take hold of (four points: it pulls you straight there), and a mob a swarm shot would hit gets a thin cyan frame.",
+					NanoSettings.aimMark,
+					value -> NanoSettings.aimMark = value
+				),
+				lookSwitch(
+					"trail",
+					"Ball trail",
+					"A fast ball leaves a short trail of its cubes behind it, yours and other players'.",
+					NanoSettings.trail,
+					value -> NanoSettings.trail = value
+				)
+			);
+		this.list
+			.addSmall(
+				lookSwitch("hands", "Cube hands", "Your first-person hands made of cubes too.", NanoSettings.cubeHands, value -> NanoSettings.cubeHands = value),
+				lookSwitch("armor", "Cube armor", "Armor drawn as cubes over the body.", NanoSettings.cubeArmor, value -> NanoSettings.cubeArmor = value)
+			);
+		this.list
+			.addSmall(
+				lookSwitch(
+					"skyview",
+					"Sky view",
+					"Up in the air in the suit, the visor marks creatures out in the open below (red: they'd hurt you), villages, your markers and beacons, shows your height over the ground, and where a glide or a fall will come down.",
+					NanoSettings.skyView,
+					value -> NanoSettings.skyView = value
+				),
+				lookSwitch(
+					"threats",
+					"Threat arrows",
+					"In the suit, a red arrow round your crosshair points to each creature within 24 blocks that's after you and out of view, with how far it is: at the top, in front of you; at the bottom, behind. It flashes when one is close or a creeper is about to blow.",
+					NanoSettings.threats,
+					value -> NanoSettings.threats = value
+				)
+			);
+		this.list
+			.addSmall(
+				lookSwitch(
+					"threatping",
+					"Threat ping",
+					"A soft ping when a threat arrow comes up (higher when it's within 8 blocks).",
+					NanoSettings.threatPing,
+					value -> NanoSettings.threatPing = value
+				),
+				lookSwitch(
+					"visorclock",
+					"Visor clock",
+					"In the suit, the time of day under ARM (where there is one), and the name of a biome you come into under the compass for a few seconds.",
+					NanoSettings.visorClock,
+					value -> NanoSettings.visorClock = value
+				)
+			);
+		CycleButton<Integer> quality = CycleButton.<Integer>builder(level -> {
+				return switch (level) {
+					case 0 -> Txt.t("screen.quality.high", "High", new Object[0]);
+					default -> Txt.t("screen.quality.normal", "Normal", new Object[0]);
+					case 2 -> Txt.t("screen.quality.low", "Low", new Object[0]);
+					case 3 -> Txt.t("screen.quality.lowest", "Lowest", new Object[0]);
+				};
 			}, NanoSettings.quality)
-			.withValues(List.of(VoxelLevels.LOWEST, VoxelLevels.LOW, VoxelLevels.NORMAL, VoxelLevels.HIGH))
-			.withTooltip(value -> Tooltip.create(switch (value) {
-				case VoxelLevels.HIGH -> Txt.t("screen.quality.about.high", "A cube for every skin pixel, near and far: the most detail, and the"
-					+ " hardest on your computer.");
-				case VoxelLevels.LOW -> Txt.t("screen.quality.about.low", "Bigger cubes sooner (past 12 and 32 blocks): easier on slower computers.");
-				case VoxelLevels.LOWEST -> Txt.t("screen.quality.about.lowest", "Bigger cubes even up close: the easiest on slow computers.");
-				default -> Txt.t("screen.quality.about.normal", "A cube for every skin pixel up close, and bigger cubes far away, where"
-					+ " they look the same.");
-			}))
-			.create(Txt.t("screen.quality", "Quality"), (button, value) -> NanoSettings.quality = value);
-		this.list.addSmall(new FillSlider(), quality);
-		this.list.addSmall(
-			lookSwitch("mannequins", "Cube mannequins", "Mannequins drawn as cubes too.", NanoSettings.cubeMannequins,
-				value -> NanoSettings.cubeMannequins = value),
-			lookSwitch("hints", "Control hints", "While you're in a form, a short list in the top-left corner of what your keys do in it,"
-				+ " powers that work on top of it included.", NanoSettings.hints, value -> NanoSettings.hints = value));
+			.withValues(List.of(3, 2, 1, 0))
+			.withTooltip(
+				value -> {
+					return Tooltip.create(
+						switch (value) {
+							case 0 -> Txt.t(
+								"screen.quality.about.high",
+								"A cube for every skin pixel, near and far: the most detail, and the hardest on your computer.",
+								new Object[0]
+							);
+							default -> Txt.t(
+								"screen.quality.about.normal",
+								"A cube for every skin pixel up close, and bigger cubes far away, where they look the same.",
+								new Object[0]
+							);
+							case 2 -> Txt.t("screen.quality.about.low", "Bigger cubes sooner (past 12 and 32 blocks): easier on slower computers.", new Object[0]);
+							case 3 -> Txt.t("screen.quality.about.lowest", "Bigger cubes even up close: the easiest on slow computers.", new Object[0]);
+						}
+					);
+				}
+			)
+			.create(Txt.t("screen.quality", "Quality", new Object[0]), (button, value) -> NanoSettings.quality = value);
+		this.list.addSmall(new NanoScreen.FillSlider(), quality);
+		this.list
+			.addSmall(
+				lookSwitch(
+					"mannequins", "Cube mannequins", "Mannequins drawn as cubes too.", NanoSettings.cubeMannequins, value -> NanoSettings.cubeMannequins = value
+				),
+				lookSwitch(
+					"hints",
+					"Control hints",
+					"While you're in a form, a short list in the top-left corner of what your keys do in it, powers that work on top of it included.",
+					NanoSettings.hints,
+					value -> NanoSettings.hints = value
+				)
+			);
 	}
 
 	private AbstractWidget powerSwitch(final PowerGuide.Power power, final boolean live) {

@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import nanotechbody.Txt;
+import nanotechbody.bloom.Lurker;
+import nanotechbody.burnt.Cinder;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -20,12 +22,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.zombie.ZombieVillager;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -163,6 +167,10 @@ public final class DomeGuard {
 		if (mob instanceof nanotechbody.bloom.Lurker lurker && nanotechbody.bloom.Lurker.disguised(lurker)) {
 			// (1.25.0) a Lurker asleep inside a new dome is shoved awake, not carried out as a block of moss
 			lurker.wakeUp(null);
+		}
+
+		if (mob instanceof Cinder cinder) {
+			cinder.wake(null);
 		}
 		final Vec3 middle = mob.getBoundingBox().getCenter();
 		final double half = mob.getBbWidth() / 2.0 + 0.7;

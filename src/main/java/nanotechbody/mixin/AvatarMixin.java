@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class AvatarMixin {
 	@ModifyReturnValue(method = "getDefaultDimensions", at = @At("RETURN"))
 	private EntityDimensions nanotech$formHitbox(final EntityDimensions original, final Pose pose) {
-		if ((Object) this instanceof Player player) {
+		if ((Object) ((Object) this) instanceof Player player) {
 			return FormRules.dimensions(player, original);
 		}
 		return original;

@@ -1,5 +1,7 @@
 package nanotechbody.bloom;
 
+import nanotechbody.NanoDamage;
+import nanotechbody.NanoSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -13,8 +15,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -54,7 +58,7 @@ public class MossTrapBlock extends Block {
 
 	@Override
 	public void stepOn(final Level level, final BlockPos pos, final BlockState state, final Entity entity) {
-		if (level instanceof ServerLevel server && !state.getValue(OPEN) && springs(entity)) {
+		if (level instanceof ServerLevel server && !state.getValue(OPEN) && springs(entity) && !server.hasNeighborSignal(pos)) {
 			this.snap(server, pos, state, (LivingEntity) entity);
 		}
 		super.stepOn(level, pos, state, entity);

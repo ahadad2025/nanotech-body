@@ -4,6 +4,7 @@ import nanotechbody.NanotechBody;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -28,6 +29,40 @@ public final class BloomModels {
 	public static final ModelLayerLocation LURKER = layer("lurker");
 	/** (1.27.0) A Storm Sentry's crackling aura: the Sentry's boxes, a little bigger (by hand, not by mobs.py). */
 	public static final ModelLayerLocation SENTRY_STORM = layer("sentry_storm");
+	public static final ModelLayerLocation CINDER = layer("cinder");
+	public static final ModelLayerLocation ECHO = layer("echo");
+	public static final String[] ECHO_PARTS = new String[]{"head", "body", "right_arm", "left_arm", "right_leg", "left_leg"};
+	static final float[][] ECHO_PIVOTS = new float[][]{
+		{0.0F, 0.0F, 0.0F}, {0.0F, 0.0F, 0.0F}, {-5.0F, 2.0F, 0.0F}, {5.0F, 2.0F, 0.0F}, {-1.9F, 12.0F, 0.0F}, {1.9F, 12.0F, 0.0F}
+	};
+	static final float[][][] ECHO_CUBES = new float[][][]{
+		{
+				{-2.0F, -2.0F, -2.0F},
+				{2.0F, -2.0F, -2.0F},
+				{-2.0F, -2.0F, 2.0F},
+				{2.0F, -2.0F, 2.0F},
+				{-2.0F, -6.0F, -2.0F},
+				{2.0F, -6.0F, -2.0F},
+				{-2.0F, -6.0F, 2.0F},
+				{2.0F, -6.0F, 2.0F}
+		},
+		{{-2.0F, 2.0F, 0.0F}, {2.0F, 2.0F, 0.0F}, {-2.0F, 6.0F, 0.0F}, {2.0F, 6.0F, 0.0F}, {-2.0F, 10.0F, 0.0F}, {2.0F, 10.0F, 0.0F}},
+		{{-1.0F, 0.0F, 0.0F}, {-1.0F, 4.0F, 0.0F}, {-1.0F, 8.0F, 0.0F}},
+		{{1.0F, 0.0F, 0.0F}, {1.0F, 4.0F, 0.0F}, {1.0F, 8.0F, 0.0F}},
+		{{0.0F, 2.0F, 0.0F}, {0.0F, 6.0F, 0.0F}, {0.0F, 10.0F, 0.0F}},
+		{{0.0F, 2.0F, 0.0F}, {0.0F, 6.0F, 0.0F}, {0.0F, 10.0F, 0.0F}}
+	};
+	private static final float[][] ECHO_LIGHT = new float[][]{
+		{0.0F, -4.0F, 0.0F, 6.0F, 6.0F, 6.0F, 0.0F, 8.0F},
+		{0.0F, 6.0F, 0.0F, 6.0F, 10.0F, 2.0F, 24.0F, 8.0F},
+		{-1.0F, 4.0F, 0.0F, 2.0F, 10.0F, 2.0F, 40.0F, 8.0F},
+		{1.0F, 4.0F, 0.0F, 2.0F, 10.0F, 2.0F, 40.0F, 8.0F},
+		{0.0F, 6.0F, 0.0F, 2.0F, 10.0F, 2.0F, 40.0F, 8.0F},
+		{0.0F, 6.0F, 0.0F, 2.0F, 10.0F, 2.0F, 40.0F, 8.0F}
+	};
+	static final float[][] ECHO_BITS = new float[][]{
+		{7.5F, -6.0F, 2.0F}, {8.5F, 1.0F, 1.5F}, {7.0F, 7.0F, 2.0F}, {8.0F, 13.0F, 1.5F}, {6.5F, 18.0F, 2.0F}, {9.0F, -10.0F, 1.5F}
+	};
 
 	private static ModelLayerLocation layer(final String name) {
 		return new ModelLayerLocation(Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, name), "main");
@@ -41,6 +76,70 @@ public final class BloomModels {
 		ModelLayerRegistry.registerModelLayer(BLOOMBACK, BloomModels::bloomback);
 		ModelLayerRegistry.registerModelLayer(LURKER, BloomModels::lurker);
 		ModelLayerRegistry.registerModelLayer(SENTRY_STORM, BloomModels::sentryStorm);
+		ModelLayerRegistry.registerModelLayer(CINDER, BloomModels::cinder);
+		ModelLayerRegistry.registerModelLayer(ECHO, BloomModels::echo);
+	}
+
+	public static LayerDefinition cinder() {
+		MeshDefinition mesh = new MeshDefinition();
+		PartDefinition root = mesh.getRoot();
+		PartDefinition base = root.addOrReplaceChild(
+			"base", CubeListBuilder.create().texOffs(0, 0).addBox(-7.0F, -6.0F, -7.0F, 14.0F, 6.0F, 14.0F), PartPose.offset(0.0F, 24.0F, 0.0F)
+		);
+		base.addOrReplaceChild("left", CubeListBuilder.create().texOffs(0, 20).addBox(-7.0F, -6.0F, -7.0F, 7.0F, 6.0F, 14.0F), PartPose.offset(7.0F, -6.0F, 0.0F));
+		base.addOrReplaceChild(
+			"right", CubeListBuilder.create().texOffs(0, 20).mirror().addBox(0.0F, -6.0F, -7.0F, 7.0F, 6.0F, 14.0F), PartPose.offset(-7.0F, -6.0F, 0.0F)
+		);
+		base.addOrReplaceChild("core", CubeListBuilder.create().texOffs(0, 40).addBox(-4.0F, -4.0F, -4.0F, 8.0F, 8.0F, 8.0F), PartPose.offset(0.0F, -6.0F, 0.0F));
+
+		for (int i = 0; i < 4; i++) {
+			root.addOrReplaceChild(
+				"leg" + i,
+				CubeListBuilder.create().texOffs(32, 40).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 4.0F, 3.0F),
+				PartPose.offset(i % 2 == 0 ? -4.5F : 4.5F, 20.0F, i < 2 ? -4.5F : 4.5F)
+			);
+		}
+
+		return LayerDefinition.create(mesh, 64, 64);
+	}
+
+	public static LayerDefinition echo() {
+		MeshDefinition mesh = new MeshDefinition();
+		PartDefinition root = mesh.getRoot();
+		int n = 0;
+
+		for (int i = 0; i < ECHO_PARTS.length; i++) {
+			PartDefinition part = root.addOrReplaceChild(
+				ECHO_PARTS[i], CubeListBuilder.create(), PartPose.offset(ECHO_PIVOTS[i][0], ECHO_PIVOTS[i][1], ECHO_PIVOTS[i][2])
+			);
+
+			for (int k = 0; k < ECHO_CUBES[i].length; k++) {
+				float[] at = ECHO_CUBES[i][k];
+				part.addOrReplaceChild(
+					"c" + k,
+					CubeListBuilder.create().texOffs(16 * (n++ * 7 % 4), 0).addBox(-2.0F, -2.0F, -2.0F, 4.0F, 4.0F, 4.0F, new CubeDeformation(-0.24F)),
+					PartPose.offset(at[0], at[1], at[2])
+				);
+			}
+
+			float[] light = ECHO_LIGHT[i];
+			part.addOrReplaceChild(
+				"light",
+				CubeListBuilder.create()
+					.texOffs((int)light[6], (int)light[7])
+					.addBox(light[0] - light[3] / 2.0F, light[1] - light[4] / 2.0F, light[2] - light[5] / 2.0F, light[3], light[4], light[5]),
+				PartPose.ZERO
+			);
+		}
+
+		for (int k = 0; k < ECHO_BITS.length; k++) {
+			float half = ECHO_BITS[k][2] / 2.0F;
+			root.addOrReplaceChild(
+				"bit" + k, CubeListBuilder.create().texOffs(48, 8).addBox(-1.0F, -1.0F, -1.0F, 2.0F, 2.0F, 2.0F, new CubeDeformation(half - 1.0F)), PartPose.ZERO
+			);
+		}
+
+		return LayerDefinition.create(mesh, 64, 32);
 	}
 
 	/** A texture of theirs. */

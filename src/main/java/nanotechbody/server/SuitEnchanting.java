@@ -1,17 +1,26 @@
 package nanotechbody.server;
 
-import nanotechbody.Txt;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import nanotechbody.NanoSounds;
+import nanotechbody.NanotechBody;
+import nanotechbody.Txt;
+import nanotechbody.form.EnergyRules;
+import nanotechbody.form.Inside;
 import nanotechbody.form.NanoAttachments;
 import nanotechbody.form.NanoFeatures;
 import nanotechbody.form.NanoState;
 import nanotechbody.form.SuitEnchants;
+import nanotechbody.form.SuitEnchants.Merge;
+import nanotechbody.form.SuitEnchants.Part;
+import nanotechbody.form.SuitEnchants.Soaked;
 import nanotechbody.form.SuitRules;
 import nanotechbody.item.NanoItems;
 import nanotechbody.net.NanoPayloads;
@@ -21,10 +30,12 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -32,7 +43,9 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import org.jspecify.annotations.Nullable;
 
@@ -215,7 +228,17 @@ public final class SuitEnchanting {
 			book.set(DataComponents.STORED_ENCHANTMENTS, merge.left());
 		}
 		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.9F, 1.15F);
-		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), NanoSounds.ABSORB, SoundSource.PLAYERS, 0.45F, 1.4F);
+		player.level()
+						.playSound(
+							null,
+							player.getX(),
+							player.getY(),
+							player.getZ(),
+							NanoSounds.ABSORB_SMALL,
+							SoundSource.PLAYERS,
+							0.45F,
+							0.9F + player.getRandom().nextFloat() * 0.2F
+						);
 		// (each message is made fresh: one already sent mustn't change while it's on its way)
 		final net.minecraft.network.chat.MutableComponent took = Txt.t("suit.soaked_up", "Your suit soaked up %s", SuitEnchants.list(merge.taken()));
 		final Component off = SuitEnchants.leftOffNote(player, soaked.leftOff());
@@ -275,7 +298,17 @@ public final class SuitEnchanting {
 			text.append(Txt.t("suit.others_off_end", " off)").withStyle(ChatFormatting.GRAY));
 		}
 		player.sendOverlayMessage(text);
-		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), NanoSounds.ABSORB, SoundSource.PLAYERS, 0.3F, on ? 1.7F : 1.3F);
+		player.level()
+					.playSound(
+						null,
+						player.getX(),
+						player.getY(),
+						player.getZ(),
+						NanoSounds.ABSORB_SMALL,
+						SoundSource.PLAYERS,
+						0.3F,
+						(on ? 1.0F : 0.85F) + player.getRandom().nextFloat() * 0.1F
+					);
 		nanotechbody.NanotechBody.event("[nanotech] {} switched {} {}{}", player.getName().getString(),
 			net.minecraft.world.item.enchantment.Enchantment.getFullname(enchantment, all.getLevel(enchantment)).getString(), on ? "on" : "off",
 			made.isEmpty() ? "" : " (" + made.stream().map(one -> one.value().description().getString()).toList() + " off)");

@@ -5,8 +5,8 @@ import java.util.Map;
 import java.util.UUID;
 import nanotechbody.Txt;
 import nanotechbody.form.RiptideRules;
-import nanotechbody.net.NanoPayloads;
 import nanotechbody.server.NanoServer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import org.jspecify.annotations.Nullable;
@@ -35,50 +35,58 @@ public final class WaterServer {
 
 	/** Is this one of the actions for gathered water? */
 	public static boolean handles(final int action) {
-		return action >= NanoPayloads.Action.WATER_GATHER && action <= NanoPayloads.Action.WATER_SHAPE_LAST;
+		return action >= 37 && action <= 48 || action == 69;
 	}
 
 	/** What the player's game asked for. */
 	public static void act(final ServerPlayer player, final int action) {
-		if (!(player.level() instanceof ServerLevel level)) {
-			return;
-		}
-		final HeldWater water = held(player);
-		if (action == NanoPayloads.Action.WATER_GATHER) {
-			if (water != null) {
-				water.shape(water.shape().next()); // (the key again, holding water: the next shape)
-				return;
-			}
-			gather(level, player);
-			return;
-		}
-		if (water == null) {
-			return;
-		}
-		switch (action) {
-			case NanoPayloads.Action.WATER_SET -> {
-				if (water.set(level, player)) { // (it pays for the blocks it sets, once it's sure they can be)
-					HELD.remove(player.getUUID());
+		if (player.level() instanceof ServerLevel level) {
+			HeldWater var5 = held(player);
+			if (action == 37) {
+				if (var5 != null) {
+					if (!var5.gathering()) {
+						var5.shape(var5.shape().next());
+					}
+				} else {
+					gather(level, player);
 				}
-			}
-			case NanoPayloads.Action.WATER_THROW -> {
-				if (NanoServer.spend(player, WaterRules.THROW_COST)) {
-					water.throwIt(player);
-					HELD.remove(player.getUUID());
-				}
-			}
-			case NanoPayloads.Action.WATER_LET_GO -> {
-				water.splash(level);
-				HELD.remove(player.getUUID());
-			}
-			case NanoPayloads.Action.WATER_NEARER -> water.nearer(true);
-			case NanoPayloads.Action.WATER_FARTHER -> water.nearer(false);
-			case NanoPayloads.Action.WATER_STRETCH -> water.stretchBy(1);
-			case NanoPayloads.Action.WATER_SQUASH -> water.stretchBy(-1);
-			default -> {
-				final int shape = action - NanoPayloads.Action.WATER_SHAPE_FIRST;
-				if (shape >= 0 && shape < WaterShape.values().length) {
-					water.shape(WaterShape.values()[shape]);
+			} else if (var5 != null) {
+				switch (action) {
+					case 38:
+						if (var5.set(level, player)) {
+							HELD.remove(player.getUUID());
+						}
+						break;
+					case 39:
+						if (NanoServer.spend(player, 2.0F)) {
+							var5.throwIt(player);
+							HELD.remove(player.getUUID());
+						}
+						break;
+					case 40:
+						var5.splash(level);
+						HELD.remove(player.getUUID());
+						break;
+					case 41:
+						var5.nearer(true);
+						break;
+					case 42:
+						var5.nearer(false);
+						break;
+					case 43:
+						var5.stretchBy(1);
+						break;
+					case 44:
+						var5.stretchBy(-1);
+						break;
+					case 69:
+						var5.more();
+						break;
+					default:
+						int shape = action - 45;
+						if (shape >= 0 && shape < WaterShape.values().length) {
+							var5.shape(WaterShape.values()[shape]);
+						}
 				}
 			}
 		}
@@ -91,14 +99,15 @@ public final class WaterServer {
 			return;
 		}
 		final boolean rain = WaterRules.rainHere(player);
-		if (!rain && !WaterRules.seaHere(player)) {
+		BlockPos sea = rain ? null : WaterRules.seaAt(player);
+			if (!rain && sea == null) {
 			player.sendOverlayMessage(Txt.t("water.none_here", "No rain or water here to gather (look at water close by, or go out in the rain)"));
 			return;
 		}
 		if (!NanoServer.spend(player, WaterRules.GATHER_COST)) {
 			return;
 		}
-		HELD.put(player.getUUID(), HeldWater.gather(level, player, rain));
+		HELD.put(player.getUUID(), HeldWater.gather(level, player, rain, sea == null ? player.blockPosition() : sea));
 	}
 
 	/** Each tick, for each player: swimming through the rain costs a trickle. */

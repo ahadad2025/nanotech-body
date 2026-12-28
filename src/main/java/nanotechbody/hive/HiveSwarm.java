@@ -2,12 +2,22 @@ package nanotechbody.hive;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import nanotechbody.NanoDamage;
 import nanotechbody.NanoSounds;
 import nanotechbody.bloom.Bloom;
+import nanotechbody.bloom.NanitePoolBlock;
+import nanotechbody.form.NanoAttachments;
+import nanotechbody.item.NanoItems;
+import nanotechbody.server.ChillServer;
+import nanotechbody.server.NanoServer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -18,27 +28,40 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.BossEvent.BossBarColor;
+import net.minecraft.world.BossEvent.BossBarOverlay;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -156,6 +179,9 @@ public class HiveSwarm extends Monster {
 	static final int BREATHER = 40;
 	/** How far from its Hive's middle it goes (blocks), and how far it looks for someone. */
 	static final double LEASH = 24.0;
+	static final double ROOM = 13.0;
+	static final int OUT = 100;
+	static final int APART = 160;
 	static final double SEES = 32.0;
 
 	/** The arena's middle (its home), its pieces' shared id, when it last mended. */
@@ -184,6 +210,9 @@ public class HiveSwarm extends Monster {
 	private boolean split;
 	private boolean splitOnce;
 	private int noOneNear;
+	private int outFor;
+	private boolean homing;
+	private int apart = -10000;
 	/** (1.32.0) How many times it has called for help (all its pieces keep the same count), and how soon it may again (ticks). */
 	private int calls;
 	private int callIn;
@@ -463,6 +492,15 @@ public class HiveSwarm extends Monster {
 				seeps++;
 				this.setMode(SEEPING);
 			}
+		}
+
+		Vec3 middle = this.homeAt();
+		this.outFor = this.home != null && this.mode != 0 && Math.hypot(this.getX() - middle.x, this.getZ() - middle.z) > 13.0 ? this.outFor + 1 : 0;
+		if (this.outFor > 100 && !this.homing && this.mode != 6) {
+			this.homing = true;
+			this.pool = -1;
+			this.streamLeft = 0;
+			this.setMode(7);
 		}
 		// (1.32.0) the more it's hurt, the more of the Hive's others it calls up
 		if (this.callIn > 0) {
@@ -839,7 +877,17 @@ public class HiveSwarm extends Monster {
 	// ---------------------------------------------------------------- hiding from it
 
 	private void seeping(final ServerLevel level, final @Nullable LivingEntity target) {
-		if (target == null) {
+		if (this.homing) {
+			Vec3 way = this.homeAt().add(0.0, 4.5, 0.0).subtract(this.getBoundingBox().getCenter());
+			double far = way.length();
+			this.setDeltaMovement(far < 0.5 ? Vec3.ZERO : way.scale(Math.min(0.44799999999999995, far) / far));
+			if (Math.hypot(way.x, way.z) < 8.0 && level.noCollision(this, this.getBoundingBox())) {
+				this.homing = false;
+				this.hidden = 0;
+				this.angle = Math.atan2(this.getZ() - this.homeAt().z, this.getX() - this.homeAt().x);
+				this.setMode(this.split && !this.pieces().isEmpty() ? 8 : 1);
+			}
+		} else if (target == null) {
 			this.setMode(this.split && !this.pieces().isEmpty() ? HUNTING : CIRCLING);
 			return;
 		}
@@ -873,6 +921,7 @@ public class HiveSwarm extends Monster {
 		this.split = true;
 		this.splitOnce = true;
 		this.splitIn = -1;
+			this.apart = this.tickCount;
 		this.setSize(1);
 		this.setHealth(each);
 		this.setMode(HUNTING);
@@ -896,6 +945,7 @@ public class HiveSwarm extends Monster {
 			piece.lastMend = this.lastMend;
 			piece.calls = this.calls;
 			piece.callIn = this.callIn;
+						piece.apart = piece.tickCount;
 			piece.setSize(1);
 			piece.setHealth(each);
 			piece.snapTo(at.x, at.y - piece.getBbHeight() * 0.5, at.z, this.getYRot(), 0.0F);
@@ -908,41 +958,34 @@ public class HiveSwarm extends Monster {
 		this.playSound(HiveContent.SWARM_SPLIT, 4.0F, 1.0F);
 	}
 
-	private void hunting(final ServerLevel level, final @Nullable LivingEntity target, final boolean whole) {
+	private void hunting(final ServerLevel level, @Nullable final LivingEntity target, final boolean whole) {
 		if (whole) {
-			// the last of its pieces, or all of them joined: it's whole again
 			this.becomeWhole(level);
-			return;
-		}
-		if (level.getGameTime() % CYCLE >= GATHER_FROM) {
-			this.setMode(GATHERING);
-			return;
-		}
-		// just split off: it flies apart a moment first
-		if (this.burst > 0) {
+		} else if (level.getGameTime() % 300L >= 200L && this.tickCount - this.apart > 160) {
+			this.setMode(9);
+		} else if (this.burst > 0) {
 			this.burst--;
-			return;
-		}
-		if (target == null) {
-			final double a = this.getId() * 2.1 + this.tickCount * 0.03;
-			this.steer(this.homeAt().add(Math.cos(a) * PIECE_OUT, CIRCLE_UP, Math.sin(a) * PIECE_OUT), 0.4, 0.1);
-			return;
-		}
-		this.getLookControl().setLookAt(target, 30.0F, 30.0F);
-		final Vec3 at = target.getBoundingBox().getCenter();
-		// it circles you a few blocks out (each piece its own way round), darting in to bite in its turn
-		if ((level.getGameTime() + this.getId() * 17L) % DART_EVERY < DART) {
-			this.steer(at, 0.65, 0.25);
+		} else if (target == null) {
+			double a = this.getId() * 2.1 + this.tickCount * 0.03;
+			this.steer(this.homeAt().add(Math.cos(a) * 4.0, 4.5, Math.sin(a) * 4.0), 0.4, 0.1);
 		} else {
-			final double a = this.getId() * 2.1 + this.tickCount * 0.045;
-			this.steer(at.add(Math.cos(a) * PIECE_OUT, 1.2 + Math.sin(this.tickCount * 0.07) * 0.6, Math.sin(a) * PIECE_OUT), 0.45, 0.15);
-		}
-		if (--this.biteIn <= 0 && this.getBoundingBox().inflate(0.4).intersects(target.getBoundingBox())) {
-			this.biteIn = PIECE_BITE_EVERY;
-			target.hurtServer(level, NanoDamage.of(level, NanoDamage.NANITE_SWARM, this, this), PIECE_BITE);
-		}
-		if (this.distanceTo(target) > 4.0) {
-			this.streams(level, target, 3, HiveCube.DAMAGE * 0.75F);
+			this.getLookControl().setLookAt(target, 30.0F, 30.0F);
+			Vec3 at = target.getBoundingBox().getCenter();
+			if ((level.getGameTime() + this.getId() * 17L) % 50L < 16L) {
+				this.steer(at, 0.65, 0.25);
+			} else {
+				double a = this.getId() * 2.1 + this.tickCount * 0.045;
+				this.steer(at.add(Math.cos(a) * 4.0, 1.2 + Math.sin(this.tickCount * 0.07) * 0.6, Math.sin(a) * 4.0), 0.45, 0.15);
+			}
+
+			if (--this.biteIn <= 0 && this.getBoundingBox().inflate(0.4).intersects(target.getBoundingBox())) {
+				this.biteIn = 15;
+				target.hurtServer(level, NanoDamage.of(level, NanoDamage.NANITE_SWARM, this, this), 6.0F);
+			}
+
+			if (this.distanceTo(target) > 4.0) {
+				this.streams(level, target, 3, 2.25F);
+			}
 		}
 	}
 

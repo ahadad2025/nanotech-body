@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/out_of_the_frying_pan",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nanotechbody:heat_coil"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.warm_hands"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.warm_hands.desc"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 10
+  }
+}

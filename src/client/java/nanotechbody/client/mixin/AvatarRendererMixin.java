@@ -1,49 +1,83 @@
 package nanotechbody.client.mixin;
 
 import nanotechbody.NanoMath;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import nanotechbody.client.NanoLook;
 import nanotechbody.client.NanoSettings;
+import nanotechbody.client.cloud.CloudDraw;
 import nanotechbody.client.cloud.CloudRegistry;
 import nanotechbody.client.cloud.PlayerFrame;
-import nanotechbody.client.voxel.VoxelLevels;
-import nanotechbody.client.voxel.VoxelRenderer;
 import nanotechbody.client.look.BodyGlow;
-import nanotechbody.client.look.TileTextures;
 import nanotechbody.client.look.ClimbLook;
-import nanotechbody.client.look.ToolLook;
+import nanotechbody.client.look.FlowLook;
+import nanotechbody.client.look.GrabLook;
+import nanotechbody.client.look.GrappleLook;
+import nanotechbody.client.look.InsideOnBody;
+import nanotechbody.client.look.KineticLook;
+import nanotechbody.client.look.LandingLook;
+import nanotechbody.client.look.LandingLook.Pose;
+import nanotechbody.client.look.MimicLook;
+import nanotechbody.client.look.MobLook;
+import nanotechbody.client.look.NaniteCape;
+import nanotechbody.client.look.NaniteCape.Drawn;
+import nanotechbody.client.look.NaniteCompanion;
+import nanotechbody.client.look.SoakLook;
 import nanotechbody.client.look.SuitLook;
-import nanotechbody.client.cloud.CloudDraw;
+import nanotechbody.client.look.TakeLook;
+import nanotechbody.client.look.ThrustLook;
+import nanotechbody.client.look.TileTextures;
+import nanotechbody.client.look.TileTextures.Tiles;
+import nanotechbody.client.look.ToolLook;
 import nanotechbody.client.voxel.SuitRenderer;
-import net.minecraft.world.entity.HumanoidArm;
+import nanotechbody.client.voxel.VoxelLevels;
+import nanotechbody.client.voxel.VoxelLevels.Detail;
+import nanotechbody.client.voxel.VoxelRenderer;
+import nanotechbody.client.voxel.VoxelRenderer.Tool;
 import nanotechbody.client.voxel.VoxelSubmit;
+import nanotechbody.client.water.HeldWaterRenderer;
+import nanotechbody.client.world.FlowEvents;
 import nanotechbody.form.ClimbRules;
-import net.minecraft.util.Mth;
+import nanotechbody.form.DecoyRules;
+import nanotechbody.form.Looks;
+import nanotechbody.form.MobCopy;
 import nanotechbody.form.NanoAttachments;
-import nanotechbody.form.NanoFeatures;
 import nanotechbody.form.NanoForm;
 import nanotechbody.form.NanoState;
+import nanotechbody.form.NanoTools;
+import nanotechbody.form.SuitColors;
+import nanotechbody.form.SuitEnchants;
+import nanotechbody.form.SuitEnchants.Part;
+import nanotechbody.form.SuitRules;
 import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.Component;
-import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.HumanoidModel.ArmPose;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.UvMapping;
+import net.minecraft.core.Holder;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Avatar;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -132,8 +166,7 @@ public abstract class AvatarRendererMixin {
 		final VoxelRenderer.Tool tool = toolPose.any() && arm == mainArm ? new VoxelRenderer.Tool(arm, toolPose, true, true) : null;
 		// suited up: your arm's cubes are plates too
 		final SuitRenderer.Frame suit = SuitRenderer.arm(((AvatarRenderer<?>) (Object) this).getModel(), SuitLook.update(player), skinTexture);
-		// your decoy is out: your arm is see-through too (half its cubes away, and no dark inside)
-		final float splitOff = nanotechbody.form.DecoyRules.out(player) ? 0.5F : 0.0F;
+		float splitOff = DecoyRules.out(player) ? 0.5F : HeldWaterRenderer.away(player);
 		collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(tiles != null ? tiles.id() : skinTexture), (pose, buffer) -> {
 			final PoseStack armPose = new PoseStack();
 			armPose.last().set(pose);
@@ -188,164 +221,155 @@ public abstract class AvatarRendererMixin {
 		at = @At("TAIL")
 	)
 	private void nanotech$copyForm(final Avatar entity, final AvatarRenderState state, final float partialTicks, final CallbackInfo ci) {
-		// Hits: the hurt flash, and which way the hit came from (worked out from where the damage came from).
 		float dirX = 0.0F;
 		float dirZ = 0.0F;
 		boolean hasDir = false;
 		if (entity.hurtTime > 0) {
-			final DamageSource source = entity.getLastDamageSource();
-			final Vec3 from = source != null ? source.getSourcePosition() : null;
+			DamageSource source = entity.getLastDamageSource();
+			Vec3 from = source != null ? source.getSourcePosition() : null;
 			if (from != null) {
-				dirX = (float) (from.x - entity.getX());
-				dirZ = (float) (from.z - entity.getZ());
-				final float length = (float) Math.sqrt(dirX * dirX + dirZ * dirZ);
-				if (length > 1.0E-3F) {
+				dirX = (float)(from.x - entity.getX());
+				dirZ = (float)(from.z - entity.getZ());
+				float length = (float)Math.sqrt(dirX * dirX + dirZ * dirZ);
+				if (length > 0.001F) {
 					dirX /= length;
 					dirZ /= length;
 					hasDir = true;
 				}
 			}
 		}
-		((FabricRenderState) state).setData(CloudRegistry.HIT, new PlayerFrame.Hit(entity.hurtTime, dirX, dirZ, hasDir));
-		// a decoy (a mannequin wearing someone's skin) is drawn as nanite cubes, filling in from half its cubes as it sets off
-		final int decoyOf = nanotechbody.form.NanoAttachments.decoyOf(entity);
-		((FabricRenderState) state).setData(CloudRegistry.CUBES, entity instanceof Player p ? NanoLook.drawsCubes(p) : decoyOf != 0 || NanoSettings.cubeMannequins);
 
+		state.setData(CloudRegistry.HIT, new PlayerFrame.Hit(entity.hurtTime, dirX, dirZ, hasDir));
+		int decoyOf = NanoAttachments.decoyOf(entity);
+		state.setData(CloudRegistry.CUBES, entity instanceof Player p ? NanoLook.drawsCubes(p) : decoyOf != 0 || NanoSettings.cubeMannequins);
 		if (!(entity instanceof Player player)) {
-			if (decoyOf != 0 && Minecraft.getInstance().options.getCameraType().isFirstPerson()
-				&& Minecraft.getInstance().gameRenderer.mainCamera().position().distanceToSqr(state.x, state.y + 1.5, state.z) < 1.4 * 1.4) {
-				// a decoy setting off from you: not drawn around your eyes (not even faintly, like an invisible teammate)
+			if (decoyOf != 0
+				&& Minecraft.getInstance().options.getCameraType().isFirstPerson()
+				&& Minecraft.getInstance().gameRenderer.mainCamera().position().distanceToSqr(state.x, state.y + 1.5, state.z) < 1.9599999999999997) {
 				state.isInvisible = true;
 				state.isInvisibleToPlayer = true;
 				state.shadowRadius = 0.0F;
 				state.nameTag = null;
 			}
-			((FabricRenderState) state).setData(CloudRegistry.DECOY, decoyOf != 0
-				? new nanotechbody.client.cloud.PlayerFrame.DecoyLook(false, true, Math.max(0.0F, (entity.tickCount + partialTicks - 4.0F) / 20.0F))
-				: nanotechbody.client.cloud.PlayerFrame.DecoyLook.NONE);
-			return;
-		}
-		// your decoy is out: see-through (and your name goes with it, over its head)
-		final boolean thin = nanotechbody.form.DecoyRules.out(player);
-		((FabricRenderState) state).setData(CloudRegistry.DECOY, thin ? nanotechbody.client.cloud.PlayerFrame.DecoyLook.THIN
-			: nanotechbody.client.cloud.PlayerFrame.DecoyLook.NONE);
-		final NanoState nano = NanoAttachments.get(player);
-		((FabricRenderState) state).setData(CloudRegistry.NANO, nano);
-		final ToolLook.Pose tool = ToolLook.update(player, partialTicks);
-		((FabricRenderState) state).setData(CloudRegistry.TOOL, tool);
-		// what's inside you, on your body (sheathed on your back, on your forearms...: see InsideOnBody)
-		((FabricRenderState) state).setData(CloudRegistry.INSIDE, nanotechbody.client.look.InsideOnBody.of(player, tool));
-		// (1.21.0) the nanite cape, if they picked one: it takes the place of a cape of the game's own
-		final nanotechbody.client.look.NaniteCape.Drawn cape = nanotechbody.client.look.NaniteCape.of(player);
-		((FabricRenderState) state).setData(CloudRegistry.CAPE, cape);
-		((FabricRenderState) state).setData(CloudRegistry.COMPANION, nanotechbody.client.look.NaniteCompanion.of(player));
-		if (cape != null) {
-			state.showCape = false;
-		}
-		// a thing just taken out is still printing in that hand (TakeLook): not there yet
-		for (int hand = 0; hand < 2; hand++) {
-			if (nanotechbody.client.look.TakeLook.hidesHeld(player, hand == 1)) {
-				final boolean right = (state.mainArm == net.minecraft.world.entity.HumanoidArm.RIGHT) == (hand == 0);
-				if (right) {
-					state.rightHandItemState.clear();
-					state.rightHandItemStack = net.minecraft.world.item.ItemStack.EMPTY;
-				} else {
-					state.leftHandItemState.clear();
-					state.leftHandItemStack = net.minecraft.world.item.ItemStack.EMPTY;
+
+			state.setData(
+				CloudRegistry.DECOY,
+				decoyOf != 0
+					? new PlayerFrame.DecoyLook(false, true, Math.max(0.0F, (entity.tickCount + partialTicks - 4.0F) / 20.0F))
+					: PlayerFrame.DecoyLook.NONE
+			);
+		} else {
+			boolean thin = DecoyRules.out(player);
+			float water = thin ? 0.0F : HeldWaterRenderer.away(player);
+			state.setData(
+				CloudRegistry.DECOY,
+				thin ? PlayerFrame.DecoyLook.THIN : (water > 0.005F ? new PlayerFrame.DecoyLook(true, false, water) : PlayerFrame.DecoyLook.NONE)
+			);
+			NanoState nano = NanoAttachments.get(player);
+			state.setData(CloudRegistry.NANO, nano);
+			ToolLook.Pose tool = ToolLook.update(player, partialTicks);
+			state.setData(CloudRegistry.TOOL, tool);
+			state.setData(CloudRegistry.INSIDE, InsideOnBody.of(player, tool));
+			Drawn cape = NaniteCape.of(player);
+			state.setData(CloudRegistry.CAPE, cape);
+			state.setData(CloudRegistry.COMPANION, NaniteCompanion.of(player));
+			if (cape != null) {
+				state.showCape = false;
+			}
+
+			for (int hand = 0; hand < 2; hand++) {
+				if (TakeLook.hidesHeld(player, hand == 1)) {
+					boolean right = state.mainArm == HumanoidArm.RIGHT == (hand == 0);
+					if (right) {
+						state.rightHandItemState.clear();
+						state.rightHandItemStack = ItemStack.EMPTY;
+					} else {
+						state.leftHandItemState.clear();
+						state.leftHandItemStack = ItemStack.EMPTY;
+					}
 				}
 			}
-		}
-		final SuitLook.Pose suitPose = SuitLook.update(player);
-		// a copied skin: the change runs down the body when it happens
-		((FabricRenderState) state).setData(CloudRegistry.MIMIC,
-			nanotechbody.client.look.MimicLook.update(player, state.skin.body().texturePath(), partialTicks));
-		((FabricRenderState) state).setData(CloudRegistry.SUIT, suitPose);
-		// suited up: a nanite piece in every armor slot left empty (also with the cube look off, as plain armor)
-		((FabricRenderState) state).setData(CloudRegistry.NANITE_ARMOR,
-			suitPose.any() || nano.suited() ? nanotechbody.form.SuitRules.built(player) : 0);
-		// the pieces with suit enchantments on them shimmer, the way enchanted armor glints
-		int glint = 0;
-		if (suitPose.any() || nano.suited()) {
-			for (net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment
-				: nanotechbody.form.SuitEnchants.active(player, nanotechbody.form.SuitEnchants.Part.ARMOR).keySet()) {
-				glint |= nanotechbody.form.SuitEnchants.pieces(enchantment);
-			}
-			glint &= nanotechbody.form.SuitRules.built(player);
-		}
-		((FabricRenderState) state).setData(CloudRegistry.SUIT_GLINT, glint);
-		((FabricRenderState) state).setData(CloudRegistry.SUIT_FLASH, nanotechbody.client.look.SoakLook.flash(player, partialTicks));
-		((FabricRenderState) state).setData(CloudRegistry.SUIT_COLORS, nanotechbody.form.SuitColors.of(player));
-		((FabricRenderState) state).setData(CloudRegistry.LOOKS, nanotechbody.form.Looks.of(player));
-		// on thrusters: lean into the flight (the game's own flying tilt, only as far as the lean has got), legs still
-		final nanotechbody.client.look.ThrustLook.Pose thrust = nanotechbody.client.look.ThrustLook.update(player, partialTicks);
-		((FabricRenderState) state).setData(CloudRegistry.THRUST, thrust);
-		if (thrust.posed()) {
-			state.isFallFlying = true;
-			state.fallFlyingTimeInTicks = 10.0F * (float) Math.sqrt(thrust.tilt());
-			state.shouldApplyFlyingYRot = false;
-			state.walkAnimationSpeed = 0.0F;
-			state.isCrouching = false;
-		}
-		// the grapple arm: reaching out to the spot it grabbed
-		((FabricRenderState) state).setData(CloudRegistry.GRAPPLE, nanotechbody.client.look.GrappleLook.update(player, partialTicks));
-		((FabricRenderState) state).setData(CloudRegistry.LEAN, nanotechbody.client.look.GrappleLook.lean(player, partialTicks));
-		// the nano tool's other hand: darting out for what a dug block dropped
-		final nanotechbody.client.look.GrabLook.Pose grab = nanotechbody.client.look.GrabLook.update(player, partialTicks);
-		// (only a body with arms reaches out: anything else has the drop fly to it, see GrabStrand)
-		((FabricRenderState) state).setData(CloudRegistry.GRAB, grab.on() && NanoAttachments.get(player).form().bodyShaped()
-			? nanotechbody.client.look.GrabLook.withHand(grab, player) : null);
-		// a superhero landing: down on one knee for a moment (walking off cuts it short)
-		((FabricRenderState) state).setData(CloudRegistry.LANDING,
-			nanotechbody.client.look.LandingLook.of(player.getId(), state.walkAnimationSpeed > 0.2F));
-		// meeting the world: a step the body pours over, the gaps of bars or a fence it streams through
-		((FabricRenderState) state).setData(CloudRegistry.STEP, nanotechbody.client.world.FlowEvents.step(player.getId(), player.level().getGameTime()));
-		((FabricRenderState) state).setData(CloudRegistry.GAPS, nanotechbody.client.world.FlowEvents.gaps(player.getId()));
-		final float flow = nanotechbody.client.look.FlowLook.offset(player, partialTicks);
-		((FabricRenderState) state).setData(CloudRegistry.FLOW, flow != 0.0F ? flow : null);
-		// kinetic charge: the light turns violet as it fills, and flashes as it's let out
-		((FabricRenderState) state).setData(CloudRegistry.KINETIC, nanotechbody.client.look.KineticLook.of(player));
-		// a nano tool is held up a little, the way the game holds any tool
-		if (tool.toolness() >= 0.5F) {
-			if (tool.left() && state.leftArmPose == HumanoidModel.ArmPose.EMPTY) {
-				state.leftArmPose = HumanoidModel.ArmPose.ITEM;
-			} else if (!tool.left() && state.rightArmPose == HumanoidModel.ArmPose.EMPTY) {
-				state.rightArmPose = HumanoidModel.ArmPose.ITEM;
-			}
-		}
 
-		// Clinging to a wall: the body turns to face it (the head still looks where the player looks).
-		ClimbLook.Pose climb = ClimbLook.Pose.NONE;
-		if (nano.form() == NanoForm.CLIMB) {
-			final ClimbRules.Wall wall = ClimbRules.wall(player);
-			if (wall != null) {
-				final float yaw = (float) Math.toDegrees(Math.atan2(-wall.dx(), wall.dz()));
-				final double along = -wall.dz() * state.x + wall.dx() * state.z;
-				climb = new ClimbLook.Pose(wall.dx(), wall.dz(), wall.surface(), (float) ((state.y + along) * 2.4), yaw);
-				final float headYaw = state.bodyRot + state.yRot;
-				state.bodyRot = yaw;
-				state.yRot = NanoMath.clamp(Mth.wrapDegrees(headYaw - yaw), -80.0F, 80.0F);
+			nanotechbody.client.look.SuitLook.Pose suitPose = SuitLook.update(player);
+			state.setData(CloudRegistry.MIMIC, MimicLook.update(player, state.skin.body().texturePath(), partialTicks));
+			state.setData(CloudRegistry.SUIT, suitPose);
+			state.setData(CloudRegistry.NANITE_ARMOR, !suitPose.any() && !nano.suited() ? 0 : SuitRules.built(player));
+			int glint = 0;
+			if (suitPose.any() || nano.suited()) {
+				for (Holder<Enchantment> enchantment : SuitEnchants.active(player, Part.ARMOR).keySet()) {
+					glint |= SuitEnchants.pieces(enchantment);
+				}
+
+				glint &= SuitRules.built(player);
 			}
-		}
-		((FabricRenderState) state).setData(CloudRegistry.CLIMB, climb);
-		// a mob copy: the mob to draw in your place (once the change is done)
-		((FabricRenderState) state).setData(CloudRegistry.MOB, nano.form() == NanoForm.MOB ? nanotechbody.client.look.MobLook.extract(player, partialTicks) : null);
-		if (nano.form() == NanoForm.MOB && nano.feature(NanoFeatures.COPY_NAME)) {
-			// like the mob: no name over its head, or (a named mob) its name, shown when someone looks right at it
-			final boolean lookedAt = Minecraft.getInstance().crosshairPickEntity == player;
-			state.nameTag = lookedAt ? nano.mob().flatMap(nanotechbody.form.MobCopy::name).orElse(null) : null;
-			state.scoreText = null;
-		} else if (nano.form() == NanoForm.BLOCK || nano.form() == NanoForm.SWARM || nano.form() == NanoForm.WALL || nano.form() == NanoForm.BRIDGE
-			|| nano.blending()) {
-			state.nameTag = null;
-			state.scoreText = null;
-		} else if (nano.mimic().isPresent() && nano.feature(NanoFeatures.COPY_NAME) && state.nameTag != null) {
-			// copying someone: their name over your head too (someone with no name, like most mannequins, shows none)
-			state.nameTag = nano.mimic().get().name().map(name -> (Component) Component.literal(name)).orElse(null);
-			state.scoreText = null;
-		}
-		if (thin) {
-			state.nameTag = null;
-			state.scoreText = null;
+
+			state.setData(CloudRegistry.SUIT_GLINT, glint);
+			state.setData(CloudRegistry.SUIT_FLASH, SoakLook.flash(player, partialTicks));
+			state.setData(CloudRegistry.SUIT_COLORS, SuitColors.of(player));
+			state.setData(CloudRegistry.LOOKS, Looks.of(player));
+			nanotechbody.client.look.ThrustLook.Pose thrust = ThrustLook.update(player, partialTicks);
+			state.setData(CloudRegistry.THRUST, thrust);
+			if (thrust.posed()) {
+				state.isFallFlying = true;
+				state.fallFlyingTimeInTicks = 10.0F * (float)Math.sqrt(thrust.tilt());
+				state.shouldApplyFlyingYRot = false;
+				state.walkAnimationSpeed = 0.0F;
+				state.isCrouching = false;
+			}
+
+			state.setData(CloudRegistry.GRAPPLE, GrappleLook.update(player, partialTicks));
+			state.setData(CloudRegistry.LEAN, GrappleLook.lean(player, partialTicks));
+			nanotechbody.client.look.GrabLook.Pose grab = GrabLook.update(player, partialTicks);
+			state.setData(CloudRegistry.GRAB, grab.on() && NanoAttachments.get(player).form().bodyShaped() ? GrabLook.withHand(grab, player) : null);
+			state.setData(CloudRegistry.LANDING, LandingLook.of(player.getId(), state.walkAnimationSpeed > 0.2F));
+			state.setData(CloudRegistry.STEP, FlowEvents.step(player.getId(), player.level().getGameTime()));
+			state.setData(CloudRegistry.GAPS, FlowEvents.gaps(player.getId()));
+			float flow = FlowLook.offset(player, partialTicks);
+			state.setData(CloudRegistry.FLOW, flow != 0.0F ? flow : null);
+			state.setData(CloudRegistry.KINETIC, KineticLook.of(player));
+			if (tool.toolness() >= 0.5F) {
+				if (tool.left() && state.leftArmPose == ArmPose.EMPTY) {
+					state.leftArmPose = ArmPose.ITEM;
+				} else if (!tool.left() && state.rightArmPose == ArmPose.EMPTY) {
+					state.rightArmPose = ArmPose.ITEM;
+				}
+			}
+
+			nanotechbody.client.look.ClimbLook.Pose climb = nanotechbody.client.look.ClimbLook.Pose.NONE;
+			if (nano.form() == NanoForm.CLIMB) {
+				ClimbRules.Wall wall = ClimbRules.shown(player);
+				if (wall != null) {
+					float yaw = (float)Math.toDegrees(Math.atan2(-wall.dx(), wall.dz()));
+					double along = -wall.dz() * state.x + wall.dx() * state.z;
+					climb = new nanotechbody.client.look.ClimbLook.Pose(wall.dx(), wall.dz(), wall.surface(), (float)((state.y + along) * 2.4), yaw);
+					float headYaw = state.bodyRot + state.yRot;
+					state.bodyRot = yaw;
+					state.yRot = NanoMath.clamp(Mth.wrapDegrees(headYaw - yaw), -80.0F, 80.0F);
+				}
+			}
+
+			state.setData(CloudRegistry.CLIMB, climb);
+			state.setData(CloudRegistry.MOB, nano.form() == NanoForm.MOB ? MobLook.extract(player, partialTicks) : null);
+			if (nano.form() == NanoForm.MOB && nano.feature(262144L)) {
+				boolean lookedAt = Minecraft.getInstance().crosshairPickEntity == player;
+				state.nameTag = lookedAt ? nano.mob().flatMap(MobCopy::name).orElse(null) : null;
+				state.scoreText = null;
+			} else if (nano.form() == NanoForm.BLOCK
+				|| nano.form() == NanoForm.SWARM
+				|| nano.form() == NanoForm.WALL
+				|| nano.form() == NanoForm.BRIDGE
+				|| nano.blending()) {
+				state.nameTag = null;
+				state.scoreText = null;
+			} else if (nano.mimic().isPresent() && nano.feature(262144L) && state.nameTag != null) {
+				state.nameTag = nano.mimic().get().name().map(name -> Component.literal(name)).orElse(null);
+				state.scoreText = null;
+			}
+
+			if (thin) {
+				state.nameTag = null;
+				state.scoreText = null;
+			}
 		}
 	}
 }

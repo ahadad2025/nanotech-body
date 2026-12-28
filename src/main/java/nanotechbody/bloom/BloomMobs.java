@@ -1,6 +1,8 @@
 package nanotechbody.bloom;
 
 import nanotechbody.NanotechBody;
+import nanotechbody.Versions;
+import nanotechbody.burnt.Cinder;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityType;
 import net.minecraft.core.Registry;
@@ -10,13 +12,16 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityType.Builder;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 
 /**
  * The Nanite Bloom's life (1.19.5): the Glimmer (its fireflies), the Tumbler (a gentle frame of cubes you can tame), the
@@ -51,6 +56,16 @@ public final class BloomMobs {
 				.spawnPlacement(SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Sentry::canSpawn)
 				.defaultAttributes(Sentry::createAttributes))
 			.sized(0.9F, 1.1F).eyeHeight(0.55F).clientTrackingRange(10).notInPeaceful());
+	public static final EntityType<TameSentry> TAME_SENTRY = register(
+		"tame_sentry",
+		net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityType.Builder.<TameSentry>createMob(
+				TameSentry::new, MobCategory.MISC, mob -> mob.defaultAttributes(TameSentry::createAttributes)
+			)
+			.sized(0.9F, 1.1F)
+			.eyeHeight(0.55F)
+			.clientTrackingRange(16)
+			.fireImmune()
+	);
 
 	/** (1.24.0) The Bloom's grazer. */
 	public static final EntityType<Bloomback> BLOOMBACK = register("bloomback",
@@ -73,13 +88,20 @@ public final class BloomMobs {
 	public static final Item TUMBLER_SPAWN_EGG = egg("tumbler_spawn_egg", TUMBLER);
 	public static final Item SHARDLING_SPAWN_EGG = egg("shardling_spawn_egg", SHARDLING);
 	public static final Item SENTRY_SPAWN_EGG = egg("sentry_spawn_egg", SENTRY);
+	public static final Item TAME_SENTRY_SPAWN_EGG = egg("tame_sentry_spawn_egg", TAME_SENTRY);
 	public static final Item BLOOMBACK_SPAWN_EGG = egg("bloomback_spawn_egg", BLOOMBACK);
 	public static final Item LURKER_SPAWN_EGG = egg("lurker_spawn_egg", LURKER);
 
 	/** (1.28.0) One of the Bloom's own creatures (they mend in a Nanite Pool)? */
 	public static boolean bloomCreature(final Entity entity) {
-		return entity instanceof Glimmer || entity instanceof Tumbler || entity instanceof Shardling || entity instanceof Sentry
-			|| entity instanceof Bloomback || entity instanceof Lurker;
+		return entity instanceof Glimmer
+			|| entity instanceof Tumbler
+			|| entity instanceof Shardling
+			|| entity instanceof Sentry
+			|| entity instanceof TameSentry
+			|| entity instanceof Bloomback
+			|| entity instanceof Lurker
+			|| entity instanceof Cinder;
 	}
 
 	private static <T extends Entity> EntityType<T> register(final String name, final EntityType.Builder<T> builder) {
@@ -99,6 +121,7 @@ public final class BloomMobs {
 			output.accept(TUMBLER_SPAWN_EGG);
 			output.accept(SHARDLING_SPAWN_EGG);
 			output.accept(SENTRY_SPAWN_EGG);
+			output.accept(TAME_SENTRY_SPAWN_EGG);
 			output.accept(BLOOMBACK_SPAWN_EGG);
 			output.accept(LURKER_SPAWN_EGG);
 		});

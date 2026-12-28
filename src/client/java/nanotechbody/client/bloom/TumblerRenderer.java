@@ -6,7 +6,7 @@ import nanotechbody.bloom.Tumbler;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.item.ItemModelResolver;
@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemDisplayContext;
 
 /**
@@ -25,15 +26,31 @@ import net.minecraft.world.item.ItemDisplayContext;
 public final class TumblerRenderer extends MobRenderer<Tumbler, TumblerRenderer.State, TumblerRenderer.Model> {
 	private static final Identifier TEXTURE = BloomModels.texture("tumbler");
 	private static final Identifier GLOW = BloomModels.texture("tumbler_glow");
+	private static final Identifier[] FRAMES = dyed("tumbler_frame_", TEXTURE);
+	private static final Identifier[] GLOWS = dyed("tumbler_glow_", GLOW);
+	private static final Identifier KILN = BloomModels.texture("tumbler_kiln");
+	private static final Identifier KILN_GLOW = BloomModels.texture("tumbler_kiln_glow");
 	/** Its width (blocks), for the turn per distance rolled. */
 	private static final float SIZE = 0.75F;
 	private final ItemModelResolver items;
+
+	private static Identifier[] dyed(final String name, final Identifier own) {
+		Identifier[] out = new Identifier[16];
+
+		for (DyeColor color : DyeColor.values()) {
+			out[color.getId()] = color == DyeColor.CYAN ? own : BloomModels.texture(name + color.getName());
+		}
+
+		return out;
+	}
 
 	public static final class State extends LivingEntityRenderState {
 		int id;
 		float time;
 		float rolled;
 		boolean sitting;
+		int dye = -1;
+		boolean kiln;
 		final ItemStackRenderState item = new ItemStackRenderState();
 		boolean hasItem;
 	}
@@ -67,10 +84,10 @@ public final class TumblerRenderer extends MobRenderer<Tumbler, TumblerRenderer.
 		}
 	}
 
-	public TumblerRenderer(final EntityRendererProvider.Context context) {
-		super(context, new Model(context.bakeLayer(BloomModels.TUMBLER)), 0.4F);
+	public TumblerRenderer(final Context context) {
+		super(context, new TumblerRenderer.Model(context.bakeLayer(BloomModels.TUMBLER)), 0.4F);
 		this.items = context.getItemModelResolver();
-		this.addLayer(new BloomGlowLayer<>(this, state -> GLOW));
+		this.addLayer(new BloomGlowLayer<>(this, state -> state.dye >= 0 ? GLOWS[state.dye] : (state.kiln ? KILN_GLOW : GLOW)));
 	}
 
 	@Override
@@ -80,7 +97,7 @@ public final class TumblerRenderer extends MobRenderer<Tumbler, TumblerRenderer.
 
 	@Override
 	public Identifier getTextureLocation(final State state) {
-		return TEXTURE;
+		return state.kiln ? KILN : (state.dye < 0 ? TEXTURE : FRAMES[state.dye]);
 	}
 
 	@Override
@@ -90,6 +107,8 @@ public final class TumblerRenderer extends MobRenderer<Tumbler, TumblerRenderer.
 		state.time = (entity.tickCount + partial) / 20.0F;
 		state.rolled = Mth.lerp(partial, entity.rolledBefore, entity.rolled);
 		state.sitting = entity.isInSittingPose();
+		state.dye = entity.dye();
+		state.kiln = entity.kiln();
 		state.hasItem = !entity.shown().isEmpty();
 		if (state.hasItem) {
 			this.items.updateForNonLiving(state.item, entity.shown(), ItemDisplayContext.GROUND, entity);

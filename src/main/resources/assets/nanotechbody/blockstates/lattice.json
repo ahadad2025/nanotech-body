@@ -1,10 +1,871 @@
 {
   "variants": {
-    "charged=false": {
+    "charged=true,color=none": {
+      "model": "nanotechbody:block/lattice_charged"
+    },
+    "charged=false,color=none,power=0": {
       "model": "nanotechbody:block/lattice"
     },
-    "charged=true": {
+    "charged=false,color=none,power=1": {
+      "model": "nanotechbody:block/lattice_on1"
+    },
+    "charged=false,color=none,power=2": {
+      "model": "nanotechbody:block/lattice_on1"
+    },
+    "charged=false,color=none,power=3": {
+      "model": "nanotechbody:block/lattice_on1"
+    },
+    "charged=false,color=none,power=4": {
+      "model": "nanotechbody:block/lattice_on1"
+    },
+    "charged=false,color=none,power=5": {
+      "model": "nanotechbody:block/lattice_on1"
+    },
+    "charged=false,color=none,power=6": {
+      "model": "nanotechbody:block/lattice_on2"
+    },
+    "charged=false,color=none,power=7": {
+      "model": "nanotechbody:block/lattice_on2"
+    },
+    "charged=false,color=none,power=8": {
+      "model": "nanotechbody:block/lattice_on2"
+    },
+    "charged=false,color=none,power=9": {
+      "model": "nanotechbody:block/lattice_on2"
+    },
+    "charged=false,color=none,power=10": {
+      "model": "nanotechbody:block/lattice_on2"
+    },
+    "charged=false,color=none,power=11": {
+      "model": "nanotechbody:block/lattice_on3"
+    },
+    "charged=false,color=none,power=12": {
+      "model": "nanotechbody:block/lattice_on3"
+    },
+    "charged=false,color=none,power=13": {
+      "model": "nanotechbody:block/lattice_on3"
+    },
+    "charged=false,color=none,power=14": {
+      "model": "nanotechbody:block/lattice_on3"
+    },
+    "charged=false,color=none,power=15": {
+      "model": "nanotechbody:block/lattice_on3"
+    },
+    "charged=true,color=white": {
       "model": "nanotechbody:block/lattice_charged"
+    },
+    "charged=false,color=white,power=0": {
+      "model": "nanotechbody:block/lattice_white"
+    },
+    "charged=false,color=white,power=1": {
+      "model": "nanotechbody:block/lattice_white_on1"
+    },
+    "charged=false,color=white,power=2": {
+      "model": "nanotechbody:block/lattice_white_on1"
+    },
+    "charged=false,color=white,power=3": {
+      "model": "nanotechbody:block/lattice_white_on1"
+    },
+    "charged=false,color=white,power=4": {
+      "model": "nanotechbody:block/lattice_white_on1"
+    },
+    "charged=false,color=white,power=5": {
+      "model": "nanotechbody:block/lattice_white_on1"
+    },
+    "charged=false,color=white,power=6": {
+      "model": "nanotechbody:block/lattice_white_on2"
+    },
+    "charged=false,color=white,power=7": {
+      "model": "nanotechbody:block/lattice_white_on2"
+    },
+    "charged=false,color=white,power=8": {
+      "model": "nanotechbody:block/lattice_white_on2"
+    },
+    "charged=false,color=white,power=9": {
+      "model": "nanotechbody:block/lattice_white_on2"
+    },
+    "charged=false,color=white,power=10": {
+      "model": "nanotechbody:block/lattice_white_on2"
+    },
+    "charged=false,color=white,power=11": {
+      "model": "nanotechbody:block/lattice_white_on3"
+    },
+    "charged=false,color=white,power=12": {
+      "model": "nanotechbody:block/lattice_white_on3"
+    },
+    "charged=false,color=white,power=13": {
+      "model": "nanotechbody:block/lattice_white_on3"
+    },
+    "charged=false,color=white,power=14": {
+      "model": "nanotechbody:block/lattice_white_on3"
+    },
+    "charged=false,color=white,power=15": {
+      "model": "nanotechbody:block/lattice_white_on3"
+    },
+    "charged=true,color=orange": {
+      "model": "nanotechbody:block/lattice_charged"
+    },
+    "charged=false,color=orange,power=0": {
+      "model": "nanotechbody:block/lattice_orange"
+    },
+    "charged=false,color=orange,power=1": {
+      "model": "nanotechbody:block/lattice_orange_on1"
+    },
+    "charged=false,color=orange,power=2": {
+      "model": "nanotechbody:block/lattice_orange_on1"
+    },
+    "charged=false,color=orange,power=3": {
+      "model": "nanotechbody:block/lattice_orange_on1"
+    },
+    "charged=false,color=orange,power=4": {
+      "model": "nanotechbody:block/lattice_orange_on1"
+    },
+    "charged=false,color=orange,power=5": {
+      "model": "nanotechbody:block/lattice_orange_on1"
+    },
+    "charged=false,color=orange,power=6": {
+      "model": "nanotechbody:block/lattice_orange_on2"
+    },
+    "charged=false,color=orange,power=7": {
+      "model": "nanotechbody:block/lattice_orange_on2"
+    },
+    "charged=false,color=orange,power=8": {
+      "model": "nanotechbody:block/lattice_orange_on2"
+    },
+    "charged=false,color=orange,power=9": {
+      "model": "nanotechbody:block/lattice_orange_on2"
+    },
+    "charged=false,color=orange,power=10": {
+      "model": "nanotechbody:block/lattice_orange_on2"
+    },
+    "charged=false,color=orange,power=11": {
+      "model": "nanotechbody:block/lattice_orange_on3"
+    },
+    "charged=false,color=orange,power=12": {
+      "model": "nanotechbody:block/lattice_orange_on3"
+    },
+    "charged=false,color=orange,power=13": {
+      "model": "nanotechbody:block/lattice_orange_on3"
+    },
+    "charged=false,color=orange,power=14": {
+      "model": "nanotechbody:block/lattice_orange_on3"
+    },
+    "charged=false,color=orange,power=15": {
+      "model": "nanotechbody:block/lattice_orange_on3"
+    },
+    "charged=true,color=magenta": {
+      "model": "nanotechbody:block/lattice_charged"
+    },
+    "charged=false,color=magenta,power=0": {
+      "model": "nanotechbody:block/lattice_magenta"
+    },
+    "charged=false,color=magenta,power=1": {
+      "model": "nanotechbody:block/lattice_magenta_on1"
+    },
+    "charged=false,color=magenta,power=2": {
+      "model": "nanotechbody:block/lattice_magenta_on1"
+    },
+    "charged=false,color=magenta,power=3": {
+      "model": "nanotechbody:block/lattice_magenta_on1"
+    },
+    "charged=false,color=magenta,power=4": {
+      "model": "nanotechbody:block/lattice_magenta_on1"
+    },
+    "charged=false,color=magenta,power=5": {
+      "model": "nanotechbody:block/lattice_magenta_on1"
+    },
+    "charged=false,color=magenta,power=6": {
+      "model": "nanotechbody:block/lattice_magenta_on2"
+    },
+    "charged=false,color=magenta,power=7": {
+      "model": "nanotechbody:block/lattice_magenta_on2"
+    },
+    "charged=false,color=magenta,power=8": {
+      "model": "nanotechbody:block/lattice_magenta_on2"
+    },
+    "charged=false,color=magenta,power=9": {
+      "model": "nanotechbody:block/lattice_magenta_on2"
+    },
+    "charged=false,color=magenta,power=10": {
+      "model": "nanotechbody:block/lattice_magenta_on2"
+    },
+    "charged=false,color=magenta,power=11": {
+      "model": "nanotechbody:block/lattice_magenta_on3"
+    },
+    "charged=false,color=magenta,power=12": {
+      "model": "nanotechbody:block/lattice_magenta_on3"
+    },
+    "charged=false,color=magenta,power=13": {
+      "model": "nanotechbody:block/lattice_magenta_on3"
+    },
+    "charged=false,color=magenta,power=14": {
+      "model": "nanotechbody:block/lattice_magenta_on3"
+    },
+    "charged=false,color=magenta,power=15": {
+      "model": "nanotechbody:block/lattice_magenta_on3"
+    },
+    "charged=true,color=light_blue": {
+      "model": "nanotechbody:block/lattice_charged"
+    },
+    "charged=false,color=light_blue,power=0": {
+      "model": "nanotechbody:block/lattice_light_blue"
+    },
+    "charged=false,color=light_blue,power=1": {
+      "model": "nanotechbody:block/lattice_light_blue_on1"
+    },
+    "charged=false,color=light_blue,power=2": {
+      "model": "nanotechbody:block/lattice_light_blue_on1"
+    },
+    "charged=false,color=light_blue,power=3": {
+      "model": "nanotechbody:block/lattice_light_blue_on1"
+    },
+    "charged=false,color=light_blue,power=4": {
+      "model": "nanotechbody:block/lattice_light_blue_on1"
+    },
+    "charged=false,color=light_blue,power=5": {
+      "model": "nanotechbody:block/lattice_light_blue_on1"
+    },
+    "charged=false,color=light_blue,power=6": {
+      "model": "nanotechbody:block/lattice_light_blue_on2"
+    },
+    "charged=false,color=light_blue,power=7": {
+      "model": "nanotechbody:block/lattice_light_blue_on2"
+    },
+    "charged=false,color=light_blue,power=8": {
+      "model": "nanotechbody:block/lattice_light_blue_on2"
+    },
+    "charged=false,color=light_blue,power=9": {
+      "model": "nanotechbody:block/lattice_light_blue_on2"
+    },
+    "charged=false,color=light_blue,power=10": {
+      "model": "nanotechbody:block/lattice_light_blue_on2"
+    },
+    "charged=false,color=light_blue,power=11": {
+      "model": "nanotechbody:block/lattice_light_blue_on3"
+    },
+    "charged=false,color=light_blue,power=12": {
+      "model": "nanotechbody:block/lattice_light_blue_on3"
+    },
+    "charged=false,color=light_blue,power=13": {
+      "model": "nanotechbody:block/lattice_light_blue_on3"
+    },
+    "charged=false,color=light_blue,power=14": {
+      "model": "nanotechbody:block/lattice_light_blue_on3"
+    },
+    "charged=false,color=light_blue,power=15": {
+      "model": "nanotechbody:block/lattice_light_blue_on3"
+    },
+    "charged=true,color=yellow": {
+      "model": "nanotechbody:block/lattice_charged"
+    },
+    "charged=false,color=yellow,power=0": {
+      "model": "nanotechbody:block/lattice_yellow"
+    },
+    "charged=false,color=yellow,power=1": {
+      "model": "nanotechbody:block/lattice_yellow_on1"
+    },
+    "charged=false,color=yellow,power=2": {
+      "model": "nanotechbody:block/lattice_yellow_on1"
+    },
+    "charged=false,color=yellow,power=3": {
+      "model": "nanotechbody:block/lattice_yellow_on1"
+    },
+    "charged=false,color=yellow,power=4": {
+      "model": "nanotechbody:block/lattice_yellow_on1"
+    },
+    "charged=false,color=yellow,power=5": {
+      "model": "nanotechbody:block/lattice_yellow_on1"
+    },
+    "charged=false,color=yellow,power=6": {
+      "model": "nanotechbody:block/lattice_yellow_on2"
+    },
+    "charged=false,color=yellow,power=7": {
+      "model": "nanotechbody:block/lattice_yellow_on2"
+    },
+    "charged=false,color=yellow,power=8": {
+      "model": "nanotechbody:block/lattice_yellow_on2"
+    },
+    "charged=false,color=yellow,power=9": {
+      "model": "nanotechbody:block/lattice_yellow_on2"
+    },
+    "charged=false,color=yellow,power=10": {
+      "model": "nanotechbody:block/lattice_yellow_on2"
+    },
+    "charged=false,color=yellow,power=11": {
+      "model": "nanotechbody:block/lattice_yellow_on3"
+    },
+    "charged=false,color=yellow,power=12": {
+      "model": "nanotechbody:block/lattice_yellow_on3"
+    },
+    "charged=false,color=yellow,power=13": {
+      "model": "nanotechbody:block/lattice_yellow_on3"
+    },
+    "charged=false,color=yellow,power=14": {
+      "model": "nanotechbody:block/lattice_yellow_on3"
+    },
+    "charged=false,color=yellow,power=15": {
+      "model": "nanotechbody:block/lattice_yellow_on3"
+    },
+    "charged=true,color=lime": {
+      "model": "nanotechbody:block/lattice_charged"
+    },
+    "charged=false,color=lime,power=0": {
+      "model": "nanotechbody:block/lattice_lime"
+    },
+    "charged=false,color=lime,power=1": {
+      "model": "nanotechbody:block/lattice_lime_on1"
+    },
+    "charged=false,color=lime,power=2": {
+      "model": "nanotechbody:block/lattice_lime_on1"
+    },
+    "charged=false,color=lime,power=3": {
+      "model": "nanotechbody:block/lattice_lime_on1"
+    },
+    "charged=false,color=lime,power=4": {
+      "model": "nanotechbody:block/lattice_lime_on1"
+    },
+    "charged=false,color=lime,power=5": {
+      "model": "nanotechbody:block/lattice_lime_on1"
+    },
+    "charged=false,color=lime,power=6": {
+      "model": "nanotechbody:block/lattice_lime_on2"
+    },
+    "charged=false,color=lime,power=7": {
+      "model": "nanotechbody:block/lattice_lime_on2"
+    },
+    "charged=false,color=lime,power=8": {
+      "model": "nanotechbody:block/lattice_lime_on2"
+    },
+    "charged=false,color=lime,power=9": {
+      "model": "nanotechbody:block/lattice_lime_on2"
+    },
+    "charged=false,color=lime,power=10": {
+      "model": "nanotechbody:block/lattice_lime_on2"
+    },
+    "charged=false,color=lime,power=11": {
+      "model": "nanotechbody:block/lattice_lime_on3"
+    },
+    "charged=false,color=lime,power=12": {
+      "model": "nanotechbody:block/lattice_lime_on3"
+    },
+    "charged=false,color=lime,power=13": {
+      "model": "nanotechbody:block/lattice_lime_on3"
+    },
+    "charged=false,color=lime,power=14": {
+      "model": "nanotechbody:block/lattice_lime_on3"
+    },
+    "charged=false,color=lime,power=15": {
+      "model": "nanotechbody:block/lattice_lime_on3"
+    },
+    "charged=true,color=pink": {
+      "model": "nanotechbody:block/lattice_charged"
+    },
+    "charged=false,color=pink,power=0": {
+      "model": "nanotechbody:block/lattice_pink"
+    },
+    "charged=false,color=pink,power=1": {
+      "model": "nanotechbody:block/lattice_pink_on1"
+    },
+    "charged=false,color=pink,power=2": {
+      "model": "nanotechbody:block/lattice_pink_on1"
+    },
+    "charged=false,color=pink,power=3": {
+      "model": "nanotechbody:block/lattice_pink_on1"
+    },
+    "charged=false,color=pink,power=4": {
+      "model": "nanotechbody:block/lattice_pink_on1"
+    },
+    "charged=false,color=pink,power=5": {
+      "model": "nanotechbody:block/lattice_pink_on1"
+    },
+    "charged=false,color=pink,power=6": {
+      "model": "nanotechbody:block/lattice_pink_on2"
+    },
+    "charged=false,color=pink,power=7": {
+      "model": "nanotechbody:block/lattice_pink_on2"
+    },
+    "charged=false,color=pink,power=8": {
+      "model": "nanotechbody:block/lattice_pink_on2"
+    },
+    "charged=false,color=pink,power=9": {
+      "model": "nanotechbody:block/lattice_pink_on2"
+    },
+    "charged=false,color=pink,power=10": {
+      "model": "nanotechbody:block/lattice_pink_on2"
+    },
+    "charged=false,color=pink,power=11": {
+      "model": "nanotechbody:block/lattice_pink_on3"
+    },
+    "charged=false,color=pink,power=12": {
+      "model": "nanotechbody:block/lattice_pink_on3"
+    },
+    "charged=false,color=pink,power=13": {
+      "model": "nanotechbody:block/lattice_pink_on3"
+    },
+    "charged=false,color=pink,power=14": {
+      "model": "nanotechbody:block/lattice_pink_on3"
+    },
+    "charged=false,color=pink,power=15": {
+      "model": "nanotechbody:block/lattice_pink_on3"
+    },
+    "charged=true,color=gray": {
+      "model": "nanotechbody:block/lattice_charged"
+    },
+    "charged=false,color=gray,power=0": {
+      "model": "nanotechbody:block/lattice_gray"
+    },
+    "charged=false,color=gray,power=1": {
+      "model": "nanotechbody:block/lattice_gray_on1"
+    },
+    "charged=false,color=gray,power=2": {
+      "model": "nanotechbody:block/lattice_gray_on1"
+    },
+    "charged=false,color=gray,power=3": {
+      "model": "nanotechbody:block/lattice_gray_on1"
+    },
+    "charged=false,color=gray,power=4": {
+      "model": "nanotechbody:block/lattice_gray_on1"
+    },
+    "charged=false,color=gray,power=5": {
+      "model": "nanotechbody:block/lattice_gray_on1"
+    },
+    "charged=false,color=gray,power=6": {
+      "model": "nanotechbody:block/lattice_gray_on2"
+    },
+    "charged=false,color=gray,power=7": {
+      "model": "nanotechbody:block/lattice_gray_on2"
+    },
+    "charged=false,color=gray,power=8": {
+      "model": "nanotechbody:block/lattice_gray_on2"
+    },
+    "charged=false,color=gray,power=9": {
+      "model": "nanotechbody:block/lattice_gray_on2"
+    },
+    "charged=false,color=gray,power=10": {
+      "model": "nanotechbody:block/lattice_gray_on2"
+    },
+    "charged=false,color=gray,power=11": {
+      "model": "nanotechbody:block/lattice_gray_on3"
+    },
+    "charged=false,color=gray,power=12": {
+      "model": "nanotechbody:block/lattice_gray_on3"
+    },
+    "charged=false,color=gray,power=13": {
+      "model": "nanotechbody:block/lattice_gray_on3"
+    },
+    "charged=false,color=gray,power=14": {
+      "model": "nanotechbody:block/lattice_gray_on3"
+    },
+    "charged=false,color=gray,power=15": {
+      "model": "nanotechbody:block/lattice_gray_on3"
+    },
+    "charged=true,color=light_gray": {
+      "model": "nanotechbody:block/lattice_charged"
+    },
+    "charged=false,color=light_gray,power=0": {
+      "model": "nanotechbody:block/lattice_light_gray"
+    },
+    "charged=false,color=light_gray,power=1": {
+      "model": "nanotechbody:block/lattice_light_gray_on1"
+    },
+    "charged=false,color=light_gray,power=2": {
+      "model": "nanotechbody:block/lattice_light_gray_on1"
+    },
+    "charged=false,color=light_gray,power=3": {
+      "model": "nanotechbody:block/lattice_light_gray_on1"
+    },
+    "charged=false,color=light_gray,power=4": {
+      "model": "nanotechbody:block/lattice_light_gray_on1"
+    },
+    "charged=false,color=light_gray,power=5": {
+      "model": "nanotechbody:block/lattice_light_gray_on1"
+    },
+    "charged=false,color=light_gray,power=6": {
+      "model": "nanotechbody:block/lattice_light_gray_on2"
+    },
+    "charged=false,color=light_gray,power=7": {
+      "model": "nanotechbody:block/lattice_light_gray_on2"
+    },
+    "charged=false,color=light_gray,power=8": {
+      "model": "nanotechbody:block/lattice_light_gray_on2"
+    },
+    "charged=false,color=light_gray,power=9": {
+      "model": "nanotechbody:block/lattice_light_gray_on2"
+    },
+    "charged=false,color=light_gray,power=10": {
+      "model": "nanotechbody:block/lattice_light_gray_on2"
+    },
+    "charged=false,color=light_gray,power=11": {
+      "model": "nanotechbody:block/lattice_light_gray_on3"
+    },
+    "charged=false,color=light_gray,power=12": {
+      "model": "nanotechbody:block/lattice_light_gray_on3"
+    },
+    "charged=false,color=light_gray,power=13": {
+      "model": "nanotechbody:block/lattice_light_gray_on3"
+    },
+    "charged=false,color=light_gray,power=14": {
+      "model": "nanotechbody:block/lattice_light_gray_on3"
+    },
+    "charged=false,color=light_gray,power=15": {
+      "model": "nanotechbody:block/lattice_light_gray_on3"
+    },
+    "charged=true,color=cyan": {
+      "model": "nanotechbody:block/lattice_charged"
+    },
+    "charged=false,color=cyan,power=0": {
+      "model": "nanotechbody:block/lattice_cyan"
+    },
+    "charged=false,color=cyan,power=1": {
+      "model": "nanotechbody:block/lattice_cyan_on1"
+    },
+    "charged=false,color=cyan,power=2": {
+      "model": "nanotechbody:block/lattice_cyan_on1"
+    },
+    "charged=false,color=cyan,power=3": {
+      "model": "nanotechbody:block/lattice_cyan_on1"
+    },
+    "charged=false,color=cyan,power=4": {
+      "model": "nanotechbody:block/lattice_cyan_on1"
+    },
+    "charged=false,color=cyan,power=5": {
+      "model": "nanotechbody:block/lattice_cyan_on1"
+    },
+    "charged=false,color=cyan,power=6": {
+      "model": "nanotechbody:block/lattice_cyan_on2"
+    },
+    "charged=false,color=cyan,power=7": {
+      "model": "nanotechbody:block/lattice_cyan_on2"
+    },
+    "charged=false,color=cyan,power=8": {
+      "model": "nanotechbody:block/lattice_cyan_on2"
+    },
+    "charged=false,color=cyan,power=9": {
+      "model": "nanotechbody:block/lattice_cyan_on2"
+    },
+    "charged=false,color=cyan,power=10": {
+      "model": "nanotechbody:block/lattice_cyan_on2"
+    },
+    "charged=false,color=cyan,power=11": {
+      "model": "nanotechbody:block/lattice_cyan_on3"
+    },
+    "charged=false,color=cyan,power=12": {
+      "model": "nanotechbody:block/lattice_cyan_on3"
+    },
+    "charged=false,color=cyan,power=13": {
+      "model": "nanotechbody:block/lattice_cyan_on3"
+    },
+    "charged=false,color=cyan,power=14": {
+      "model": "nanotechbody:block/lattice_cyan_on3"
+    },
+    "charged=false,color=cyan,power=15": {
+      "model": "nanotechbody:block/lattice_cyan_on3"
+    },
+    "charged=true,color=purple": {
+      "model": "nanotechbody:block/lattice_charged"
+    },
+    "charged=false,color=purple,power=0": {
+      "model": "nanotechbody:block/lattice_purple"
+    },
+    "charged=false,color=purple,power=1": {
+      "model": "nanotechbody:block/lattice_purple_on1"
+    },
+    "charged=false,color=purple,power=2": {
+      "model": "nanotechbody:block/lattice_purple_on1"
+    },
+    "charged=false,color=purple,power=3": {
+      "model": "nanotechbody:block/lattice_purple_on1"
+    },
+    "charged=false,color=purple,power=4": {
+      "model": "nanotechbody:block/lattice_purple_on1"
+    },
+    "charged=false,color=purple,power=5": {
+      "model": "nanotechbody:block/lattice_purple_on1"
+    },
+    "charged=false,color=purple,power=6": {
+      "model": "nanotechbody:block/lattice_purple_on2"
+    },
+    "charged=false,color=purple,power=7": {
+      "model": "nanotechbody:block/lattice_purple_on2"
+    },
+    "charged=false,color=purple,power=8": {
+      "model": "nanotechbody:block/lattice_purple_on2"
+    },
+    "charged=false,color=purple,power=9": {
+      "model": "nanotechbody:block/lattice_purple_on2"
+    },
+    "charged=false,color=purple,power=10": {
+      "model": "nanotechbody:block/lattice_purple_on2"
+    },
+    "charged=false,color=purple,power=11": {
+      "model": "nanotechbody:block/lattice_purple_on3"
+    },
+    "charged=false,color=purple,power=12": {
+      "model": "nanotechbody:block/lattice_purple_on3"
+    },
+    "charged=false,color=purple,power=13": {
+      "model": "nanotechbody:block/lattice_purple_on3"
+    },
+    "charged=false,color=purple,power=14": {
+      "model": "nanotechbody:block/lattice_purple_on3"
+    },
+    "charged=false,color=purple,power=15": {
+      "model": "nanotechbody:block/lattice_purple_on3"
+    },
+    "charged=true,color=blue": {
+      "model": "nanotechbody:block/lattice_charged"
+    },
+    "charged=false,color=blue,power=0": {
+      "model": "nanotechbody:block/lattice_blue"
+    },
+    "charged=false,color=blue,power=1": {
+      "model": "nanotechbody:block/lattice_blue_on1"
+    },
+    "charged=false,color=blue,power=2": {
+      "model": "nanotechbody:block/lattice_blue_on1"
+    },
+    "charged=false,color=blue,power=3": {
+      "model": "nanotechbody:block/lattice_blue_on1"
+    },
+    "charged=false,color=blue,power=4": {
+      "model": "nanotechbody:block/lattice_blue_on1"
+    },
+    "charged=false,color=blue,power=5": {
+      "model": "nanotechbody:block/lattice_blue_on1"
+    },
+    "charged=false,color=blue,power=6": {
+      "model": "nanotechbody:block/lattice_blue_on2"
+    },
+    "charged=false,color=blue,power=7": {
+      "model": "nanotechbody:block/lattice_blue_on2"
+    },
+    "charged=false,color=blue,power=8": {
+      "model": "nanotechbody:block/lattice_blue_on2"
+    },
+    "charged=false,color=blue,power=9": {
+      "model": "nanotechbody:block/lattice_blue_on2"
+    },
+    "charged=false,color=blue,power=10": {
+      "model": "nanotechbody:block/lattice_blue_on2"
+    },
+    "charged=false,color=blue,power=11": {
+      "model": "nanotechbody:block/lattice_blue_on3"
+    },
+    "charged=false,color=blue,power=12": {
+      "model": "nanotechbody:block/lattice_blue_on3"
+    },
+    "charged=false,color=blue,power=13": {
+      "model": "nanotechbody:block/lattice_blue_on3"
+    },
+    "charged=false,color=blue,power=14": {
+      "model": "nanotechbody:block/lattice_blue_on3"
+    },
+    "charged=false,color=blue,power=15": {
+      "model": "nanotechbody:block/lattice_blue_on3"
+    },
+    "charged=true,color=brown": {
+      "model": "nanotechbody:block/lattice_charged"
+    },
+    "charged=false,color=brown,power=0": {
+      "model": "nanotechbody:block/lattice_brown"
+    },
+    "charged=false,color=brown,power=1": {
+      "model": "nanotechbody:block/lattice_brown_on1"
+    },
+    "charged=false,color=brown,power=2": {
+      "model": "nanotechbody:block/lattice_brown_on1"
+    },
+    "charged=false,color=brown,power=3": {
+      "model": "nanotechbody:block/lattice_brown_on1"
+    },
+    "charged=false,color=brown,power=4": {
+      "model": "nanotechbody:block/lattice_brown_on1"
+    },
+    "charged=false,color=brown,power=5": {
+      "model": "nanotechbody:block/lattice_brown_on1"
+    },
+    "charged=false,color=brown,power=6": {
+      "model": "nanotechbody:block/lattice_brown_on2"
+    },
+    "charged=false,color=brown,power=7": {
+      "model": "nanotechbody:block/lattice_brown_on2"
+    },
+    "charged=false,color=brown,power=8": {
+      "model": "nanotechbody:block/lattice_brown_on2"
+    },
+    "charged=false,color=brown,power=9": {
+      "model": "nanotechbody:block/lattice_brown_on2"
+    },
+    "charged=false,color=brown,power=10": {
+      "model": "nanotechbody:block/lattice_brown_on2"
+    },
+    "charged=false,color=brown,power=11": {
+      "model": "nanotechbody:block/lattice_brown_on3"
+    },
+    "charged=false,color=brown,power=12": {
+      "model": "nanotechbody:block/lattice_brown_on3"
+    },
+    "charged=false,color=brown,power=13": {
+      "model": "nanotechbody:block/lattice_brown_on3"
+    },
+    "charged=false,color=brown,power=14": {
+      "model": "nanotechbody:block/lattice_brown_on3"
+    },
+    "charged=false,color=brown,power=15": {
+      "model": "nanotechbody:block/lattice_brown_on3"
+    },
+    "charged=true,color=green": {
+      "model": "nanotechbody:block/lattice_charged"
+    },
+    "charged=false,color=green,power=0": {
+      "model": "nanotechbody:block/lattice_green"
+    },
+    "charged=false,color=green,power=1": {
+      "model": "nanotechbody:block/lattice_green_on1"
+    },
+    "charged=false,color=green,power=2": {
+      "model": "nanotechbody:block/lattice_green_on1"
+    },
+    "charged=false,color=green,power=3": {
+      "model": "nanotechbody:block/lattice_green_on1"
+    },
+    "charged=false,color=green,power=4": {
+      "model": "nanotechbody:block/lattice_green_on1"
+    },
+    "charged=false,color=green,power=5": {
+      "model": "nanotechbody:block/lattice_green_on1"
+    },
+    "charged=false,color=green,power=6": {
+      "model": "nanotechbody:block/lattice_green_on2"
+    },
+    "charged=false,color=green,power=7": {
+      "model": "nanotechbody:block/lattice_green_on2"
+    },
+    "charged=false,color=green,power=8": {
+      "model": "nanotechbody:block/lattice_green_on2"
+    },
+    "charged=false,color=green,power=9": {
+      "model": "nanotechbody:block/lattice_green_on2"
+    },
+    "charged=false,color=green,power=10": {
+      "model": "nanotechbody:block/lattice_green_on2"
+    },
+    "charged=false,color=green,power=11": {
+      "model": "nanotechbody:block/lattice_green_on3"
+    },
+    "charged=false,color=green,power=12": {
+      "model": "nanotechbody:block/lattice_green_on3"
+    },
+    "charged=false,color=green,power=13": {
+      "model": "nanotechbody:block/lattice_green_on3"
+    },
+    "charged=false,color=green,power=14": {
+      "model": "nanotechbody:block/lattice_green_on3"
+    },
+    "charged=false,color=green,power=15": {
+      "model": "nanotechbody:block/lattice_green_on3"
+    },
+    "charged=true,color=red": {
+      "model": "nanotechbody:block/lattice_charged"
+    },
+    "charged=false,color=red,power=0": {
+      "model": "nanotechbody:block/lattice_red"
+    },
+    "charged=false,color=red,power=1": {
+      "model": "nanotechbody:block/lattice_red_on1"
+    },
+    "charged=false,color=red,power=2": {
+      "model": "nanotechbody:block/lattice_red_on1"
+    },
+    "charged=false,color=red,power=3": {
+      "model": "nanotechbody:block/lattice_red_on1"
+    },
+    "charged=false,color=red,power=4": {
+      "model": "nanotechbody:block/lattice_red_on1"
+    },
+    "charged=false,color=red,power=5": {
+      "model": "nanotechbody:block/lattice_red_on1"
+    },
+    "charged=false,color=red,power=6": {
+      "model": "nanotechbody:block/lattice_red_on2"
+    },
+    "charged=false,color=red,power=7": {
+      "model": "nanotechbody:block/lattice_red_on2"
+    },
+    "charged=false,color=red,power=8": {
+      "model": "nanotechbody:block/lattice_red_on2"
+    },
+    "charged=false,color=red,power=9": {
+      "model": "nanotechbody:block/lattice_red_on2"
+    },
+    "charged=false,color=red,power=10": {
+      "model": "nanotechbody:block/lattice_red_on2"
+    },
+    "charged=false,color=red,power=11": {
+      "model": "nanotechbody:block/lattice_red_on3"
+    },
+    "charged=false,color=red,power=12": {
+      "model": "nanotechbody:block/lattice_red_on3"
+    },
+    "charged=false,color=red,power=13": {
+      "model": "nanotechbody:block/lattice_red_on3"
+    },
+    "charged=false,color=red,power=14": {
+      "model": "nanotechbody:block/lattice_red_on3"
+    },
+    "charged=false,color=red,power=15": {
+      "model": "nanotechbody:block/lattice_red_on3"
+    },
+    "charged=true,color=black": {
+      "model": "nanotechbody:block/lattice_charged"
+    },
+    "charged=false,color=black,power=0": {
+      "model": "nanotechbody:block/lattice_black"
+    },
+    "charged=false,color=black,power=1": {
+      "model": "nanotechbody:block/lattice_black_on1"
+    },
+    "charged=false,color=black,power=2": {
+      "model": "nanotechbody:block/lattice_black_on1"
+    },
+    "charged=false,color=black,power=3": {
+      "model": "nanotechbody:block/lattice_black_on1"
+    },
+    "charged=false,color=black,power=4": {
+      "model": "nanotechbody:block/lattice_black_on1"
+    },
+    "charged=false,color=black,power=5": {
+      "model": "nanotechbody:block/lattice_black_on1"
+    },
+    "charged=false,color=black,power=6": {
+      "model": "nanotechbody:block/lattice_black_on2"
+    },
+    "charged=false,color=black,power=7": {
+      "model": "nanotechbody:block/lattice_black_on2"
+    },
+    "charged=false,color=black,power=8": {
+      "model": "nanotechbody:block/lattice_black_on2"
+    },
+    "charged=false,color=black,power=9": {
+      "model": "nanotechbody:block/lattice_black_on2"
+    },
+    "charged=false,color=black,power=10": {
+      "model": "nanotechbody:block/lattice_black_on2"
+    },
+    "charged=false,color=black,power=11": {
+      "model": "nanotechbody:block/lattice_black_on3"
+    },
+    "charged=false,color=black,power=12": {
+      "model": "nanotechbody:block/lattice_black_on3"
+    },
+    "charged=false,color=black,power=13": {
+      "model": "nanotechbody:block/lattice_black_on3"
+    },
+    "charged=false,color=black,power=14": {
+      "model": "nanotechbody:block/lattice_black_on3"
+    },
+    "charged=false,color=black,power=15": {
+      "model": "nanotechbody:block/lattice_black_on3"
     }
   }
 }

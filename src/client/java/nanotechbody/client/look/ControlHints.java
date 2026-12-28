@@ -1,19 +1,39 @@
 package nanotechbody.client.look;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import nanotechbody.NanotechBody;
 import nanotechbody.Txt;
+import nanotechbody.base.Domes;
+import nanotechbody.beacon.NanoBeacon;
+import nanotechbody.bloom.Bloom;
+import nanotechbody.client.NanoAdvancements;
 import nanotechbody.client.NanoInput;
 import nanotechbody.client.NanoSettings;
+import nanotechbody.client.PowerWheel;
+import nanotechbody.client.seed.SeedClient;
+import nanotechbody.client.water.WaterClient;
 import nanotechbody.form.DecoyRules;
+import nanotechbody.form.EnergyRules;
+import nanotechbody.form.FormRules;
+import nanotechbody.form.InsideKind;
 import nanotechbody.form.KineticRules;
+import nanotechbody.form.LatticeRideRules;
 import nanotechbody.form.NanoAttachments;
 import nanotechbody.form.NanoFeatures;
 import nanotechbody.form.NanoForm;
 import nanotechbody.form.NanoState;
 import nanotechbody.form.NanoTools;
+import nanotechbody.form.RiptideRules;
 import nanotechbody.form.SizeRules;
+import nanotechbody.form.SuitEnchants;
+import nanotechbody.form.ThrustRules;
+import nanotechbody.form.Upgrades;
+import nanotechbody.form.Upgrades.Track;
+import nanotechbody.item.NanoItems;
+import nanotechbody.server.SuitEnchanting;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.DeltaTracker;
@@ -23,7 +43,17 @@ import net.minecraft.client.Options;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Control hints: while you're in a form, a short list in the top-left corner of what your keys do in it right now,
@@ -623,72 +653,66 @@ public final class ControlHints {
 	}
 
 	private static void draw(final GuiGraphicsExtractor graphics, final DeltaTracker delta) {
-		final Minecraft minecraft = Minecraft.getInstance();
-		final LocalPlayer player = minecraft.player;
-		// (the whole HUD, this included, is left out when it's hidden with F1)
-		// (nor while the power wheel is open: it shows everything itself)
-		if (player == null || !NanoInput.worldHasMod() || minecraft.debugEntries.isOverlayVisible()
-			|| minecraft.gui.screen() instanceof nanotechbody.client.PowerWheel) {
-			return;
-		}
-		if (minecraft.gui.screen() == null) {
-			ScanPulse.drawLook(graphics, player); // (what a lit ore box you look at holds: not a hint, so always)
-		}
-		if (!NanoSettings.hints) {
-			return;
-		}
-		final NanoState state = NanoAttachments.get(player);
-		// a one-time note (1.9.0), in the hints' place for a few seconds
-		final Notices.Notice notice = Notices.current(minecraft);
-		if (notice != null) {
-			drawNotice(graphics, minecraft.font, notice, state.suited() ? 30 : 6);
-			return;
-		}
-		if (!state.absorbed()) {
-			// before your nanites (1.11.0): once you're on the way (copper, Seed Nanites, a nanite mob), what it's all for
-			if (nanotechbody.client.NanoAdvancements.done("root") && !NanoInput.MENU_KEY.isUnbound() && !carriesNanites(player)) {
-				final String goal = Txt.s("hint.goal_nanites", "Your goal: craft Nanites (press %s)", key(NanoInput.MENU_KEY));
-				final int y = 6;
-				graphics.fill(3, y - 3, 6 + minecraft.font.width(goal) + 3, y + 10, 0x70000000);
-				graphics.text(minecraft.font, goal, 6, y, TITLE, true);
+		if (!SentryView.draw(graphics)) {
+			Minecraft minecraft = Minecraft.getInstance();
+			LocalPlayer player = minecraft.player;
+			if (player != null && NanoInput.worldHasMod() && !minecraft.debugEntries.isOverlayVisible() && !(minecraft.gui.screen() instanceof PowerWheel)) {
+				if (minecraft.gui.screen() == null) {
+					ScanPulse.drawLook(graphics, player);
+				}
+
+				if (NanoSettings.hints) {
+					NanoState state = NanoAttachments.get(player);
+					Notices.Notice notice = Notices.current(minecraft);
+					if (notice != null) {
+						drawNotice(graphics, minecraft.font, notice, state.suited() ? 30 : 6);
+					} else if (!state.absorbed()) {
+						if (NanoAdvancements.done("root") && !NanoInput.MENU_KEY.isUnbound() && !carriesNanites(player)) {
+							String goal = Txt.s("hint.goal_nanites", "Your goal: craft Nanites (press %s)", new Object[]{key(NanoInput.MENU_KEY)});
+							int y = 6;
+							graphics.fill(3, 3, 6 + minecraft.font.width(goal) + 3, 16, 1879048192);
+							graphics.text(minecraft.font, goal, 6, 6, -8394497, true);
+						}
+					} else if (state.feature(1L)) {
+						StringBuilder title = new StringBuilder();
+						List<ControlHints.Line> lines = lines(player, state, minecraft.options, title);
+						Font font = minecraft.font;
+						if (lines.isEmpty()) {
+							shownBefore = "";
+							FirstSteps.draw(graphics, font, state.suited() ? 30 : 6);
+						} else {
+							int width = font.width(title.toString());
+
+							for (ControlHints.Line line : lines) {
+								width = Math.max(width, font.width(line.keys() + "  " + line.does()));
+							}
+
+							int x = 6;
+							int y = state.suited() ? 30 : 6;
+							int height = 11 + lines.size() * 10;
+							String said = title + lines.toString();
+							if (!said.equals(shownBefore)) {
+								shownBefore = said;
+								shownSince = System.currentTimeMillis();
+							}
+
+							float age = (float)(System.currentTimeMillis() - shownSince) / 1000.0F;
+							float seen = age < 8.0F ? 1.0F : Math.max(0.6F, 1.0F - (age - 8.0F) / 2.0F);
+							graphics.fill(3, y - 3, 6 + width + 3, y + height, (int)(88.0F * seen) << 24);
+							graphics.text(font, title.toString(), 6, y, faded(-8394497, seen), true);
+							int row = y + 12;
+
+							for (ControlHints.Line line : lines) {
+								graphics.text(font, line.keys(), 6, row, faded(-1, seen), true);
+								graphics.text(font, line.does(), 6 + font.width(line.keys() + "  "), row, faded(-4668212, seen), true);
+								row += 10;
+							}
+
+							FirstSteps.draw(graphics, font, y + height + 6);
+						}
+					}
+				}
 			}
-			return;
 		}
-		if (!state.feature(NanoFeatures.MASTER)) {
-			return;
-		}
-		final StringBuilder title = new StringBuilder();
-		final List<Line> lines = lines(player, state, minecraft.options, title);
-		final Font font = minecraft.font;
-		if (lines.isEmpty()) {
-			shownBefore = ""; // (back again later, it starts bright)
-			FirstSteps.draw(graphics, font, state.suited() ? 30 : 6); // (the first-steps checklist, 1.11.0: in the box's place)
-			return;
-		}
-		int width = font.width(title.toString());
-		for (Line line : lines) {
-			width = Math.max(width, font.width(line.keys() + "  " + line.does()));
-		}
-		final int x = 6;
-		// (below the suit's visor corner when you're suited up)
-		final int y = state.suited() ? 30 : 6;
-		final int height = 11 + lines.size() * 10;
-		// (1.17.0) lighter, and once it's said the same thing for a while it fades back, so it covers less of the view
-		final String said = title + lines.toString();
-		if (!said.equals(shownBefore)) {
-			shownBefore = said;
-			shownSince = System.currentTimeMillis();
-		}
-		final float age = (System.currentTimeMillis() - shownSince) / 1000.0F;
-		final float seen = age < SETTLE ? 1.0F : Math.max(FADED, 1.0F - (age - SETTLE) / 2.0F);
-		graphics.fill(x - 3, y - 3, x + width + 3, y + height, (int) (0x58 * seen) << 24);
-		graphics.text(font, title.toString(), x, y, faded(TITLE, seen), true);
-		int row = y + 12;
-		for (Line line : lines) {
-			graphics.text(font, line.keys(), x, row, faded(KEY, seen), true);
-			graphics.text(font, line.does(), x + font.width(line.keys() + "  "), row, faded(TEXT, seen), true);
-			row += 10;
-		}
-		FirstSteps.draw(graphics, font, y + height + 6); // (the first-steps checklist, 1.11.0: under the box)
 	}
 }

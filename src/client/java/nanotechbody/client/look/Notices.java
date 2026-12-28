@@ -141,7 +141,7 @@ public final class Notices {
 			return;
 		}
 		NanoSettings.markShown(NanoSettings.Once.SCAN_KEY);
-		show(Txt.s("notice.scan.title", "The scan's colours"), scanKey(), 10.0F);
+		show(Txt.s("notice.scan.title", "The scan's colors", new Object[0]), scanKey(), 10.0F);
 	}
 
 	/** The scan's colour key, line by line. */

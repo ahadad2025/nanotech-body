@@ -211,7 +211,10 @@ public final class NaniteMobs {
 		if (!rolls(reason) || !canBe(mob) || rate <= 0) {
 			return; // (no value: a mob made some other way stays undecided, and plain)
 		}
-		final double chance = chance(mob, accessor) * rate / 100.0;
+		// (1.33.0) what a spawner makes in a stronghold with nanites in its walls: as in the Bloom
+		final double here = reason == EntitySpawnReason.SPAWNER && nanotechbody.world.WiredStronghold.near(accessor.getLevel(), mob.blockPosition())
+			? Math.max(BLOOM, chance(mob, accessor)) : chance(mob, accessor);
+		final double chance = here * rate / 100.0;
 		set(mob, mob.getRandom().nextDouble() < chance);
 	}
 

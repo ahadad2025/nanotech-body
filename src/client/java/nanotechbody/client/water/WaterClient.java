@@ -4,8 +4,13 @@ import java.util.ArrayList;
 import java.util.List;
 import nanotechbody.Txt;
 import nanotechbody.client.NanoInput;
+import nanotechbody.client.cloud.CloudRegistry;
+import nanotechbody.client.look.DecoyStream;
+import nanotechbody.client.seed.SeedClient;
 import nanotechbody.net.NanoPayloads;
 import nanotechbody.water.HeldWater;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import org.jspecify.annotations.Nullable;
@@ -28,10 +33,18 @@ public final class WaterClient {
 	/** Right- or left-click still held from what it last did here: held, it doesn't do the next thing too. */
 	private static boolean useHeld;
 	private static boolean attackHeld;
+	private static final int CUBES = 90;
+	private static int since;
 
 	public static void init() {
-		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER,
-			HeldWater.TYPE, HeldWaterRenderer::new);
+		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, HeldWater.TYPE, HeldWaterRenderer::new);
+		HeldWater.letGo = water -> {
+			float x = (float)water.getX();
+			float y = (float)water.getY();
+			float z = (float)water.getZ();
+			CloudRegistry.decoyBack(water.ownerId(), x, y, z, false);
+			DecoyStream.start(water.ownerId(), x, y, z, false, 90);
+	};
 	}
 
 	/** The water you hold now (yours, floating where you look), or null. */
@@ -53,6 +66,17 @@ public final class WaterClient {
 		if (!minecraft.options.keyAttack.isDown()) {
 			attackHeld = false;
 		}
+
+		HeldWater water = HeldWater.SEEN.isEmpty() ? null : holding(minecraft);
+		if (water != null && water.gathering()) {
+			if (minecraft.options.keyUse.isDown()) {
+				useHeld = true;
+			}
+
+			if ((NanoInput.WATER_KEY.isDown() || minecraft.options.keyUse.isDown()) && ++since % 4 == 0) {
+				send(69);
+			}
+		}
 		while (NanoInput.WATER_KEY.consumeClick()) {
 			if (minecraft.player != null && minecraft.gui.screen() == null) {
 				send(NanoPayloads.Action.WATER_GATHER);
@@ -65,10 +89,15 @@ public final class WaterClient {
 		if (holding(minecraft) == null) {
 			return false;
 		}
+
 		if (!useHeld) {
-			send(NanoPayloads.Action.WATER_SET);
+			if (!holding(minecraft).gathering()) {
+				send(38);
+			}
+
 			useHeld = true;
 		}
+
 		return true;
 	}
 
@@ -113,18 +142,53 @@ public final class WaterClient {
 		final HeldWater water = holding(minecraft);
 		if (water == null) {
 			return null;
-		}
+		} else {
 		final String use = minecraft.options.keyUse.getTranslatedKeyMessage().getString();
 		final String attack = minecraft.options.keyAttack.getTranslatedKeyMessage().getString();
 		final String crouch = minecraft.options.keyShift.getTranslatedKeyMessage().getString();
 		final List<String[]> lines = new ArrayList<>();
+			if (water.gathering()) {
+				lines.add(
+					new String[]{
+						NanoInput.WATER_KEY.isUnbound() ? use : NanoInput.WATER_KEY.getTranslatedKeyMessage().getString(),
+						Txt.s("hint.water.more", "hold it for more", new Object[0])
+					}
+				);
+				return new SeedClient.Hint(
+					water.rain()
+						? Txt.s("hint.water.gathering_rain", "Gathering the rain", new Object[0])
+						: Txt.s("hint.water.gathering_sea", "Gathering the sea", new Object[0]),
+					lines
+				);
+			} else {
 		lines.add(new String[] {use, Txt.s("hint.water.set", "set it where it floats")});
 		lines.add(new String[] {attack, Txt.s("hint.water.throw", "throw it")});
 		lines.add(new String[] {crouch + " + " + attack, Txt.s("hint.water.let_go", "let it go")});
 		lines.add(new String[] {Txt.s("hint.seed.mouse_wheel", "Scroll"), Txt.s("hint.seed.nearer_farther", "nearer / farther")});
-		lines.add(new String[] {crouch + " + " + Txt.s("hint.seed.mouse_wheel", "Scroll"), Txt.s("hint.water.stretch", "stretch / squash")});
+		lines.add(new String[] {
+						crouch
+							+ " + "
+							+ minecraft.options.keyUp.getTranslatedKeyMessage().getString()
+							+ "/"
+							+ minecraft.options.keyLeft.getTranslatedKeyMessage().getString()
+							+ "/"
+							+ minecraft.options.keyDown.getTranslatedKeyMessage().getString()
+							+ "/"
+							+ minecraft.options.keyRight.getTranslatedKeyMessage().getString(),
+						Txt.s("hint.water.pull", "pull it into shape", new Object[0])
+					}
+				);
+				lines.add(
+					new String[]{
+						crouch + " + " + minecraft.options.keyJump.getTranslatedKeyMessage().getString(), Txt.s("hint.water.tall", "pull it up", new Object[0])
+					}
+				);
+				lines.add(
+					new String[]{crouch + " + " + Txt.s("hint.seed.mouse_wheel", "Scroll"), Txt.s("hint.water.stretch", "stretch / squash")});
 		final String title = water.rain() ? Txt.s("hint.water.holding_rain", "Holding rain water: %s", water.shape().title())
 			: Txt.s("hint.water.holding_sea", "Holding sea water: %s", water.shape().title());
 		return new nanotechbody.client.seed.SeedClient.Hint(title, lines);
+	}
+		}
 	}
 }

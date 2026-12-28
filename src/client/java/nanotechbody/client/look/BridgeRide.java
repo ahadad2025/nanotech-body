@@ -1,5 +1,6 @@
 package nanotechbody.client.look;
 
+import nanotechbody.NanoMath;
 import java.util.List;
 import nanotechbody.client.NanoInput;
 import nanotechbody.client.NanoSettings;

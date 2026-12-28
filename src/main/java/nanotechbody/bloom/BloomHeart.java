@@ -3,13 +3,15 @@ package nanotechbody.bloom;
 import com.mojang.serialization.MapCodec;
 import java.util.Optional;
 import nanotechbody.NanotechBody;
-import net.minecraft.core.BlockPos;
+import nanotechbody.world.DryLand;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.Structure.GenerationContext;
+import net.minecraft.world.level.levelgen.structure.Structure.GenerationStub;
+import net.minecraft.world.level.levelgen.structure.Structure.StructureSettings;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 
@@ -34,15 +36,11 @@ public class BloomHeart extends Structure {
 
 	@Override
 	protected Optional<GenerationStub> findGenerationPoint(final GenerationContext context) {
-		final ChunkPos chunk = context.chunkPos();
-		final int x = chunk.getMiddleBlockX();
-		final int z = chunk.getMiddleBlockZ();
-		final int surface = context.chunkGenerator().getFirstFreeHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState());
-		final int floor = context.chunkGenerator().getFirstFreeHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, context.heightAccessor(), context.randomState());
-		if (surface != floor || surface <= context.chunkGenerator().getSeaLevel()) {
-			return Optional.empty();
-		}
-		return Optional.of(new GenerationStub(new BlockPos(x, surface, z), pieces -> pieces.addPiece(new BloomHeartPiece(context.random(), x, surface, z))));
+		ChunkPos chunk = context.chunkPos();
+		int x = chunk.getMiddleBlockX();
+		int z = chunk.getMiddleBlockZ();
+		return DryLand.near(context, x, z, 10)
+			.map(at -> new GenerationStub(at, pieces -> pieces.addPiece(new BloomHeartPiece(context.random(), at.getX(), at.getY(), at.getZ()))));
 	}
 
 	@Override

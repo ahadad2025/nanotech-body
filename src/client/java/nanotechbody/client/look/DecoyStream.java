@@ -3,14 +3,15 @@ package nanotechbody.client.look;
 import nanotechbody.NanoMath;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
+import nanotechbody.client.NanoSettings;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -49,6 +50,7 @@ public final class DecoyStream {
 		final float[] delay = new float[CUBES];
 		final float[] time = new float[CUBES];
 		final float[] curl = new float[CUBES];
+		int cubes = 260;
 		double lastX;
 		double lastY;
 		double lastZ;
@@ -86,24 +88,29 @@ public final class DecoyStream {
 
 	/** A decoy came back: its cubes set off from where it was (world position, about its middle). */
 	public static void start(final int ownerId, final float x, final float y, final float z, final boolean torn) {
-		final Minecraft minecraft = Minecraft.getInstance();
-		if (minecraft.level == null) {
-			return;
-		}
-		final Entity owner = minecraft.level.getEntity(ownerId);
-		final double distance = owner != null ? Math.sqrt(owner.distanceToSqr(x, y, z)) : 10.0;
-		final Flight flight = new Flight(ownerId, x, y, z, torn, secondsNow(), distance, RANDOM);
-		if (owner != null) {
-			flight.lastX = owner.getX();
-			flight.lastY = owner.getY();
-			flight.lastZ = owner.getZ();
-		} else {
-			flight.lastX = x;
-			flight.lastY = y - 1.0;
-			flight.lastZ = z;
-		}
-		synchronized (FLIGHTS) {
-			FLIGHTS.add(flight);
+		start(ownerId, x, y, z, torn, 260);
+	}
+
+	public static void start(final int ownerId, final float x, final float y, final float z, final boolean torn, final int cubes) {
+		Minecraft minecraft = Minecraft.getInstance();
+		if (minecraft.level != null) {
+			Entity owner = minecraft.level.getEntity(ownerId);
+			double distance = owner != null ? Math.sqrt(owner.distanceToSqr(x, y, z)) : 10.0;
+			DecoyStream.Flight flight = new DecoyStream.Flight(ownerId, x, y, z, torn, secondsNow(), distance, RANDOM);
+			flight.cubes = Math.min(260, cubes);
+			if (owner != null) {
+				flight.lastX = owner.getX();
+				flight.lastY = owner.getY();
+				flight.lastZ = owner.getZ();
+			} else {
+				flight.lastX = x;
+				flight.lastY = y - 1.0;
+				flight.lastZ = z;
+			}
+
+			synchronized (FLIGHTS) {
+				FLIGHTS.add(flight);
+			}
 		}
 	}
 
@@ -123,121 +130,131 @@ public final class DecoyStream {
 
 	/** Draws every stream in flight (the world's own pass, so it shows wherever the camera is). */
 	public static void draw(final LevelSubmitContext context) {
-		final List<Flight> flights;
+		List<DecoyStream.Flight> flights;
 		synchronized (FLIGHTS) {
 			if (FLIGHTS.isEmpty()) {
 				return;
 			}
+
 			flights = new ArrayList<>(FLIGHTS);
 		}
-		final Minecraft minecraft = Minecraft.getInstance();
-		if (minecraft.level == null || !nanotechbody.client.NanoSettings.glow) {
+
+		Minecraft minecraft = Minecraft.getInstance();
+		if (minecraft.level != null && NanoSettings.glow) {
+			float now = secondsNow();
+			float partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+			Vec3 eye = minecraft.gameRenderer.mainCamera().position();
+			List<DecoyStream.Flight> done = new ArrayList<>();
+			List<float[]> cubes = new ArrayList<>();
+
+			for (DecoyStream.Flight flight : flights) {
+				float t = now - flight.startSeconds;
+				Entity owner = minecraft.level.getEntity(flight.ownerId);
+				float size = owner instanceof LivingEntity living ? living.getScale() : 1.0F;
+				if (owner != null) {
+					Vec3 at = owner.getPosition(partial);
+					flight.lastX = at.x;
+					flight.lastY = at.y;
+					flight.lastZ = at.z;
+				}
+
+				boolean ownView = minecraft.options.getCameraType().isFirstPerson()
+					&& minecraft.getCameraEntity() != null
+					&& minecraft.getCameraEntity().getId() == flight.ownerId;
+				double toX = flight.lastX - flight.fromX;
+				double toZ = flight.lastZ - flight.fromZ;
+				double across = Math.sqrt(toX * toX + toZ * toZ) + 0.001;
+				float sideX = (float)(-toZ / across);
+				float sideZ = (float)(toX / across);
+				boolean any = false;
+
+				for (int i = 0; i < flight.cubes; i++) {
+					float u = (t - flight.delay[i]) / flight.time[i];
+					if (!(u >= 1.0F)) {
+						any = true;
+						float k = Math.max(0.0F, u);
+						float home = smooth(k * 1.15F - 0.1F);
+						float out = Mth.sin(NanoMath.clamp(k * 1.6F, 0.0F, 1.0F) * (float) Math.PI) * (flight.torn ? 1.0F : 0.6F);
+						float curl = Mth.sin(k * (float) Math.PI) * flight.curl[i] * (float)Math.min(2.5, across * 0.12);
+						double sx = flight.fromX + flight.start[i * 3];
+						double sy = flight.fromY + flight.start[i * 3 + 1];
+						double sz = flight.fromZ + flight.start[i * 3 + 2];
+						double ex = flight.lastX + flight.land[i * 3] * size;
+						double ey = flight.lastY + flight.land[i * 3 + 1] * size * (ownView ? 0.65F : 1.0F);
+						double ez = flight.lastZ + flight.land[i * 3 + 2] * size;
+						double x = sx + (ex - sx) * home + flight.burst[i * 3] * out + sideX * curl;
+						double y = sy + (ey - sy) * home + flight.burst[i * 3 + 1] * out + Mth.sin(k * (float) Math.PI) * 0.6;
+						double z = sz + (ez - sz) * home + flight.burst[i * 3 + 2] * out + sideZ * curl;
+						double cx = x - eye.x;
+						double cy = y - eye.y;
+						double cz = z - eye.z;
+						float near = NanoMath.clamp((float)(Math.sqrt(cx * cx + cy * cy + cz * cz) - 0.5) / 1.6F, 0.0F, 1.0F);
+						float light = (u < 0.0F ? 0.5F : 1.0F) * (1.0F - smooth((k - 0.8F) / 0.2F)) * near;
+						if (!(light < 0.02F)) {
+							cubes.add(
+								new float[]{
+									(float)(x - eye.x),
+									(float)(y - eye.y),
+									(float)(z - eye.z),
+									light,
+									(float)((ex - sx) / Math.max(0.2F, flight.time[i])),
+									(float)((ey - sy) / Math.max(0.2F, flight.time[i])),
+									(float)((ez - sz) / Math.max(0.2F, flight.time[i])),
+									near
+								}
+							);
+						}
+					}
+				}
+
+				if (!any && t > 0.0F) {
+					done.add(flight);
+				}
+			}
+
+			if (!done.isEmpty()) {
+				synchronized (FLIGHTS) {
+					FLIGHTS.removeAll(done);
+				}
+			}
+
+			if (!cubes.isEmpty()) {
+				PoseStack poseStack = context.poseStack();
+				context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+					Matrix4f m = pose.pose();
+					Vector3f center = new Vector3f();
+					Vector3f tail = new Vector3f();
+					Vector3f axis = new Vector3f();
+					float[] axes = new float[9];
+
+					for (float[] cube : cubes) {
+						m.transformPosition(cube[0], cube[1], cube[2], center);
+						float half = 0.04F * cube[7];
+
+						for (int j = 0; j < 3; j++) {
+							m.transformDirection(j == 0 ? half : 0.0F, j == 1 ? half : 0.0F, j == 2 ? half : 0.0F, axis);
+							axes[j * 3] = axis.x;
+							axes[j * 3 + 1] = axis.y;
+							axes[j * 3 + 2] = axis.z;
+						}
+
+						int color = Glow.color(0.85F * cube[3], 0.55F);
+						Glow.box(buffer, center.x, center.y, center.z, axes, color);
+						float speed = (float)Math.sqrt(cube[4] * cube[4] + cube[5] * cube[5] + cube[6] * cube[6]);
+						if (speed > 3.0F) {
+							float back = Math.min(0.9F, speed * 0.04F) * cube[7] / speed;
+							m.transformPosition(cube[0] - cube[4] * back, cube[1] - cube[5] * back, cube[2] - cube[6] * back, tail);
+							int head = Glow.color(0.45F * cube[3], 0.3F);
+							Glow.streak(buffer, center.x, center.y, center.z, tail.x, tail.y, tail.z, half * 2.4F, head, Glow.clear(head));
+						}
+					}
+				});
+			}
+		} else {
 			synchronized (FLIGHTS) {
 				FLIGHTS.clear();
 			}
-			return;
 		}
-		final float now = secondsNow();
-		final float partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-		final Vec3 eye = minecraft.gameRenderer.mainCamera().position();
-		final List<Flight> done = new ArrayList<>();
-		final List<float[]> cubes = new ArrayList<>();
-		for (Flight flight : flights) {
-			final float t = now - flight.startSeconds;
-			// where the player is now (they may be on the move), or where they were last seen
-			final Entity owner = minecraft.level.getEntity(flight.ownerId);
-			// (a giant, or a tiny you, is landed on all over)
-			final float size = owner instanceof net.minecraft.world.entity.LivingEntity living ? living.getScale() : 1.0F;
-			if (owner != null) {
-				final Vec3 at = owner.getPosition(partial);
-				flight.lastX = at.x;
-				flight.lastY = at.y;
-				flight.lastZ = at.z;
-			}
-			// coming back to you in first person: they land on your body below your eyes (and fade out as they reach you)
-			final boolean ownView = minecraft.options.getCameraType().isFirstPerson() && minecraft.getCameraEntity() != null
-				&& minecraft.getCameraEntity().getId() == flight.ownerId;
-			final double toX = flight.lastX - flight.fromX;
-			final double toZ = flight.lastZ - flight.fromZ;
-			final double across = Math.sqrt(toX * toX + toZ * toZ) + 1.0E-3;
-			// sideways to the way home, for the curl
-			final float sideX = (float) (-toZ / across);
-			final float sideZ = (float) (toX / across);
-			boolean any = false;
-			for (int i = 0; i < CUBES; i++) {
-				final float u = (t - flight.delay[i]) / flight.time[i];
-				if (u >= 1.0F) {
-					continue;
-				}
-				any = true;
-				final float k = Math.max(0.0F, u);
-				final float home = smooth(k * 1.15F - 0.1F);
-				final float out = Mth.sin(NanoMath.clamp(k * 1.6F, 0.0F, 1.0F) * Mth.PI) * (flight.torn ? 1.0F : 0.6F);
-				final float curl = Mth.sin(k * Mth.PI) * flight.curl[i] * (float) Math.min(2.5, across * 0.12);
-				final double sx = flight.fromX + flight.start[i * 3];
-				final double sy = flight.fromY + flight.start[i * 3 + 1];
-				final double sz = flight.fromZ + flight.start[i * 3 + 2];
-				final double ex = flight.lastX + flight.land[i * 3] * size;
-				final double ey = flight.lastY + flight.land[i * 3 + 1] * size * (ownView ? 0.65F : 1.0F);
-				final double ez = flight.lastZ + flight.land[i * 3 + 2] * size;
-				final double x = sx + (ex - sx) * home + flight.burst[i * 3] * out + sideX * curl;
-				final double y = sy + (ey - sy) * home + flight.burst[i * 3 + 1] * out + Mth.sin(k * Mth.PI) * 0.6;
-				final double z = sz + (ez - sz) * home + flight.burst[i * 3 + 2] * out + sideZ * curl;
-				// brightest mid-flight, fading as it lands, and gone right in front of the camera (no giant boxes on screen)
-				final double cx = x - eye.x;
-				final double cy = y - eye.y;
-				final double cz = z - eye.z;
-				// (they shrink as well as fade the last stretch toward the camera: from your own eyes they're coming into
-				// you, and never fill the view)
-				final float near = NanoMath.clamp((float) (Math.sqrt(cx * cx + cy * cy + cz * cz) - 0.5) / 1.6F, 0.0F, 1.0F);
-				final float light = (u < 0.0F ? 0.5F : 1.0F) * (1.0F - smooth((k - 0.8F) / 0.2F)) * near;
-				if (light < 0.02F) {
-					continue;
-				}
-				cubes.add(new float[] {(float) (x - eye.x), (float) (y - eye.y), (float) (z - eye.z), light,
-					(float) ((ex - sx) / Math.max(0.2F, flight.time[i])), (float) ((ey - sy) / Math.max(0.2F, flight.time[i])),
-					(float) ((ez - sz) / Math.max(0.2F, flight.time[i])), near});
-			}
-			if (!any && t > 0.0F) {
-				done.add(flight);
-			}
-		}
-		if (!done.isEmpty()) {
-			synchronized (FLIGHTS) {
-				FLIGHTS.removeAll(done);
-			}
-		}
-		if (cubes.isEmpty()) {
-			return;
-		}
-		final PoseStack poseStack = context.poseStack();
-		context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
-			final Matrix4f m = pose.pose();
-			final Vector3f center = new Vector3f();
-			final Vector3f tail = new Vector3f();
-			final Vector3f axis = new Vector3f();
-			final float[] axes = new float[9];
-			for (float[] cube : cubes) {
-				m.transformPosition(cube[0], cube[1], cube[2], center);
-				final float half = HALF * cube[7];
-				for (int j = 0; j < 3; j++) {
-					m.transformDirection(j == 0 ? half : 0.0F, j == 1 ? half : 0.0F, j == 2 ? half : 0.0F, axis);
-					axes[j * 3] = axis.x;
-					axes[j * 3 + 1] = axis.y;
-					axes[j * 3 + 2] = axis.z;
-				}
-				final int color = Glow.color(0.85F * cube[3], 0.55F);
-				Glow.box(buffer, center.x, center.y, center.z, axes, color);
-				// a short streak behind it, the way it's going
-				final float speed = (float) Math.sqrt(cube[4] * cube[4] + cube[5] * cube[5] + cube[6] * cube[6]);
-				if (speed > 3.0F) {
-					final float back = Math.min(0.9F, speed * 0.04F) * cube[7] / speed;
-					m.transformPosition(cube[0] - cube[4] * back, cube[1] - cube[5] * back, cube[2] - cube[6] * back, tail);
-					final int head = Glow.color(0.45F * cube[3], 0.3F);
-					Glow.streak(buffer, center.x, center.y, center.z, tail.x, tail.y, tail.z, half * 2.4F, head, Glow.clear(head));
-				}
-			}
-		});
 	}
 
 	/** Gone with the world. */

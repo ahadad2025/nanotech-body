@@ -1,0 +1,28 @@
+{
+  "parent": "nanotechbody:nanotech/into_the_bloom",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nanotechbody:burnt_sentry"
+    },
+    "title": {
+      "translate": "nanotechbody.advancement.lights_back_on"
+    },
+    "description": {
+      "translate": "nanotechbody.advancement.lights_back_on.desc"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 10
+  }
+}

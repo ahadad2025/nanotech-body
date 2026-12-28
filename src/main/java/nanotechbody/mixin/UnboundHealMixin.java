@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public abstract class UnboundHealMixin {
 	@ModifyVariable(method = "heal", at = @At("HEAD"), argsOnly = true)
 	private float nanotech$unbound(final float amount) {
-		if (amount <= 0.0F || !((Object) this instanceof Player player) || player.level().isClientSide()) {
+		if (amount <= 0.0F || !((Object) ((Object) this) instanceof Player player) || player.level().isClientSide()) {
 			return amount;
 		}
 		return amount * nanotechbody.hive.HiveRules.healing(player);

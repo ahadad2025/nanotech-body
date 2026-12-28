@@ -8,6 +8,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type;
 import net.minecraft.resources.Identifier;
 
 /** What the world and a player's game tell each other about seeded blocks and water. */
@@ -125,6 +126,8 @@ public final class SeedPayloads {
 		 * player's entity id): a ring of light runs out across the wall from there.
 		 */
 		public static final int WALL_STRUCK = 25;
+		/** (1.33.0) Lattice taking a part in (state: the lattice it was until now): see LatticeTakeIn. */
+		public static final int TAKEN_IN = 26;
 		public static final Type<Effect> TYPE = new Type<>(id("seed_effect"));
 		public static final StreamCodec<ByteBuf, Effect> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, Effect::kind,
@@ -139,9 +142,46 @@ public final class SeedPayloads {
 		}
 	}
 
+	public record Gate(boolean open, long[] spots, int[] states, long[] into, byte[] steps) implements CustomPacketPayload {
+		public static final Type<SeedPayloads.Gate> TYPE = new Type<>(SeedPayloads.id("seed_gate"));
+		public static final StreamCodec<FriendlyByteBuf, SeedPayloads.Gate> CODEC = StreamCodec.of((buf, gate) -> {
+			buf.writeBoolean(gate.open);
+			buf.writeVarInt(gate.spots.length);
+
+			for (int i = 0; i < gate.spots.length; i++) {
+				buf.writeLong(gate.spots[i]);
+				buf.writeVarInt(gate.states[i]);
+				buf.writeLong(gate.into[i]);
+				buf.writeByte(gate.steps[i]);
+			}
+		}, buf -> {
+			boolean open = buf.readBoolean();
+			int count = Math.min(buf.readVarInt(), 4096);
+			long[] spots = new long[count];
+			int[] states = new int[count];
+			long[] into = new long[count];
+			byte[] steps = new byte[count];
+
+			for (int i = 0; i < count; i++) {
+				spots[i] = buf.readLong();
+				states[i] = buf.readVarInt();
+				into[i] = buf.readLong();
+				steps[i] = buf.readByte();
+			}
+
+			return new SeedPayloads.Gate(open, spots, states, into, steps);
+		});
+
+		@Override
+		public Type<SeedPayloads.Gate> type() {
+			return TYPE;
+		}
+	}
+
 	public static void register() {
 		PayloadTypeRegistry.clientboundPlay().register(Near.TYPE, Near.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Effect.TYPE, Effect.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(SeedPayloads.Gate.TYPE, SeedPayloads.Gate.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Act.TYPE, Act.CODEC);
 	}
 }

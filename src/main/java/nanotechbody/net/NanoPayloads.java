@@ -1,15 +1,23 @@
 package nanotechbody.net;
 
+import java.util.List;
 import nanotechbody.NanotechBody;
+import nanotechbody.form.Markers.Marker;
+import nanotechbody.pickup.PickupFilter;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Messages from a player's game to the world (client to server). The server always
@@ -143,6 +151,9 @@ public final class NanoPayloads {
 		public static final int YANK_PULL = 65;
 		public static final int UNYANK = 66;
 		public static final int YANK_HOLD = 67;
+		public static final int GRAPPLE_PULLS = 68;
+		public static final int WATER_MORE = 69;
+		public static final int STEP_BACK = 70;
 
 		public static final Type<Action> TYPE = new Type<>(id("action"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Action> CODEC =

@@ -1,6 +1,6 @@
 # Nanotech Body
 
-A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4**, 26.3 and 1.21.1, and for **NeoForge** on 26.3 and 1.21.1. Your body becomes a cloud of tiny cubes, one for every pixel of your skin, and they reshape into whatever you need: wings, jets, a ball, a wall, a bridge, armor, a copy of a mob or a block, and more. And with **Seed Nanites**, the blocks and water around you can be nanite too: lift them, carry them, throw them, walk through your own walls and across your own ponds. It's inspired by the "nanotech body" edits on TikTok.
+A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.4.1), 26.3 and 1.21.1, and for **NeoForge** on 26.3 and 1.21.1. Your body becomes a cloud of tiny cubes, one for every pixel of your skin, and they reshape into whatever you need: wings, jets, a ball, a wall, a bridge, armor, a copy of a mob or a block, and more. And with **Seed Nanites**, the blocks and water around you can be nanite too: lift them, carry them, throw them, walk through your own walls and across your own ponds. It's inspired by the "nanotech body" edits on TikTok.
 
 - **Download:** [Nanotech Body on CurseForge](https://www.curseforge.com/minecraft/mc-mods/nanotech-body), or [the latest release here on GitHub](https://github.com/ahadad2025/nanotech-body/releases/latest). Pick the file for your Minecraft version and loader (Fabric for 26.4, 26.3 or 1.21.1, or NeoForge for 26.3 or 1.21.1) and put it in your `mods` folder.
 - **Needs:** for Minecraft 26.4, Fabric Loader 0.20.1 or newer and Fabric API 0.169.2 or newer; for 26.3, Fabric Loader 0.19.3 or newer and Fabric API 0.166.2 or newer; for 1.21.1, Fabric Loader 0.19.3 or newer and Fabric API 0.116.0 or newer; on NeoForge, NeoForge 26.3.0.119 or newer for 26.3, or 21.1.268 or newer for 1.21.1 (no Fabric API). The game brings its own Java (25, or 21 for 1.21.1)
@@ -47,9 +47,10 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4**, 26.3 and 1.21
 | Kinetic charge | Take hits, then crouch and punch (or pick it on the power wheel) | Hits you soak up come back out as a blast |
 | Decoy | Press H | A running copy of you that monsters chase instead |
 | Giant and tiny | Press J (crouch + J for tiny) | A see-through giant two and a half times as tall, or a mini you |
-| Flow over rough ground | By itself | Walk up a block without jumping and run up two (or jump at it): forests and mountains go like plains |
+| Flow over rough ground | By itself | Walk up a block without jumping, and pour up a ledge two blocks high by walking straight at it (from 1.33.0; running or jumping at it does too): forests and mountains go like plains |
 | Slip through | Walk into bars, a fence, leaves or any gap | Your cubes stream through to the other side: bars, fences, leaves, doors with holes, and any gap a block leaves (a slab or a stair you can see past, the sliver round a chest, a cauldron's legs) |
-| Swarm shot | Punch a far mob with an empty hand | A ball of your nanites locks on, stings it for a second as a tiny swarm (2 hearts in all) and flies back to you, bringing anything lying there. No cooldown: up to 5 out at once |
+| Swarm shot | Punch a far mob with an empty hand | A ball of your nanites flies up to 192 blocks (from 1.33.0; it was 32), locks on, stings it for a second as a tiny swarm (2 hearts in all) and flies back to you, bringing anything lying there. No cooldown: up to 5 out at once. From 1.33.0 a punch sends it at end crystals too, between the bars of their cages, and it shoots down shulker bullets and turns fireballs round. Past 32 blocks only what's right under your crosshair counts |
+| Step back | ` (the key above Tab) or the power wheel, once you've beaten the Echo | From 1.33.0. Back to where you were four seconds ago: the place, and the fall you were in, not your health. 30 energy, then 8 seconds of rest (see The Lost Signal) |
 | Arrows pass through | By itself | An arrow opens a hole in your cubes, flies on through and out the other side, and the hole closes behind it (suit on or off; not as a ball or a disguise). Tridents, Tracker Arrows and Nanite Arrows still hit |
 | Seed Nanites | Use the item on a block or on water | Lift, carry, set down, pour and throw what you put them in, or grow a crop (see below) |
 | Take things in | Hold crouch and press N with a tool, a weapon, a shield, a shulker box, an elytra or a lightning rod in your hand (or pick Take it in on the power wheel) | It goes into your nanites, and your empty hand uses it (see What's inside you below) |
@@ -379,8 +380,57 @@ From 1.19.5. The nanites that got away from the camps kept building, and in plac
 
 ## The Deep Bloom
 From 1.28.0. Under and around the Nanite Bloom, its caves: floors of Bloom Moss with Cube Blooms on them, ceilings of **Bloomstone** (stone shot through with tiny glowing cubes) hung with glowing **Glimroots**, columns of Lattice, and Nanite Pools in the floor, in a blue-green haze. Lurkers lie in wait on its floors, Nanite Swarms make their home there and Glimmers drift through it, and it holds more redstone and more large copper veins than other caves. On the surface, a lattice tree whose roots of Lattice reach all the way down marks one, as an azalea tree marks lush caves (as a swarm, you can ride those roots down). `/locate biome nanotechbody:deep_bloom` finds the nearest.
-- **Nanite Pools:** knee-deep pools of loose, glowing nanites. You wade through them slower; standing in one, the nanites in you refill twice as fast, and the Bloom's creatures and nanite mobs mend in them. Scoop one up with an empty bucket (a **Bucket of Nanites**) and pour it out wherever you like
+- **Nanite Pools:** knee-deep pools of loose, glowing nanites. You wade through them slower; standing in one, the nanites in you refill twice as fast, and the Bloom's creatures and nanite mobs mend in them. Scoop one up with an empty bucket (a **Bucket of Nanites**) and pour it out wherever you like. From 1.33.0 they run when they're poured out: three blocks far, thick and slow like honey, over the nearest edge and down. It's all out of one bucket, so only where you poured it can you scoop it up again
 - **Nightbloom,** a music disc (its label: CLDE — Nightbloom): an original, slow and moody track (2:24), made for the Bloom: strings, piano, a slow beat and the Bloom's own chimes (see Music)
+
+## The Burnt Bloom
+From 1.33.0, in the Nether: nanites that got too hot. A biome of black **slagcrust** with glowing cracks, burnt spires and floating lumps of slag.
+- **Cinders** (hostile) look like one of those lumps until you come within five blocks (two if you sneak). Then they spring open and throw slag that sticks and burns. Something cold (a snowball, water) cracks them: for three seconds they can't throw
+- **Hot Slag:** throw it, or burn it in a furnace, as good as coal
+- **Kiln Tumblers:** the Tumblers down there have become furnaces. Tame one with iron nuggets, and it smelts what it carries as it goes
+- **The Broken Smelter,** its chimneys still smoking, with the **Heat Coil** in its chest. Take the coil into your nanites, and what your bare hand digs comes out smelted, as a furnace would make it: iron from iron ore, stone from cobblestone, glass from sand. Each costs a little energy. There's a switch for it on the power wheel
+
+![The Burnt Bloom in the Nether: burnt spires and slag with glowing cracks](https://raw.githubusercontent.com/ahadad2025/nanotech-body/main/media/burnt-bloom.jpg)
+
+![A lump of slag springs open: a Cinder, and it throws](https://raw.githubusercontent.com/ahadad2025/nanotech-body/main/media/cinder.gif)
+
+## The Lost Signal
+From 1.33.0, far out on the End's islands: a pale plate over the void where something keeps building a house and losing it again. Step onto it, and an **Echo** rises.
+- It stands across the middle from you and does what you did **four seconds ago**: your steps, your blows, your shots
+- It has 60 hearts, and no blow (nor half a second of them) takes more than a tenth of its life. At two thirds of its life a second Echo comes, two seconds behind you. At one third comes a third, and that one does what you do as you do it. Each stands in its own quarter, and while a new one gathers, nothing hurts them
+- It drops a **Stray Memory.** Take it into your nanites, and you can **step back** to where you were four seconds ago
+
+![An Echo rises across the middle of the Lost Signal](https://raw.githubusercontent.com/ahadad2025/nanotech-body/main/media/echo-rises.gif)
+
+![Off the edge of the plate, and four seconds back again](https://raw.githubusercontent.com/ahadad2025/nanotech-body/main/media/step-back.gif)
+
+## Somebody was here before you
+From 1.33.0. Whoever left the abandoned camps followed the nanites, and left four **torn pages** behind:
+1. **Mended Portals** (Overworld and Nether): ruined portals with lattice where the obsidian is missing. Charge it, by lightning on its rod or with a lever, and the portal works for as long as there's a signal
+2. **Burnt Camps** in the Nether
+3. **Strongholds:** every second one has nanites in its walls and in its locks. Wires of lattice run through it, its iron doors open when you step on the light before them, there are more eyes in the portal's frame, its spawners make nanite mobs, and a burnt-out Sentry stands in the portal room
+4. **The Last Camp,** on the End's islands. Reading its page is the end of the trail, and an advancement
+
+![Lightning charges a Mended Portal, and it opens](https://raw.githubusercontent.com/ahadad2025/nanotech-body/main/media/mended-portal.gif)
+
+![The Last Camp on the End's islands, with the page on its lectern](https://raw.githubusercontent.com/ahadad2025/nanotech-body/main/media/last-camp.jpg)
+
+## Lattice as redstone
+From 1.33.0:
+- **One line:** up to 256 pieces of Lattice that touch carry a redstone signal and lose nothing on it, up and down too. Dye them, and they only join their own color, so lines can run side by side
+- **Parts go inside:** right-click Lattice with a repeater, comparator, redstone torch, observer or copper bulb. Your nanites take it apart and draw it in, and it works from inside
+- **Gates without a piston:** Lattice with a signal opens every block with Seed Nanites in it that it touches, and the blocks that touch those: any size and any shape, for everybody
+- **Strands:** two lightning rods on Lattice that point at each other, up to 24 blocks apart, are joined by a strand of nanites that carries the signal. Whoever walks through it cuts it
+- **Portals:** with a signal on it, Lattice stands in for missing obsidian in a Nether portal
+- **Charge and look:** the kinetic blast let go at Lattice charges its line, up to a minute. A scan at Lattice shows its whole line through walls, with the signal on it
+- **Gadgets take part:** the Sentry Eye's signal is stronger the nearer something is (8 blocks), a signal puts a Moss Trap to sleep, calls Tumblers home to their Cube Cache, and starts and stops a Nanite Digger
+- **A Sentry of your own:** burnt-out Sentries lie in the Burnt Bloom and in burnt camps, wired strongholds and some chests. Set one on Lattice with a signal, and after a while it wakes and belongs to the first one it sees. Right-click it, walk its round, right-click it again. It tells you who comes into its light and where, and its Lattice gives a signal meanwhile. **Through your Sentry** on the power wheel looks through its lens from anywhere, and goes from one of yours to the next
+
+![A lever on lattice opens a whole gate of blocks](https://raw.githubusercontent.com/ahadad2025/nanotech-body/main/media/lattice-gate.gif)
+
+![Lattice takes a repeater apart and draws it in](https://raw.githubusercontent.com/ahadad2025/nanotech-body/main/media/lattice-takes-in.gif)
+
+![Your own Sentry sees a zombie, and the lamps on its lattice light up](https://raw.githubusercontent.com/ahadad2025/nanotech-body/main/media/own-sentry.gif)
 
 ## Music
 From 1.32.1. Five original songs, all of them made for this mod.
@@ -462,8 +512,11 @@ Everything is on the powers screen's Look tab (I).
 - **Suited up, your forms are made of the suit** (from 1.19.0): a shield wall, a ball, a swarm, the glider and the rest wear the suit's plate color instead of your skin's (a block or a mob you copy still looks like it). From 1.20.0 they have its lights too, in its light color: the shield wall a frame of light and a seam at every block, the bridge lit edges and a beam every 2 blocks, the ball a band and a ring that roll with it. Every hit on the shield wall sends a ring of light out across it from where the blow, shot or blast came from. From 1.21.0 the swarm has the suit's lights too (about one cube in eight, pulsing as a slow wave runs through the cloud, and the end of its tail glows as it flies), a suited superhero landing sends a ring of the suit's light racing out across the ground, the suit's lights all come up together once it has formed, with a wave of light running out over it from the chest, and sparks are in the suit's light color while you're suited.
 - **The look settings** only change what you see: the cube body, form names, shimmer, glow, close-up detail, the climbing view, the bridge wave view, the flight time left, the swarm shot's aiming mark, the ball's trail, the sky view, the threat arrows and their ping, the visor's clock, cube hands, cube armor, cube size, quality (Lowest, Low, Normal or High: fewer cubes on slower computers) and cube mannequins. "Tap the wheel key" switches off the quick tap that repeats your last power. "Wheel keeps your pick" (from 1.16.1, off unless you switch it on) keeps the last power you pointed at picked when the pointer leaves it. Control hints in the top-left corner list what your keys do in the form you're in.
 
+## Bedrock Edition
+Nanotech Body is on Bedrock too (26.70 or newer), with the same powers, creatures and places, as a file of its own: on [its own CurseForge page](https://www.curseforge.com/minecraft-bedrock/addons/nanotech-body), or as the `.mcaddon` under [Releases](https://github.com/ahadad2025/nanotech-body/releases) here. Its files are in the branch [`bedrock`](https://github.com/ahadad2025/nanotech-body/tree/bedrock).
+
 ## Coming later
-Nanotech Body for **Bedrock Edition**, and for more **older Java versions** (1.20.1 is next).
+More **older Java versions** (1.20.1 is next).
 
 ## Compatibility
 - Tested with Sodium, Iris (with shaders) and Mod Menu, on both of the graphics modes 26.4 and 26.3 have (OpenGL and Vulkan): on 26.4, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 22.0.0 (a release candidate), all out the same week as 26.4; on 26.3, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 21.0.2; on 1.21.1, Sodium 0.6.13 and 0.8.15 with Iris 1.8.8 and 1.8.14
@@ -509,9 +562,26 @@ Nanotech Body is open source under the MIT license (see the LICENSE file): you'r
 NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 
 ## How it was made
-The idea and design are the author's own. The code, pictures, sounds and music were made with the help of Claude, an AI assistant (Claude composed the songs: CLDE on their labels is Claude).
+The idea and design are the author's own. The code, pictures, sounds and music were made with the help of Claude, an AI assistant (Claude composed the songs: CLDE on their labels is Claude). The sound effects are mixed from recordings in the public domain (CC0).
 
 ## Version history
+### 1.33.0: the Nether, the End, and Lattice as redstone
+- **New: the Burnt Bloom,** a biome in the Nether, with Cinders, Kiln Tumblers, Hot Slag, and the Broken Smelter with the Heat Coil
+- **New: the Lost Signal,** out on the End's islands, and the Echo that does what you did four seconds ago. Beat it, and you can **step back** four seconds yourself
+- **New: four torn pages to follow,** through Mended Portals, Burnt Camps and strongholds with nanites in their walls, to a last camp in the End
+- **New: Lattice is redstone.** Pieces that touch are one line, in 16 colors. Repeaters, comparators, redstone torches, observers and copper bulbs go inside it, it opens walls of your blocks without a piston, lightning rods on it join by a strand, and it stands in for missing obsidian in a portal
+- **New: a Sentry of your own,** woken on charged Lattice, with a round you show it and a lens you can look through
+- **The swarm shot** reaches 192 blocks (it was 32) and flies faster on long ways. A punch sends it at end crystals too, even in their cages, and it shoots down shulker bullets and turns fireballs round
+- **Gathered water** comes to you drop by drop, the more the longer you hold. Pull it into any shape; there's a new one, the beam
+- **The grapple arm** stays out of the way: with a chest, a door, a villager or a boat in reach, right-click is always for that. Four small corners show the hold before you press
+- **The climber** goes round corners and round ledges over your head, and no second press of jump kicks you off any more
+- **Your cubes pour up ledges two blocks high** when you walk at them, and crawl into gaps up to two blocks up
+- **Nanite Pools run** when they're poured out, and tamed **Tumblers take any dye**
+- **Copied blocks are lit like real ones,** corner by corner, in their biome's own color, and copies of nanite mobs look like nanite mobs
+- **Every sound is new,** mixed from real recordings
+- Fixed: the suit's mask, gauntlets and lights went missing while your cubes were loose; The Unbound could be led out of its arena; camps and Bloom Hearts could stand in water; what you'd thrown away yourself came right back; on NeoForge 1.21.1 the energy bar was never drawn
+- Ten new advancements, and everything in all the languages
+
 ### 1.32.3
 - **Choosing what your nanites pick up works with the mouse again** (Nanites tab, What your nanites pick up...): click or drag with a brush to leave things alone or turn them into energy, right-click to change one back. Since 1.19.5 those clicks did nothing
 - **Files for Minecraft 1.21.1,** on Fabric and on NeoForge: the same mod with everything in it, except what that version of the game doesn't have (spears, copper tools and armor, creakings, happy ghasts, copper golems and nautiluses)
@@ -669,7 +739,7 @@ The idea and design are the author's own. The code, pictures, sounds and music w
 - **No bed? The Recall Tonic takes you to your base:** when you've never slept in a bed, or yours is broken or blocked, it puts you back together at your base, as near its middle as there's room, on the ground (the biggest base, if you have more than one, in the world you're in first). From the Nether too. No bed and no base: the world's spawn, as before, and the tonic says which. The scan's home points at your base then too
 - **Nanites jump:** when a nanite mob dies, a third of the time its nanites leave its body and fly into another mob within 8 blocks (never someone's pet), which is a nanite mob from then on
 - **Fixed:** the Handbook and two power descriptions still sent you to the Inside you page for upgrades and junk (they've had their own pages since 1.18.0)
-- **Coming later:** Bedrock Edition, and older Java versions (planned for 2.0.0)
+- **Coming later:** older Java versions (planned for 2.0.0)
 - New tests: every screen at three screen sizes, the forms suited and not, the sheep seeing trouble coming, the Recall Tonic with and without a bed or base (from the Nether too), and nanites jumping between mobs. Every new thing is translated into German, Spanish, French, Portuguese, Russian and Chinese
 
 ### 1.18.0: a clearer power wheel, a soft glow, and sheep that hide

@@ -1,9 +1,22 @@
 package nanotechbody.form;
 
+import it.unimi.dsi.fastutil.longs.Long2DoubleMap;
+import nanotechbody.form.SuitEnchants.Part;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -64,13 +77,25 @@ public final class GrappleRules {
 	/** Nothing pressed for this long (ticks), and the air leaves you less than that: you settle down and hang there. */
 	private static final int IDLE = 30;
 	private static final double IDLE_KEEP = 0.965;
+	private static final double RISES_TO = 0.8;
+	private static final double SLOWEST_THROUGH = 0.95;
+	private static final double FASTEST_THROUGH = 1.55;
+	private static final double MORE_EACH = 0.06;
+	private static final double MOST_EVER = 2.1;
+	private static final double POWER = 0.085;
+	private static final double HOP_SHARE = 0.26;
+	private static final double HOP_LEAST = 1.1;
+	public static final double HOP_MOST = 6.0;
+	private static final double HOP_ON = 0.62;
+	private static final double BRAKES = 0.94;
+	private static final double HIGHER = 0.12;
+	private static final double HIGHER_FROM = 8.0;
+	private static final double HIGHER_MOST = 3.0;
 	/**
 	 * The movement keys push you on this much a tick (blocks a tick), once you're well under the spot: not at all where the strand's
 	 * too flat to swing on (see SLANT_NONE), all of it from this steep; and only up to this fast (what's more, falling gives you).
 	 */
-	public static final double PUMP = 0.025;
-	private static final double PUMP_SLANT = 0.6;
-	private static final double PUMP_MOST = 1.3;
+	public static final double PUMP = 0.015;
 	/** In water: gravity, the speed kept each tick, and the most speed (blocks a tick). */
 	public static final double WATER_GRAVITY = 0.02;
 	public static final double WATER_KEEP = 0.85;
@@ -138,12 +163,9 @@ public final class GrappleRules {
 	private static final double SLANT_NONE = 0.18;
 	private static final double SLANT_FULL = 0.36;
 	public static final double SWING_SLANT = 0.34;
-	public static final double HAUL = 0.7;
+	public static final double HAUL = 0.85;
 	private static final double HAUL_UP = 0.08;
-	/** Grabbing on, you're got going toward the spot, up to this fast (blocks a tick), this much more each tick, for so many ticks at most. */
-	private static final double START = 0.6;
-	private static final double START_UP = 0.08;
-	private static final int START_TICKS = 12;
+	public static final double STRAIGHT_UP = 50.0;
 	/** The movement keys turn you, swinging and flying on, by this much a tick at most (degrees): you go where you look. */
 	private static final double TURN = 4.0;
 	private static final double TURN_FLYING = 3.0;
@@ -184,8 +206,12 @@ public final class GrappleRules {
 		int idle;
 		/** Too flat to swing from so far: it hauls you in (see HAUL). */
 		boolean hauls = true;
-		/** Getting you going (see START). */
-		boolean starts = true;
+		double goal = Double.NaN;
+		@Nullable Vec3 way;
+		boolean back;
+		boolean hops;
+		double roof = 6.0;
+		boolean pulls;
 		/** Minds the ground (see CLEAR), till you let out more yourself. */
 		boolean clears = true;
 		/** How far you swing straight on, the way you're going (1), instead of round the spot (0): it takes the keys to steer. */
@@ -212,6 +238,7 @@ public final class GrappleRules {
 	private static Strand on = new Strand(0.0);
 	public static double strand;
 	public static long strandStart = Long.MIN_VALUE;
+	public static boolean pullsNext;
 	/** Where the strand hung from a tick ago (a mob moves about). */
 	private static Vec3 anchorWas = Vec3.ZERO;
 	/** (1.32.0, your own game) You've let go in the air, and you're flying on with the speed the swing gave you. */
@@ -243,6 +270,10 @@ public final class GrappleRules {
 	/** Is this player being reeled in (or reaching out to grab) right now? */
 	public static boolean grappling(final Player player) {
 		return hold(player) != null;
+	}
+
+	public static boolean pulling(final GrappleHold hold) {
+		return strandStart == hold.start() && on.pulls && strong;
 	}
 
 	/** How long ago the arm was fired (ticks, the world's clock). */
@@ -425,73 +456,89 @@ public final class GrappleRules {
 	 * a mob going off with it tugs you along).
 	 */
 	public static @Nullable Vec3 swing(final Player player, final GrappleHold hold, final Vec3 input) {
-		final Level level = player.level();
+		Level level = player.level();
 		hauled = false;
-		final Vec3 anchor = anchor(level, hold);
+		Vec3 anchor = anchor(level, hold);
 		if (anchor == null) {
 			return null;
 		}
-		final Vec3 hands = player.position().add(0.0, HANDS, 0.0);
-		final double now = hands.distanceTo(anchor);
-		final Vec3 push = push(player, input);
+
+		Vec3 hands = player.position().add(0.0, 1.6, 0.0);
+		double now = hands.distanceTo(anchor);
+		Vec3 keys = push(player, input);
 		if (strandStart != hold.start()) {
 			strandStart = hold.start();
-			on = new Strand(Math.min(now, range() + 2.0));
-			on.straight = push.lengthSqr() > 1.0E-6 ? 1.0 : 0.0;
+			on = new GrappleRules.Strand(Math.min(now, range() + 2.0));
+			on.straight = 1.0;
+			on.roof = headroom(player);
+			on.pulls = pullsNext;
 			anchorWas = anchor;
 		}
-		final Vec3 before = anchorWas;
+
+		boolean pushing = keys.lengthSqr() > 0.0025;
+		Vec3 push = pushing ? keys : (on.back ? Vec3.ZERO : lookWay(player));
+		Vec3 before = anchorWas;
 		anchorWas = anchor;
-		final boolean water = player.isInWater();
-		final boolean there = arrived(player, hold);
+		boolean water = player.isInWater();
+		boolean there = arrived(player, hold);
 		Vec3 v = player.getDeltaMovement();
-		if (reelIn && !there) {
-			// reeling in: the old pull, toward where it takes you (onto a top, over a ledge, up against a wall, under a
-			// ceiling, up to a mob); the strand comes in after you. Something in the way that isn't a drop: up over it
+		if ((reelIn || on.pulls && strong && !letOut) && !there) {
 			v = over(player, target(level, hold), pull(player, hold, on.speed(v)));
-			on.length = Math.max(SHORTEST, Math.min(on.length, hands.add(v).distanceTo(anchor)));
+			on.length = Math.max(0.4, Math.min(on.length, hands.add(v).distanceTo(anchor)));
 			on.fresh = true;
+			on.goal = Double.NEGATIVE_INFINITY;
+			on.hops = false;
 			on.still();
 			strand = on.length;
-			return fastest(v, water ? WATER_FASTEST * faster(player) : FASTEST);
+			hauled = !reelIn;
+			return fastest(v, water ? 0.8 * faster(player) : 3.0);
 		}
+
 		if (letOut) {
-			// (you say how long it is now: a plain pendulum, as long as it is)
 			if (on.clears) {
 				on.clears = false;
 				on.length = now;
 			}
-			on.length = Math.min(range() + 2.0, on.length + LET_OUT);
+
+			on.length = Math.min(range() + 2.0, on.length + 0.3);
 			on.swings = false;
 			on.fresh = false;
 			on.stretch = 1.0;
 			on.hauls = false;
+			on.pulls = false;
 		}
-		final double floor = on.clears && !water ? Math.max(floor(player, hands, v, null), coming(player, hands, v, anchor.y)) : Double.NEGATIVE_INFINITY;
+
+		double floor = on.clears && !water ? Math.max(floor(player, hands, v, null, anchor.y), coming(player, hands, v, anchor.y)) : Double.NEGATIVE_INFINITY;
 		on.hauls = on.hauls && !there && hauls(player, hands, anchor, floor);
-		if (player.onGround() && !(on.hauls && strong) && !(on.clears && !letOut && anchor.y > floor + 1.0 && !water)) {
-			// on your feet: your own walking pays the strand out after you; what's left, the mob did
+		if (!player.onGround() || on.hauls && strong || on.clears && !letOut && anchor.y > floor + 1.0 && !water) {
+			on.straight = Math.clamp(on.straight + (!pushing && on.back ? -0.1 : 0.15), 0.0, 1.0);
+			if (pushing && !on.back && !on.hops && v.x * keys.x + v.z * keys.z < -0.3 * v.horizontalDistance()) {
+				v = new Vec3(v.x * 0.94, v.y, v.z * 0.94);
+				on.goal = Double.NEGATIVE_INFINITY;
+			}
+
+			hauled = on.hauls && strong;
+			Vec3 carried = anchor.subtract(before);
+			if (carried.lengthSqr() > 4.0) {
+				carried = Vec3.ZERO;
+				on.fresh = on.clears;
+			}
+
+			v = swung(hands, v, anchor, on, push, water, floor, 0.85 * faster(player), hauled, carried);
+			strand = on.clears ? now : on.length;
+			return hauled ? over(player, target(level, hold), v) : v;
+		} else {
 			on.length = Math.max(on.length, Math.min(now, hands.distanceTo(before)));
 			on.fresh = on.clears;
 			on.still();
 			strand = on.length;
-			final double over = now - on.length;
+			double over = now - on.length;
 			if (over > 0.02) {
-				player.setDeltaMovement(v.add(anchor.subtract(hands).scale(Math.min(over, TUG) / now)));
+				player.setDeltaMovement(v.add(anchor.subtract(hands).scale(Math.min(over, 0.5) / now)));
 			}
+
 			return null;
 		}
-		on.straight = Math.clamp(on.straight + (push.lengthSqr() > 1.0E-6 ? 0.15 : -0.1), 0.0, 1.0);
-		hauled = on.hauls && strong;
-		// (a mob you hang from takes you along as it goes; one that's suddenly elsewhere, an enderman, starts afresh)
-		Vec3 carried = anchor.subtract(before);
-		if (carried.lengthSqr() > 4.0) {
-			carried = Vec3.ZERO;
-			on.fresh = on.clears;
-		}
-		v = swung(hands, v, anchor, on, push, water, floor, HAUL * faster(player), hauled, carried);
-		strand = on.clears ? now : on.length;
-		return hauled ? over(player, target(level, hold), v) : v;
 	}
 
 	/** Up against something on the way to this spot, that isn't a drop: up over it (see HOP). */
@@ -519,17 +566,27 @@ public final class GrappleRules {
 		return !arrived(player, hold) && hauls(player, hands, anchor, player.onGround() ? hands.y + CLEAR : Double.NEGATIVE_INFINITY);
 	}
 
-	/**
-	 * How high your hands have to stay for your feet to clear the ground under you, and a little way ahead (none near: any height).
-	 * {@code seen}: what's been found already, for trying swings out (null: look).
-	 */
-	private static double floor(final Player player, final Vec3 hands, final Vec3 v, final it.unimi.dsi.fastutil.longs.@Nullable Long2DoubleMap seen) {
+	private static double floor(final Player player, final Vec3 hands, final Vec3 v, @Nullable final Long2DoubleMap seen, final double spot) {
 		double top = ground(player, hands, seen);
+
 		for (double ticks : AHEAD) {
-			// (looking from a bit higher up: what's coming may be higher than you are)
-			top = Math.max(top, ground(player, hands.add(v.x * ticks, ticks * RISES, v.z * ticks), seen) - ticks * RISES);
+			top = Math.max(top, ground(player, hands.add(v.x * ticks, ticks * 0.3, v.z * ticks), seen) - ticks * 0.3);
 		}
-		return top + HANDS + CLEAR;
+
+		return top + 1.6 + 1.0 + Math.clamp((spot - top - 8.0) * 0.12, 0.0, 3.0);
+	}
+
+	public static double headroom(final Player player) {
+		Vec3 eye = player.getEyePosition();
+		BlockHitResult hit = player.level().clip(new ClipContext(eye, eye.add(0.0, 7.0, 0.0), Block.COLLIDER, Fluid.NONE, player));
+		return hit.getType() == Type.BLOCK && !player.level().getBlockState(hit.getBlockPos()).is(BlockTags.LEAVES)
+			? Math.max(0.0, hit.getLocation().y - eye.y - 0.25)
+			: 6.0;
+	}
+
+	public static Vec3 lookWay(final Player player) {
+		double yaw = Math.toRadians(player.getYRot());
+		return new Vec3(-Math.sin(yaw), 0.0, Math.cos(yaw));
 	}
 
 	/**
@@ -595,125 +652,209 @@ public final class GrappleRules {
 	 * you're going, whatever's to the side of that: past a tree a few blocks off to the side you swing straight on, instead of
 	 * round into it, till you let go of the keys (then you swing round and settle under it).
 	 */
-	private static Vec3 swung(final Vec3 hands, final Vec3 speed, final Vec3 anchor, final Strand on, final Vec3 push, final boolean water,
-		final double floor, final double haul, final boolean hauls, final Vec3 carried) {
+	private static Vec3 swung(final Vec3 hands, final Vec3 speed, final Vec3 anchor, final GrappleRules.Strand on, final Vec3 push, final boolean water, final double floor, final double haul, final boolean hauls, final Vec3 carried) {
 		on.age++;
-		final Vec3 turned = turned(on.speed(speed), push, TURN);
-		on.idle = push.lengthSqr() < 1.0E-6 ? on.idle + 1 : 0;
-		final double keep = on.idle > IDLE ? IDLE_KEEP : AIR_KEEP;
-		Vec3 v = turned.scale(water ? WATER_KEEP : keep);
-		final double falls = water ? WATER_GRAVITY : GRAVITY * keep; // (gravity's own share comes in below: on the arc, only what's along it counts)
-		final Vec3 to = anchor.subtract(hands);
-		final double far = Math.max(0.5, to.length());
-		final double level = to.horizontalDistance();
-		final double slant = to.y / far;
-		if (v.horizontalDistance() < PUMP_MOST || v.x * push.x + v.z * push.z < 0.0) {
-			v = v.add(push.scale(PUMP * (water ? 0.6 : Math.clamp((slant - SLANT_NONE) / (PUMP_SLANT - SLANT_NONE), 0.0, 1.0))));
-		}
-		if (on.starts && !water) {
-			final double going = level < 1.0E-6 ? START : (v.x * to.x + v.z * to.z) / level;
-			if (going >= START || level < Math.max(1.5, to.y * 0.5) || on.age > START_TICKS) {
-				on.starts = false;
-			} else {
-				final double more = Math.min(START_UP, START - going) / level;
-				v = v.add(to.x * more, 0.0, to.z * more);
+		boolean pushing = push.horizontalDistance() > 0.001;
+		Vec3 turned = turned(on.speed(speed), push, 4.0);
+		on.idle = pushing ? 0 : on.idle + 1;
+		double keep = on.idle > 30 ? 0.965 : 0.99;
+		Vec3 v = turned.scale(water ? 0.85 : keep);
+		double falls = water ? 0.02 : 0.08 * keep;
+		Vec3 to = anchor.subtract(hands);
+		double far = Math.max(0.5, to.length());
+		double level = to.horizontalDistance();
+		double slant = to.y / far;
+		double room = anchor.y - floor;
+		if (!water && on.clears && Double.isNaN(on.goal) && room > 1.0 && to.y > 0.0) {
+			Vec3 go = pushing
+				? new Vec3(push.x, 0.0, push.z).scale(1.0 / push.horizontalDistance())
+				: (level > 0.001 ? new Vec3(to.x / level, 0.0, to.z / level) : new Vec3(0.0, 0.0, 1.0));
+			on.way = go;
+			double depth = Math.min(far, Math.min(room, Math.max(3.0, to.y + 7.0)));
+			double came = Math.sqrt(v.lengthSqr() + 0.16 * Math.max(0.0, hands.y - (anchor.y - depth)));
+			double through = Math.min(2.1, Math.max(Math.clamp(Math.sqrt(0.128 * depth), 0.95, 1.55), came + 0.06));
+			on.goal = through * through * 0.5 + 0.08 * (anchor.y - depth);
+			if (hands.y < floor - 0.5) {
+				double rise = Math.max(0.3, Math.min(on.roof, Math.clamp(room * 0.26, 1.1, 6.0)));
+				double up = Math.sqrt(0.16 * rise) + falls;
+				double ticks = up / 0.08;
+				double along = Math.max(v.x * go.x + v.z * go.z, Math.min(0.62, Math.max(0.25, level * 0.45 / ticks)));
+				v = new Vec3(go.x * along, Math.max(v.y, up), go.z * along);
+				on.hops = true;
 			}
 		}
-		final double room = anchor.y - floor;
-		if (hauls && (water || level > 1.0E-3)) {
-			final double share = water || room <= 1.0 ? 1.0 : 1.0 - Math.clamp((slant - SLANT_NONE) / (SLANT_FULL - SLANT_NONE), 0.0, 1.0);
-			final Vec3 way = water ? to.scale(1.0 / far) : new Vec3(to.x / level, 0.0, to.z / level);
-			final double closing = v.dot(way);
-			final double want = Math.min(Math.min(haul * share, closing + HAUL_UP), far);
+
+		if (on.way != null && !on.hops && v.x * on.way.x + v.z * on.way.z < -0.02) {
+			on.back = true;
+		}
+
+		if (water) {
+			v = v.add(push.scale(0.015));
+		} else if (!Double.isNaN(on.goal) && !on.hops) {
+			double size = v.length();
+			double missing = on.goal - (size * size * 0.5 + 0.08 * hands.y);
+			if (missing > 0.0 && size > 0.02 && (!on.back || pushing && v.x * push.x + v.z * push.z > 0.0)) {
+				v = v.scale(Math.min(size + 0.085, Math.sqrt(size * size + 2.0 * missing)) / size);
+			}
+		}
+
+		if (hauls && (water || level > 0.001)) {
+			double share = !water && !(room <= 1.0) ? 1.0 - Math.clamp((slant - 0.18) / 0.18, 0.0, 1.0) : 1.0;
+			Vec3 way = water ? to.scale(1.0 / far) : new Vec3(to.x / level, 0.0, to.z / level);
+			double closing = v.dot(way);
+			double want = Math.min(Math.min(haul * share, closing + 0.08), far);
 			if (want > closing) {
 				v = v.add(way.scale(want - closing));
 			}
 		}
-		// the arc: along it (the way you're going), across it, and how deep it goes. All as seen from what the strand's on, which
-		// may be moving itself (a mob)
+
 		v = v.subtract(carried);
-		final double fast = v.horizontalDistance();
-		final Vec3 ahead = fast > 0.05 ? new Vec3(v.x / fast, 0.0, v.z / fast) : level > 1.0E-3 ? new Vec3(to.x / level, 0.0, to.z / level) : new Vec3(0.0, 0.0, 1.0);
-		final double along = -to.dot(ahead);
-		final double across = -(to.x * ahead.z - to.z * ahead.x);
-		final double round = 1.0 - on.straight;
-		final double out = Math.sqrt(along * along + round * across * across);
-		final boolean swings = !water && on.clears && room > 1.0;
-		if (swings != on.swings) {
-			on.swings = swings;
-			on.fresh = on.clears;
-		}
-		if (on.fresh) {
-			on.length = Math.max(SHORTEST, Math.hypot(out, to.y));
-			on.deepest = Math.max(SHALLOWEST, Math.max(0.0, to.y) + DIVE);
-		}
-		final double depth = swings ? Math.min(on.length, Math.min(room, on.deepest)) : on.length;
-		if (on.fresh) {
-			on.fresh = false;
-			final double down = Math.clamp(to.y / depth, 0.0, 0.995);
-			on.stretch = depth < on.length ? Math.clamp(out / (depth * Math.sqrt(1.0 - down * down)), 1.0, WIDEST_IN) : 1.0;
-		}
-		if (along > 0.0) {
-			on.stretch = Math.min(on.stretch, Math.max(WIDER_OUT, WIDE_OUT / depth));
-		}
-		if (push.lengthSqr() < 1.0E-6 && out < depth) {
-			on.stretch += (1.0 - on.stretch) * 0.1; // (left to itself, it settles into a plain pendulum)
-		}
-		v = fastest(v, water ? WATER_FASTEST : FASTEST);
-		final Arc arc = Arc.of(on.stretch, depth, round, !swings);
-		final Place here = new Place(along, across, -to.y);
-		final Place moves = new Place(v.dot(ahead), 0.0, v.y);
-		final Place next = here.plus(moves.along, 0.0, moves.up - falls);
-		on.put = Vec3.ZERO;
-		if (!arc.outside(next)) {
-			v = v.add(0.0, -falls, 0.0); // (inside the arc the strand's slack: you just fall)
-		} else {
-			final Place onIt = arc.nearest(next);
-			final double off = moves.along * onIt.wayAlong + moves.up * onIt.wayUp;
-			final double fastAt = PUT + PUT_FAST * fast;
-			if (off - falls * onIt.wayUp > 0.0) {
-				// it turns you along it: as fast as you were (less, the sharper it has to turn you), and gravity helps or slows you
-				// as much as the arc goes down or up here
-				final Place flat = new Place(moves.along - onIt.wayAlong * off, -onIt.wayAcross * off, moves.up - onIt.wayUp * off);
-				final double kept = flat.size();
-				final double full = moves.size();
-				final double lost = off <= 0.0 ? 1.0 : Math.clamp((Math.toDegrees(Math.atan2(off, kept)) - KEEPS) / (90.0 - KEEPS), 0.0, 1.0);
-				final double keeps = full * (1.0 - lost) + kept * lost;
-				final Place turn = flat.times(kept < 1.0E-6 ? 0.0 : keeps / kept).plus(falls * onIt.wayUp * onIt.wayAlong, falls * onIt.wayUp * onIt.wayAcross,
-					falls * onIt.wayUp * onIt.wayUp - falls);
-				final double goes = turn.size();
-				// this tick, half way between the way you were going and the way you'll go on
-				Place way = turn;
-				if (goes > 1.0E-6 && full > 1.0E-6 && moves.along * turn.along + moves.up * turn.up > 0.0) {
-					way = new Place(moves.along / full + turn.along / goes, turn.across / goes, moves.up / full + turn.up / goes);
-					way = way.times(goes / Math.max(1.0E-6, way.size()));
-				}
-				final Place then = here.plus(way.along, way.across, way.up);
-				final Place there = arc.nearest(then);
-				final double still = way.along * there.wayAlong + way.across * there.wayAcross + way.up * there.wayUp;
-				Place goesOn = new Place(way.along - there.wayAlong * still, way.across - there.wayAcross * still, way.up - there.wayUp * still);
-				goesOn = goesOn.times(goes / Math.max(1.0E-6, goesOn.size()));
-				// and what's left to be right on it (if you were off it, a bit at a time)
-				final Place fix = new Place(there.along - then.along, there.across - then.across, there.up - then.up);
-				final double size = fix.size();
-				final boolean in = fix.along * there.wayAlong + fix.across * there.wayAcross + fix.up * there.wayUp < 0.0;
-				final double share = size < 1.0E-9 ? 0.0 : in ? Math.min(size > 0.15 ? PUT_SHARE : 1.0, fastAt / size) : Math.min(1.0, 0.2 / size);
-				v = inWorld(goesOn, ahead);
-				on.put = inWorld(way.plus(fix.along * share, fix.across * share, fix.up * share), ahead).subtract(v);
-			} else {
-				// the arc's closed in on you: put right, a bit at a time, and not counted as speed
-				v = v.add(0.0, -falls, 0.0);
-				final Place fix = new Place(onIt.along - next.along, onIt.across - next.across, onIt.up - next.up);
-				on.put = inWorld(fix.times(Math.min(PUT_SHARE, fastAt / Math.max(1.0E-9, fix.size()))), ahead);
+		double fast = v.horizontalDistance();
+		Vec3 ahead = fast > 0.05 ? new Vec3(v.x / fast, 0.0, v.z / fast) : (level > 0.001 ? new Vec3(to.x / level, 0.0, to.z / level) : new Vec3(0.0, 0.0, 1.0));
+		double along = -to.dot(ahead);
+		double across = -(to.x * ahead.z - to.z * ahead.x);
+		double round = 1.0 - on.straight;
+		double out = Math.sqrt(along * along + round * across * across);
+		if (on.hops) {
+			v = v.add(0.0, -falls, 0.0);
+			if (v.y <= 0.04) {
+				on.hops = false;
+				on.fresh = true;
 			}
+
+			on.put = Vec3.ZERO;
+			on.moved = v.add(carried);
+			return on.moved;
+		} else {
+			boolean swings = !water && on.clears && room > 1.0;
+			if (swings != on.swings) {
+				on.swings = swings;
+				on.fresh = on.clears;
+			}
+
+			if (on.fresh) {
+				on.length = Math.max(0.4, Math.hypot(out, to.y));
+				on.deepest = Math.max(3.0, Math.max(0.0, to.y) + 7.0);
+			}
+
+			double depth = swings ? Math.min(on.length, Math.min(room, on.deepest)) : on.length;
+			if (on.fresh) {
+				on.fresh = false;
+				double down = Math.clamp(to.y / depth, 0.0, 0.995);
+				on.stretch = depth < on.length ? Math.clamp(out / (depth * Math.sqrt(1.0 - down * down)), 1.0, 30.0) : 1.0;
+			}
+
+			if (along > 0.0) {
+				on.stretch = Math.min(on.stretch, Math.max(1.8, 6.0 / depth));
+			}
+
+			if (!pushing && out < depth) {
+				on.stretch = on.stretch + (1.0 - on.stretch) * 0.1;
+			}
+
+			v = fastest(v, water ? 0.8 : 3.0);
+			GrappleRules.Arc arc = GrappleRules.Arc.of(on.stretch, depth, round, !swings);
+			GrappleRules.Place here = new GrappleRules.Place(along, across, -to.y);
+			GrappleRules.Place moves = new GrappleRules.Place(v.dot(ahead), 0.0, v.y);
+			GrappleRules.Place next = here.plus(moves.along, 0.0, moves.up - falls);
+			on.put = Vec3.ZERO;
+			if (!arc.outside(next)) {
+				v = v.add(0.0, -falls, 0.0);
+			} else {
+				GrappleRules.Place onIt = arc.nearest(next);
+				double off = moves.along * onIt.wayAlong + moves.up * onIt.wayUp;
+				double fastAt = 0.25 + 0.35 * fast;
+				if (off - falls * onIt.wayUp > 0.0) {
+					GrappleRules.Place flat = new GrappleRules.Place(moves.along - onIt.wayAlong * off, -onIt.wayAcross * off, moves.up - onIt.wayUp * off);
+					double kept = flat.size();
+					double full = moves.size();
+					double lost = off <= 0.0 ? 1.0 : Math.clamp((Math.toDegrees(Math.atan2(off, kept)) - 45.0) / 45.0, 0.0, 1.0);
+					double keeps = full * (1.0 - lost) + kept * lost;
+					GrappleRules.Place turn = flat.times(kept < 1.0E-6 ? 0.0 : keeps / kept)
+						.plus(falls * onIt.wayUp * onIt.wayAlong, falls * onIt.wayUp * onIt.wayAcross, falls * onIt.wayUp * onIt.wayUp - falls);
+					double goes = turn.size();
+					GrappleRules.Place way = turn;
+					if (goes > 1.0E-6 && full > 1.0E-6 && moves.along * turn.along + moves.up * turn.up > 0.0) {
+						way = new GrappleRules.Place(moves.along / full + turn.along / goes, turn.across / goes, moves.up / full + turn.up / goes);
+						way = way.times(goes / Math.max(1.0E-6, way.size()));
+					}
+
+					GrappleRules.Place then = here.plus(way.along, way.across, way.up);
+					GrappleRules.Place there = arc.nearest(then);
+					double still = way.along * there.wayAlong + way.across * there.wayAcross + way.up * there.wayUp;
+					GrappleRules.Place goesOn = new GrappleRules.Place(
+						way.along - there.wayAlong * still, way.across - there.wayAcross * still, way.up - there.wayUp * still
+					);
+					goesOn = goesOn.times(goes / Math.max(1.0E-6, goesOn.size()));
+					GrappleRules.Place fix = new GrappleRules.Place(there.along - then.along, there.across - then.across, there.up - then.up);
+					double size = fix.size();
+					boolean in = fix.along * there.wayAlong + fix.across * there.wayAcross + fix.up * there.wayUp < 0.0;
+					double share = size < 1.0E-9 ? 0.0 : (in ? Math.min(size > 0.15 ? 0.6 : 1.0, fastAt / size) : Math.min(1.0, 0.2 / size));
+					v = inWorld(goesOn, ahead);
+					on.put = inWorld(way.plus(fix.along * share, fix.across * share, fix.up * share), ahead).subtract(v);
+				} else {
+					v = v.add(0.0, -falls, 0.0);
+					GrappleRules.Place fix = new GrappleRules.Place(onIt.along - next.along, onIt.across - next.across, onIt.up - next.up);
+					on.put = inWorld(fix.times(Math.min(0.6, fastAt / Math.max(1.0E-9, fix.size()))), ahead);
+				}
+			}
+
+			on.moved = v.add(carried).add(on.put);
+			return on.moved;
 		}
-		on.moved = v.add(carried).add(on.put);
-		return on.moved;
 	}
 
 	/** This (along the way you're going, across it, and up) in the world's own directions. */
 	private static Vec3 inWorld(final Place place, final Vec3 ahead) {
 		return new Vec3(ahead.x * place.along + ahead.z * place.across, place.up, ahead.z * place.along - ahead.x * place.across);
+	}
+
+	public static double swingFrom(final Player player, final Vec3 anchor, final Long2DoubleMap seen, final double roof) {
+		Vec3 hands = player.position().add(0.0, 1.6, 0.0);
+		Vec3 start = hands;
+		Vec3 v = player.getDeltaMovement();
+		GrappleRules.Strand trial = new GrappleRules.Strand(hands.distanceTo(anchor));
+		trial.straight = 1.0;
+		trial.roof = roof;
+		double haul = 0.85 * faster(player);
+		Vec3 ahead = lookWay(player);
+		EntityDimensions size = player.getDimensions(Pose.STANDING);
+		double fastestUp = 0.0;
+		double lowest = hands.y;
+		double coming = Double.NEGATIVE_INFINITY;
+		int t = 0;
+
+		while (t < 60) {
+			trial.hauls = trial.hauls && anchor.y - hands.y < hands.distanceTo(anchor) * 0.36;
+			coming = t % 3 == 0 ? coming(player, hands, v, anchor.y) : coming + 0.3;
+			v = swung(hands, v, anchor, trial, ahead, false, Math.max(floor(player, hands, v, seen, anchor.y), coming), haul, trial.hauls, Vec3.ZERO);
+			hands = hands.add(v);
+			lowest = Math.min(lowest, hands.y);
+			if (++t % 2 == 0 && bumps(player, size, hands)) {
+				return -1.0;
+			}
+
+			fastestUp = Math.max(fastestUp, v.y);
+			if (fastestUp > 0.15 && v.y < fastestUp * 0.9 && hands.subtract(anchor).dot(ahead) > 0.0) {
+				break;
+			}
+		}
+
+		double dip = start.y - lowest;
+		double swing = 0.15 * Math.min(12.0, dip + Math.min(hands.y - lowest, dip + 3.0));
+		double gone = hands.subtract(start).dot(ahead);
+		double fast = v.dot(ahead);
+		int flies = (int)(Math.max(0.0, v.y) / 0.08) + (hands.y > start.y - 1.0 ? 4 : 0);
+
+		for (int k = 1; k <= flies; k++) {
+			v = new Vec3(v.x * 0.99, (v.y - 0.08) * 0.98, v.z * 0.99);
+			hands = hands.add(v);
+			if (k % 2 == 0 && bumps(player, size, hands)) {
+				return (gone + fast * k) / (t + k + 20) + swing * 0.5;
+			}
+		}
+
+		return (gone + fast * flies) / (t + flies + 5) + swing;
 	}
 
 	/** Somewhere, seen from the spot the strand's on: along the way you're going, across it, and up (and the way straight out from the arc there). */
@@ -820,56 +961,6 @@ public final class GrappleRules {
 	/** What a real swing (down and up again) is worth over skimming along the ground, a block of it, and how many blocks count. */
 	private static final double SWINGY = 0.15;
 	private static final double SWINGY_MOST = 12.0;
-
-	/**
-	 * (1.32.0, your own game) How good a spot is to swing from, in the air: how fast it gets you along the way you look, from now till
-	 * you've let go and come down again (blocks a tick), and how much of a swing it is. It tries it out ahead of time, a tick at a
-	 * time, with the forward key held. One that would run you into something is no good at all. {@code seen}: the ground found so
-	 * far, for all the tries made at once.
-	 */
-	public static double swingFrom(final Player player, final Vec3 anchor, final it.unimi.dsi.fastutil.longs.Long2DoubleMap seen) {
-		Vec3 hands = player.position().add(0.0, HANDS, 0.0);
-		final Vec3 start = hands;
-		Vec3 v = player.getDeltaMovement();
-		final Strand trial = new Strand(hands.distanceTo(anchor));
-		trial.straight = 1.0;
-		final double haul = HAUL * faster(player);
-		final double yaw = Math.toRadians(player.getYRot());
-		final Vec3 ahead = new Vec3(-Math.sin(yaw), 0.0, Math.cos(yaw));
-		final net.minecraft.world.entity.EntityDimensions size = player.getDimensions(net.minecraft.world.entity.Pose.STANDING);
-		double fastestUp = 0.0;
-		double lowest = hands.y;
-		double coming = Double.NEGATIVE_INFINITY;
-		int t = 0;
-		while (t < 60) {
-			trial.hauls = trial.hauls && anchor.y - hands.y < hands.distanceTo(anchor) * SLANT_FULL;
-			coming = t % 3 == 0 ? coming(player, hands, v, anchor.y) : coming + RISES; // (looked for every third tick: there are many to try)
-			v = swung(hands, v, anchor, trial, ahead, false, Math.max(floor(player, hands, v, seen), coming), haul, trial.hauls, Vec3.ZERO);
-			hands = hands.add(v);
-			lowest = Math.min(lowest, hands.y);
-			if (++t % 2 == 0 && bumps(player, size, hands)) {
-				return -1.0;
-			}
-			fastestUp = Math.max(fastestUp, v.y);
-			if (fastestUp > 0.15 && v.y < fastestUp * 0.9 && hands.subtract(anchor).dot(ahead) > 0.0) {
-				break; // past the steepest of the upswing: that's where you'd let go
-			}
-		}
-		final double dip = start.y - lowest;
-		final double swing = SWINGY * Math.min(SWINGY_MOST, dip + Math.min(hands.y - lowest, dip + 3.0));
-		// and flying on from there
-		final double gone = hands.subtract(start).dot(ahead);
-		final double fast = v.dot(ahead);
-		final int flies = (int) (Math.max(0.0, v.y) / GRAVITY) + (hands.y > start.y - 1.0 ? 4 : 0);
-		for (int k = 1; k <= flies; k++) {
-			v = new Vec3(v.x * FLY_KEEP, (v.y - GRAVITY) * 0.98, v.z * FLY_KEEP);
-			hands = hands.add(v);
-			if (k % 2 == 0 && bumps(player, size, hands)) {
-				return (gone + fast * k) / (t + k + 20) + swing * 0.5;
-			}
-		}
-		return (gone + fast * flies) / (t + flies + 5) + swing;
-	}
 
 	/** Would you be in the way of something, with your hands here? */
 	private static boolean bumps(final Player player, final net.minecraft.world.entity.EntityDimensions size, final Vec3 hands) {

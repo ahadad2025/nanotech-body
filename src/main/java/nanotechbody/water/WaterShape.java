@@ -1,7 +1,6 @@
 package nanotechbody.water;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Locale;
 import nanotechbody.Txt;
 import net.minecraft.core.BlockPos;
 
@@ -11,77 +10,62 @@ import net.minecraft.core.BlockPos;
  * just what's set). Across: to the holder's left and right; along: away from them; up is up.
  */
 public enum WaterShape {
-	BALL("Ball"),
-	FLOOR("Floor"),
-	WALL("Wall"),
-	PILLAR("Pillar");
-
-	/** How far each way it can be stretched (taller, or longer) or squashed (flatter, or wider). */
-	public static final int STRETCH_MOST = 2;
+	BALL("Ball", 0.0F, 0.0F, 0.0F),
+	FLOOR("Floor", 0.55F, -1.1F, 0.55F),
+	WALL("Wall", 0.55F, 0.55F, -1.1F),
+	PILLAR("Pillar", -0.405F, 0.81F, -0.405F),
+	BEAM("Beam", -0.405F, -0.405F, 0.81F);
+	private static final int PICKED = 4;
 
 	private final String title;
+	private final float[] pulled;
 
-	WaterShape(final String title) {
+	WaterShape(final String title, final float across, final float up, final float along) {
 		this.title = title;
+		this.pulled = new float[]{across, up, along};
 	}
 
 	public String title() {
 		return Txt.s("water.shape." + this.name().toLowerCase(java.util.Locale.ROOT), this.title);
 	}
 
+	public float[] pulled() {
+		return (float[])this.pulled.clone();
+	}
+
 	/** The next shape (after the last, the first again). */
 	public WaterShape next() {
-		return byIndex(this.ordinal() + 1);
+		return this.ordinal() >= 4 ? BALL : byIndex(this.ordinal() + 1);
 	}
 
 	public static WaterShape byIndex(final int index) {
-		final WaterShape[] all = values();
-		return all[Math.floorMod(index, all.length)];
+		return values()[Math.floorMod(index, 4)];
 	}
 
-	/** A box's sizes (across, up, along) for each stretch, from the most squashed to the most stretched. */
-	private static final int[][] FLOOR_SIZES = {{9, 1, 3}, {7, 1, 4}, {5, 1, 5}, {4, 1, 7}, {3, 1, 9}};
-	private static final int[][] WALL_SIZES = {{9, 3, 1}, {7, 4, 1}, {5, 5, 1}, {4, 7, 1}, {3, 9, 1}};
-	private static final int[][] PILLAR_SIZES = {{3, 2, 3}, {3, 3, 3}, {2, 6, 2}, {2, 8, 2}, {1, 13, 1}};
-	/** A ball's radii (across, up, along) for each stretch. */
-	private static final double[][] BALL_RADII = {{2.3, 1.1, 2.3}, {2.0, 1.4, 2.0}, {1.7, 1.7, 1.7}, {1.4, 2.2, 1.4}, {1.2, 2.8, 1.2}};
+	public static WaterShape of(final float[] pulled) {
+		WaterShape best = BALL;
+		float least = Float.MAX_VALUE;
 
-	/**
-	 * The blocks it fills (from its middle block), stretched this much, its "along" this way: 0 south (+Z), 1 west (-X),
-	 * 2 north (-Z), 3 east (+X).
-	 */
-	public List<BlockPos> blocks(final int stretch, final int facing) {
-		final int s = Math.max(-STRETCH_MOST, Math.min(STRETCH_MOST, stretch)) + STRETCH_MOST;
-		final List<BlockPos> out = new ArrayList<>();
-		if (this == BALL) {
-			final double[] r = BALL_RADII[s];
-			final int ra = (int) Math.floor(r[0]);
-			final int rh = (int) Math.floor(r[1]);
-			final int rd = (int) Math.floor(r[2]);
-			for (int a = -ra; a <= ra; a++) {
-				for (int h = -rh; h <= rh; h++) {
-					for (int d = -rd; d <= rd; d++) {
-						if (a * a / (r[0] * r[0]) + h * h / (r[1] * r[1]) + d * d / (r[2] * r[2]) <= 1.0) {
-							out.add(turn(a, h, d, facing));
-						}
-					}
-				}
-			}
-			return out;
-		}
-		final int[] size = (this == FLOOR ? FLOOR_SIZES : this == WALL ? WALL_SIZES : PILLAR_SIZES)[s];
-		for (int a = 0; a < size[0]; a++) {
-			for (int h = 0; h < size[1]; h++) {
-				for (int d = 0; d < size[2]; d++) {
-					out.add(turn(a - (size[0] - 1) / 2, h - (size[1] - 1) / 2, d - (size[2] - 1) / 2, facing));
-				}
+		for (WaterShape one : values()) {
+			float off = Math.min(off(one.pulled, pulled, 0, 2), one != WALL && one != BEAM ? Float.MAX_VALUE : off(one.pulled, pulled, 2, 0));
+			if (off < least) {
+				least = off;
+				best = one;
 			}
 		}
-		return out;
+
+		return best;
+	}
+
+	private static float off(final float[] one, final float[] pulled, final int across, final int along) {
+		float a = one[across] - pulled[0];
+		float h = one[1] - pulled[1];
+		float d = one[along] - pulled[2];
+		return a * a + h * h + d * d;
 	}
 
 	/** Across, up, along, turned to the world's X, Y, Z for a holder facing this way. */
-	private static BlockPos turn(final int across, final int up, final int along, final int facing) {
+	static BlockPos turn(int across, int up, int along, int facing) {
 		return switch (facing & 3) {
 			case 0 -> new BlockPos(-across, up, along); // facing south (+Z): their left is +X
 			case 1 -> new BlockPos(-along, up, -across); // facing west (-X): their left is +Z... (mirrored consistently)

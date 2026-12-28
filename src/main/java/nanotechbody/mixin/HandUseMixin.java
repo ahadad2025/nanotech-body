@@ -70,7 +70,7 @@ public abstract class HandUseMixin {
 	@Inject(method = "updatingUsingItem", at = @At("HEAD"), cancellable = true)
 	private void nanotech$handUseStillGood(final CallbackInfo ci) {
 		if (this.isUsingItem() && (this.useItem.has(NanoItems.IN_USE) && !NanoUse.stillGood((LivingEntity) (Object) this, this.useItem)
-			|| this.useItem.isEmpty() && (Object) this instanceof ServerPlayer player && nanotechbody.server.HandUseServer.using(player))) {
+			|| this.useItem.isEmpty() && (Object) ((Object) this) instanceof ServerPlayer player && nanotechbody.server.HandUseServer.using(player))) {
 			this.stopUsingItem(); // (gone: worn out in use, say)
 			ci.cancel();
 		}
@@ -85,7 +85,7 @@ public abstract class HandUseMixin {
 
 	@Inject(method = "stopUsingItem", at = @At("HEAD"))
 	private void nanotech$handUseEnds(final CallbackInfo ci) {
-		if ((Object) this instanceof ServerPlayer player
+		if ((Object) ((Object) this) instanceof ServerPlayer player
 			&& (this.useItem.has(NanoItems.IN_USE) || this.useItem.isEmpty() && nanotechbody.server.HandUseServer.using(player))) {
 			nanotechbody.server.HandUseServer.finished(player, this.useItem);
 		}
