@@ -2079,5 +2079,21 @@
   "nanotechbody.advancement.end_of_the_trail.desc": "Leia a última página arrancada, num acampamento nas ilhas do End",
   "nanotechbody.lattice.tooltip.8": "Com sinal, também substitui a obsidiana",
   "nanotechbody.lattice.tooltip.9": "que falta num portal do Nether.",
-  "structure.nanotechbody.mended_portal_nether": "Portal Remendado"
+  "structure.nanotechbody.mended_portal_nether": "Portal Remendado",
+  "item.nanotechbody.swarm_compass": "Bússola do Enxame",
+  "nanotechbody.swarm_compass.nothing": "Ela não sente nada neste mundo.",
+  "nanotechbody.swarm_compass.looking": "Ela está procurando...",
+  "nanotechbody.swarm_compass.another": "Ela está procurando outra...",
+  "nanotechbody.swarm_compass.no_other": "Não há outra por perto. Ela volta a apontar para a mais próxima.",
+  "nanotechbody.swarm_compass.none": "Ela não sente nenhuma por perto.",
+  "nanotechbody.swarm_compass.here": "%s: bem aqui",
+  "nanotechbody.swarm_compass.below": "%s: bem abaixo de você, %s blocos para baixo",
+  "nanotechbody.swarm_compass.above": "%s: bem acima de você, %s blocos para cima",
+  "nanotechbody.swarm_compass.far": "%s: %s blocos a %s",
+  "nanotechbody.swarm_compass.far_down": "%s: %s blocos a %s, e %s para baixo",
+  "nanotechbody.swarm_compass.far_up": "%s: %s blocos a %s, e %s para cima",
+  "nanotechbody.swarm_compass.tooltip.1": "Aponta para a Colmeia mais próxima (o Desatado)",
+  "nanotechbody.swarm_compass.tooltip.2": "e, no End, para o Eco mais próximo.",
+  "nanotechbody.swarm_compass.tooltip.3": "Botão direito: para onde e a que distância.",
+  "nanotechbody.swarm_compass.tooltip.4": "Agache e clique com o botão direito: procura outra."
 }

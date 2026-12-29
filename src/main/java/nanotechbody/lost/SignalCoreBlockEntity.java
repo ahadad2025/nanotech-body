@@ -176,6 +176,12 @@ public class SignalCoreBlockEntity extends BlockEntity {
 		this.echo = null;
 		this.quietTill = level.getGameTime() + 12000L;
 		this.setChanged();
+		// (1.33.1: the Swarm Compass of whoever was there looks for the next one)
+		for (ServerPlayer player : level.players()) {
+			if (!player.isSpectator() && player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(this.worldPosition)) < 48.0 * 48.0) {
+				nanotechbody.gadget.SwarmSense.pass(player, level, this.worldPosition);
+			}
+		}
 	}
 
 	void left(final ServerLevel level) {

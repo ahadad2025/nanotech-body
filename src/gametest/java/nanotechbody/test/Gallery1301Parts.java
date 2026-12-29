@@ -37,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * 1.30.1: The Unbound fights back. Its spear (it follows you, locks, strikes: armor, Protection and a shield don't stop
  * it, Resistance and a block do; a nanite body it hits is shaken loose), its harder hits, and how much it threatens a
- * player set up like Adam's (the maxed nanites with only the suit's own armor, Saturation II, costs off) next to the Warden.
+ * player set up like a well-equipped one (the maxed nanites with only the suit's own armor, Saturation II, costs off) next to the Warden.
  */
 final class Gallery1301Parts {
 	private Gallery1301Parts() {
@@ -165,7 +165,7 @@ final class Gallery1301Parts {
 	}
 
 	/**
-	 * Adam's: the maxed nanites (/nanoworld max) taken in, the suit on with only its own armor (like iron where powers are
+	 * The maxed nanites (/nanoworld max) taken in, the suit on with only its own armor (like iron where powers are
 	 * free, with the suit's Protection IV), Saturation II for good, powers free.
 	 */
 	private static void adams(final TestServerContext server, final String part) {
@@ -189,7 +189,7 @@ final class Gallery1301Parts {
 					p.setItemSlot(slot, ItemStack.EMPTY);
 				}
 			}
-			log(part, "worn after taking the maxed nanites in (taken off: only the suit's own armor, as Adam had):" + worn);
+			log(part, "worn after taking the maxed nanites in (taken off: only the suit's own armor, as a player has it):" + worn);
 			NanoServer.setForm(p, NanoAttachments.get(p).withForm(NanoForm.HUMAN).withFeatures(NanoFeatures.ALL).withSuited(true).withChill(0L));
 			sturdy(p);
 		});
@@ -197,7 +197,7 @@ final class Gallery1301Parts {
 		server.runCommand("effect give @a minecraft:night_vision infinite 0 true");
 		server.runOnServer(s -> {
 			final ServerPlayer p = player(s);
-			log(part, String.format(Locale.ROOT, "set up like Adam: nanites in %s, the suit on %s, armor %d (expect 15: the suit's own, as iron, powers"
+			log(part, String.format(Locale.ROOT, "set up like a well-equipped player: nanites in %s, the suit on %s, armor %d (expect 15: the suit's own, as iron, powers"
 				+ " free), Protection on the suit %d (expect 4), toughness %.0f, powers free %s", NanoAttachments.get(p).absorbed(),
 				NanoAttachments.get(p).suited(), p.getArmorValue(), nanotechbody.form.SuitEnchants.level(p, nanotechbody.form.SuitEnchants.Part.ARMOR,
 					Enchantments.PROTECTION), p.getAttributeValue(Attributes.ARMOR_TOUGHNESS), !EnergyRules.fair(p)));
@@ -552,7 +552,7 @@ final class Gallery1301Parts {
 	// ---------------------------------------------------------------- how much it threatens you
 
 	/**
-	 * (NANOTECH_WORLD=normal NANOTECH_ONLY=threat1301) On Normal: a minute in The Unbound's arena set up like Adam (standing
+	 * (NANOTECH_WORLD=normal NANOTECH_ONLY=threat1301) On Normal: a minute in The Unbound's arena set up like a well-equipped player (standing
 	 * still; then moving), the same against the pieces it splits into; and a plain player in diamond armor, standing still and
 	 * moving. What hit you and how hard, and how low a 20-health you would have got.
 	 */
@@ -576,7 +576,7 @@ final class Gallery1301Parts {
 		final int lances = HiveSwarm.lances;
 		final int dives = HiveSwarm.dives;
 		standFor(context, server, middle, 1200);
-		server.runOnServer(s -> log(part, String.format(Locale.ROOT, "Adam's set-up, standing still, The Unbound whole (spears %d, dives %d): %s",
+		server.runOnServer(s -> log(part, String.format(Locale.ROOT, "a well-equipped player, standing still, The Unbound whole (spears %d, dives %d): %s",
 			HiveSwarm.lances - lances, HiveSwarm.dives - dives, report(s, 60))));
 		server.runOnServer(s -> player(s).setHealth(player(s).getMaxHealth()));
 		// moving, a minute
@@ -584,7 +584,7 @@ final class Gallery1301Parts {
 		final int lances2 = HiveSwarm.lances;
 		final int dives2 = HiveSwarm.dives;
 		circleFor(context, server, middle, 1200);
-		server.runOnServer(s -> log(part, String.format(Locale.ROOT, "Adam's set-up, moving round, The Unbound whole (spears %d, dives %d): %s",
+		server.runOnServer(s -> log(part, String.format(Locale.ROOT, "a well-equipped player, moving round, The Unbound whole (spears %d, dives %d): %s",
 			HiveSwarm.lances - lances2, HiveSwarm.dives - dives2, report(s, 60))));
 		server.runOnServer(s -> player(s).setHealth(player(s).getMaxHealth()));
 		// its three pieces, 30 seconds standing still
@@ -599,7 +599,7 @@ final class Gallery1301Parts {
 		context.waitTicks(30);
 		server.runOnServer(Gallery1301Parts::startCounting);
 		standFor(context, server, middle, 600);
-		server.runOnServer(s -> log(part, String.format(Locale.ROOT, "Adam's set-up, standing still among its %d pieces: %s",
+		server.runOnServer(s -> log(part, String.format(Locale.ROOT, "a well-equipped player, standing still among its %d pieces: %s",
 			Gallery129Parts.swarms(s.overworld(), middle).size(), report(s, 30))));
 		server.runOnServer(s -> {
 			for (HiveSwarm swarm : Gallery129Parts.swarms(s.overworld(), middle)) {
@@ -774,10 +774,10 @@ final class Gallery1301Parts {
 		log(part, "done");
 	}
 
-	// ---------------------------------------------------------------- (1.31.0) the Warden, the way Adam fought one
+	// ---------------------------------------------------------------- (1.31.0) the Warden, in survival
 
 	/**
-	 * (NANOTECH_ONLY=warden131) The Warden as Adam fought it: survival on Normal, set up like him (the maxed nanites, the
+	 * (NANOTECH_ONLY=warden131) The Warden in survival: survival on Normal, well-equipped (the maxed nanites, the
 	 * suit's own armor, Saturation II, powers free), /summon it and hit it once; then a minute standing still near it, and a
 	 * minute keeping away. What it did to you, to set beside The Unbound's (threat1301).
 	 */
@@ -827,7 +827,7 @@ final class Gallery1301Parts {
 			context.waitTicks(20);
 			tp(server, x + 0.5, y, 0.5, 0.0F, 0.0F);
 		}
-		server.runOnServer(s -> log(part, "Adam's set-up, standing still by the Warden: " + report(s, 60)));
+		server.runOnServer(s -> log(part, "a well-equipped player, standing still by the Warden: " + report(s, 60)));
 		server.runOnServer(s -> player(s).setHealth(player(s).getMaxHealth()));
 		// a minute keeping 12 blocks away from it (its sonic boom reaches)
 		server.runOnServer(Gallery1301Parts::startCounting);
@@ -844,7 +844,7 @@ final class Gallery1301Parts {
 				}
 			});
 		}
-		server.runOnServer(s -> log(part, "Adam's set-up, keeping 12 blocks from the Warden: " + report(s, 60)));
+		server.runOnServer(s -> log(part, "a well-equipped player, keeping 12 blocks from the Warden: " + report(s, 60)));
 		server.runOnServer(s -> {
 			plainHealth(player(s));
 			final net.minecraft.world.entity.Entity w = s.overworld().getEntity(id[0]);

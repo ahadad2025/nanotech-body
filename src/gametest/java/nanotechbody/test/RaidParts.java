@@ -27,7 +27,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * (1.19.5, after Adam's raid) NANOTECH_ONLY=raid: the nanites' powers leave the village alone. The swarm, aimed at a
+ * (1.19.5) NANOTECH_ONLY=raid: the nanites' powers leave the village alone. The swarm, aimed at a
  * villager with a pillager just past it, goes for the pillager; aimed at a cow with nothing hostile near, the cow; never
  * a golem. Who's spared (a golem that's after you isn't). The kinetic blast, a villager and a pillager in front: the
  * villager neither hurt nor thrown. Then nanite mobs (1.19.5's numbers): how common out in the open, in the Bloom; and

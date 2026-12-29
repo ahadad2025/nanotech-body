@@ -2079,5 +2079,21 @@
   "nanotechbody.advancement.end_of_the_trail.desc": "在末地岛屿的营地里读到最后一张撕下的书页",
   "nanotechbody.lattice.tooltip.8": "有信号时，它还能代替下界传送门",
   "nanotechbody.lattice.tooltip.9": "框架中缺少的黑曜石。",
-  "structure.nanotechbody.mended_portal_nether": "修补过的传送门"
+  "structure.nanotechbody.mended_portal_nether": "修补过的传送门",
+  "item.nanotechbody.swarm_compass": "蜂群指南针",
+  "nanotechbody.swarm_compass.nothing": "它在这个世界什么也感觉不到。",
+  "nanotechbody.swarm_compass.looking": "它正在感应……",
+  "nanotechbody.swarm_compass.another": "它在寻找另一个……",
+  "nanotechbody.swarm_compass.no_other": "附近没有别的了，它又指向最近的那个。",
+  "nanotechbody.swarm_compass.none": "它在附近什么也感觉不到。",
+  "nanotechbody.swarm_compass.here": "%s：就在这里",
+  "nanotechbody.swarm_compass.below": "%s：就在你正下方，向下 %s 格",
+  "nanotechbody.swarm_compass.above": "%s：就在你正上方，向上 %s 格",
+  "nanotechbody.swarm_compass.far": "%1$s：%3$s方向 %2$s 格",
+  "nanotechbody.swarm_compass.far_down": "%1$s：%3$s方向 %2$s 格，向下 %4$s 格",
+  "nanotechbody.swarm_compass.far_up": "%1$s：%3$s方向 %2$s 格，向上 %4$s 格",
+  "nanotechbody.swarm_compass.tooltip.1": "指向最近的蜂巢（无缚者），",
+  "nanotechbody.swarm_compass.tooltip.2": "在末地则指向最近的回响。",
+  "nanotechbody.swarm_compass.tooltip.3": "右键：告诉你方向和距离。",
+  "nanotechbody.swarm_compass.tooltip.4": "潜行并右键点击：寻找另一个。"
 }

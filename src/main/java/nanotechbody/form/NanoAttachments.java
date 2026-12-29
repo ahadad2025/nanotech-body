@@ -68,6 +68,17 @@ public final class NanoAttachments {
 			.copyOnDeath()
 	);
 
+	/**
+	 * (1.33.1) The Hives and Lost Signals this player's Swarm Compass passes over: beaten, or skipped for another one (each a
+	 * chunk's x and z, in its world: see gadget.SwarmSense). Kept when you log out, and after dying.
+	 */
+	public static final AttachmentType<java.util.List<net.minecraft.core.GlobalPos>> COMPASS_PASSED = AttachmentRegistry.create(
+		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "compass_passed"),
+		builder -> builder
+			.persistent(net.minecraft.core.GlobalPos.CODEC.listOf())
+			.copyOnDeath()
+	);
+
 	/** On the overworld (1.13.0): every Nanite Cocoon in the world, by its owner's id (see server CocoonServer). */
 	public static final AttachmentType<java.util.Map<String, java.util.List<net.minecraft.core.GlobalPos>>> COCOONS_WORLD = AttachmentRegistry.create(
 		Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "cocoons_world"),
