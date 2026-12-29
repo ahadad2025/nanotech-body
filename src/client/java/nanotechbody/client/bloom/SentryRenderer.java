@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import nanotechbody.bloom.Searchlight;
+import nanotechbody.client.look.SoftLight;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -12,7 +13,6 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.EnergySwirlLayer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
@@ -173,7 +173,7 @@ public final class SentryRenderer<T extends Mob & Searchlight> extends MobRender
 				float alpha = (state.alarmed ? 0.6F : 0.48F) * pulse * Math.clamp(1.3F - state.poolDistance / 16.0F, 0.0F, 1.0F);
 				collector.submitCustomGeometry(
 					poseStack,
-					RenderTypes.lightning(),
+					SoftLight.type(),
 					(pose, buffer) -> pool(pose, buffer, state.poolAt, state.lens, r, BloomDraw.mix(lensColor, 16777215, 0.3F), alpha)
 				);
 			}
@@ -182,7 +182,7 @@ public final class SentryRenderer<T extends Mob & Searchlight> extends MobRender
 			poseStack.translate(0.0F, 0.55F + 0.05F * (float)Math.sin(t * 1.2F + state.id), 0.0F);
 			collector.submitCustomGeometry(
 				poseStack,
-				RenderTypes.lightning(),
+				SoftLight.type(),
 				(pose, buffer) -> {
 					Vector3f at = new Vector3f(state.lens).mul(0.4F);
 					BloomDraw.glow(pose, buffer, at.x, at.y, at.z, 0.06F, 0.06F, 0.06F, BloomDraw.argb(0.5F * pulse, lensColor));

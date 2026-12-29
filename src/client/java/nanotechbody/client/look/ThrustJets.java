@@ -12,7 +12,6 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -66,7 +65,7 @@ public final class ThrustJets extends RenderLayer<AvatarRenderState, PlayerModel
 			poseStack.popPose();
 		}
 		spray(state.id, poses, ends, thrust);
-		collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+		collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
 			for (int i = 0; i < limbs.length; i++) {
 				if (poses[i] != null) {
 					jet(buffer, poses[i].pose(), ends[i], i >= 2 ? LEG_JET : ARM_JET, thrust, i);

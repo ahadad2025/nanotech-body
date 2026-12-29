@@ -1941,7 +1941,7 @@
   "nanotechbody.moss_trap.tooltip.3": "redstone a faz dormir.",
   "nanotechbody.cube_cache.tooltip.5": "Um sinal de redstone chama todos para casa.",
   "nanotechbody.nanite_digger_item.stops": "Ligada por redstone, para quando o sinal acaba.",
-  "nanotechbody.power.seeds.gate": " E uma parede deles é um portão para todos: encoste treliça nela e, enquanto houver sinal de redstone na treliça, a parede inteira fica aberta, de qualquer tamanho e forma, sem pistões. Ela se fecha quando o sinal acaba, e espera se alguém estiver no caminho.",
+  "nanotechbody.power.seeds.gate": " E uma parede deles é um portão para todos: encoste treliça nela e, enquanto houver sinal de redstone na treliça, a parede inteira fica aberta, seja qual for a forma dela, sem pistões. Ela se fecha quando o sinal acaba, e espera se alguém estiver no caminho.",
   "nanotechbody.power.kinetic.lattice": " Solte-a contra treliça, e a linha inteira fica carregada, por até um minuto.",
   "nanotechbody.power.scan.lattice": " Escaneie olhando para treliça, e a linha inteira aparece através das paredes, com o sinal dela.",
   "block.nanotechbody.lattice_repeater": "Treliça com repetidor",

@@ -1941,7 +1941,7 @@
   "nanotechbody.moss_trap.tooltip.3": "redstone se duerme.",
   "nanotechbody.cube_cache.tooltip.5": "Una señal de redstone los llama a casa.",
   "nanotechbody.nanite_digger_item.stops": "Si la activa redstone, para cuando cesa la señal.",
-  "nanotechbody.power.seeds.gate": " Y un muro de ellos es una puerta para todos: pon enrejado contra él y, mientras haya señal de redstone en el enrejado, el muro entero está abierto, de cualquier tamaño y forma, sin pistones. Se cierra al irse la señal, y espera si alguien está en medio.",
+  "nanotechbody.power.seeds.gate": " Y un muro de ellos es una puerta para todos: pon enrejado contra él y, mientras haya señal de redstone en el enrejado, el muro entero está abierto, tenga la forma que tenga, sin pistones. Se cierra al irse la señal, y espera si alguien está en medio.",
   "nanotechbody.power.kinetic.lattice": " Si la sueltas contra enrejado, toda su línea queda cargada, hasta un minuto.",
   "nanotechbody.power.scan.lattice": " Escanea mirando enrejado y toda su línea se ve a través de las paredes, con su señal.",
   "block.nanotechbody.lattice_repeater": "Enrejado con repetidor",

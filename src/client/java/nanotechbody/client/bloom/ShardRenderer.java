@@ -3,6 +3,7 @@ package nanotechbody.client.bloom;
 import com.mojang.blaze3d.vertex.PoseStack;
 import nanotechbody.bloom.Shard;
 import nanotechbody.client.cloud.CloudDraw;
+import nanotechbody.client.look.SoftLight;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -47,7 +48,7 @@ public final class ShardRenderer extends EntityRenderer<Shard, ShardRenderer.Sta
 		poseStack.rotate(new Quaternionf().rotationTo(0.0F, 1.0F, 0.0F, state.way.x, state.way.y, state.way.z));
 		Outlines.submit(collector, poseStack, RenderTypes.entityTranslucent(CloudDraw.WHITE), state.outlineColor, (pose, buffer) ->
 			BloomDraw.cube(pose, buffer, 0.0F, 0.0F, 0.0F, 0.03F, 0.2F, 0.03F, 0xD09C7CFF, state.lightCoords, OverlayTexture.NO_OVERLAY));
-		collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+		collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
 			BloomDraw.glow(pose, buffer, 0.0F, 0.0F, 0.0F, 0.012F, 0.22F, 0.012F, 0xC0E0D0FF);
 			BloomDraw.glow(pose, buffer, 0.0F, -0.1F, 0.0F, 0.05F, 0.25F, 0.05F, 0x309C7CFF);
 		});

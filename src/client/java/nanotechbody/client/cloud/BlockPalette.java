@@ -140,6 +140,21 @@ public final class BlockPalette {
 		}
 	}
 
+	/**
+	 * (1.33.1) Which shade its biome gives this block here (each part of the color in 32 steps), 0 if none: the same block
+	 * has another picture in another biome.
+	 */
+	public static int tintAt(final BlockState state, final BlockPos pos) {
+		int all = 0;
+		for (int i = 0; i < 3; i++) {
+			final int tint = tintFor(i, state, pos);
+			if (tint != -1) {
+				all = all * 31 + (1 << 15 | ARGB.red(tint) >> 3 << 10 | ARGB.green(tint) >> 3 << 5 | ARGB.blue(tint) >> 3);
+			}
+		}
+		return all;
+	}
+
 	private static int tintFor(final int tintIndex, final BlockState state, final BlockPos pos) {
 		if (tintIndex < 0) {
 			return -1;

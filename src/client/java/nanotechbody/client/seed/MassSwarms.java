@@ -7,6 +7,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import nanotechbody.client.cloud.CloudDraw;
+import nanotechbody.client.look.SoftLight;
 import nanotechbody.seed.NaniteMass;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
@@ -93,7 +94,7 @@ public final class MassSwarms {
 		if (!nanotechbody.client.NanoSettings.glow) {
 			return;
 		}
-		context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+		context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
 			final Matrix4f m = pose.pose();
 			final Vector3f axis = new Vector3f();
 			final float[] axes = new float[9];

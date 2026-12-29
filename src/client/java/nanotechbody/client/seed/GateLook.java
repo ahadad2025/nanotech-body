@@ -14,13 +14,21 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 final class GateLook {
 	private static final float TIME = 0.32F;
 	private static final float STEP = 0.035F;
 	private static final float WAIT = 1.0F;
+	/** How long its grains stay under a block that's back (seconds). */
+	private static final float KEPT = 1.0F;
+	/** The longest they wait for a block (seconds). */
+	private static final float LATEST = 6.0F;
 	private static final Long2ObjectOpenHashMap<GateLook.Piece> PIECES = new Long2ObjectOpenHashMap<>();
 
 	private GateLook() {
@@ -86,15 +94,27 @@ final class GateLook {
 		}
 	}
 
-	static void closed(final BlockPos pos) {
-		GateLook.Piece piece = PIECES.get(pos.asLong());
-		if (piece != null && !piece.open) {
-			PIECES.remove(pos.asLong());
-		}
-	}
-
 	static void clear() {
 		PIECES.clear();
+	}
+
+	/** Whether a piece has had its time. */
+	private static boolean over(final GateLook.Piece piece, final double now, final ClientLevel level) {
+		double t = now - piece.since - piece.delay;
+		if (piece.open) {
+			return t > 0.48F;
+		}
+		BlockState state = level.getBlockState(piece.pos);
+		boolean there = !state.isAir() && !(state.getBlock() instanceof LiquidBlock);
+		if (there && piece.shut == 0.0) {
+			piece.shut = now;
+		}
+		if (piece.shut != 0.0) {
+			// (its block's back, but it takes the game a moment to draw it)
+			return !there || now - piece.shut > KEPT;
+		}
+		// (a slow server's block comes late; one with somebody standing in its place waits for them)
+		return t > 1.48F && (t > LATEST || !level.getEntities((Entity)null, new AABB(piece.pos)).isEmpty());
 	}
 
 	static void draw(final LevelRenderContext context) {
@@ -105,8 +125,7 @@ final class GateLook {
 			List<GateLook.Piece> drawn = new ArrayList<>();
 
 			for (GateLook.Piece piece : PIECES.values().toArray(new GateLook.Piece[0])) {
-				double t = now - piece.since - piece.delay;
-				if (t > (piece.open ? 0.48F : 1.48F)) {
+				if (over(piece, now, level)) {
 					PIECES.remove(piece.pos.asLong());
 				} else {
 					drawn.add(piece);
@@ -146,7 +165,7 @@ final class GateLook {
 											bx + Mth.lerp(u, x, piecex.ix) + curl,
 											by + Mth.lerp(u, y, piecex.iy) + curl * 0.6F,
 											bz + Mth.lerp(u, z, piecex.iz) - curl,
-											piecex.half * shrink,
+											piecex.half * shrink * (piecex.shut != 0.0 ? 0.98F : 1.0F),
 											piecex.color[k],
 											light,
 											OverlayTexture.NO_OVERLAY,
@@ -172,6 +191,8 @@ final class GateLook {
 		float delay;
 		boolean open;
 		double since;
+		/** When its block came back (0: not yet). */
+		double shut;
 
 		Piece(final BlockPos pos) {
 			this.pos = pos;

@@ -1941,7 +1941,7 @@
   "nanotechbody.moss_trap.tooltip.3": "puts it to sleep.",
   "nanotechbody.cube_cache.tooltip.5": "A redstone signal calls them all home.",
   "nanotechbody.nanite_digger_item.stops": "Started by redstone, it stops with the signal.",
-  "nanotechbody.power.seeds.gate": " And a wall of them is a gate for everybody: put lattice against it, and while there's a redstone signal on the lattice, the whole wall is open, any size, any shape, without a piston. It shuts again when the signal's gone, and waits while somebody's in the way.",
+  "nanotechbody.power.seeds.gate": " And a wall of them is a gate for everybody: put lattice against it, and while there's a redstone signal on the lattice, the whole wall is open, whatever its shape, without a piston. It shuts again when the signal's gone, and waits while somebody's in the way.",
   "nanotechbody.power.kinetic.lattice": " Let it go at lattice instead, and the whole line of it is charged, up to a minute.",
   "nanotechbody.power.scan.lattice": " Scan while you look at lattice, and its whole line shows through walls, with the signal on it.",
   "block.nanotechbody.lattice_repeater": "Lattice with a Repeater",

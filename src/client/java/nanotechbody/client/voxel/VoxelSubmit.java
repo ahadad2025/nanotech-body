@@ -10,6 +10,7 @@ import nanotechbody.client.cloud.CloudDraw;
 import nanotechbody.client.cloud.CloudRegistry;
 import nanotechbody.client.look.BodyGlow;
 import nanotechbody.client.look.Glow;
+import nanotechbody.client.look.SoftLight;
 import nanotechbody.client.look.ThrustLook.Pose;
 import nanotechbody.client.look.TileTextures;
 import nanotechbody.client.look.TileTextures.Tiles;
@@ -135,7 +136,7 @@ public final class VoxelSubmit {
 				VoxelStretch.end();
 			});
 			if (sweep != null && sweep.newSide) {
-				collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+				collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
 					model.setupAnim(state);
 					VoxelStretch.begin(model, state);
 					MimicSweep.renderBand(model.root(), pose, buffer, sweep, detail);
@@ -145,7 +146,7 @@ public final class VoxelSubmit {
 
 			if (suit != null && suit.armor) {
 				if (NanoSettings.glow) {
-					over.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+					over.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
 						model.setupAnim(state);
 						VoxelStretch.begin(model, state);
 						VoxelRenderer.press = press;
@@ -164,7 +165,7 @@ public final class VoxelSubmit {
 					VoxelStretch.end();
 				});
 				if (NanoSettings.glow) {
-					over.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+					over.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
 						model.setupAnim(state);
 						VoxelStretch.begin(model, state);
 						SuitRenderer.renderGlow(model.root(), pose, buffer, suit, detail, time);
@@ -175,7 +176,7 @@ public final class VoxelSubmit {
 			}
 
 			if (glow.any()) {
-				collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+				collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
 					model.setupAnim(state);
 					VoxelStretch.begin(model, state);
 					VoxelRenderer.renderGlow(model.root(), pose, buffer, glow, time, sizeMultiplier, cores, detail, tool);

@@ -1941,7 +1941,7 @@
   "nanotechbody.moss_trap.tooltip.3": "Signal lässt sie schlafen.",
   "nanotechbody.cube_cache.tooltip.5": "Ein Redstone-Signal ruft alle nach Hause.",
   "nanotechbody.nanite_digger_item.stops": "Per Redstone gestartet, hält er mit dem Signal an.",
-  "nanotechbody.power.seeds.gate": " Und eine Wand daraus ist ein Tor für alle: Setz Gitterwerk daran, und solange ein Redstone-Signal darauf liegt, steht die ganze Wand offen, in jeder Größe und Form, ohne einen Kolben. Ist das Signal weg, schließt sie sich und wartet, solange jemand im Weg steht.",
+  "nanotechbody.power.seeds.gate": " Und eine Wand daraus ist ein Tor für alle: Setz Gitterwerk daran, und solange ein Redstone-Signal darauf liegt, steht die ganze Wand offen, in jeder Form, ohne einen Kolben. Ist das Signal weg, schließt sie sich und wartet, solange jemand im Weg steht.",
   "nanotechbody.power.kinetic.lattice": " Lässt du sie an Gitterwerk aus, ist die ganze Leitung geladen, bis zu einer Minute.",
   "nanotechbody.power.scan.lattice": " Scanne mit Blick auf Gitterwerk, und seine ganze Leitung leuchtet durch Wände, mit dem Signal darauf.",
   "block.nanotechbody.lattice_repeater": "Gitterwerk mit Verstärker",

@@ -75,6 +75,12 @@ public final class NaniteWorld {
 		return kind == SOLID || !slips && kind != FREE;
 	}
 
+	/** Is this point (world) in a piece of Lattice, or a part inside one? */
+	public static boolean lattice(final double x, final double y, final double z) {
+		final Block block = state(Mth.floor(x), Mth.floor(y), Mth.floor(z)).getBlock();
+		return block instanceof nanotechbody.bloom.LatticeBlock || block instanceof nanotechbody.bloom.LatticePart;
+	}
+
 	/** The block state at this spot (from the same cache). */
 	public static BlockState state(final int bx, final int by, final int bz) {
 		final ClientLevel level = Minecraft.getInstance().level;

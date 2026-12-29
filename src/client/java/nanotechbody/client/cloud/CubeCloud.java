@@ -2246,6 +2246,8 @@ public final class CubeCloud {
 		// a scout swarm never flies through a wall (only through the holes in it); the body's own cubes flowing through the
 		// world never pass into anything solid either, and pouring up a step they stay where they were as the player rises
 		final boolean swarm = this.form == NanoForm.SWARM && !this.dying;
+		// (streaming along inside the Lattice: its pieces are the way then, not a wall)
+		this.inLattice = swarm && nanotechbody.client.world.NaniteWorld.lattice(baseX, baseY + 0.3, baseZ);
 		final boolean ownShape = this.form == NanoForm.HUMAN && !this.dying;
 		final float keepY = t < this.keepWorldUntil ? moveY : 0.0F;
 		final float jumpLimit = Math.max(0.15F, 8.0F * dt);
@@ -2525,11 +2527,14 @@ public final class CubeCloud {
 		}
 	}
 
+	/** Riding the Lattice right now (the swarm's middle is in a piece of it)? */
+	private boolean inLattice;
+
 	/** Is this point (world) somewhere a cube of this body can't be? */
 	private boolean blocked(final double x, final double y, final double z) {
 		final int kind = nanotechbody.client.world.NaniteWorld.at(x, y, z);
 		if (kind == nanotechbody.client.world.NaniteWorld.SOLID) {
-			return true;
+			return !this.inLattice || !nanotechbody.client.world.NaniteWorld.lattice(x, y, z);
 		}
 		if (kind != nanotechbody.client.world.NaniteWorld.SLIP) {
 			return false; // free, or leaves (pushed through like a bush)

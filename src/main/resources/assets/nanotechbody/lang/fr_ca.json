@@ -1941,7 +1941,7 @@
   "nanotechbody.moss_trap.tooltip.3": "l’endort.",
   "nanotechbody.cube_cache.tooltip.5": "Un signal de redstone les fait tous rentrer.",
   "nanotechbody.nanite_digger_item.stops": "Lancée par redstone, elle s’arrête avec le signal.",
-  "nanotechbody.power.seeds.gate": " Et un mur qui en est plein est une porte pour tout le monde : mets du treillis contre lui, et tant qu’il porte un signal de redstone, tout le mur est ouvert, quelles que soient sa taille et sa forme, sans piston. Il se referme quand le signal s’éteint, et attend si quelqu’un est au milieu.",
+  "nanotechbody.power.seeds.gate": " Et un mur qui en est plein est une porte pour tout le monde : mets du treillis contre lui, et tant qu’il porte un signal de redstone, tout le mur est ouvert, quelle que soit sa forme, sans piston. Il se referme quand le signal s’éteint, et attend si quelqu’un est au milieu.",
   "nanotechbody.power.kinetic.lattice": " Relâche-la contre du treillis, et toute sa ligne est chargée, jusqu’à une minute.",
   "nanotechbody.power.scan.lattice": " Scanne en regardant du treillis : toute sa ligne apparaît à travers les murs, avec son signal.",
   "block.nanotechbody.lattice_repeater": "Treillis avec répéteur",

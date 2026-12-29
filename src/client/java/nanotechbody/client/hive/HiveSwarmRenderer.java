@@ -6,6 +6,7 @@ import java.util.List;
 import nanotechbody.client.bloom.Outlines;
 import nanotechbody.client.cloud.CloudDraw;
 import nanotechbody.client.look.Glow;
+import nanotechbody.client.look.SoftLight;
 import nanotechbody.client.seed.CubeBatch;
 import nanotechbody.client.seed.SeedLook;
 import nanotechbody.hive.HiveSwarm;
@@ -232,7 +233,7 @@ public final class HiveSwarmRenderer extends EntityRenderer<HiveSwarm, HiveSwarm
 		final float beat = (0.75F + 0.25F * (float) Math.sin(t * (state.mode == HiveSwarm.WINDUP ? 18.0F : state.mode == HiveSwarm.CHARGING ? 26.0F : 5.0F)))
 			* (state.mode == HiveSwarm.CHARGING ? 1.0F + 0.6F * ease(state.modeTime / 30.0F) : 1.0F);
 		final float coreY = middle - sink - sag * 0.4F * middle;
-		collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+		collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
 			final Matrix4f m = pose.pose();
 			final Vector3f p = new Vector3f();
 			final Vector3f axis = new Vector3f();

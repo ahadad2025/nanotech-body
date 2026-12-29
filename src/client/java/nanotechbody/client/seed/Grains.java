@@ -44,17 +44,28 @@ public final class Grains {
 	}
 
 	private static final Direction[] SIDES = {Direction.WEST, Direction.EAST, Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH};
-	private static final Map<BlockState, Set> CACHE = new HashMap<>();
-	private static final Map<BlockState, Set> COARSE = new HashMap<>();
+	/** A block, and which shade its biome gives it. */
+	private record Key(BlockState state, int tint) {
+	}
+
+	private static final Map<Key, Set> CACHE = new HashMap<>();
+	private static final Map<Key, Set> COARSE = new HashMap<>();
 
 	/** The grains of a block (tinted as it would be at {@code pos}: grass and leaves take the biome's green). */
 	public static Set of(final BlockState state, final BlockPos pos) {
-		return CACHE.computeIfAbsent(state, s -> build(s, pos, 1));
+		return get(CACHE, state, pos, 1);
 	}
 
 	/** The same at half the detail: one grain for every 2 by 2 pixels, twice the size (for very big masses). */
 	public static Set coarse(final BlockState state, final BlockPos pos) {
-		return COARSE.computeIfAbsent(state, s -> build(s, pos, 2));
+		return get(COARSE, state, pos, 2);
+	}
+
+	private static Set get(final Map<Key, Set> kept, final BlockState state, final BlockPos pos, final int step) {
+		if (kept.size() > 2048) {
+			kept.clear();
+		}
+		return kept.computeIfAbsent(new Key(state, BlockPalette.tintAt(state, pos)), k -> build(state, pos, step));
 	}
 
 	public static void clear() {
