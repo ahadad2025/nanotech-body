@@ -1643,9 +1643,21 @@ function letGo(k) {
     }
   }
 }
+function holdOn(...items) {
+  return items.length;
+}
+var mostUses = /* @__PURE__ */ new Map();
+function usesOf(t) {
+  let most5 = mostUses.get(t);
+  if (most5 === void 0) {
+    let item = new ItemStack2(t, 1);
+    most5 = item.getComponent("minecraft:durability")?.maxDurability ?? 0, holdOn(item), mostUses.set(t, most5);
+  }
+  return most5;
+}
 function usesLeft(k) {
-  let d = new ItemStack2(k.t, 1).getComponent("minecraft:durability");
-  return d ? { left: d.maxDurability - (k.d ?? 0), all: d.maxDurability } : void 0;
+  let all9 = usesOf(k.t);
+  return all9 > 0 ? { left: all9 - (k.d ?? 0), all: all9 } : void 0;
 }
 var container = (player) => player.getComponent(EntityComponentTypes2.Inventory)?.container;
 function handItself(item) {
@@ -5633,8 +5645,8 @@ function arrowShot(e) {
   let eq = gear(by2), other2 = eq?.getEquipment(EquipmentSlot4.Offhand);
   if (!eq || !other2 || !ARROWS.has(other2.typeId) || (special.set(e.id, { kind: other2.typeId, at: system20.currentTick }), by2.getGameMode() === GameMode4.Creative))
     return;
-  let infinite = pack5(by2)?.getItem(by2.selectedSlotIndex)?.getComponent("minecraft:enchantable")?.hasEnchantment("infinity") ?? !1;
-  other2.amount > 1 ? (other2.amount -= 1, eq.setEquipment(EquipmentSlot4.Offhand, other2)) : eq.setEquipment(EquipmentSlot4.Offhand, void 0), infinite || pack5(by2)?.addItem(new ItemStack8("minecraft:arrow", 1));
+  let bow = pack5(by2)?.getItem(by2.selectedSlotIndex), infinite = bow?.getComponent("minecraft:enchantable")?.hasEnchantment("infinity") ?? !1;
+  holdOn(bow), other2.amount > 1 ? (other2.amount -= 1, eq.setEquipment(EquipmentSlot4.Offhand, other2)) : eq.setEquipment(EquipmentSlot4.Offhand, void 0), infinite || pack5(by2)?.addItem(new ItemStack8("minecraft:arrow", 1));
 }
 function arrowHit(id2, arrow, d, at2, way, by2, on6, block) {
   let s = special.get(id2);
@@ -11312,7 +11324,11 @@ function naniteDied(e, source2, at2, d) {
   if (rules.naniteMobs > 0 && Math.random() < (monster2 ? JUMP.monster : JUMP.animal) && passOn(d, at2), !world24.gameRules.doMobLoot)
     return;
   let looting = 0;
-  killer instanceof Player43 && killer.isValid && (looting = killer.getComponent(EntityComponentTypes17.Equippable)?.getEquipment(EquipmentSlot7.Mainhand)?.getComponent("minecraft:enchantable")?.getEnchantment("looting")?.level ?? 0), Math.random() < (monster2 ? DROP2.monster + DROP2.monsterLooting * looting : DROP2.animal + DROP2.animalLooting * looting) ? (d.spawnItem(new ItemStack17(ITEM.seed, 1 + Math.floor(Math.random() * (2 + looting))), add(at2, { x: 0, y: 0.4, z: 0 })), dust2(d, add(at2, { x: 0, y: 0.4, z: 0 }), 16, 0.3, 0.25, CYAN4, 1.1), soundAt(d, at2, "chime.amethyst_block", 0.9, 1.7)) : !monster2 && Math.random() < DROP2.nugget && d.spawnItem(new ItemStack17("minecraft:iron_nugget", 1 + Math.floor(Math.random() * (3 + looting))), add(at2, { x: 0, y: 0.4, z: 0 }));
+  if (killer instanceof Player43 && killer.isValid) {
+    let held6 = killer.getComponent(EntityComponentTypes17.Equippable)?.getEquipment(EquipmentSlot7.Mainhand);
+    looting = held6?.getComponent("minecraft:enchantable")?.getEnchantment("looting")?.level ?? 0, holdOn(held6);
+  }
+  Math.random() < (monster2 ? DROP2.monster + DROP2.monsterLooting * looting : DROP2.animal + DROP2.animalLooting * looting) ? (d.spawnItem(new ItemStack17(ITEM.seed, 1 + Math.floor(Math.random() * (2 + looting))), add(at2, { x: 0, y: 0.4, z: 0 })), dust2(d, add(at2, { x: 0, y: 0.4, z: 0 }), 16, 0.3, 0.25, CYAN4, 1.1), soundAt(d, at2, "chime.amethyst_block", 0.9, 1.7)) : !monster2 && Math.random() < DROP2.nugget && d.spawnItem(new ItemStack17("minecraft:iron_nugget", 1 + Math.floor(Math.random() * (3 + looting))), add(at2, { x: 0, y: 0.4, z: 0 }));
 }
 var hostFor = (e) => canBe(e) && !e.nameTag && !e.getComponent("minecraft:is_tamed") && !busy(e);
 function sinkInto(swarm, host) {
@@ -12127,8 +12143,8 @@ function tellKept(kept8) {
   kept8.e && kept8.e.length > 0 && out2.push("§r", say("§r§5", J("tooltip.nanites.enchantments")), ...describe(new Map(kept8.e), new Set(kept8.o)));
   let things2 = [...Object.values(kept8.i?.k ?? {}), ...kept8.i?.box ? [kept8.i.box] : []];
   return things2.length > 0 && out2.push("§r", say("§r§3", J("tooltip.nanites.carrying")), ...things2.slice(0, 7).map((k) => {
-    let wear2 = unpack(k).getComponent("minecraft:durability");
-    return say("§r§7 ", k.n ?? called(new ItemStack21(k.t, 1)), wear2 ? `§8 (${wear2.maxDurability - wear2.damage}/${wear2.maxDurability})` : "");
+    let thing = unpack(k), wear2 = thing.getComponent("minecraft:durability"), line9 = say("§r§7 ", k.n ?? called(new ItemStack21(k.t, 1)), wear2 ? `§8 (${wear2.maxDurability - wear2.damage}/${wear2.maxDurability})` : "");
+    return holdOn(thing), line9;
   })), kept8.u?.some((l) => l > 0) && out2.push("§r", say("§r§6", J("tooltip.nanites.upgrades")), ...TRACKS.filter((_, k) => kept8.u[k] > 0).map((t) => say("§r§7 ", J(`upgrade.${t.key}`), ` ${roman(kept8.u[t.track])}`))), (kept8.c ?? 0) > 0 && out2.push(say("§r§d", J("tooltip.nanites.charge"))), kept8.f && out2.push(coldWords(counted(kept8.f, 2))), out2.slice(0, 20).map(raw2);
 }
 var thawing = (player) => thaw(player, (item) => {
@@ -23771,7 +23787,8 @@ var standsIn = (d, at2) => d.getEntities({ location: add(at2, { x: 0.5, y: 0.5, 
   if (!(e instanceof Player86))
     return !1;
   try {
-    return e.getComponent(EntityComponentTypes35.Equippable)?.getEquipment(EquipmentSlot12.Feet)?.getComponent("minecraft:enchantable")?.hasEnchantment("frost_walker") === !0;
+    let boots = e.getComponent(EntityComponentTypes35.Equippable)?.getEquipment(EquipmentSlot12.Feet), cold9 = boots?.getComponent("minecraft:enchantable")?.hasEnchantment("frost_walker") === !0;
+    return holdOn(boots), cold9;
   } catch {
     return !1;
   }
@@ -23937,7 +23954,8 @@ function buildSmelter(d, at2) {
 }
 var PAY = 0, POTION = 1, FIRST5 = 2, PRESSES = ["speed", "haste", "resistance", "jump", "strength", "regeneration", "custom", "who", "confirm", "signal"], OURS6 = "nanotech:press_", isPress = (item) => item !== void 0 && item.typeId.startsWith(OURS6), SLOTS2 = 23, PLAIN2 = 0, ON = 1, LOCKED = 2, PICKED3 = 3, open6 = /* @__PURE__ */ new Map(), keyOf8 = (d, at2) => `${d.id} ${at2.x} ${at2.y} ${at2.z}`, inBlock2 = (b) => b?.typeId === BLOCK.beacon ? b.getComponent("minecraft:inventory")?.container : void 0, near4 = (o, p) => p.isValid && p.dimension.id === o.d.id && dist(p.location, o.at) < 14, hasSlots = (player, block) => device(player) !== "touch" && inBlock2(block) !== void 0;
 function potionIn(c) {
-  return c.getItem(POTION)?.getComponent("minecraft:potion")?.potionEffectType.id;
+  let item = c.getItem(POTION), kind = item?.getComponent("minecraft:potion")?.potionEffectType.id;
+  return holdOn(item), kind;
 }
 function face2(o, b, c, k) {
   let press2 = PRESSES[k], mine3 = o.who.some((p) => p.isValid && isFriend(b.by ?? p.id, p.id)), full2 = b.level >= 4;
