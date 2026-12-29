@@ -200,6 +200,7 @@ import {
   world as world52
 } from "@minecraft/server";
 import { world as world51 } from "@minecraft/server";
+import { BiomeTypes as BiomeTypesP, system as systemP, world as worldP } from "@minecraft/server";
 import {
   CommandPermissionLevel,
   CustomCommandParamType,
@@ -17106,8 +17107,8 @@ function shellStart(player, m) {
   let now2 = system60.currentTick;
   if (m.shell !== void 0 || now2 < (m.shellCool ?? 0) || player.getGameMode() === GameMode11.Creative || !allowed(player, "lavashell", !0) || player.getEffect("fire_resistance") || fair(player) && m.energy < COST2)
     return !1;
-  m.shell = now2 + LONGEST2;
-  let safe = m.stood && m.stood.d === player.dimension.id && dist(m.stood.at, player.location) < 24 ? m.stood.at : bank(player.dimension, player.location, 6);
+  m.shell = now2 + LONGEST2, m.shellStood = 0;
+  let known32 = m.inland && m.inland.d === player.dimension.id && dist(m.inland.at, player.location) < 5 ? m.inland.at : m.stood && m.stood.d === player.dimension.id && dist(m.stood.at, player.location) < 24 ? m.stood.at : void 0, safe = known32 ? inlandOf(player, known32) : bank(player.dimension, player.location, 6);
   return m.shellTo = safe, write(
     player,
     PROP.over,
@@ -17123,43 +17124,78 @@ function shellEnd(player, m, cracked) {
     /* None */
   ), isLava(blockOf(player.dimension, player.location)) || player.extinguishFire(!1), cracked && (soundAt(player.dimension, player.location, "random.break", 1, 0.8), note(player, "cracked", 3, !0));
 }
+function touchesLava(player) {
+  let l = player.location;
+  return [[0, 0], [0.3, 0.3], [0.3, -0.3], [-0.3, 0.3], [-0.3, -0.3]].some(([dx, dz]) => isLava(blockOf(player.dimension, { x: l.x + dx, y: l.y, z: l.z + dz })));
+}
 var HOT = /* @__PURE__ */ new Set([EntityDamageCause14.lava, EntityDamageCause14.fire, EntityDamageCause14.fireTick, EntityDamageCause14.magma, EntityDamageCause14.campfire, EntityDamageCause14.soulCampfire]);
 function hotHurt(event3) {
   let player = event3.hurtEntity;
   if (!(player instanceof Player66) || !isNano(player))
     return !1;
   let m = mind(player), cause = event3.damageSource.cause;
-  return cause === EntityDamageCause14.lightning || HOT.has(cause) && system60.currentTick < (m.grounded ?? 0) ? insideOf(player).k.lightning_rod ? (event3.cancel = !0, cause === EntityDamageCause14.lightning && system60.run(() => player.isValid && lit2(player)), !0) : !1 : HOT.has(cause) ? m.shell !== void 0 ? (event3.cancel = !0, !0) : cause === EntityDamageCause14.lava && system60.currentTick >= (m.shellCool ?? 0) && allowed(player, "lavashell", !0) && (!fair(player) || m.energy >= COST2) && player.getGameMode() !== GameMode11.Creative ? (event3.cancel = !0, system60.run(() => player.isValid && shellStart(player, m)), !0) : !1 : !1;
+  return cause === EntityDamageCause14.lightning || HOT.has(cause) && system60.currentTick < (m.grounded ?? 0) ? insideOf(player).k.lightning_rod ? (event3.cancel = !0, cause === EntityDamageCause14.lightning && system60.run(() => player.isValid && lit2(player)), !0) : !1 : HOT.has(cause) ? m.shell !== void 0 ? (event3.cancel = !0, !0) : (cause === EntityDamageCause14.lava || touchesLava(player)) && system60.currentTick >= (m.shellCool ?? 0) && allowed(player, "lavashell", !0) && (!fair(player) || m.energy >= COST2) && player.getGameMode() !== GameMode11.Creative ? (event3.cancel = !0, system60.run(() => player.isValid && shellStart(player, m)), !0) : !1 : !1;
+}
+function openSpot(b) {
+  return !!b && !solid(b) && !b.isLiquid;
+}
+function inlandOf(player, from) {
+  let dx = from.x - player.location.x, dz = from.z - player.location.z, far = Math.hypot(dx, dz);
+  if (far < 0.01)
+    return from;
+  let back2 = { x: from.x + dx / far, y: from.y, z: from.z + dz / far }, at2 = (y) => blockOf(player.dimension, { ...back2, y: back2.y + 0.1 + y });
+  return openSpot(at2(0)) && openSpot(at2(1)) && solid(at2(-1)) ? back2 : from;
+}
+function walksIn(player, w) {
+  let speed = Math.hypot(w.x, w.z);
+  if (speed < 0.1)
+    return !1;
+  for (let ahead2 = 0.3; ahead2 < 1.3; ahead2 += 0.2) {
+    let at2 = { x: player.location.x + w.x / speed * ahead2, y: player.location.y + 0.1, z: player.location.z + w.z / speed * ahead2 };
+    for (let down = 0; down < 5; down++, at2.y--) {
+      let b = blockOf(player.dimension, at2);
+      if (isLava(b))
+        return !0;
+      if (solid(b)) {
+        if (down === 0)
+          return !1;
+        break;
+      }
+    }
+  }
+  return !1;
 }
 function tickShell(player, m) {
   let now2 = system60.currentTick, inside4 = isLava(blockOf(player.dimension, { x: player.location.x, y: player.location.y + 0.1, z: player.location.z }));
   if (m.shell === void 0) {
-    inside4 ? shellStart(player, m) : now2 % 5 === 0 && player.isOnGround && solid(blockOf(player.dimension, { ...player.location, y: player.location.y - 0.1 })) && (m.stood = { at: { ...player.location }, d: player.dimension.id });
+    inside4 ? shellStart(player, m) : now2 % 5 === 0 && player.isOnGround && solid(blockOf(player.dimension, { ...player.location, y: player.location.y - 0.1 })) && (m.stood = { at: { ...player.location }, d: player.dimension.id }, [-1, 0, 1].some((x2) => [-1, 0, 1].some((z2) => [-1, 0].some((y) => isLava(blockOf(player.dimension, { x: player.location.x + x2, y: player.location.y + 0.1 + y, z: player.location.z + z2 }))))) || (m.inland = m.stood));
     return;
   }
-  if (now2 > m.shell || !spend(player, COST2 / 20, !0)) {
+  let ground4 = !inside4 && player.isOnGround, w3 = ground4 ? wish(player) : void 0, held6 = !!w3 && walksIn(player, w3);
+  if (now2 > m.shell + (inside4 || ground4 ? 0 : 20) || (!ground4 || held6) && !spend(player, COST2 / 20, !0)) {
     shellEnd(player, m, now2 <= m.shell);
     return;
   }
-  let below2 = !1;
-  for (let down = 0; !inside4 && down < 6 && !below2; down++) {
-    let b = blockOf(player.dimension, { x: player.location.x, y: player.location.y - down, z: player.location.z });
-    if (below2 = isLava(b), !below2 && solid(b))
-      break;
-  }
-  if (!inside4 && (player.isOnGround || !below2)) {
-    shellEnd(player, m, !1);
+  if (ground4 && !held6) {
+    let going32 = player.getVelocity();
+    m.shellStood = Math.hypot(going32.x, going32.z) < 0.03 ? (m.shellStood ?? 0) + 1 : 0, m.shellStood >= 10 && shellEnd(player, m, !1);
     return;
   }
-  let to2 = m.shellTo, x = 0, z = 0;
+  if ((inside4 || held6) && (m.shellStood = 0), held6) {
+    let far = Math.hypot(w3.x, w3.z);
+    drive(player, m, { x: -w3.x / far * 0.03, y: 0, z: -w3.z / far * 0.03 }, !0), m.graceUntil = now2 + 10;
+    return;
+  }
+  let to2 = m.shellTo, own42 = current(player, m), x = to2 ? 0 : own42.x, z = to2 ? 0 : own42.z, low2 = inside4;
   if (to2) {
     let dx = to2.x - player.location.x, dz = to2.z - player.location.z, far = Math.hypot(dx, dz);
     if (far > 0.05) {
       let speed = Math.min(0.32, far * 0.5);
       x = dx / far * speed, z = dz / far * speed;
     }
+    low2 = low2 || player.location.y < to2.y + 0.2 && openSpot(blockOf(player.dimension, { ...player.location, y: player.location.y - 0.6 }));
   }
-  drive(player, m, { x, y: inside4 ? 0.42 : current(player, m).y - 0.08, z }, !0), m.top = player.location.y, m.graceUntil = now2 + 10, now2 % 3 === 0 && puff(player.dimension, "minecraft:lava_particle", player.location);
+  drive(player, m, { x, y: low2 ? 0.42 : own42.y - 0.08, z }, !!to2), m.top = player.location.y, m.graceUntil = now2 + 10, now2 % 3 === 0 && puff(player.dimension, "minecraft:lava_particle", player.location);
 }
 function lit2(player) {
   let m = mind(player), now2 = system60.currentTick;
@@ -24303,7 +24339,7 @@ function standsAt(d, s, spot6) {
   if (!s.hive)
     return Math.hypot(spot6.x - 8, spot6.z - 8) >= 200;
   let has3 = d.calculateClosestBiomeFromSeed({ x: spot6.mx, y: 64, z: spot6.mz }, "nanotech:nanite_bloom", { boundingSize: { x: 128, y: 128, z: 128 } });
-  return !has3 || Math.hypot(has3.x - spot6.mx, has3.z - spot6.mz) > 5 ? !1 : (spot6.y = has3.y - 46, !0);
+  return !has3 || Math.hypot(has3.x - spot6.mx, has3.z - spot6.mz) > 5 ? !1 : (spot6.y = has3.y - 46, !landAt(d, spot6.mx, has3.y - 49, spot6.mz, CAVES_P));
 }
 var senses = perPlayer();
 function senseOf(player) {
@@ -24881,6 +24917,108 @@ function locate(player, what, whose = "") {
   for (let b of all9)
     player.sendMessage(say("  ", mine3 ? "" : `${b.name || "?"}: `, spot5(b), " §7", where4(player, b.d, b), b.level > 0 ? J("locate.beacon.levels", b.level) : J("locate.beacon.no_pyramid")));
 }
+var [OVER_P, NETHER_P, END_P] = ["minecraft:overworld", "minecraft:nether", "minecraft:the_end"], MEADOWS = ["plains", "forest", "flower_forest", "taiga", "meadow", "cherry_grove"], MENDED_LAND = [...MEADOWS, "desert", "savanna", "mesa", "extreme_hills", "frozen"], CAMP_SPREAD = { d: OVER_P, spacing: 31, room: 20, salt: 141672n, tags: MEADOWS, of: [["nanite_camp", 5], ["nanite_bunker", 1]] }, BURNT_SPREAD = { d: NETHER_P, spacing: 26, room: 17, salt: 122723n, tags: ["nether"], but: ["basalt_deltas"], of: [["burnt_camp", 3], ["mended_portal_nether", 2]] }, PLACES = {
+  hive: { d: OVER_P, spacing: 8, room: 5, salt: 119562n, hive: !0 },
+  bloom_heart: { d: OVER_P, spacing: 10, room: 6, salt: 119561n, tags: ["nanite_bloom"] },
+  nanite_camp: CAMP_SPREAD,
+  nanite_bunker: CAMP_SPREAD,
+  mended_portal: { d: OVER_P, spacing: 48, room: 30, salt: 122721n, tags: MENDED_LAND, but: ["ocean", "river", "beach"] },
+  broken_smelter: { d: NETHER_P, spacing: 9, room: 5, salt: 122713n, tags: ["burnt_bloom"] },
+  burnt_camp: BURNT_SPREAD,
+  mended_portal_nether: BURNT_SPREAD,
+  last_camp: { d: END_P, spacing: 30, room: 19, salt: 122727n },
+  lost_signal: { d: END_P, spacing: 60, room: 36, salt: 122711n }
+}, PIECES = { nanite_camp: { wide: 9 }, nanite_bunker: { wide: 9, deep: [2, 25] }, mended_portal: { wide: 11 } }, CAVES_P = ["minecraft:lush_caves", "minecraft:dripstone_caves", "minecraft:deep_dark"], LANDS = { nanite_bloom: [OVER_P, "nanotech:nanite_bloom"], burnt_bloom: [NETHER_P, "nanotech:burnt_bloom"] }, PLACE_NAMES = [...Object.keys(PLACES), ...Object.keys(LANDS)], PLACE_REACH = 12800, LAND_BOX = 6400, PLACE_MANY = 3, landIds = /* @__PURE__ */ new Map();
+function landsWith(tags, but = []) {
+  let key8 = `${tags.join()}-${but.join()}`;
+  if (!landIds.has(key8)) {
+    let has3 = (b, some2) => some2.some((t) => b.hasTags([t]));
+    landIds.set(key8, BiomeTypesP.getAll().filter((b) => has3(b, tags) && !has3(b, but)).map((b) => b.id));
+  }
+  return landIds.get(key8);
+}
+function landAt(d, x, y, z, ids2) {
+  return ids2.some((id2) => {
+    let at2 = d.calculateClosestBiomeFromSeed({ x, y, z }, id2, { boundingSize: { x: 128, y: 128, z: 128 } });
+    return at2 && Math.hypot(at2.x - x, at2.z - z) <= 2;
+  });
+}
+function landFits(d, who, s, spot6, dice2) {
+  let { wide: wide2, deep: deep2 } = PIECES[who] ?? { wide: 1 }, y = deep2 ? deep2[0] + dice2.below(deep2[1] - deep2[0] + 1) : 128, turn4 = dice2.below(4), [there4, back5] = [wide2 >> 1, -(wide2 - 1 >> 1)], x = spot6.cx * 16 + (turn4 === 1 || turn4 === 2 ? back5 : there4), z = spot6.cz * 16 + (turn4 >= 2 ? back5 : there4);
+  return deep2 && (landAt(d, x, y, z, CAVES_P) || landAt(d, x, y - 64, z, CAVES_P)) || !landAt(d, x, d.id === OVER_P ? 128 : 64, z, landsWith(s.tags, s.but)) ? !1 : (wide2 > 1 && (spot6.x = x, spot6.z = z, spot6.y = deep2 ? y : void 0), !0);
+}
+function willStand(d, name2, s, spot6) {
+  if (s.hive || s.d === END_P)
+    return standsAt(d, s, spot6);
+  [spot6.cx, spot6.cz] = spot6.key.split(",").map(Number);
+  let { seed: seed2, a, b } = seedOfWorld(), dice2 = () => new Dice(BigInt(spot6.cx) * a ^ BigInt(spot6.cz) * b ^ seed2), left2 = (s.of ?? [[name2, 1]]).slice(), picks3 = dice2();
+  for (; left2.length > 0; ) {
+    let n = left2.length > 1 || !s.of ? picks3.below(left2.reduce((n2, o) => n2 + o[1], 0)) : 0, k = Math.max(0, left2.findIndex((o) => (n -= o[1]) < 0));
+    if (landFits(d, left2[k][0], s, spot6, dice2()))
+      return left2[k][0] === name2;
+    left2.splice(k, 1);
+  }
+  return !1;
+}
+function* nearestOf(name2, s, from, many3, then) {
+  let d = worldP.getDimension(s.d), cell22 = s.spacing * 16, [rx, rz] = [Math.floor(from.x / cell22), Math.floor(from.z / cell22)], most4 = Math.max(2, Math.floor(PLACE_REACH / cell22)), pool = [], out2 = [];
+  for (let r = 0; out2.length < many3; ) {
+    let sure = r > most4 ? 1 / 0 : (r - 1) * cell22 - 48;
+    if (pool.length > 0 && pool[0].far <= sure) {
+      let one = pool.shift();
+      willStand(d, name2, s, one) && out2.push(one), yield;
+      continue;
+    }
+    if (r > most4)
+      break;
+    for (let i = -r; i <= r; i++)
+      for (let j = -r; j <= r; j += Math.abs(i) === r ? 1 : Math.max(1, 2 * r)) {
+        let spot6 = spotIn(s, rx + i, rz + j);
+        spot6.far = Math.hypot(spot6.x - from.x, spot6.z - from.z), pool.push(spot6);
+      }
+    pool.sort((a, b) => a.far - b.far), r++, yield;
+  }
+  then(out2);
+}
+function there3In(player, d) {
+  let { x, z } = player.location, here = player.dimension.id;
+  return d === here ? { x, z } : d === NETHER_P && here === OVER_P ? { x: x / 8, z: z / 8 } : d === OVER_P && here === NETHER_P ? { x: x * 8, z: z * 8 } : { x: 0, z: 0 };
+}
+function tellPlace(player, name2, d, all9) {
+  if (player.isValid) {
+    if (all9.length === 0) {
+      player.sendMessage(say("§c", T(`place.${name2}`), ": ", T("place.none", String(PLACE_REACH))));
+      return;
+    }
+    player.sendMessage(say("§b", T(`place.${name2}`), ":"));
+    for (let at2 of all9) {
+      let y = at2.sureY === void 0 ? "~" : String(Math.round(at2.sureY));
+      player.sendMessage(say(`  §a[${Math.round(at2.x)}, ${y}, ${Math.round(at2.z)}]§7 `, where4(player, d, at2)));
+    }
+    player.sendMessage(say("§7", T("place.old")));
+  }
+}
+function findPlace(player, name2, then = (all9, d) => tellPlace(player, name2, d, all9)) {
+  if (name2 in LANDS) {
+    let [d, id2] = LANDS[name2], from = there3In(player, d);
+    systemP.runJob((function* () {
+      let near5 = (i, j, wide2) => worldP.getDimension(d).calculateClosestBiomeFromSeed({ x: from.x + i * LAND_BOX, y: 64, z: from.z + j * LAND_BOX }, id2, { boundingSize: { x: wide2, y: 128, z: wide2 } }), far = (o) => Math.hypot(o.x - from.x, o.z - from.z), at2 = near5(0, 0, 1024);
+      if (yield, at2 = at2 ?? near5(0, 0, LAND_BOX), yield, !at2)
+        for (let [i, j] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) {
+          let one = near5(i, j, LAND_BOX);
+          at2 = one && (!at2 || far(one) < far(at2)) ? one : at2, yield;
+        }
+      then(at2 ? [{ x: at2.x, z: at2.z, sureY: at2.y }] : [], d);
+    })());
+    return;
+  }
+  let s = PLACES[name2];
+  systemP.runJob(nearestOf(name2, s, there3In(player, s.d), PLACE_MANY, (all9) => {
+    all9.forEach((o) => {
+      o.sureY = s.hive || PIECES[name2]?.deep ? o.y : void 0;
+    }), then(all9, s.d);
+  }));
+}
 var GRAPPLE_MIN = 8, GRAPPLE_MAX = 512;
 function asPlayer(origin) {
   let e = origin.initiator ?? origin.sourceEntity;
@@ -24906,8 +25044,39 @@ var LIMITS = { across: [4, 1e3], size: [4, 1e4], spacing: [0, 1e5], clearance: [
   /* Plain */
 }, isOp = (p) => p.commandPermissionLevel >= CommandPermissionLevel.GameDirectors, withNanites2 = (p, open8) => {
   isNano(p) ? apart(open8()) : p.sendMessage({ translate: "nanotech.not_nano" });
-}, HUDS = ["drawn", "plain", "visor", "novisor"], NANO = {
+}, HUDS = ["drawn", "plain", "visor", "novisor"], SWITCHES = {
+  ...Object.fromEntries(["shimmer", "glow", "detail", "trail", "hands"].map((w) => [w, [(p) => viewOn(p, w), (p, on6) => setView(p, w, on6)]])),
+  ...Object.fromEntries([["labels", 16], ["skyview", 1024], ["threats", 512], ["threatping", 64], ["visorclock", 8]].map(([w, bit]) => [w, [(p) => optionOn(p, bit), (p, on6) => setOption(p, bit, on6)]])),
+  hints: [hintsOn, (p, on6) => p.setDynamicProperty(DYN.noHints, on6 ? void 0 : !0)]
+}, switchWord = (w) => (p, [how]) => how !== "on" && how !== "off" ? !0 : (SWITCHES[w][1](p, how === "on"), p.sendMessage(say("§b", J(`screen.look.${w}`), "§f: ", J(how === "on" ? "wheel.on" : "wheel.off"))), !1), shortName = (w) => w.join("_").toLowerCase().replace(/[ -]+/g, "_").replace(/^nanotech(body)?:/, "");
+function whichOne(some2, typed) {
+  let plain8 = (x) => x.replace(/_/g, ""), w = plain8(shortName([typed])), begins = w.length > 2 ? some2.filter((x) => plain8(x).startsWith(w)) : [];
+  return some2.find((x) => plain8(x) === w) ?? some2.find((x) => plain8(x) === `${w}s`) ?? (begins.length === 1 ? begins[0] : void 0);
+}
+var GIVES = "nanites seed_nanites glow_nanites medical_nanites mending_nanites nanite_foam naniteball nanite_arrow tracker_arrow tracker_dart shard_arrow nanite_tag nanite_magnet nanite_brush nanite_digger recall_tonic recall_vial_and_hub handbook nanite_base_protection nanite_beacon swarm_compass cube_cache glimmer_jar glimmer_jar_gold glimmer_jar_rose bloom_core bloom_moss bloomstone cube_bloom cube_bloom_on_a_stick glimleaf glimroot lattice lattice_seedling moss_trap nanite_pool nanite_pool_bucket nanite_milk sentry_eye sentry_lens burnt_sentry shard_glass shard_glass_pane shardling_crystal lurker_jaw swarm_heart heat_coil hot_slag slag_lump slagcrust glowing_slagcrust pale_plating lit_pale_plating signal_core stray_memory music_disc_bloomback music_disc_daybloom music_disc_deep_bloom music_disc_nightbloom music_disc_overcharge bloomback_spawn_egg cinder_spawn_egg echo_spawn_egg glimmer_spawn_egg lurker_spawn_egg nanite_swarm_spawn_egg sentry_spawn_egg shardling_spawn_egg tumbler_spawn_egg".split(" ");
+function giveOwn(to2, typed, n = 1) {
+  let what = whichOne(GIVES, typed);
+  if (!what) {
+    to2.sendMessage(say("§c", T("command.no_item", typed)));
+    return;
+  }
+  let kind = new ItemStack42(`nanotech:${what}`, 1);
+  for (let left2 = between(n, 1, 32767); left2 > 0; ) {
+    let item = kind.clone();
+    item.amount = Math.min(left2, item.maxAmount), left2 -= item.amount, give(to2, item);
+  }
+  to2.sendMessage(say("§f", T("command.gave", called(kind), String(between(n, 1, 32767)))));
+}
+var NANO = {
   menu: (p) => apart(openSettings(p)),
+  keys: (p) => apart(openSettings(p, 2)),
+  on: (p) => {
+    write(p, PROP.look, LOOKS4.auto), p.sendMessage(say("§b", J("status.title", J("word.on"))));
+  },
+  off: (p) => {
+    write(p, PROP.look, LOOKS4.plain), p.sendMessage(say("§b", J("status.title", J("word.off"))));
+  },
+  ...Object.fromEntries(Object.keys(SWITCHES).map((w) => [w, switchWord(w)])),
   help: (p) => apart(openHandbook(p)),
   say: (p, w) => w.length === 0 || void sayBig(p, w.join(" ")),
   emote: (p, w) => {
@@ -24919,14 +25088,33 @@ var LIMITS = { across: [4, 1e3], size: [4, 1e4], spacing: [0, 1e5], clearance: [
     p.sendMessage(say(J("command.powers_all", is("all")), ...POWERS.flatMap((name2) => [`§8 | §f${name2} §7`, is(name2)])));
   },
   expel: (p, [how]) => (how === "no" ? p.sendMessage(J("command.expel_no")) : how === "keep" || how === "drop" ? expel(p, how) : how === void 0 && apart(askExpel(p)), how !== void 0 && !["no", "keep", "drop"].includes(how)),
-  max: (p) => {
-    isOp(p) ? maxOut(p) : p.sendMessage(T("operators_max"));
+  max: (p, w) => {
+    if (!isOp(p)) {
+      p.sendMessage(T("operators_max"));
+      return;
+    }
+    let said = ruled(p, "max", w);
+    said && p.sendMessage(say("§c", said));
+  },
+  give: (p, w) => {
+    if (w.length === 0)
+      return !0;
+    let what = whichOne(GIVES, shortName(w));
+    return what ? cheat(p, `nano:nanogive ${what}`) : p.sendMessage(say("§c", T("command.no_item", w.join(" ")))), !what;
   },
   wheel: (p) => withNanites2(p, () => openWheel(p)),
   mark: (p, w) => w.length === 0 || void mark2(p, w.join(" ")),
-  locate: (p, [what, ...whose]) => LOCATE.includes(what) ? ((what === "bases" || what === "beacons" || whose.length > 0) && !isOp(p) ? p.sendMessage(T("operators_only")) : locate(p, what, what === "base" ? whose.join(" ") : ""), !1) : !0,
-  look: (p, [how]) => !(how in LOOKS4) || void write(p, PROP.look, LOOKS4[how]),
-  arms: (p, [how]) => how !== "wide" && how !== "slim" || void write(p, PROP.slim, how === "slim"),
+  locate: (p, [what, ...whose]) => {
+    if (!LOCATE.includes(what)) {
+      if (!what)
+        return !0;
+      let name2 = whichOne(PLACE_NAMES, shortName([what, ...whose]));
+      return name2 ? (cheat(p, `nano:nanolocate ${name2}`), !1) : (p.sendMessage(say("§c", T("command.no_place", [what, ...whose].join(" ")))), !0);
+    }
+    return (what === "bases" || what === "beacons" || whose.length > 0) && !isOp(p) ? p.sendMessage(T("operators_only")) : locate(p, what, what === "base" ? whose.join(" ") : ""), !1;
+  },
+  look: (p, [how]) => Object.hasOwn(LOOKS4, how ?? "") ? (write(p, PROP.look, LOOKS4[how]), p.sendMessage(say("§b", T("settings.cubes"), "§f: ", T(`settings.cubes.${LOOKS4[how]}`))), !1) : !0,
+  arms: (p, [how]) => how !== "wide" && how !== "slim" ? !0 : (write(p, PROP.slim, how === "slim"), p.sendMessage(say("§b", T("settings.arms"), "§f: ", T(`settings.arms.${how}`))), !1),
   hud: (p, [how]) => HUDS.includes(how) ? (p.setDynamicProperty(DYN.noHud, how === "plain" ? !0 : how === "drawn" ? void 0 : p.getDynamicProperty(DYN.noHud)), (how === "visor" || how === "novisor") && p.setDynamicProperty(DYN.noVisor, how === "novisor" ? !0 : void 0), forgetHud(p.id), !1) : !0,
   menus: (p, [how]) => how !== "drawn" && how !== "plain" ? !0 : (setDrawn(p, how === "drawn"), p.sendMessage(T(how === "drawn" ? "menus.drawn" : "menus.plain")), !1),
   buttons: (p, [how]) => {
@@ -24943,7 +25131,9 @@ var LIMITS = { across: [4, 1e3], size: [4, 1e4], spacing: [0, 1e5], clearance: [
   power: ["on", "off"],
   expel: ["keep", "drop", "no"],
   mark: ["<name>"],
-  locate: [...LOCATE],
+  locate: [...LOCATE, ...PLACE_NAMES],
+  give: GIVES.slice(0, 20).concat("..."),
+  ...Object.fromEntries(Object.keys(SWITCHES).map((w) => [w, ["on", "off"]])),
   look: Object.keys(LOOKS4),
   arms: ["wide", "slim"],
   hud: HUDS,
@@ -24987,15 +25177,27 @@ function ruled(player, what, w) {
   }
 }
 var takes2 = (p, line2, some2) => p?.sendMessage(`§7/${line2} §f${some2.join("§8 | §f")}`);
+function cheat(p, line2) {
+  isOp(p) ? p.runCommand(line2) : p.sendMessage(say("§c", T("command.cheats")));
+}
+function nanoSaid(p) {
+  let word2 = (on6) => J(on6 ? "word.on" : "word.off");
+  p.sendMessage(say("§b", J("status.title", word2(look(p) !== LOOKS4.plain)), "§f", ...Object.keys(SWITCHES).flatMap((w) => [`§8 | §f${w} §7`, word2(SWITCHES[w][0](p))]))), p.sendMessage(say("§b", T("command.words"))), takes2(p, "nano", Object.keys(NANO).filter((w) => !Object.hasOwn(SWITCHES, w))), p.sendMessage(say("§7", T("command.more")));
+}
 function registerCommands(registry) {
   let any3 = { permissionLevel: CommandPermissionLevel.Any, cheatsRequired: !1 }, op = { permissionLevel: CommandPermissionLevel.GameDirectors, cheatsRequired: !1 };
   registry.registerEnum("nano:do", Object.keys(NANO)), registry.registerCommand({
     name: "nano:nano",
-    description: "Nanotech Body: your powers, the handbook, big letters, markers and more",
+    description: `Nanotech Body: your powers, the handbook, big letters, markers and more (say, mark: "in quotes" if there's a number in it)`,
     ...any3,
     optionalParameters: [{ name: "nano:do", type: CustomCommandParamType.Enum }, ...words2]
   }, (origin, what, ...rest2) => forPlayer2(origin, (p) => {
-    what === void 0 ? takes2(p, "nano", Object.keys(NANO)) : NANO[what]?.(p, rest2.filter((x) => x !== void 0 && x !== "").map(String)) === !0 && takes2(p, `nano ${what}`, WHICH[what] ?? []);
+    if (what === void 0) {
+      nanoSaid(p);
+      return;
+    }
+    let word2 = String(what).toLowerCase();
+    Object.hasOwn(NANO, word2) ? NANO[word2](p, rest2.filter((x) => x !== void 0 && x !== "").map(String)) === !0 && takes2(p, `nano ${word2}`, WHICH[word2] ?? []) : (p.sendMessage(say("§c", T("command.unknown", String(what)))), takes2(p, "nano", Object.keys(NANO)));
   }));
   let rulesOf = [...Object.keys(FLAGS), "nanitemobs", "bloomlight", "base", "max", "all", ...POWERS];
   registry.registerEnum("nano:rule", rulesOf), registry.registerCommand({
@@ -25009,6 +25211,11 @@ function registerCommands(registry) {
       ruleLines().forEach((line2) => p?.sendMessage(say("§b", line2)));
       return;
     }
+    if (what = String(what).toLowerCase(), !rulesOf.includes(what)) {
+      p?.sendMessage(say("§c", T("command.unknown_rule", String(what)))), takes2(p, "nanoworld", rulesOf);
+      return;
+    }
+    rest2[0] === void 0 && Object.hasOwn(RULE_IS, what) && p?.sendMessage(say("§b", RULE_IS[what]()));
     let said = ruled(p, what, rest2.filter((x) => x !== void 0 && x !== "").map(String));
     Array.isArray(said) ? takes2(p, `nanoworld ${what}`, said) : said !== void 0 && p?.isValid && p.sendMessage(say("§b", said));
   }), ok()));
@@ -25044,7 +25251,26 @@ function registerCommands(registry) {
     for (let e of mobs)
       e.isValid && (how === "off" ? unturn(e, asPlayer(origin)) : turn2(e)) && n++;
     asPlayer(origin)?.sendMessage(say("§b", J(how === "off" ? "world.made_plain" : "world.made_nanite", n)));
-  }), ok()));
+  }), ok())), registry.registerEnum("nano:item", GIVES), registry.registerCommand({
+    name: "nano:nanogive",
+    description: "Nanotech Body: gives you one of the mod's items, like /give, but without nanotech: in front",
+    ...op,
+    cheatsRequired: !0,
+    mandatoryParameters: [{ name: "nano:item", type: CustomCommandParamType.Enum }],
+    optionalParameters: [{ name: "amount", type: CustomCommandParamType.Integer }, { name: "players", type: CustomCommandParamType.PlayerSelector }]
+  }, (origin, what, n, who) => (system97.run(() => {
+    let me = asPlayer(origin);
+    (who ?? (me ? [me] : [])).forEach((p) => p.isValid && giveOwn(p, String(what), n));
+  }), ok())), registry.registerEnum("nano:place", PLACE_NAMES), registry.registerCommand({
+    name: "nano:nanolocate",
+    description: "Nanotech Body: where the nearest ones of the mod's places are, in any dimension (hive, lost_signal, nanite_camp...)",
+    ...op,
+    cheatsRequired: !0,
+    mandatoryParameters: [{ name: "nano:place", type: CustomCommandParamType.Enum }]
+  }, (origin, what) => forPlayer2(origin, (p) => {
+    let name2 = whichOne(PLACE_NAMES, String(what));
+    name2 ? findPlace(p, name2) : p.sendMessage(say("§c", T("command.no_place", String(what))));
+  }));
 }
 var MAXED = ["fortune", "sharpness", "density", "riptide", "multishot", "protection", "depth_strider"], LASTS2 = [["unbreaking", 3], ["mending", 1]], LOADED = [
   ["netherite_pickaxe", [["efficiency", 5], ["fortune", 3], ...LASTS2]],
@@ -25097,6 +25323,11 @@ function maxOut(player) {
 var bloomLine = () => rules.bloomLight === "placed" ? J("world.bloomlight_placed") : rules.bloomLight === "always" ? J("world.bloomlight_always") : J("world.bloomlight_never"), basesLine = () => {
   let l = limits();
   return l.on ? J("world.bases", l.across, l.size, l.size, l.spacing, l.clearance) : J("world.no_bases");
+}, RULE_IS = {
+  nanitemobs: () => rules.naniteMobs === 0 ? J("world.no_nanite_mobs") : J("world.nanite_mobs", rules.naniteMobs),
+  grapple: () => J("world.grapple", rules.grapple, GRAPPLE_MIN, GRAPPLE_MAX),
+  bloomlight: () => bloomLine(),
+  base: () => basesLine()
 };
 function ruleLines() {
   return [

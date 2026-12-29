@@ -1,3 +1,12 @@
+# Nanotech Body 1.33.2 for Bedrock
+A lava shell that gets you out, and commands you can find your way around in.
+
+- **The lava shell gets you out.** Walk into lava and hold forward a moment too long, and it let go of you over the edge: you fell back in, with 30 seconds until the next one. Now it carries you onto the bank, a step from the edge, holds you off if you keep walking at the lava, and lifts you out of a pit too.
+- **New: /nanogive and /nanolocate,** for worlds with cheats on. `/nanogive seed_nanites 5` hands you the mod's items, and `/nanolocate hive` tells you where the nearest three are, in any dimension. No `nanotech:` in front, and the game lists all the names while you type.
+- **/nano tells you what it can do.** Type it by itself to see what's switched on and everything you can type after it. If you mistype a word, it says so (it used to do nothing at all).
+- **New words for /nano, the same as in Java:** `shimmer`, `glow`, `detail`, `trail`, `hands`, `labels`, `hints`, `skyview`, `threats`, `threatping` and `visorclock` with `on` or `off`, `/nano on` and `/nano off` for the cubes, `/nano keys` for the shortcuts, and `/nano max` with somebody's name.
+- **The Swarm Compass** doesn't point to Hives that can't be there any more (about one in ten).
+
 # Nanotech Body 1.33.1 for Bedrock
 An item that finds the bosses, and two fixes for things that got in your way.
 
