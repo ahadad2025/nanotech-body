@@ -2079,5 +2079,21 @@
   "nanotechbody.advancement.end_of_the_trail.desc": "Lies die letzte der herausgerissenen Seiten, in einem Lager auf den Inseln des Endes",
   "nanotechbody.lattice.tooltip.8": "Mit einem Signal ersetzt es auch fehlenden",
   "nanotechbody.lattice.tooltip.9": "Obsidian in einem Netherportal.",
-  "structure.nanotechbody.mended_portal_nether": "Geflicktes Portal"
+  "structure.nanotechbody.mended_portal_nether": "Geflicktes Portal",
+  "item.nanotechbody.swarm_compass": "Schwarmkompass",
+  "nanotechbody.swarm_compass.nothing": "In dieser Welt spürt er nichts.",
+  "nanotechbody.swarm_compass.looking": "Er tastet sich um ...",
+  "nanotechbody.swarm_compass.another": "Er sucht einen anderen ...",
+  "nanotechbody.swarm_compass.no_other": "Kein anderer in der Nähe. Er zeigt wieder zum nächsten.",
+  "nanotechbody.swarm_compass.none": "Hier in der Nähe spürt er nichts.",
+  "nanotechbody.swarm_compass.here": "%s: genau hier",
+  "nanotechbody.swarm_compass.below": "%s: genau unter dir, %s Blöcke tiefer",
+  "nanotechbody.swarm_compass.above": "%s: genau über dir, %s Blöcke höher",
+  "nanotechbody.swarm_compass.far": "%s: %s Blöcke %s",
+  "nanotechbody.swarm_compass.far_down": "%s: %s Blöcke %s und %s tiefer",
+  "nanotechbody.swarm_compass.far_up": "%s: %s Blöcke %s und %s höher",
+  "nanotechbody.swarm_compass.tooltip.1": "Zeigt zum nächsten Schwarmstock (der Entfesselte)",
+  "nanotechbody.swarm_compass.tooltip.2": "und im Ende zum nächsten Echo.",
+  "nanotechbody.swarm_compass.tooltip.3": "Rechtsklick: wohin, und wie weit.",
+  "nanotechbody.swarm_compass.tooltip.4": "Duck dich und rechtsklicke: such einen anderen."
 }

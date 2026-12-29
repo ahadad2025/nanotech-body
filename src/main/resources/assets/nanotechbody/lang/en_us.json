@@ -2079,5 +2079,21 @@
   "nanotechbody.advancement.end_of_the_trail.desc": "Read the last of the torn pages, at a camp on the End's islands",
   "nanotechbody.lattice.tooltip.8": "With a signal on it, it also stands in for",
   "nanotechbody.lattice.tooltip.9": "missing obsidian in a Nether portal.",
-  "structure.nanotechbody.mended_portal_nether": "Mended Portal"
+  "structure.nanotechbody.mended_portal_nether": "Mended Portal",
+  "item.nanotechbody.swarm_compass": "Swarm Compass",
+  "nanotechbody.swarm_compass.nothing": "It doesn't feel anything in this world.",
+  "nanotechbody.swarm_compass.looking": "It's feeling around...",
+  "nanotechbody.swarm_compass.another": "It's looking for another one...",
+  "nanotechbody.swarm_compass.no_other": "There's no other one near. It points to the nearest one again.",
+  "nanotechbody.swarm_compass.none": "It doesn't feel any near here.",
+  "nanotechbody.swarm_compass.here": "%s: right here",
+  "nanotechbody.swarm_compass.below": "%s: right below you, %s blocks down",
+  "nanotechbody.swarm_compass.above": "%s: right above you, %s blocks up",
+  "nanotechbody.swarm_compass.far": "%s: %s blocks %s",
+  "nanotechbody.swarm_compass.far_down": "%s: %s blocks %s, and %s down",
+  "nanotechbody.swarm_compass.far_up": "%s: %s blocks %s, and %s up",
+  "nanotechbody.swarm_compass.tooltip.1": "Points to the nearest Hive (The Unbound),",
+  "nanotechbody.swarm_compass.tooltip.2": "and in the End to the nearest Echo.",
+  "nanotechbody.swarm_compass.tooltip.3": "Right-click: which way, and how far.",
+  "nanotechbody.swarm_compass.tooltip.4": "Crouch and right-click: look for another one."
 }

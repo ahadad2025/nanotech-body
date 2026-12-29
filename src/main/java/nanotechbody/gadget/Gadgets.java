@@ -132,6 +132,11 @@ public final class Gadgets {
 	public static final Item RECALL_VIAL_AND_HUB = item("recall_vial_and_hub", properties -> new RecallVialItem(properties, false),
 		new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
 
+	// ---------------------------------------------------------------- the Swarm Compass (1.33.1)
+
+	/** The Swarm Compass: points to the nearest Hive (The Unbound's), and in the End to the nearest Lost Signal (the Echo's). */
+	public static final Item SWARM_COMPASS = item("swarm_compass", SwarmCompassItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+
 	private static <T extends net.minecraft.world.entity.Entity> net.minecraft.world.entity.EntityType<T> entity(final String name,
 		final net.minecraft.world.entity.EntityType.Builder<T> builder) {
 		final ResourceKey<net.minecraft.world.entity.EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, id(name));
@@ -151,6 +156,7 @@ public final class Gadgets {
 		net.minecraft.world.level.block.DispenserBlock.registerProjectileBehavior(NANITEBALL);
 		net.minecraft.world.level.block.DispenserBlock.registerProjectileBehavior(NANITE_ARROW);
 		NaniteEating.init();
+		SwarmSense.init();
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> {
 			output.accept(GLOW_NANITES);
 			output.accept(NANITE_DIGGER);
@@ -162,6 +168,7 @@ public final class Gadgets {
 			output.accept(NANITE_BRUSH);
 			output.accept(RECALL_TONIC);
 			output.accept(RECALL_VIAL_AND_HUB);
+			output.accept(SWARM_COMPASS);
 			output.accept(HANDBOOK);
 		});
 	}

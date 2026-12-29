@@ -62,6 +62,7 @@ public final class HandbookScreen extends Screen {
 			NanoItems.MENDING_NANITES,
 			NanoItems.MEDICAL_NANITES,
 			NanoItems.NANITE_MAGNET,
+			Gadgets.SWARM_COMPASS,
 			BaseItems.ITEM,
 			Bloom.CUBE_CACHE_ITEM,
 			Bloom.LATTICE_ITEM,

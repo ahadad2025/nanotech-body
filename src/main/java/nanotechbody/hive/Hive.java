@@ -63,6 +63,11 @@ public class Hive extends Structure {
 		return biomes.at(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z)).is(BloomKeys.DEEP);
 	}
 
+	/** (1.33.1) A quick look for the Swarm Compass: could one be here at all? (The Deep Bloom, at the depths a Hive lies in.) */
+	public static boolean maybe(final Biomes biomes, final int x, final int z) {
+		return deep(biomes, x, 24, z) || deep(biomes, x, 72, z) || deep(biomes, x, -8, z);
+	}
+
 	/** Where a Hive's floor would go with its middle here (or none: not in the Deep Bloom, or too near the bottom). */
 	public static OptionalInt floorAt(final ChunkGenerator generator, final LevelHeightAccessor height, final RandomState random, final Biomes biomes,
 		final int x, final int z) {

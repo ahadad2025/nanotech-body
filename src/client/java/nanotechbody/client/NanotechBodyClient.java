@@ -196,6 +196,8 @@ public class NanotechBodyClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.InsideFx.TYPE, (payload, context) -> nanotechbody.client.look.TakeLook.receive(payload));
 		// an enchantment level grown (see UpgradeLook)
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.UpgradeFx.TYPE, (payload, context) -> nanotechbody.client.look.UpgradeLook.receive(payload));
+		// a Swarm Compass asked the way (see CompassLook)
+		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.CompassFx.TYPE, (payload, context) -> nanotechbody.client.look.CompassLook.receive(payload));
 		// a nanite spider's strand (see StrandLook)
 		ClientPlayNetworking.registerGlobalReceiver(NanoPayloads.Strand.TYPE, (payload, context) -> nanotechbody.client.look.StrandLook.receive(payload));
 		// drops drawn in along a thread, and a vein lighting up before it comes out (1.12.0)
@@ -462,6 +464,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.StrandLook::draw);
 		nanotechbody.client.look.ReachLook.init();
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.PullLook::draw);
+		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.CompassLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.seed.SeedLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.base.DomeLook::draw);
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.seed.MassSwarms::draw);

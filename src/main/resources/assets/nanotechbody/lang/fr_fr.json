@@ -2079,5 +2079,21 @@
   "nanotechbody.advancement.end_of_the_trail.desc": "Lis la dernière page arrachée, dans un campement sur les îles de l'End",
   "nanotechbody.lattice.tooltip.8": "Avec un signal, il remplace aussi",
   "nanotechbody.lattice.tooltip.9": "l’obsidienne manquante d’un portail du Nether.",
-  "structure.nanotechbody.mended_portal_nether": "Portail raccommodé"
+  "structure.nanotechbody.mended_portal_nether": "Portail raccommodé",
+  "item.nanotechbody.swarm_compass": "Boussole d'essaim",
+  "nanotechbody.swarm_compass.nothing": "Elle ne sent rien dans ce monde.",
+  "nanotechbody.swarm_compass.looking": "Elle cherche autour d'elle...",
+  "nanotechbody.swarm_compass.another": "Elle en cherche une autre...",
+  "nanotechbody.swarm_compass.no_other": "Il n'y en a pas d'autre près d'ici. Elle montre à nouveau la plus proche.",
+  "nanotechbody.swarm_compass.none": "Elle ne sent rien près d'ici.",
+  "nanotechbody.swarm_compass.here": "%s : juste ici",
+  "nanotechbody.swarm_compass.below": "%s : juste en dessous de toi, %s blocs plus bas",
+  "nanotechbody.swarm_compass.above": "%s : juste au-dessus de toi, %s blocs plus haut",
+  "nanotechbody.swarm_compass.far": "%s : %s blocs %s",
+  "nanotechbody.swarm_compass.far_down": "%s : %s blocs %s, et %s plus bas",
+  "nanotechbody.swarm_compass.far_up": "%s : %s blocs %s, et %s plus haut",
+  "nanotechbody.swarm_compass.tooltip.1": "Montre la Ruche la plus proche (le Déchaîné)",
+  "nanotechbody.swarm_compass.tooltip.2": "et, dans l'End, l'Écho le plus proche.",
+  "nanotechbody.swarm_compass.tooltip.3": "Clic droit : vers où, et à quelle distance.",
+  "nanotechbody.swarm_compass.tooltip.4": "Accroupis-toi et clic droit : en chercher une autre."
 }

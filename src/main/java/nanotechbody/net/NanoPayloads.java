@@ -809,6 +809,22 @@ public final class NanoPayloads {
 		}
 	}
 
+	/**
+	 * (1.33.1) A player asked their Swarm Compass the way: a pinch of nanites lifts out of it and flies off in that direction
+	 * (one block long), as everyone near sees (CompassLook).
+	 */
+	public record CompassFx(int playerId, float x, float y, float z) implements CustomPacketPayload {
+		public static final Type<CompassFx> TYPE = new Type<>(id("compass_fx"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, CompassFx> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, CompassFx::playerId, ByteBufCodecs.FLOAT, CompassFx::x, ByteBufCodecs.FLOAT, CompassFx::y, ByteBufCodecs.FLOAT,
+			CompassFx::z, CompassFx::new);
+
+		@Override
+		public Type<CompassFx> type() {
+			return TYPE;
+		}
+	}
+
 	public static void register() {
 		PayloadTypeRegistry.clientboundPlay().register(Splat.TYPE, Splat.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Grab.TYPE, Grab.CODEC);
@@ -847,6 +863,7 @@ public final class NanoPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(Firework.TYPE, Firework.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(InsideFx.TYPE, InsideFx.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(UpgradeFx.TYPE, UpgradeFx.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(CompassFx.TYPE, CompassFx.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Say.TYPE, Say.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Mimic.TYPE, Mimic.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(CopyMob.TYPE, CopyMob.CODEC);

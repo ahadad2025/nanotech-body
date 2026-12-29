@@ -187,7 +187,7 @@ final class V1195Parts {
 		context.waitTicks(5);
 	}
 
-	// ---------------------------------------------------------------- the maxed-out nanites command (Dec 17, for Adam)
+	// ---------------------------------------------------------------- the maxed-out nanites command (Dec 17)
 
 	/**
 	 * NANOTECH_ONLY=maxnanites: the /give in NANOTECH_MAXCMD (a text file) run from a real command block, as a player would,

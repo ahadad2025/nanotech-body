@@ -2079,5 +2079,21 @@
   "nanotechbody.advancement.end_of_the_trail.desc": "Прочти последнюю вырванную страницу в лагере на островах Края",
   "nanotechbody.lattice.tooltip.8": "С сигналом заменяет и недостающий обсидиан",
   "nanotechbody.lattice.tooltip.9": "в портале в Незер.",
-  "structure.nanotechbody.mended_portal_nether": "Залатанный портал"
+  "structure.nanotechbody.mended_portal_nether": "Залатанный портал",
+  "item.nanotechbody.swarm_compass": "Компас роя",
+  "nanotechbody.swarm_compass.nothing": "В этом мире он ничего не чувствует.",
+  "nanotechbody.swarm_compass.looking": "Он прислушивается...",
+  "nanotechbody.swarm_compass.another": "Он ищет другой...",
+  "nanotechbody.swarm_compass.no_other": "Других поблизости нет. Он снова указывает на ближайший.",
+  "nanotechbody.swarm_compass.none": "Поблизости он ничего не чувствует.",
+  "nanotechbody.swarm_compass.here": "%s: прямо здесь",
+  "nanotechbody.swarm_compass.below": "%s: прямо под тобой, вниз %s бл.",
+  "nanotechbody.swarm_compass.above": "%s: прямо над тобой, вверх %s бл.",
+  "nanotechbody.swarm_compass.far": "%s: %s бл. %s",
+  "nanotechbody.swarm_compass.far_down": "%s: %s бл. %s, вниз %s",
+  "nanotechbody.swarm_compass.far_up": "%s: %s бл. %s, вверх %s",
+  "nanotechbody.swarm_compass.tooltip.1": "Указывает на ближайший Улей (Нескованный),",
+  "nanotechbody.swarm_compass.tooltip.2": "а в Крае на ближайшее Эхо.",
+  "nanotechbody.swarm_compass.tooltip.3": "ПКМ: куда и как далеко.",
+  "nanotechbody.swarm_compass.tooltip.4": "Присядь и нажми ПКМ: найдёт другой."
 }

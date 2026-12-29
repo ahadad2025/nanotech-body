@@ -34,7 +34,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * Nanite-touched mobs: now and then a mob comes into the world partly made of nanites. It's the same mob, but some of
  * it is loose cubes (with a few cyan glints), its name says so ("Nanite Cow"), it has a trick or two of its own (see
- * NaniteMobTricks), and it may drop Seed Nanites. (1.19.5, Adam's numbers) A third of the animals out in the open and a
+ * NaniteMobTricks), and it may drop Seed Nanites. (1.19.5) A third of the animals out in the open and a
  * fifth of everything else (monsters in the open, in caves, in the Nether and the End); a quarter in the deep dark; seven in
  * ten in the Nanite Bloom and the Deep Bloom, and all of them in a Hive (the Bloom's own creatures are nanites already, and never become nanite mobs). An animal's nanites
  * more often leave iron nuggets than Seed Nanites. Whoever runs the world can change how common they are, or switch them off

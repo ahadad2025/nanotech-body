@@ -194,6 +194,8 @@ public final class HiveRules {
 					entity.earn(player.getUUID());
 				}
 				nanotechbody.server.Advance.award(player, "hive_beaten");
+				// (1.33.1: their Swarm Compass looks for the next one)
+				nanotechbody.gadget.SwarmSense.pass(player, level, home);
 			}
 		}
 		level.playSound(null, home, SoundEvents.VAULT_ACTIVATE, SoundSource.BLOCKS, 2.0F, 0.9F);
