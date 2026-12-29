@@ -170,7 +170,7 @@ public final class FireworkLook {
 			}
 		});
 		if (NanoSettings.glow) {
-			context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+			context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
 				final Matrix4f m = pose.pose();
 				final Vector3f center = new Vector3f();
 				final Vector3f axis = new Vector3f();

@@ -19,7 +19,6 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.LightCoordsUtil;
@@ -72,7 +71,7 @@ public final class GrabStrand extends RenderLayer<AvatarRenderState, PlayerModel
 			arm.translateAndRotate(poseStack);
 			final PoseStack.Pose limb = poseStack.last().copy();
 			poseStack.popPose();
-			collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+			collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
 				final Matrix4f m = limb.pose();
 				final Vector3f from = m.transformPosition(x, top + 0.1F, z, new Vector3f());
 				final Vector3f to = m.transformPosition(x, end - 1.5F / 16.0F, z, new Vector3f());

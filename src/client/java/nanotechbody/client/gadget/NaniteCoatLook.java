@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import nanotechbody.client.cloud.CloudDraw;
 import nanotechbody.client.look.Glow;
+import nanotechbody.client.look.SoftLight;
 import nanotechbody.client.seed.CubeBatch;
 import nanotechbody.client.seed.SeedLook;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
@@ -239,7 +240,7 @@ public final class NaniteCoatLook {
 				}
 			}
 		});
-		context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+		context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
 			final Matrix4f m = pose.pose();
 			final Vector3f p = new Vector3f();
 			final Vector3f axis = new Vector3f();

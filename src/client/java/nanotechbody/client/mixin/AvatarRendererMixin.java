@@ -26,6 +26,7 @@ import nanotechbody.client.look.NaniteCape;
 import nanotechbody.client.look.NaniteCape.Drawn;
 import nanotechbody.client.look.NaniteCompanion;
 import nanotechbody.client.look.SoakLook;
+import nanotechbody.client.look.SoftLight;
 import nanotechbody.client.look.SuitLook;
 import nanotechbody.client.look.TakeLook;
 import nanotechbody.client.look.ThrustLook;
@@ -187,7 +188,7 @@ public abstract class AvatarRendererMixin {
 				SuitRenderer.renderPlatesPart(arm, armPose, buffer, light, overlay, suit, new VoxelLevels.Detail(skinTexture, 0, 1.0F), plain != null);
 			});
 			if (NanoSettings.glow) {
-				collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+				collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
 					final PoseStack armPose = new PoseStack();
 					armPose.last().set(pose);
 					SuitRenderer.renderGlowPart(arm, armPose, buffer, suit, new VoxelLevels.Detail(skinTexture, 0, 1.0F), time);
@@ -199,7 +200,7 @@ public abstract class AvatarRendererMixin {
 			? BodyGlow.steady(time / 20.0F).withTint(nanotechbody.form.SuitColors.lightColor(nanotechbody.form.SuitColors.lights(nanotechbody.form.SuitColors.of(self))))
 			: BodyGlow.steady(time / 20.0F);
 		if (glow.any()) {
-			collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+			collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
 				final PoseStack armPose = new PoseStack();
 				armPose.last().set(pose);
 				VoxelRenderer.splitOff = splitOff;

@@ -419,7 +419,7 @@ From 1.33.0. Whoever left the abandoned camps followed the nanites, and left fou
 From 1.33.0:
 - **One line:** up to 256 pieces of Lattice that touch carry a redstone signal and lose nothing on it, up and down too. Dye them, and they only join their own color, so lines can run side by side
 - **Parts go inside:** right-click Lattice with a repeater, comparator, redstone torch, observer or copper bulb. Your nanites take it apart and draw it in, and it works from inside
-- **Gates without a piston:** Lattice with a signal opens every block with Seed Nanites in it that it touches, and the blocks that touch those: any size and any shape, for everybody
+- **Gates without a piston:** Lattice with a signal opens every block with Seed Nanites in it that it touches, and the blocks that touch those: up to 512 blocks, in any shape, for everybody
 - **Strands:** two lightning rods on Lattice that point at each other, up to 24 blocks apart, are joined by a strand of nanites that carries the signal. Whoever walks through it cuts it
 - **Portals:** with a signal on it, Lattice stands in for missing obsidian in a Nether portal
 - **Charge and look:** the kinetic blast let go at Lattice charges its line, up to a minute. A scan at Lattice shows its whole line through walls, with the signal on it
@@ -520,6 +520,7 @@ More **older Java versions** (1.20.1 is next).
 
 ## Compatibility
 - Tested with Sodium, Iris (with shaders) and Mod Menu, on both of the graphics modes 26.4 and 26.3 have (OpenGL and Vulkan): on 26.4, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 22.0.0 (a release candidate), all out the same week as 26.4; on 26.3, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 21.0.2; on 1.21.1, Sodium 0.6.13 and 0.8.15 with Iris 1.8.8 and 1.8.14
+- **On NeoForge** with Sodium and Iris too: on 26.3, Sodium 0.9.4 and Iris 1.12.3; on 1.21.1, Sodium 0.8.15 and Iris 1.8.14 (this needs 1.33.1 or newer: before, the game didn't start with them)
 - **NeoForge:** there's a file for Minecraft 26.3 (tested with NeoForge 26.3.0.119) and one for 1.21.1 (tested with NeoForge 21.1.268), with the same powers
 - If one of its keys is also another mod's key (a voice chat or map mod, say), the first world you join says so in chat (once), with a link to change keys
 - On a server, the server and everyone who joins need the mod (it adds an item and a block). Everyone sees everyone's cubes and forms
@@ -565,6 +566,13 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures, sounds and music were made with the help of Claude, an AI assistant (Claude composed the songs: CLDE on their labels is Claude). The sound effects are mixed from recordings in the public domain (CC0).
 
 ## Version history
+### 1.33.1
+- **On Minecraft 1.21.1 with NeoForge, the game starts next to Sodium and Iris now.** With one of them installed, it didn't start at all
+- **A Sentry's light** doesn't cut holes into what's behind it any more: the water and glass there vanished (on 1.21.1 the creatures and chests too), and its wide light had thin dark strips
+- **Riding a Lattice line,** all your cubes follow it round its bends
+- **Copied, lifted and crumbling grass and leaves** have the color of the biome they're in, not of the first one you saw them in
+- **A gate of blocks** that shuts doesn't look open again for a blink any more
+
 ### 1.33.0: the Nether, the End, and Lattice as redstone
 - **New: the Burnt Bloom,** a biome in the Nether, with Cinders, Kiln Tumblers, Hot Slag, and the Broken Smelter with the Heat Coil
 - **New: the Lost Signal,** out on the End's islands, and the Echo that does what you did four seconds ago. Beat it, and you can **step back** four seconds yourself

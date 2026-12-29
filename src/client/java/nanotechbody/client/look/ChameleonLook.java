@@ -55,7 +55,7 @@ public final class ChameleonLook {
 	};
 
 	/** Which picture a block shows: its state, and which of its model's random turns (the same at the same spot). */
-	record Picture(BlockState state, @org.jspecify.annotations.Nullable Object turn) {
+	record Picture(BlockState state, @org.jspecify.annotations.Nullable Object turn, int tint) {
 	}
 
 	/** The pictures of the spots looked at lately (a spot keeps its picture until its block changes). */
@@ -405,7 +405,7 @@ public final class ChameleonLook {
 			return known;
 		}
 		final java.util.List<net.minecraft.client.renderer.block.dispatch.BlockStateModelPart> parts = BlockPalette.partsAt(state, pos);
-		final Picture picture = new Picture(state, parts.isEmpty() ? null : parts.getFirst());
+		final Picture picture = new Picture(state, parts.isEmpty() ? null : parts.getFirst(), BlockPalette.tintAt(state, pos));
 		SPOTS.put(pos.asLong(), picture);
 		return picture;
 	}

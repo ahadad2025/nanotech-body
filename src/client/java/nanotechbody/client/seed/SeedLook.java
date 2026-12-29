@@ -14,6 +14,7 @@ import nanotechbody.client.cloud.CloudRegistry;
 import nanotechbody.client.gadget.NaniteCoatLook;
 import nanotechbody.client.look.Dust;
 import nanotechbody.client.look.Glow;
+import nanotechbody.client.look.SoftLight;
 import nanotechbody.item.NanoItems;
 import nanotechbody.seed.SeedPayloads;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
@@ -284,7 +285,6 @@ public final class SeedLook {
 			case SeedPayloads.Effect.OPENED -> WallParting.opened(pos, state);
 			case SeedPayloads.Effect.CLOSED -> {
 				WallParting.closed(pos);
-				GateLook.closed(pos);
 			}
 			case SeedPayloads.Effect.SPLASH -> {
 				final int water = net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(minecraft.level, pos) | 0xC8000000;
@@ -693,7 +693,7 @@ public final class SeedLook {
 		}
 		final Vec3 eye = minecraft.gameRenderer.mainCamera().position();
 		final PoseStack poseStack = context.poseStack();
-		context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+		context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
 			final Matrix4f m = pose.pose();
 			final Vector3f at = new Vector3f();
 			final Vector3f axis = new Vector3f();

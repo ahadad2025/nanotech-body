@@ -15,7 +15,6 @@ import nanotechbody.form.NanoState;
 import nanotechbody.form.SuitColors;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
@@ -166,7 +165,7 @@ public final class FootstepLook {
 		// (Hide Lightning Flashes: softer)
 		final float calm = NanoLook.calm() ? 0.6F : 1.0F;
 		final PoseStack poseStack = context.poseStack();
-		context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+		context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
 			final Matrix4f m = pose.pose();
 			final Vector3f at = new Vector3f();
 			final Vector3f a = new Vector3f();

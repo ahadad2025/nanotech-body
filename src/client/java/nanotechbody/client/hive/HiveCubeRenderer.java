@@ -2,13 +2,13 @@ package nanotechbody.client.hive;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import nanotechbody.client.look.Glow;
+import nanotechbody.client.look.SoftLight;
 import nanotechbody.hive.HiveCube;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.Vec3;
@@ -44,7 +44,7 @@ public final class HiveCubeRenderer extends EntityRenderer<HiveCube, HiveCubeRen
 	@Override
 	public void submit(final State state, final PoseStack poseStack, final SubmitNodeCollector collector, final CameraRenderState camera) {
 		super.submit(state, poseStack, collector, camera);
-		collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+		collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
 			final Matrix4f m = new Matrix4f(pose.pose()).translate(0.0F, 0.15F, 0.0F);
 			final Vector3f p = new Vector3f();
 			final Vector3f axis = new Vector3f();

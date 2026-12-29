@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import nanotechbody.NanotechBody;
 import nanotechbody.client.NanoSettings;
+import nanotechbody.client.look.SoftLight;
 import nanotechbody.client.look.TileTextures;
 import nanotechbody.form.NanoForm;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -99,7 +100,7 @@ public final class CloudDraw {
 		}
 
 		if (NanoSettings.glow && !frame.invisible) {
-			collector.submitCustomGeometry(rootStack, RenderTypes.lightning(), (pose, buffer) -> {
+			collector.submitCustomGeometry(rootStack, SoftLight.type(), (pose, buffer) -> {
 				cloud.drawGlow(pose, buffer, ticks, blendHere, frame.kinetic);
 				cloud.drawLamps(pose, buffer, ticks, blendHere, false);
 			});

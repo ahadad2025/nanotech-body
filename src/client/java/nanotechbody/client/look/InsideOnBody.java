@@ -19,7 +19,6 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -369,7 +368,7 @@ public final class InsideOnBody extends RenderLayer<AvatarRenderState, PlayerMod
 			return;
 		}
 		final float seed = shown.kind().ordinal() * 7.31F;
-		collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+		collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
 			final org.joml.Matrix4f m = pose.pose();
 			final org.joml.Vector3f center = new org.joml.Vector3f();
 			final org.joml.Vector3f axis = new org.joml.Vector3f();

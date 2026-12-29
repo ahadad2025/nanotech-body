@@ -1941,7 +1941,7 @@
   "nanotechbody.moss_trap.tooltip.3": "会让它休眠。",
   "nanotechbody.cube_cache.tooltip.5": "红石信号会把它们都叫回来。",
   "nanotechbody.nanite_digger_item.stops": "由红石启动时，信号消失便停下。",
-  "nanotechbody.power.seeds.gate": " 整面含有它们的墙还能当大门：把格架贴着墙放，只要格架上有红石信号，整面墙就会对所有人敞开，任何大小、任何形状，不需要活塞。信号消失后它会合上，有人挡在中间时会等一等。",
+  "nanotechbody.power.seeds.gate": " 整面含有它们的墙还能当大门：把格架贴着墙放，只要格架上有红石信号，整面墙就会对所有人敞开，任何形状，不需要活塞。信号消失后它会合上，有人挡在中间时会等一等。",
   "nanotechbody.power.kinetic.lattice": " 如果对着格架释放，整条线路都会充能，最长一分钟。",
   "nanotechbody.power.scan.lattice": " 看着格架扫描，整条线路会透过墙壁显示出来，并显示其信号强度。",
   "block.nanotechbody.lattice_repeater": "格架（内含中继器）",

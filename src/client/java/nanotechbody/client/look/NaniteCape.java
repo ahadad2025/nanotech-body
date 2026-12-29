@@ -151,7 +151,7 @@ public final class NaniteCape extends RenderLayer<AvatarRenderState, PlayerModel
 			}
 		});
 		// the edges' light, softly glowing round them
-		collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+		collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
 			final float[] axes = new float[9];
 			final org.joml.Vector3f center = new org.joml.Vector3f();
 			final org.joml.Vector3f v = new org.joml.Vector3f();

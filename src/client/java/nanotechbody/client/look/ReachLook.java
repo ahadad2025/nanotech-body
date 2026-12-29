@@ -163,7 +163,7 @@ public final class ReachLook {
 					});
 				}
 
-				context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+				context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
 					Matrix4f m = pose.pose();
 					Vector3f p = new Vector3f();
 					Vector3f axis = new Vector3f();

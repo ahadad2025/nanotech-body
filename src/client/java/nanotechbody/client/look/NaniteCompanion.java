@@ -111,7 +111,7 @@ public final class NaniteCompanion extends RenderLayer<AvatarRenderState, Player
 					glowing ? lit : shade(plate, k * 0x9E3779B9), glowing ? FULL_BRIGHT : light, OverlayTexture.NO_OVERLAY, false);
 			}
 		});
-		collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+		collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
 			final float[] axes = new float[9];
 			final org.joml.Vector3f center = new org.joml.Vector3f();
 			final org.joml.Vector3f v = new org.joml.Vector3f();

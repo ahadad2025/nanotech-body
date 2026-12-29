@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import nanotechbody.burnt.Slag;
 import nanotechbody.client.cloud.CloudDraw;
+import nanotechbody.client.look.SoftLight;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
@@ -39,7 +40,7 @@ public final class SlagRenderer extends EntityRenderer<Slag, SlagRenderer.State>
 			BloomDraw.cube(pose, buffer, 0.03F, -0.08F, -0.07F, 0.05F, 0.05F, 0.05F, -13949918, state.lightCoords, OverlayTexture.NO_OVERLAY);
 		});
 		collector.submitCustomGeometry(
-			poseStack, RenderTypes.lightning(), (pose, buffer) -> BloomDraw.glow(pose, buffer, 0.0F, 0.0F, 0.0F, 0.17F, 0.17F, 0.17F, 956267040)
+			poseStack, SoftLight.type(), (pose, buffer) -> BloomDraw.glow(pose, buffer, 0.0F, 0.0F, 0.0F, 0.17F, 0.17F, 0.17F, 956267040)
 		);
 		poseStack.popPose();
 	}

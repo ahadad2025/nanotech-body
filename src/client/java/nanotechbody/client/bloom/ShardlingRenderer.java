@@ -2,13 +2,13 @@ package nanotechbody.client.bloom;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import nanotechbody.bloom.Shardling;
+import nanotechbody.client.look.SoftLight;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
@@ -146,7 +146,7 @@ public final class ShardlingRenderer extends MobRenderer<Shardling, ShardlingRen
 		final float t = state.time;
 		poseStack.pushPose();
 		poseStack.translate(0.0F, MIDDLE, 0.0F);
-		collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+		collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
 			if (state.hasTarget && state.aimed > 0.0F) {
 				// the line it's aiming along
 				final Vector3f a = new Vector3f(state.toTarget).mul(0.6F);

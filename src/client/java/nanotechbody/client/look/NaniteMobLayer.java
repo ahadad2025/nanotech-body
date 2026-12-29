@@ -95,7 +95,7 @@ public final class NaniteMobLayer<S extends LivingEntityRenderState, M extends E
 				}
 			}
 		});
-		collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+		collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
 			final Matrix4f m = pose.pose();
 			final Vector3f p = new Vector3f();
 			final Vector3f axis = new Vector3f();

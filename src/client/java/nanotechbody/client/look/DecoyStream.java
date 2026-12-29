@@ -8,7 +8,6 @@ import java.util.Random;
 import nanotechbody.client.NanoSettings;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -220,7 +219,7 @@ public final class DecoyStream {
 
 			if (!cubes.isEmpty()) {
 				PoseStack poseStack = context.poseStack();
-				context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+				context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
 					Matrix4f m = pose.pose();
 					Vector3f center = new Vector3f();
 					Vector3f tail = new Vector3f();
