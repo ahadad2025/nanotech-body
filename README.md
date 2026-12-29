@@ -2,7 +2,7 @@
 
 **Download:** the `.mcaddon` under [Releases](https://github.com/ahadad2025/nanotech-body/releases/latest), or on [CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/nanotech-body). The Java version is in the branches [`main`](https://github.com/ahadad2025/nanotech-body) (Minecraft 26.4) and [`mc26.3`](https://github.com/ahadad2025/nanotech-body/tree/mc26.3).
 
-**What's in this branch:** the add-on's own files, version 1.33.0. `behavior_pack` is what it does (the script is `behavior_pack/scripts/main.js`), `resource_pack` is how it looks and sounds. To pack them yourself, zip the two folders and name the zip `.mcaddon`.
+**What's in this branch:** the add-on's own files, version 1.33.1. `behavior_pack` is what it does (the script is `behavior_pack/scripts/main.js`), `resource_pack` is how it looks and sounds. To pack them yourself, zip the two folders and name the zip `.mcaddon`.
 
 **Your body becomes a cloud of tiny cubes, one for every pixel of your skin, and they reshape into whatever you need.**
 
@@ -27,7 +27,7 @@ This is the Bedrock version of [Nanotech Body for Java](https://www.curseforge.c
 1. Get a **Nanites** item. In creative you start with one, in survival you craft it (see Crafting). Hold it and use it, and your body turns into cubes.
 2. Open the **power wheel**, which has everything you can do right now:
    - Touch: the middle one of the round buttons
-   - Controller: hold B (or whichever button crouches) for half a second. While you're flying or swimming, press it twice instead
+   - Controller: hold B (or whichever button crouches) until the wheel shows up, then let go and choose. While you're flying or swimming, press it twice instead
    - Keyboard: crouch twice, quickly
 3. With nothing in your hand, it's your nanite hand. **Use** fires the grapple arm, **use twice** pulls a mob to you, and a **hit** toward a monster that's out of reach sends a swarm shot.
 4. **Jump in the air** to glide, **jump twice** for thrusters, and **crouch while sprinting** to roll up into a ball.
@@ -75,9 +75,11 @@ Use one on a block, or on water, and it's yours to move. Lift up to 64 blocks at
 ## Gadgets
 Naniteballs, Nanite Foam, Medical and Mending Nanites, Glow Nanites, the Nanite Digger, the Nanite Brush, the Nanite Magnet, trackers and tags, the Recall Tonic and the Recall Vial. **Nanite Base Protection** is four rods that raise a dome over your home: no monsters, no explosions, and nobody else can build there unless you let them.
 
+**The Swarm Compass** finds the bosses. Its needle points to the nearest Hive, and in the End to the nearest Lost Signal. Use it, and a few nanites fly off that way while it says how far it is and how deep. Crouch and use it for another one. Once you've beaten a boss, it goes on to the next by itself. Craft it, or find it in about one Bloom Heart chest in four.
+
 ## Out in the world
 - **The Nanite Bloom:** glowing moss, trees of lattice, floating cubes and creatures of its own, from Tumblers you can tame to Shardlings that shoot crystals
-- **The Deep Bloom and the Hive:** caves under the Bloom, and in some of them a nest with the boss, **The Unbound**
+- **The Deep Bloom and the Hive:** caves under the Bloom, and in some of them a nest with the boss, **The Unbound**. A Swarm Compass points to the nearest one
 - **The Burnt Bloom,** in the Nether: nanites that got too hot. Cinders lie there like lumps of slag until you come near. In a Broken Smelter waits the Heat Coil: take it in, and what your bare hand digs comes out smelted
 - **The Lost Signal,** in the End: a plate over the void where a house keeps building and falling. Stand on it, and an **Echo** rises that does what you did four seconds ago. Then there are two, then three
 - **Four torn pages to follow:** through ruined portals mended with lattice, burnt camps, and strongholds with nanites in their walls, to a last camp in the End
@@ -89,6 +91,7 @@ Naniteballs, Nanite Foam, Medical and Mending Nanites, Glow Nanites, the Nanite 
 Rows of the grid are split by /.
 - **Nanites:** iron block, diamond, iron block / gold nugget, redstone, gold nugget / iron nugget, redstone repeater, iron nugget
 - **Seed Nanites (makes 8):** iron nugget, redstone, iron nugget / redstone, copper ingot, redstone / iron nugget, redstone, iron nugget
+- **Swarm Compass:** empty, Shardling Crystal, empty / Seed Nanites, compass, Seed Nanites / empty, Shardling Crystal, empty
 - **Nanotech Handbook:** a book and Seed Nanites. It has every power and gadget in it, and the recipe book has the rest
 
 ## Commands
@@ -103,6 +106,7 @@ Rows of the grid are split by /.
 - The camera swinging and tilting with you
 - The Hive Armor Trim: Bedrock's trim patterns are fixed
 - The visor's 4x and 8x zoom: Bedrock stops at about 2x
+- The Swarm Compass's needle turning in the hotbar too: here it turns in your hand
 - Looking from higher up as a giant, or from lower down when you're tiny or in a shape
 - Capes don't turn into cubes, and your bridge and your decoy can't wear your skin
 - With a skin from the character creator, your cubes' colors are a close guess when you're a giant. With any other skin they're exact

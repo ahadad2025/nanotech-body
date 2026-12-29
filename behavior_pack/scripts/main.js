@@ -189,6 +189,7 @@ import {
   EntityComponentTypes as EntityComponentTypes38,
   system as system87
 } from "@minecraft/server";
+import { EntityComponentTypes as EntityComponentTypesC, ItemStack as ItemStackLab, system as systemLab, world as worldC } from "@minecraft/server";
 import { BlockTypes as BlockTypes2, EntitySwingSource, Player as Player104, system as system100, world as world62 } from "@minecraft/server";
 import {
   BlockPermutation as BlockPermutation19,
@@ -348,7 +349,8 @@ var T = (key8, ...withs) => looked(`nanotech.${key8}`, withs), J = (key8, ...wit
   /** How light it is where you are (0 to 15): for what's laid over your cubes (gen_player.py, SHADE). */
   lum: "nanotech:lum",
   /** What whoever looks has switched off for their own screen: 0 on everyone, and only that one screen is told something else (ownview.ts). */
-  view: "nanotech:view"
+  view: "nanotech:view",
+  needle: "nanotech:needle"
 }, Form = /* @__PURE__ */ ((Form2) => (Form2[Form2.Body = 0] = "Body", Form2[Form2.Ball = 1] = "Ball", Form2[Form2.Glider = 2] = "Glider", Form2[Form2.Thrusters = 3] = "Thrusters", Form2[Form2.Swarm = 4] = "Swarm", Form2[Form2.Wall = 5] = "Wall", Form2[Form2.Boat = 6] = "Boat", Form2[Form2.Block = 7] = "Block", Form2[Form2.Mob = 8] = "Mob", Form2[Form2.Climb = 9] = "Climb", Form2[Form2.Grapple = 10] = "Grapple", Form2[Form2.Platform = 11] = "Platform", Form2[Form2.Bridge = 12] = "Bridge", Form2[Form2.Squeeze = 13] = "Squeeze", Form2[Form2.Cushion = 14] = "Cushion", Form2[Form2.Say = 15] = "Say", Form2[Form2.Swim = 16] = "Swim", Form2))(Form || {}), ITEM = {
   nanites: "nanotech:nanites",
   seed: "nanotech:seed_nanites",
@@ -382,7 +384,9 @@ var T = (key8, ...withs) => looked(`nanotech.${key8}`, withs), J = (key8, ...wit
   slag: "nanotech:hot_slag",
   coil: "nanotech:heat_coil",
   /** (1.33.0) what an Echo leaves: lost.ts */
-  memory: "nanotech:stray_memory"
+  memory: "nanotech:stray_memory",
+  /** (1.33.1) points to the Hives, and in the End to the Lost Signals: compass.ts */
+  compass: "nanotech:swarm_compass"
 }, HANDS = [
   "nanotech:nanite_hand",
   "nanotech:nanite_hand_iron",
@@ -485,8 +489,8 @@ var T = (key8, ...withs) => looked(`nanotech.${key8}`, withs), J = (key8, ...wit
   knowsWheel: "nanotech:knows_wheel",
   /** Their controller tells when the crouch button is let go of (gestures.ts, lowButton). */
   lowHeard: "nanotech:low_heard",
-  /** how many times they've opened the power wheel by holding a controller's crouch button */
-  heldWheel: "nanotech:held_wheel",
+  /** How many times they've really had the power wheel open by holding a controller's crouch button (before 1.33.1 "held_wheel" also counted the times it was gone again at once). */
+  heldWheel: "nanotech:wheel_held",
   shortcuts: "nanotech:shortcuts",
   toldWheel: "nanotech:told_wheel",
   energy: "nanotech:energy",
@@ -3779,18 +3783,41 @@ var Sheet = class {
 function trace(to2) {
   traced = to2;
 }
+function backIsDown(player) {
+  if (mind(player).lowIs !== !0 || device(player) !== "pad")
+    return !1;
+  try {
+    return !isReal(player) || player.inputInfo.getButtonState(InputButton2.Sneak) === ButtonState2.Pressed;
+  } catch {
+    return !1;
+  }
+}
+async function backUp(player, most4) {
+  for (let k = 0; k < most4 && player.isValid && backIsDown(player); k++)
+    await new Promise((resolve) => {
+      system13.runTimeout(resolve, 1);
+    });
+}
+var BACK_UP = 12, GONE_AT_ONCE = 5;
 async function ask(player, s) {
   if (traced) {
     traced(s);
     return;
   }
-  let form = s.form(), kind = /nt\.(?:r|l9|[a-z]\d?\.)/.exec(JSON.stringify(s.title))?.[0] ?? "";
-  mind(player).back = BACK[kind], /^nt\.r/.test(kind) || (mind(player).twin = void 0);
-  let answer = await showWhenFree(player, () => form.show(player), async () => {
-    around.page.map((f) => f(player)).some((news2) => news2) && device(player) !== "touch" && await new Promise((resolve) => {
-      system13.runTimeout(resolve, AHEAD);
+  let form = s.form(), kind = /nt\.(?:r|l9|[a-z]\d?\.)/.exec(JSON.stringify(s.title))?.[0] ?? "", answer;
+  for (let again2 = 0; ; again2++) {
+    mind(player).back = BACK[kind], /^nt\.r/.test(kind) || (mind(player).twin = void 0);
+    let from = 0, down = !1;
+    answer = await showWhenFree(player, () => (from = system13.currentTick, down = backIsDown(player), form.show(player)), async () => {
+      around.page.map((f) => f(player)).some((news2) => news2) && device(player) !== "touch" && await new Promise((resolve) => {
+        system13.runTimeout(resolve, AHEAD);
+      }), await backUp(player, BACK_UP);
     });
-  });
+    let m = mind(player), locked2 = m.upTill !== void 0;
+    if (again2 >= 2 || !down && !locked2 || !player.isValid || !answer?.canceled || answer.cancelationReason !== FormCancelationReason.UserClosed || system13.currentTick - from > GONE_AT_ONCE + roundOf(player))
+      break;
+    down || (m.noStand = !0, m.upTill = void 0, mayCrouch(player, !0)), await backUp(player, BACK_UP * 5);
+  }
   return answer?.canceled && (mind(player).back = void 0), answer && !answer.canceled && answer.selection !== void 0 && player.isValid ? answer.selection : void 0;
 }
 var forced = perPlayer();
@@ -3881,14 +3908,27 @@ async function beaconWindow(player, title3, has3, buttons, headings) {
   let k = await ask(player, form);
   return k !== void 0 && k < buttons.length ? k : void 0;
 }
-async function ring2(player, all9, here, slots, first2) {
-  let n = slots.length, places3 = [];
+function ringPlaces(all9) {
+  let places3 = [];
   RING.tabs.forEach((room4, group) => {
     let mine3 = all9.filter((t) => t.group === group);
     for (let k2 = 0; k2 < room4; k2++)
       places3.push(mine3[k2]);
   });
-  let there3 = places3.map((t) => t ? "a" : "b").join("") + RING.tabs.slice(1).map((_, g) => all9.some((t) => t.group > g) ? "a" : "b").join(""), form = sheet(say(`nt.r${n.toString(16)}.${there3}`, SAFE, here.title), here.how), open8 = places3.flatMap((t, i) => t ? [i] : []);
+  let there3 = places3.map((t) => t ? "a" : "b").join("") + RING.tabs.slice(1).map((_, g) => all9.some((t) => t.group > g) ? "a" : "b").join("");
+  return { places3, there3 };
+}
+function wheelAhead(player, tabs, at2) {
+  let m = mind(player);
+  if (clearAway(player), drawn(player) === !0) {
+    let all9 = tabs(), here = all9.find((t) => t.id === at2) ?? all9[0], { places3, there3 } = ringPlaces(all9);
+    m.twin = twinOf(places3, there3, here, here.slots().slice(0, RING.most), 0, T("wheel.let_go")), m.back = BACK["nt.r"];
+  } else
+    player.onScreenDisplay.setActionBar(T("wheel.let_go"));
+  return () => bringBack(player);
+}
+async function ring2(player, all9, here, slots, first2) {
+  let n = slots.length, { places3, there3 } = ringPlaces(all9), form = sheet(say(`nt.r${n.toString(16)}.${there3}`, SAFE, here.title), here.how), open8 = places3.flatMap((t, i) => t ? [i] : []);
   places3.forEach((t, i) => form.button(t ? say(SAFE + tabMarks(i, places3.indexOf(here), open8), t.title) : "", t?.icon)), slots.forEach((s, i) => form.button(say(SAFE + mark(s) + (i === first2 ? FIRST : ""), s.name), s.icon));
   for (let s of slots)
     form.button(middle2(s));
@@ -3898,7 +3938,7 @@ async function ring2(player, all9, here, slots, first2) {
   let k = await ask(player, form);
   return k === void 0 ? void 0 : k < TAB_COUNT ? places3[k]?.id ?? here.id : slots[k - TAB_COUNT];
 }
-function twinOf(places3, there3, here, slots, first2) {
+function twinOf(places3, there3, here, slots, first2, says) {
   let path = (icon) => (icon ?? "").replace(/^textures\//, ""), marked2 = { "": "a", "~": "b", "|": "c", "+": "d", "~+": "e" }, name2 = (typeof here.title == "string" ? "" : here.title.translate ?? here.title.rawtext?.[0]?.translate ?? "").replace(/^nanotechbody\.wheel\.(?:page|tab)\./, "").replace(/^nanotechbody\.suit\.part\./, "p_"), v = {
     w_here: String.fromCharCode(97 + Math.max(0, places3.indexOf(here))),
     w_many: String.fromCharCode(96 + slots.length),
@@ -3909,7 +3949,7 @@ function twinOf(places3, there3, here, slots, first2) {
   };
   places3.forEach((t, k) => v[`w_tab${k}`] = path(t?.icon)), slots.forEach((s, k) => v[`w_slot${k}`] = path(s.icon));
   let line2 = "nt^" + TWIN.map(([f, long]) => (v[f] ?? "").slice(0, long).padEnd(long, "~")).join("");
-  return { key: line2, text: say(line2, SAFE, slots[first2] ? middle2(slots[first2]) : here.how) };
+  return { key: says ? `${line2}!` : line2, text: say(line2, SAFE, says ?? (slots[first2] ? middle2(slots[first2]) : here.how)) };
 }
 async function rows(player, all9, here, slots, inside4) {
   if (!inside4) {
@@ -7918,12 +7958,29 @@ function realThing(player, h) {
   }
   return bound(item), item.setDynamicProperty(HAND, kind), h.kind = kind, h.real = item, item;
 }
-var EMPTIED = 20;
+var EMPTIED = 10, COMES_IN = 2.5;
+function onlyRoomFor(player, c) {
+  try {
+    return player.dimension.getEntities({ type: "minecraft:item", location: player.location, maxDistance: COMES_IN, closest: 6 }).some((e) => {
+      let lies2 = e.getComponent("minecraft:item")?.itemStack;
+      if (!lies2 || isHand(lies2))
+        return !1;
+      for (let k = 0; k < c.size; k++) {
+        let has3 = c.getItem(k);
+        if (has3 && has3.amount < has3.maxAmount && has3.isStackableWith(lies2))
+          return !1;
+      }
+      return !0;
+    });
+  } catch {
+    return !1;
+  }
+}
 function wanted(player, m, c, held6) {
   if (m.handsOn)
     return "none";
   let touch3 = device(player) === "touch";
-  return m.dig !== void 0 ? touch3 && player.getGameMode() === GameMode5.Creative ? "none" : "tool" : !m.bare && !m.trident && use(player) !== "grapple" && usable(player, use(player)) ? "real" : touch3 ? system29.currentTick < (m.fightUntil ?? 0) ? "tool" : "none" : !held6 && m.hadSlot === player.selectedSlotIndex && system29.currentTick - (m.hadAt ?? -100) < EMPTIED ? "none" : c.emptySlotsCount >= (held6 ? 1 : 2) ? "tool" : "none";
+  return m.dig !== void 0 ? touch3 && player.getGameMode() === GameMode5.Creative ? "none" : "tool" : !m.bare && !m.trident && use(player) !== "grapple" && usable(player, use(player)) ? "real" : touch3 ? system29.currentTick < (m.fightUntil ?? 0) ? "tool" : "none" : !held6 && m.hadSlot === player.selectedSlotIndex && system29.currentTick - (m.hadAt ?? -100) < EMPTIED ? "none" : c.emptySlotsCount - (held6 ? 0 : 1) > 0 || !(m.busy !== void 0 && system29.currentTick < m.busy) && !onlyRoomFor(player, c) ? "tool" : "none";
 }
 function withdraw(player, c, h) {
   let at2 = h.at;
@@ -8088,7 +8145,7 @@ function tickHandItem(player, m) {
   if (m.dig !== void 0 && now2 - (m.digAt ?? 0) > LINGER2 && (m.dig = void 0, look9 = !0), m.shapeUntil !== void 0 && (now2 > m.shapeUntil || now2 % 3 === 0 && !holdsHand(player)) ? (m.shapeUntil = void 0, m.shaped = 0, tellHand(player, m)) : now2 % (m.shapeUntil !== void 0 ? 4 : 10) === 1 && tellHand(player, m), m.trident && now2 % 3 === 0 && awaitTrident(player, m), now2 % 2 !== 0 && !look9)
     return;
   let c = container2(player), held6 = c?.getItem(player.selectedSlotIndex);
-  if (held6 && !isHand(held6)) {
+  if (m.useDown && c && now2 - m.useAt > 4 && (!held6 || !isHand(held6)) && device(player) !== "touch" && !m.water?.coming && (useUp2(player), m.useDown = !1), held6 && !isHand(held6)) {
     m.hadAt = now2, m.hadSlot = player.selectedSlotIndex, m.ready && (m.ready = 0, tellHand(player, m));
     return;
   }
@@ -8453,10 +8510,10 @@ function vaultOf(key8) {
   return typeof raw3 == "string" ? JSON.parse(raw3) : { earned: [], opened: [] };
 }
 function beaten(d, home3) {
-  let vault = add(home3, { x: 0, y: 0, z: -VAULT_OUT }), key8 = vaultKey(d, vault), v = vaultOf(key8);
-  for (let p of world19.getAllPlayers())
-    p.isValid && p.dimension.id === d.id && p.getGameMode() !== "Spectator" && dist(p.location, home3) < EARN_NEAR && (v.earned.includes(p.id) || v.earned.push(p.id), earn(p, "hive_beaten"));
-  world19.setDynamicProperty(key8, JSON.stringify(v)), soundAt(d, home3, "vault.activate", 2, 0.9);
+  let vault = add(home3, { x: 0, y: 0, z: -VAULT_OUT }), key8 = vaultKey(d, vault), v = vaultOf(key8), there3 = world19.getAllPlayers().filter((p) => p.isValid && p.dimension.id === d.id && p.getGameMode() !== "Spectator" && dist(p.location, home3) < EARN_NEAR);
+  for (let p of there3)
+    v.earned.includes(p.id) || v.earned.push(p.id), earn(p, "hive_beaten");
+  placeBeaten(d, home3, there3), world19.setDynamicProperty(key8, JSON.stringify(v)), soundAt(d, home3, "vault.activate", 2, 0.9);
 }
 function openVault(p, block) {
   let d = block.dimension, at2 = add(block.location, { x: 0.5, y: 0.5, z: 0.5 }), key8 = vaultKey(d, block.location), v = vaultOf(key8);
@@ -13515,7 +13572,7 @@ function onButton(event3) {
   if (!player.isValid || !isNano(player))
     return;
   let m = mind(player), down = event3.newButtonState === ButtonState.Pressed;
-  if (event3.button === InputButton.Jump) {
+  if (event3.button === InputButton.Sneak && (m.lowIs = down, down && (m.lowIsAt = system49.currentTick, m.stays !== void 0 && (m.stays = void 0, mayCrouch(player, !0)))), event3.button === InputButton.Jump) {
     let again = down && m.jumpDown === !0 && system49.currentTick - (m.jumpAt ?? -100) < 6;
     if (m.jumpDown = down, again)
       return;
@@ -13585,11 +13642,10 @@ function heldLow(player, m) {
   held6 > HOLD_LOW * 6 && !m.lowOwn ? m.lowDown = void 0 : held6 > 0 && !m.lowOwn && (m.form !== m.lowForm || taken3(player, m) || since(m.useAt, m) || since(m.jumpAt, m) || since(m.hitAt, m)) ? m.lowOwn = !0 : held6 >= HOLD_LOW && !m.lowOwn && byHolding(player, m) && !windowKnown(player) && wheelByHolding(player, m);
 }
 function wheelByHolding(player, m) {
-  if (m.lowDown = void 0, m.lowWaits = !1, m.taps = 0, m.tapsEnd = void 0, m.menu || LOW_IS_THEIRS.has(m.form) || m.form === 0 && player.isOnGround && !m.lowUsed && player.isSneaking === m.lowWas)
-    return;
-  m.snapAt = void 0, standUp(player, !0);
-  let times = heldBefore(player) + 1;
-  times <= KNOWS && (player.setDynamicProperty(DYN.heldWheel, times), times === KNOWS && say2(player, say("§b", T("wheel.only_holding")))), apart(openWheel(player));
+  m.lowDown = void 0, m.lowWaits = !1, m.taps = 0, m.tapsEnd = void 0, !(m.menu || LOW_IS_THEIRS.has(m.form) || m.form === 0 && player.isOnGround && !m.lowUsed && player.isSneaking === m.lowWas) && (m.snapAt = void 0, m.lowUsed = !0, m.lowUsedAt = system49.currentTick, apart(openWheel(player, void 0, !0, () => standUp(player, !0)).then((was) => {
+    let times = was && player.isValid ? heldBefore(player) + 1 : KNOWS + 1;
+    times <= KNOWS && (player.setDynamicProperty(DYN.heldWheel, times), times === KNOWS && say2(player, say("§b", T("wheel.only_holding"))));
+  })));
 }
 var KNOWS = 3, heldBefore = (player) => Number(player.getDynamicProperty(DYN.heldWheel) ?? 0);
 function outOf(player, m) {
@@ -13797,7 +13853,7 @@ function standUp(player, window = !1) {
   let m = mind(player);
   if (m.lowUsed = !0, m.lowUsedAt = system49.currentTick, !!isReal(player)) {
     if (window) {
-      m.upTill = system49.currentTick + LET_GO, mayCrouch(player, !1);
+      m.noStand !== !0 && (m.upTill = system49.currentTick + LET_GO, upNow(player));
       return;
     }
     player.inputPermissions.isPermissionCategoryEnabled(InputPermissionCategory.Sneak) && (mayCrouch(player, !1), system49.runTimeout(() => {
@@ -13805,12 +13861,17 @@ function standUp(player, window = !1) {
     }, LET_GO));
   }
 }
-var LET_GO = 4;
+function upNow(player) {
+  mayCrouch(player, !1);
+  try {
+    player.isSneaking = !1;
+  } catch {
+  }
+}
+var LET_GO = 4, COMES_BACK = 6, STAYS_UP = 1200;
 function keepUp(player, m) {
-  if (m.upTill === void 0)
-    return;
   let now2 = system49.currentTick;
-  m.menu || windowKnown(player) ? m.upTill = now2 + LET_GO + roundOf(player) : now2 >= m.upTill && (m.upTill = void 0, m.lowUsedAt = now2, m.form !== 13 && mayCrouch(player, !0));
+  m.upTill !== void 0 ? m.menu || windowKnown(player) ? m.upTill = now2 + LET_GO + roundOf(player) : now2 >= m.upTill && (m.upTill = void 0, m.lowUsedAt = now2, m.comesBack === !0 && m.form === 0 ? m.stays = now2 : m.form !== 13 && (mayCrouch(player, !0), m.upSince = now2)) : m.upSince !== void 0 ? now2 - m.upSince > COMES_BACK + roundOf(player) || (m.lowIsAt ?? -1) >= m.upSince || m.form !== 0 || !toggles(player) ? m.upSince = void 0 : player.isSneaking && (m.upSince = void 0, m.stays = now2, m.comesBack = !0, m.lowUsed = !0, m.lowUsedAt = now2, upNow(player)) : m.stays !== void 0 && (now2 - m.stays > STAYS_UP || m.form !== 0 || player.isFlying || player.isInWater || riding(player) || !toggles(player)) && (m.stays = void 0, m.form !== 13 && mayCrouch(player, !0));
 }
 function lowDone(player) {
   system49.currentTick - mind(player).lastSneak < 30 && standUp(player);
@@ -14265,6 +14326,7 @@ var N = "textures/items/nanotech/", CHAPTERS = [
   [ITEM.mending, N + "mending_nanites"],
   [ITEM.medical, N + "medical_nanites"],
   [ITEM.magnet, N + "nanite_magnet"],
+  [ITEM.compass, N + "swarm_compass"],
   ["nanotech:nanite_base_protection", N + "nanite_base_protection"],
   [BLOCK.cache, "textures/blocks/nanotech/cube_cache_side"],
   [BLOCK.lattice, "textures/blocks/nanotech/lattice"],
@@ -15452,9 +15514,24 @@ function pages(player) {
     }
   }));
 }
-var last5 = perPlayer();
-async function openWheel(player, at2, byHand = !0) {
-  byHand && !player.getDynamicProperty(DYN.knowsWheel) && player.setDynamicProperty(DYN.knowsWheel, !0), byHand && firstStep(player, "wheel"), showMarkers(player, 300), mind(player).openedAt = system56.currentTick;
+var last5 = perPlayer(), WAITS_FOR = 200, UP_UNHEARD = 10;
+async function letGoFirst(player) {
+  let m = mind(player);
+  if (device(player) !== "pad" || m.lowIs !== !0)
+    return !0;
+  let off2 = wheelAhead(player, () => pages(player), last5.get(player.id)), from = system56.currentTick, quiet2 = 0;
+  for (; player.isValid && m.lowIs === !0 && quiet2 < UP_UNHEARD && system56.currentTick - from <= WAITS_FOR; )
+    await new Promise((resolve) => {
+      system56.runTimeout(resolve, 1);
+    }), quiet2 = player.isValid && !backIsDown(player) ? quiet2 + 1 : 0;
+  return player.isValid ? (off2(), system56.currentTick - from <= WAITS_FOR) : !1;
+}
+var SEEN_FOR = 10;
+async function openWheel(player, at2, byHand = !0, first2) {
+  if (byHand && at2 === void 0 && !await letGoFirst(player))
+    return !1;
+  first2?.(), byHand && !player.getDynamicProperty(DYN.knowsWheel) && player.setDynamicProperty(DYN.knowsWheel, !0), byHand && firstStep(player, "wheel"), showMarkers(player, 300);
+  let opened3 = mind(player).openedAt = system56.currentTick;
   try {
     await wheel(player, () => pages(player), at2 ?? last5.get(player.id), (s) => {
       s.id && player.setDynamicProperty(DYN.quick, s.id);
@@ -15462,6 +15539,7 @@ async function openWheel(player, at2, byHand = !0) {
   } finally {
     player.isValid && (mind(player).openedAt = void 0, showMarkers(player, 0.4));
   }
+  return system56.currentTick - opened3 > SEEN_FOR;
 }
 function powers(player) {
   return [...move2(player), ...bodyPage(player), ...fight(player), ...worldPage(player), ...extraWater.flatMap((w) => w(player))].filter((s) => s.id !== void 0);
@@ -19497,7 +19575,7 @@ function tickChameleon(player, m) {
   ) && allowed(player, "chameleon", !0) && !chilled(m) && !m.hold && !m.carry && !m.useDown && flat(wish(player)) < 0.05 && !jumping(player) && now2 - (m.swungAt ?? -100) > 6 && now2 - (m.hurtAt ?? -100) > 10 && now2 - (m.builtAt ?? -100) > 60 && !riding(player), l = player.location, moved3 = !m.calmAt || Math.hypot(l.x - m.calmAt.x, l.y - m.calmAt.y, l.z - m.calmAt.z) > 0.15;
   moved3 && (m.calmAt = { ...l });
   let still3 = calm && !moved3 && (m.form === 0 && crouching(player) && player.isOnGround || m.form === 9);
-  if (m.still = still3 ? m.still + 1 : 0, m.blend && now2 % 5 === 0 && m.form !== 8 && m.form !== 7 && !m.decoy && (watchersWithin(player, 4) ? show : hide)(player), still3 && m.still >= 30 && !m.blend) {
+  if (m.still = still3 ? m.still + 1 : 0, m.blend && now2 % 5 === 0 && m.form !== 8 && m.form !== 7 && !m.decoy && (watchersWithin(player, 4) ? show : hide)(player), still3 && m.still >= 30 && !m.blend && !(m.twin !== void 0 && m.lowIs === !0)) {
     m.blend = !0, write(player, PROP.blend, !0), hide(player), sound(player, "nanotech.chameleon_on", 0.5, 0.95 + Math.random() * 0.1);
     for (let k = 0; k < 6; k++)
       system70.runTimeout(() => {
@@ -20751,8 +20829,8 @@ var lostEvents = {
     echoes.delete(e.id), s.others?.forEach(fade);
     let at2 = add(s.mid, { x: 0, y: s.core ? 1.15 : 0.2, z: 0 });
     world41.gameRules.doMobLoot && (d.spawnItem(new ItemStack30(ITEM.memory, 1), at2), d.spawnItem(new ItemStack30(ITEM.seed, 8 + Math.floor(Math.random() * 9)), at2)), s.core && hush(s.core, Date.now() + QUIET2);
-    for (let p of d.getPlayers({ location: s.mid, maxDistance: FOLLOWS }))
-      fairGame2(p) && earn(p, "deja_vu");
+    let there3 = d.getPlayers({ location: s.mid, maxDistance: FOLLOWS }).filter(fairGame2);
+    there3.forEach((p) => earn(p, "deja_vu")), placeBeaten(d, s.mid, there3);
   },
   /** One of its pale cubes hit. */
   shot(d, at2, by2, on6, shot) {
@@ -24181,6 +24259,193 @@ function step3(player, at2, yaw, side2, kind) {
   else
     puff(player.dimension, kind === 2 ? "nanotech:step_sparks" : "nanotech:ripple", foot, { ...light3 });
 }
+var COMPASS_SPREAD = {
+  "minecraft:overworld": { hive: !0, spacing: 8, room: 5, salt: 119562n, who: "entity.nanotech:the_unbound.name" },
+  "minecraft:the_end": { hive: !1, spacing: 60, room: 36, salt: 122711n, who: "entity.nanotech:echo.name" }
+}, COMPASS_REACH = 6400, COMPASS_AGAIN = 96, COMPASS_REMEMBER = 64, COMPASS_OVER = 20, COMPASS_LEVEL = 8, COMPASS_REST = 30, COMPASS_WORK = 4, COMPASS_CUBES = 40, DYN_PASSED = "nanotech:compass_passed", DICE = 0x5DEECE66Dn, DICE_ALL = (1n << 48n) - 1n, Dice = class {
+  constructor(seed2) {
+    this.s = (seed2 ^ DICE) & DICE_ALL;
+  }
+  next(bits4) {
+    return this.s = this.s * DICE + 0xBn & DICE_ALL, this.s >> BigInt(48 - bits4);
+  }
+  below(n) {
+    if ((n & -n) === n)
+      return Number(BigInt(n) * this.next(31) >> 31n);
+    for (; ; ) {
+      let b = Number(this.next(31)), v = b % n;
+      if (b - v + (n - 1) < 2147483648)
+        return v;
+    }
+  }
+  long() {
+    let [a, b] = [BigInt.asIntN(32, this.next(32)), BigInt.asIntN(32, this.next(32))];
+    return BigInt.asIntN(64, (a << 32n) + b);
+  }
+}, compassSeed;
+function seedOfWorld() {
+  if (!compassSeed) {
+    let seed2 = BigInt(worldC.seed), d = new Dice(seed2);
+    compassSeed = { seed: seed2, a: d.long(), b: d.long() };
+  }
+  return compassSeed;
+}
+var COMPASS_MIDDLE = [[32, 32], [-31, 32], [-31, -31], [32, -31]], COMPASS_HEART = [[31, 31], [-31, 31], [-31, -31], [31, -31]];
+function spotIn(s, rx, rz) {
+  let { seed: seed2, a, b } = seedOfWorld(), d = new Dice(BigInt(rx) * 341873128712n + BigInt(rz) * 132897987541n + seed2 + s.salt), cx = rx * s.spacing + d.below(s.room), cz = rz * s.spacing + d.below(s.room), spot6 = { key: `${cx},${cz}`, x: cx * 16 + 8, z: cz * 16 + 8, mx: cx * 16 + 8, mz: cz * 16 + 8, y: 65 };
+  if (s.hive) {
+    let turn4 = new Dice(BigInt(cx) * a ^ BigInt(cz) * b ^ seed2).below(4);
+    spot6.x = cx * 16 + COMPASS_HEART[turn4][0], spot6.z = cz * 16 + COMPASS_HEART[turn4][1], spot6.mx = cx * 16 + COMPASS_MIDDLE[turn4][0], spot6.mz = cz * 16 + COMPASS_MIDDLE[turn4][1];
+  }
+  return spot6;
+}
+function standsAt(d, s, spot6) {
+  if (!s.hive)
+    return Math.hypot(spot6.x - 8, spot6.z - 8) >= 200;
+  let has3 = d.calculateClosestBiomeFromSeed({ x: spot6.mx, y: 64, z: spot6.mz }, "nanotech:nanite_bloom", { boundingSize: { x: 128, y: 128, z: 128 } });
+  return !has3 || Math.hypot(has3.x - spot6.mx, has3.z - spot6.mz) > 5 ? !1 : (spot6.y = has3.y - 46, !0);
+}
+var senses = perPlayer();
+function senseOf(player) {
+  let s = senses.get(player.id);
+  return s || (s = { dim: "", from: void 0, look: void 0, at: void 0, known: !1, tell: !1, none: /* @__PURE__ */ new Set() }, senses.set(player.id, s)), s;
+}
+var spreadHere = (player) => COMPASS_SPREAD[player.dimension.id];
+function passedBy(player) {
+  let raw3 = player.getDynamicProperty(DYN_PASSED);
+  return typeof raw3 == "string" && raw3 !== "" ? raw3.split(" ") : [];
+}
+var passKey = (dim2, key8) => `${dim2 === "minecraft:the_end" ? "e" : "o"}${key8}`;
+function feelAnew(player, s) {
+  let spread22 = spreadHere(player);
+  if (s.dim = player.dimension.id, s.from = { ...player.location }, s.known = !1, s.look = void 0, !spread22) {
+    s.at = void 0, s.known = !0;
+    return;
+  }
+  let cell22 = spread22.spacing * 16;
+  s.look = {
+    spread: spread22,
+    r: 0,
+    rx: Math.floor(s.from.x / cell22),
+    rz: Math.floor(s.from.z / cell22),
+    pool: [],
+    without: /* @__PURE__ */ new Set([...passedBy(player), ...[...s.none].map((k) => passKey(s.dim, k))])
+  };
+}
+function lookOn(player, s) {
+  let { look: l } = s, began = Date.now(), cell22 = l.spread.spacing * 16, most4 = Math.max(2, Math.floor(COMPASS_REACH / cell22)), did2 = 0;
+  for (; did2 < 3 || Date.now() - began < COMPASS_WORK; ) {
+    let sure = l.r > most4 ? 1 / 0 : (l.r - 1) * cell22 - 48, next4 = l.pool[0];
+    if (next4 && next4.far <= sure) {
+      if (l.pool.shift(), did2++, standsAt(player.dimension, l.spread, next4))
+        return next4;
+      continue;
+    }
+    if (l.r > most4)
+      return null;
+    let { r } = l;
+    for (let i = -r; i <= r; i++)
+      for (let j = -r; j <= r; j += Math.abs(i) === r ? 1 : Math.max(1, 2 * r)) {
+        let spot6 = spotIn(l.spread, l.rx + i, l.rz + j);
+        l.without.has(passKey(s.dim, spot6.key)) || (spot6.far = Math.hypot(spot6.x - s.from.x, spot6.z - s.from.z), l.pool.push(spot6));
+      }
+    l.pool.sort((a, b) => a.far - b.far), l.r++, did2++;
+  }
+}
+function notThere(player, s) {
+  let { at: at2 } = s;
+  if (!at2 || at2.sure || Math.hypot(at2.x - player.location.x, at2.z - player.location.z) > 40)
+    return !1;
+  let d = player.dimension, { hive: hive2 } = spreadHere(player), wanted3 = hive2 ? "nanotech:hive_heart" : "nanotech:signal_core";
+  try {
+    if (!d.isChunkLoaded({ x: at2.x, y: 60, z: at2.z }))
+      return !1;
+    for (let y = hive2 ? d.heightRange.min : 40; y <= 110; y++) {
+      let b = d.getBlock({ x: at2.x, y, z: at2.z });
+      if (!b)
+        return !1;
+      if (b.typeId === wanted3)
+        return at2.y = hive2 ? y + 4 : y, at2.sure = !0, !1;
+    }
+    return !0;
+  } catch {
+    return !1;
+  }
+}
+function feel(player, now2) {
+  let s = senseOf(player);
+  if (s.dim !== player.dimension.id)
+    s.at = void 0, s.none.clear(), feelAnew(player, s);
+  else if (s.look) {
+    let found2 = lookOn(player, s);
+    found2 !== void 0 && (s.look = void 0, s.at = found2 ?? void 0, s.known = !0, s.tell && (s.tell = !1, tellWay(player, s.at)));
+  } else Math.hypot(player.location.x - s.from.x, player.location.z - s.from.z) > COMPASS_AGAIN ? feelAnew(player, s) : now2 % 10 === 3 && s.at && notThere(player, s) && (s.none.add(s.at.key), feelAnew(player, s));
+  return s;
+}
+function passOver(player, dim2, key8) {
+  let note2 = passKey(dim2, key8), all9 = passedBy(player);
+  all9.includes(note2) || (all9.push(note2), player.setDynamicProperty(DYN_PASSED, all9.slice(-COMPASS_REMEMBER).join(" ")));
+  let s = senses.get(player.id);
+  s && s.dim === dim2 && feelAnew(player, s);
+}
+function placeBeaten(d, at2, players) {
+  let s = COMPASS_SPREAD[d.id];
+  if (!s)
+    return;
+  let cell22 = s.spacing * 16, best2;
+  for (let i = -1; i <= 1; i++)
+    for (let j = -1; j <= 1; j++) {
+      let spot6 = spotIn(s, Math.floor(at2.x / cell22) + i, Math.floor(at2.z / cell22) + j), far = Math.hypot(spot6.x - at2.x, spot6.z - at2.z);
+      far < 24 && (!best2 || far < best2.far) && (best2 = { far, key: spot6.key });
+    }
+  best2 && players.forEach((p) => passOver(p, d.id, best2.key));
+}
+function tellWay(player, at2) {
+  if (!at2) {
+    let all9 = passedBy(player), here = all9.filter((k) => k.startsWith(passKey(player.dimension.id, "")));
+    here.length > 0 ? (player.setDynamicProperty(DYN_PASSED, all9.filter((k) => !here.includes(k)).join(" ") || void 0), feelAnew(player, senseOf(player)), say2(player, J("swarm_compass.no_other"))) : say2(player, J("swarm_compass.none"));
+    return;
+  }
+  let l = player.location, who = { translate: spreadHere(player).who }, up4 = Math.round(at2.y - l.y), far = Math.floor(Math.hypot(at2.x + 0.5 - l.x, at2.z + 0.5 - l.z)), level4 = Math.abs(up4) <= COMPASS_LEVEL, to2 = { x: at2.x + 0.5, y: at2.y + 0.5, z: at2.z + 0.5 };
+  if (far <= COMPASS_OVER)
+    say2(player, level4 ? J("swarm_compass.here", who) : up4 < 0 ? J("swarm_compass.below", who, String(-up4)) : J("swarm_compass.above", who, String(up4)));
+  else {
+    let way = wayWord(l, to2);
+    say2(player, level4 ? J("swarm_compass.far", who, String(far), way) : up4 < 0 ? J("swarm_compass.far_down", who, String(far), way, String(-up4)) : J("swarm_compass.far_up", who, String(far), way, String(up4)));
+  }
+  let eye = player.getHeadLocation(), off2 = sub(to2, eye), w = len(off2) < 1 ? { x: 0, y: 1, z: 0 } : norm(off2), side2 = norm(cross(w, Math.abs(w.y) > 0.9 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 })), over3 = norm(cross(side2, w)), yaw = player.getRotation().y * Math.PI / 180, look9 = player.getViewDirection(), from = add(add(eye, mul(look9, 0.55)), { x: -Math.cos(yaw) * 0.3, y: -0.28, z: -Math.sin(yaw) * 0.3 });
+  for (let k = 0; k < COMPASS_CUBES; k++) {
+    let vars = { wx: w.x, wy: w.y, wz: w.z, sx: side2.x, sy: side2.y, sz: side2.z, ox: over3.x, oy: over3.y, oz: over3.z, d: Math.random() * 0.45, k: 0.85 + Math.random() * 0.3, a: Math.random() * 360, r: 0.05 + Math.random() * 0.11, z: 0.8 + Math.random() * 0.4, v: Math.random() < 0.36 ? 1 : 0 };
+    puff(player.dimension, "nanotech:compass_cube", from, vars), puff(player.dimension, "nanotech:compass_tail", from, vars);
+  }
+  soundAt(player.dimension, eye, "nanotech.scatter", 0.35, 1.5);
+}
+function useCompass(player) {
+  if (player.getItemCooldown("nanotech_compass") > 0)
+    return;
+  player.startItemCooldown("nanotech_compass", COMPASS_REST);
+  let s = feel(player, 0);
+  spreadHere(player) ? s.known ? player.isSneaking && s.at ? (passOver(player, player.dimension.id, s.at.key), s.tell = !0, say2(player, J("swarm_compass.another"))) : tellWay(player, s.at) : (s.tell = !0, say2(player, J("swarm_compass.looking"))) : say2(player, J("swarm_compass.nothing"));
+}
+function needleOf(player, s) {
+  let { y: yaw } = player.getRotation(), turned5 = s.yaw === void 0 ? 0 : ((yaw - s.yaw + 540) % 360 + 360) % 360 - 180;
+  if (s.yaw = yaw, !s.at)
+    return 64;
+  let ahead2 = Math.atan2(s.at.x + 0.5 - player.location.x, -(s.at.z + 0.5 - player.location.z)) * 180 / Math.PI - 180 - yaw - Math.max(-60, Math.min(60, turned5));
+  return (Math.round(ahead2 / 11.25) % 32 + 32) % 32;
+}
+function tickCompass(player, now2) {
+  if (player.getComponent(EntityComponentTypesC.Inventory)?.container?.getItem(player.selectedSlotIndex)?.typeId !== ITEM.compass) {
+    let s2 = senses.get(player.id);
+    s2?.look && s2.tell && s2.dim === player.dimension.id && feel(player, now2);
+    return;
+  }
+  let s = feel(player, now2);
+  if (s.known || !s.at) {
+    let is = needleOf(player, s);
+    readInt(player, PROP.needle) !== is && write(player, PROP.needle, is);
+  }
+}
 var alive4 = (player) => (player.getComponent("minecraft:health")?.currentValue ?? 1) > 0, withNanites = forPlayer([
   ["name", (p, m) => tickName(p, m, !0)],
   ["dead", (p, m) => alive4(p) ? !1 : (tickPad(p, m), !0)],
@@ -24333,6 +24598,7 @@ var alive4 = (player) => (player.getComponent("minecraft:health")?.currentValue 
   ["strongholds", (p, _, now2) => {
     now2 % 40 === 23 && nearStronghold(p);
   }],
+  ["compass", (p, _, now2) => tickCompass(p, now2)],
   // (every few seconds: nobody's nanite hand is anywhere but in the empty slot they have picked)
   ["hands in order", (p, _, now2) => {
     now2 % 60 === 27 && (isNano(p) ? (setHand(p), findTags(p)) : tidyHands(p, !0));
@@ -24802,7 +25068,7 @@ var MAXED = ["fortune", "sharpness", "density", "riptide", "multishot", "protect
   ["netherite_chestplate", [["protection", 4], ["thorns", 3], ...LASTS2]],
   ["netherite_leggings", [["protection", 4], ["swift_sneak", 3], ["thorns", 3], ...LASTS2]],
   ["netherite_boots", [["protection", 4], ["feather_falling", 4], ["depth_strider", 3], ["soul_speed", 3], ["thorns", 3], ...LASTS2]]
-], STOCK = "seed_nanites glow_nanites medical_nanites mending_nanites nanite_foam naniteball nanite_arrow tracker_arrow tracker_dart nanite_tag nanite_magnet nanite_brush nanite_digger recall_tonic recall_vial_and_hub handbook nanite_base_protection nanite_beacon glimmer_jar bloom_core lattice_seedling cube_bloom tumbler_spawn_egg".split(" ");
+], STOCK = "swarm_compass seed_nanites glow_nanites medical_nanites mending_nanites nanite_foam naniteball nanite_arrow tracker_arrow tracker_dart nanite_tag nanite_magnet nanite_brush nanite_digger recall_tonic recall_vial_and_hub handbook nanite_base_protection nanite_beacon glimmer_jar bloom_core lattice_seedling cube_bloom tumbler_spawn_egg".split(" ");
 function boxful() {
   let out2 = WORN4.map(([id2, e]) => unpack({ t: `minecraft:${id2}`, e }));
   for (let id2 of STOCK)
@@ -25034,6 +25300,9 @@ hear(world62.afterEvents.itemUse, (event3) => {
         return;
       case ITEM.heart:
         apart(openWheel(player));
+        return;
+      case ITEM.compass:
+        useCompass(player);
         return;
       case ITEM.tag:
       case ITEM.seed: {
