@@ -1,10 +1,12 @@
 # Nanotech Body
 
-A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.4.1), 26.3 and 1.21.1, and for **NeoForge** on 26.3 and 1.21.1. Your body becomes a cloud of tiny cubes, one for every pixel of your skin, and they reshape into whatever you need: wings, jets, a ball, a wall, a bridge, armor, a copy of a mob or a block, and more. And with **Seed Nanites**, the blocks and water around you can be nanite too: lift them, carry them, throw them, walk through your own walls and across your own ponds. It's inspired by the "nanotech body" edits on TikTok.
+A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.4.1), 26.3, 1.21.11, 1.21.1 and 1.20.1, for **NeoForge** on 26.3 and 1.21.1, and for **Forge** on 1.20.1. Your body becomes a cloud of tiny cubes, one for every pixel of your skin, and they reshape into whatever you need: wings, jets, a ball, a wall, a bridge, armor, a copy of a mob or a block, and more. And with **Seed Nanites**, the blocks and water around you can be nanite too: lift them, carry them, throw them, walk through your own walls and across your own ponds. It's inspired by the "nanotech body" edits on TikTok.
 
-- **Download:** [Nanotech Body on CurseForge](https://www.curseforge.com/minecraft/mc-mods/nanotech-body), or [the latest release here on GitHub](https://github.com/ahadad2025/nanotech-body/releases/latest). Pick the file for your Minecraft version and loader (Fabric for 26.4, 26.3 or 1.21.1, or NeoForge for 26.3 or 1.21.1) and put it in your `mods` folder.
-- **Needs:** for Minecraft 26.4, Fabric Loader 0.20.1 or newer and Fabric API 0.169.2 or newer; for 26.3, Fabric Loader 0.19.3 or newer and Fabric API 0.166.2 or newer; for 1.21.1, Fabric Loader 0.19.3 or newer and Fabric API 0.116.0 or newer; on NeoForge, NeoForge 26.3.0.119 or newer for 26.3, or 21.1.268 or newer for 1.21.1 (no Fabric API). The game brings its own Java (25, or 21 for 1.21.1)
-- **On 1.21.1** it's the same mod with everything in it, except what that version of the game doesn't have: spears (and Lunge), copper tools and armor, creakings, happy ghasts, copper golems and nautiluses
+- **Download:** [Nanotech Body on CurseForge](https://www.curseforge.com/minecraft/mc-mods/nanotech-body), or [the latest release here on GitHub](https://github.com/ahadad2025/nanotech-body/releases/latest). Pick the file for your Minecraft version and loader (Fabric for 26.4, 26.3, 1.21.11, 1.21.1 or 1.20.1, NeoForge for 26.3 or 1.21.1, or Forge for 1.20.1) and put it in your `mods` folder.
+- **Needs:** for Minecraft 26.4, Fabric Loader 0.20.1 or newer and Fabric API 0.169.2 or newer; for 26.3, Fabric Loader 0.19.3 or newer and Fabric API 0.166.2 or newer; for 1.21.11, Fabric Loader 0.17.3 or newer and Fabric API 0.139.4 or newer; for 1.21.1, Fabric Loader 0.19.3 or newer and Fabric API 0.116.0 or newer; for 1.20.1, Fabric Loader 0.15.11 or newer and Fabric API 0.92.0 or newer; on NeoForge, NeoForge 26.3.0.119 or newer for 26.3, or 21.1.268 or newer for 1.21.1 (no Fabric API); on Forge for 1.20.1, Forge 47.1.3 or newer (no Fabric API either). The game brings its own Java (25, 21 for 1.21.11 and 1.21.1, 17 for 1.20.1)
+- **On 1.21.11** it's the same mod with everything in it, except what that version of the game doesn't have: sulfur cubes, cushions and poplar wood, for example
+- **On 1.21.1** it is too, and that version has no spears (and Lunge), copper tools and armor, creakings, happy ghasts, copper golems and nautiluses either
+- **On 1.20.1** it is too, and that version has no maces, copper bulbs, armadillos, bogged and breezes either
 - **Install it on:** the computer you play on, and on the server too if you play on one (the powers are worked out by the world: on a server without the mod you get the cube look but no powers)
 - **Optional:** Mod Menu on Fabric (its Configure button opens the powers screen; on NeoForge, the Config button in the Mods list does)
 - **Languages:** English, Spanish, Portuguese, German, French, Russian and Simplified Chinese (it follows the game's language setting)
@@ -327,7 +329,7 @@ From 1.13.0, your nanites look after you when things go wrong.
   - **The cost:** while it's out there, part of you is in it: it holds 30 of your energy (the end of your energy bar is striped) until you open it. Up to 2 at a time; a third death with two out drops everything the old way. Your experience drops as usual
   - The tools inside your nanites stay with you (see What's inside you), so you come back able to dig and fight
   - Its own switch on the powers screen (on to begin with), and `/nanoworld cocoon off` turns it off for everyone
-- **The lava shell:** step or fall into lava with nanites in you and at least 15 energy, and your cubes harden into a glowing orange shell for up to 2 seconds. Inside it, lava and fire can't hurt you, and it shoves you up and back toward where you last stood (or the nearest bank), carrying you on over the lava if you come out above it. When it comes down, your nanites smother the flames. The corner of your screen says "Your nanites took the heat"
+- **The lava shell:** step or fall into lava with nanites in you and at least 15 energy, and your cubes harden into a glowing orange shell for up to 2 seconds. Inside it, lava and fire can't hurt you, and it throws you up and back onto the bank you came from (or the nearest one), out of a pit too. Keep walking at the lava, and it holds you off for as long as it's up; stand still on firm ground, and it comes down. Then your nanites smother the flames. The corner of your screen says "Your nanites took the heat"
   - 15 energy a second while it's up; if your energy runs out it cracks, with a sharp sound, and lava hurts as usual. Energy doesn't refill while you're in lava
   - Then it needs 30 seconds before it can come back: it saves you from a slip, not a swim. Not with Fire Resistance (you don't need it), and not in creative
   - Its own switch on the powers screen (on to begin with)
@@ -517,20 +519,21 @@ Everything is on the powers screen's Look tab (I).
 Nanotech Body is on Bedrock too (26.70 or newer), with the same powers, creatures and places, as a file of its own: on [its own CurseForge page](https://www.curseforge.com/minecraft-bedrock/addons/nanotech-body), or as the `.mcaddon` under [Releases](https://github.com/ahadad2025/nanotech-body/releases) here. Its files are in the branch [`bedrock`](https://github.com/ahadad2025/nanotech-body/tree/bedrock).
 
 ## Coming later
-More **older Java versions** (1.20.1 is next).
+More **older Java versions**.
 
 ## Compatibility
-- Tested with Sodium, Iris (with shaders) and Mod Menu, on both of the graphics modes 26.4 and 26.3 have (OpenGL and Vulkan): on 26.4, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 22.0.0 (a release candidate), all out the same week as 26.4; on 26.3, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 21.0.2; on 1.21.1, Sodium 0.6.13 and 0.8.15 with Iris 1.8.8 and 1.8.14
+- Tested with Sodium, Iris (with shaders) and Mod Menu, on both of the graphics modes 26.4 and 26.3 have (OpenGL and Vulkan): on 26.4, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 22.0.0 (a release candidate), all out the same week as 26.4; on 26.3, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 21.0.2; on 1.21.11, Sodium 0.8.15, Iris 1.10.8 and Mod Menu 17.0.1; on 1.21.1, Sodium 0.6.13 and 0.8.15 with Iris 1.8.8 and 1.8.14; on 1.20.1, Sodium 0.5.13, Iris 1.7.6 and Mod Menu 7.2.2
 - **On NeoForge** with Sodium and Iris too: on 26.3, Sodium 0.9.4 and Iris 1.12.3; on 1.21.1, Sodium 0.8.15 and Iris 1.8.14 (this needs 1.33.1 or newer: before, the game didn't start with them)
 - **NeoForge:** there's a file for Minecraft 26.3 (tested with NeoForge 26.3.0.119) and one for 1.21.1 (tested with NeoForge 21.1.268), with the same powers
+- **Forge:** there's a file for Minecraft 1.20.1 (tested with Forge 47.1.3, 47.2.0, 47.3.0 and 47.4.32, and with NeoForge 47.1.106), next to Embeddium 0.3.31, Oculus 1.8.0 and ModernFix 5.29.2 too
 - If one of its keys is also another mod's key (a voice chat or map mod, say), the first world you join says so in chat (once), with a link to change keys
 - On a server, the server and everyone who joins need the mod (it adds an item and a block). Everyone sees everyone's cubes and forms
 
 ## Won't start?
-- **Pick the file for your game:** `+mc26.4` for Minecraft 26.4 with Fabric, `+mc26.3` for 26.3 with Fabric, `+mc26.3-neoforge` for 26.3 with NeoForge, `+mc1.21.1` for 1.21.1 with Fabric, `+mc1.21.1-neoforge` for 1.21.1 with NeoForge. A file for another Minecraft version or loader won't load
-- **On Fabric, add Fabric API** (the version for your Minecraft) to the `mods` folder too. On NeoForge, don't: it needs NeoForge itself (26.3.0.119 or newer for 26.3, 21.1.268 or newer for 1.21.1) and nothing else
+- **Pick the file for your game:** `+mc26.4` for Minecraft 26.4 with Fabric, `+mc26.3` for 26.3 with Fabric, `+mc26.3-neoforge` for 26.3 with NeoForge, `+mc1.21.11` for 1.21.11 with Fabric, `+mc1.21.1` for 1.21.1 with Fabric, `+mc1.21.1-neoforge` for 1.21.1 with NeoForge, `+mc1.20.1` for 1.20.1 with Fabric, `+mc1.20.1-forge` for 1.20.1 with Forge. 1.21.1 and 1.21.11 are two different versions, so look twice. A file for another Minecraft version or loader won't load
+- **On Fabric, add Fabric API** (the version for your Minecraft) to the `mods` folder too. On NeoForge and Forge, don't: it needs NeoForge itself (26.3.0.119 or newer for 26.3, 21.1.268 or newer for 1.21.1) or Forge itself (47.1.3 or newer), and nothing else
 - **Only one Nanotech Body file** in the `mods` folder: take out older versions
-- **Java:** the game's own launcher already uses the right one; if you use another launcher, set it to Java 25 (Java 21 for Minecraft 1.21.1)
+- **Java:** the game's own launcher already uses the right one; if you use another launcher, set it to Java 25 (Java 21 for Minecraft 1.21.11 and 1.21.1, Java 17 for 1.20.1)
 - Still stuck? Open an issue here with the file `logs/latest.log` (or the crash report from `crash-reports`), and which files are in your `mods` folder
 
 ## Commands (`/nano`, only on your screen)
@@ -569,6 +572,16 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures, sounds and music were made with the help of Claude, an AI assistant (Claude composed the songs: CLDE on their labels is Claude). The sound effects are mixed from recordings in the public domain (CC0).
 
 ## Version history
+### 1.33.2: Minecraft 1.21.11 and 1.20.1, and a round of fixes
+- **New: files for Minecraft 1.21.11,** for Fabric, **and for 1.20.1,** for Fabric and for Forge: the same mod with everything in it, except what those versions of the game don't have
+- **The lava shell gets you out.** It pushed you straight up without slowing down, let go over the edge, and you could fall back in without it. Now it throws you in an arc onto the bank, holds you off if you keep walking at the lava, and lifts you out of a pit too
+- **Listening for villages** hears them everywhere. Until now, only within about 500 blocks of the middle of the world
+- **Your own walls open cleanly:** no thin slit at the edge of the opening, and the blocks stay as dark as the rest of the wall
+- **The swarm shot leaves your own decoy alone,** and "Your look" shows you at your usual size while you're giant or tiny
+- **On Minecraft 1.21.1, you can see the Nanite Digger, the Nanite Beacon, the Cube Cache and the cocoon.** They did everything they should, but once placed, they were invisible
+- **On Minecraft 1.21.1,** an elytra you wear is made of cubes like the rest of you, the Echo has its colors (it was white all over), and an enchanting table takes the Nanites item
+- **On Minecraft 1.21.1,** you see the line of light along the foot of a base's walls and the ring that shows how far your sky view reaches, a redstone torch in Lattice glows red (it was yellow), and the Handbook is sharp up to its edges
+
 ### 1.33.1: the Swarm Compass
 - **New: the Swarm Compass,** an item that finds the bosses. It points to the nearest Hive (The Unbound), and in the End to the nearest Lost Signal (the Echo). Right-click for how far and how deep, crouch and right-click for another one
 - **On Minecraft 1.21.1 with NeoForge, the game starts next to Sodium and Iris now.** With one of them installed, it didn't start at all

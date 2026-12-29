@@ -90,6 +90,7 @@ final class WallParting {
 				keep.add(g);
 			}
 		}
+		final float[][] dark = Minecraft.getInstance().options.ambientOcclusion().get() ? corners(level, pos) : null;
 		final float[] spot = new float[keep.size() * 3];
 		final int[] color = new int[keep.size()];
 		final byte[] facing = new byte[keep.size()];
@@ -99,9 +100,49 @@ final class WallParting {
 			spot[k * 3 + 1] = grains.spots()[g * 3 + 1];
 			spot[k * 3 + 2] = grains.spots()[g * 3 + 2];
 			color[k] = grains.colors()[g];
+			final int face = grains.cull()[g];
+			if (dark != null && face >= 0) {
+				final float u = spot[k * 3 + (face < 2 ? 1 : 0)];
+				final float v = spot[k * 3 + (face > 3 ? 1 : 2)];
+				final float[] c = dark[face];
+				color[k] = darker(color[k], (c[0] * (1.0F - u) + c[1] * u) * (1.0F - v) + (c[2] * (1.0F - u) + c[3] * u) * v);
+			}
 			facing[k] = grains.facing()[g];
 		}
 		OPEN.put(pos.asLong(), new Opening(pos.immutable(), spot, color, facing, 0.5F / 16.0F, grains.seeThrough()));
+	}
+
+	/** The game darkens a block's face toward the corners where other blocks take light away: four corners for each side. */
+	private static float[][] corners(final ClientLevel level, final BlockPos pos) {
+		final float[][] all = new float[6][4];
+		for (int side = 0; side < 6; side++) {
+			final int axis = side >> 1;
+			final int a = axis == 0 ? 1 : 0;
+			final int b = axis == 2 ? 1 : 2;
+			final BlockPos front = step(pos, axis, (side & 1) == 0 ? -1 : 1);
+			final float middle = light(level, front);
+			for (int k = 0; k < 4; k++) {
+				final BlockPos one = step(front, a, (k & 1) == 0 ? -1 : 1);
+				final int up = (k & 2) == 0 ? -1 : 1;
+				final float s = light(level, one);
+				final float t = light(level, step(front, b, up));
+				final float d = s < 1.0F && t < 1.0F ? s : light(level, step(one, b, up));
+				all[side][k] = (middle + s + t + d) * 0.25F;
+			}
+		}
+		return all;
+	}
+
+	private static BlockPos step(final BlockPos pos, final int axis, final int by) {
+		return pos.offset(axis == 0 ? by : 0, axis == 1 ? by : 0, axis == 2 ? by : 0);
+	}
+
+	private static float light(final ClientLevel level, final BlockPos pos) {
+		return level.getBlockState(pos).getShadeBrightness(level, pos);
+	}
+
+	private static int darker(final int color, final float by) {
+		return (color & 0xFF000000) | (Math.round(((color >> 16) & 0xFF) * by) << 16) | (Math.round(((color >> 8) & 0xFF) * by) << 8) | Math.round((color & 0xFF) * by);
 	}
 
 	/** It closed: the real block is back where its nanites were. */
@@ -200,7 +241,10 @@ final class WallParting {
 					final float moved = dx * dx + dy * dy + dz * dz;
 					if (moved < 0.003F * 0.003F) {
 						// in its place: flush in the face, so the wall looks just like the block
-						batch.side(buffer, bx + open.p[o], by + open.p[o + 1], bz + open.p[o + 2], open.half, open.facing[g], open.color[g], light,
+						// (its middle half a pixel inside, so that its outer side is where the block's face was)
+						final int side = open.facing[g];
+						final float in = ((side & 1) == 0 ? 1.0F : -1.0F) * (open.half - 0.0005F);
+						batch.side(buffer, bx + open.p[o] + (side < 2 ? in : 0.0F), by + open.p[o + 1] + (side >> 1 == 1 ? in : 0.0F), bz + open.p[o + 2] + (side > 3 ? in : 0.0F), open.half, side, open.color[g], light,
 							OverlayTexture.NO_OVERLAY);
 					} else {
 						// parted: a tiny cube of its own, a little smaller the farther it's been pushed
