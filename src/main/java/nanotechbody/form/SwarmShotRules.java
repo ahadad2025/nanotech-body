@@ -81,12 +81,12 @@ public final class SwarmShotRules {
 	}
 
 	/**
-	 * Would the swarm go at this, to sting it? (Not you, not an armor stand, not someone you can't hurt; from 1.19.5 not a
+	 * Would the swarm go at this, to sting it? (Not you or your decoy, not an armor stand, not someone you can't hurt; from 1.19.5 not a
 	 * villager, a trader, a golem, an allay, a happy ghast or anyone's pet either: see Friendly.)
 	 */
 	public static boolean stings(final Entity entity, final Player by) {
 		if (!(entity instanceof LivingEntity living) || entity == by || !living.isAlive() || living.isRemoved() || living.isSpectator()
-			|| entity instanceof ArmorStand || living.isInvisible() && !living.isCurrentlyGlowing()) {
+			|| entity.getId() == NanoAttachments.decoy(by) || entity instanceof ArmorStand || living.isInvisible() && !living.isCurrentlyGlowing()) {
 			return false;
 		}
 		if (Friendly.spared(entity, by) || entity instanceof net.minecraft.world.entity.animal.golem.AbstractGolem

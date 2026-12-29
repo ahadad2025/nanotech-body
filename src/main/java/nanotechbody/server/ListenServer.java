@@ -128,7 +128,7 @@ public final class ListenServer {
 				final int spacing = spread.spacing();
 				for (int rx = Math.floorDiv(here.x() - reach, spacing); rx <= Math.floorDiv(here.x() + reach, spacing); rx++) {
 					for (int rz = Math.floorDiv(here.z() - reach, spacing); rz <= Math.floorDiv(here.z() + reach, spacing); rz++) {
-						final ChunkPos chunk = spread.getPotentialStructureChunk(state.getLevelSeed(), rx, rz);
+						final ChunkPos chunk = spread.getPotentialStructureChunk(state.getLevelSeed(), rx * spacing, rz * spacing);
 						final double dx = chunk.getMiddleBlockX() - player.getX();
 						final double dz = chunk.getMiddleBlockZ() - player.getZ();
 						final double distance = Math.sqrt(dx * dx + dz * dz);

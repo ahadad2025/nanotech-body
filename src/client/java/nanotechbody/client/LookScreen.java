@@ -506,6 +506,7 @@ public final class LookScreen extends Screen {
 		if (state instanceof LivingEntityRenderState living) {
 			living.boundingBoxWidth /= living.scale;
 			living.boundingBoxHeight /= living.scale;
+			living.scale = 1.0F; // (you as big as usual, giant or tiny)
 			living.bodyRot = 180.0F + this.turn;
 			living.yRot = 0.0F;
 			living.xRot = 0.0F;

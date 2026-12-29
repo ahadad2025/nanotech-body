@@ -40,6 +40,9 @@ public final class LavaShellServer {
 	public static final float COST = 15.0F;
 	public static final int LONGEST = 40;
 	public static final int COOLDOWN = 600;
+	/** In the air when its time's up: this much longer (ticks). On firm ground: down after this many. */
+	private static final int IN_THE_AIR = 20;
+	private static final int STAND = 10;
 	/** How far the shell looks for a bank when it doesn't know where you last stood (blocks). */
 	private static final int BANK = 6;
 
@@ -51,6 +54,17 @@ public final class LavaShellServer {
 	private static final Map<UUID, Long> COOL = new HashMap<>();
 	/** Where each player last stood out of lava. */
 	private static final Map<UUID, Vec3> SAFE = new HashMap<>();
+	/** The same, with no lava right beside. */
+	private static final Map<UUID, Vec3> INLAND = new HashMap<>();
+	/** How long each one has stood still on firm ground with the shell still up (ticks). */
+	private static final Map<UUID, Integer> STOOD = new HashMap<>();
+	/** Who's being held off the lava they were walking back into: which way, and until when. */
+	private static final Map<UUID, Held> HELD = new HashMap<>();
+
+	private record Held(double x, double z, long until) {
+	}
+	/** How fast each one's going up or down in the air (blocks a tick), while the shell carries them. */
+	private static final Map<UUID, Double> RISE = new HashMap<>();
 
 	public static void init() {
 		ServerTickEvents.END_SERVER_TICK.register(LavaShellServer::tick);
@@ -62,12 +76,16 @@ public final class LavaShellServer {
 				return false;
 			}
 			// the lava's first touch: the shell comes up now, before it burns
-			return !(player.isInLava() && start(player));
+			return !((player.isInLava() || source.is(net.minecraft.world.damagesource.DamageTypes.LAVA)) && start(player));
 		});
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			SHELLS.remove(handler.player.getUUID());
 			TOWARD.remove(handler.player.getUUID());
 			SAFE.remove(handler.player.getUUID());
+			INLAND.remove(handler.player.getUUID());
+			STOOD.remove(handler.player.getUUID());
+			HELD.remove(handler.player.getUUID());
+			RISE.remove(handler.player.getUUID());
 		});
 	}
 
@@ -92,7 +110,9 @@ public final class LavaShellServer {
 			return false;
 		}
 		SHELLS.put(id, now + LONGEST);
-		final Vec3 safe = SAFE.get(id);
+		STOOD.remove(id);
+		final Vec3 inland = INLAND.get(id);
+		final Vec3 safe = inland != null && inland.distanceToSqr(player.position()) < 5.0 * 5.0 ? stepBack(player, inland) : stepBack(player, SAFE.get(id));
 		if (safe != null && safe.distanceToSqr(player.position()) < 24.0 * 24.0) {
 			TOWARD.put(id, safe);
 		} else if (player.level() instanceof ServerLevel level) {
@@ -116,62 +136,140 @@ public final class LavaShellServer {
 			final long now = player.level().getGameTime();
 			final Long until = SHELLS.get(id);
 			if (until != null) {
-				// up: it pays its way, and shoves you out (and on over the lava to the bank, if you come out above it)
-				if (now > until || !NanoServer.drain(player, COST / 20.0F)) {
+				// up: it pays its way, and shoves you out and on to the bank. It stays up until you stand there (1.33.2: it used to
+				// end over the bank, in the air, and you fell back in without it): in the air a second longer than its time
+				final boolean lava = player.isInLava();
+				final boolean ground = !lava && player.onGround();
+				Held held = ground ? HELD.get(id) : null;
+				if (ground && (held == null || now > held.until)) {
+					held = walksIn(player, now); // (the key still held: no straight back in, for as long as it's up)
+				}
+				if (now > until + (lava || ground ? 0 : IN_THE_AIR) || (!ground || held != null) && !NanoServer.drain(player, COST / 20.0F)) {
 					end(player, now <= until);
-				} else if (player.isInLava()) {
+				} else if (lava) {
+					STOOD.remove(id);
+					HELD.remove(id);
 					push(player, true);
-				} else if (!player.onGround() && overLava(player)) {
+				} else if (!ground) {
+					HELD.remove(id);
 					push(player, false);
-				} else {
+				} else if (held != null) {
+					RISE.remove(id);
+					STOOD.remove(id);
+					HELD.put(id, held);
+					move(player, new Vec3(held.x, player.getDeltaMovement().y, held.z));
+				} else if (!resting(player)) {
+					STOOD.remove(id);
+				} else if (STOOD.merge(id, 1, Integer::sum) >= STAND) {
 					end(player, false);
 				}
 				continue;
 			}
 			if (player.isInLava()) {
-				start(player); // (in case nothing has burnt yet)
+				start(player);
 			} else if (player.onGround() && !player.isOnFire()) {
 				SAFE.put(id, player.position());
+				if (!byLava(player)) {
+					INLAND.put(id, player.position());
+				}
 			}
 		}
 	}
 
-	/** Is there lava under this player (before anything solid, a few blocks down)? */
-	private static boolean overLava(final ServerPlayer player) {
-		final BlockPos.MutableBlockPos pos = player.blockPosition().mutable();
-		for (int down = 0; down < 6; down++, pos.move(net.minecraft.core.Direction.DOWN)) {
+	/** That spot at the lava's edge, or a step farther from the lava, if there's firm ground there. */
+	private static Vec3 stepBack(final ServerPlayer player, final Vec3 from) {
+		if (from == null) {
+			return null;
+		}
+		final Vec3 way = new Vec3(from.x - player.getX(), 0.0, from.z - player.getZ());
+		if (way.lengthSqr() < 1.0E-4) {
+			return from;
+		}
+		final Vec3 back = from.add(way.normalize());
+		final BlockPos at = BlockPos.containing(back.x, back.y + 0.1, back.z);
+		return free(player, at) && free(player, at.above()) && !free(player, at.below()) && player.level().getFluidState(at.below()).isEmpty() ? back : from;
+	}
+
+	private static boolean free(final ServerPlayer player, final BlockPos at) {
+		return player.level().getFluidState(at).isEmpty() && player.level().getBlockState(at).getCollisionShape(player.level(), at).isEmpty();
+	}
+
+	/** Is there lava right beside this player (or just below)? */
+	private static boolean byLava(final ServerPlayer player) {
+		final BlockPos at = player.blockPosition();
+		for (BlockPos pos : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 0, 1))) {
 			if (player.level().getFluidState(pos).is(net.minecraft.tags.FluidTags.LAVA)) {
 				return true;
-			}
-			if (!player.level().getBlockState(pos).getCollisionShape(player.level(), pos).isEmpty()) {
-				return false;
 			}
 		}
 		return false;
 	}
 
 	/**
-	 * Back toward where you last stood out of the lava (straight up when there's nowhere known): in the lava, up and back;
-	 * above it, on over it as you fall.
+	 * Back toward where you last stood out of the lava: up out of it (and on up to the bank's height, out of a pit), then in
+	 * an arc over to the bank, with a hop off the air when it's farther than that. With nowhere known, the way's your own.
 	 */
 	private static void push(final ServerPlayer player, final boolean up) {
-		final Vec3 toward = TOWARD.get(player.getUUID());
-		Vec3 back = Vec3.ZERO;
+		final UUID id = player.getUUID();
+		final Vec3 toward = TOWARD.get(id);
+		final Vec3 going = player.getKnownMovement();
+		Vec3 back = toward == null ? going : Vec3.ZERO;
+		boolean low = up;
 		if (toward != null) {
 			final Vec3 way = new Vec3(toward.x - player.getX(), 0.0, toward.z - player.getZ());
 			if (way.lengthSqr() > 1.0E-4) {
 				back = way.normalize().scale(Math.min(0.32, way.length() * 0.5));
 			}
+			low |= player.getY() < toward.y + 0.2 && free(player, BlockPos.containing(player.getX(), player.getY() - 0.6, player.getZ()));
 		}
-		player.setDeltaMovement(back.x, up ? 0.42 : player.getKnownMovement().y, back.z);
+		// (its own fall, tick by tick: what the player's game last said is a moment old, and with that they'd rise and rise)
+		final double rise = low ? 0.42 : (RISE.getOrDefault(id, going.y) - 0.08) * 0.98;
+		RISE.put(id, rise);
+		move(player, new Vec3(back.x, rise, back.z));
+	}
+
+	private static void move(final ServerPlayer player, final Vec3 movement) {
+		player.setDeltaMovement(movement);
 		player.needsSync = true;
 		player.syncVelocity = true; // (a player moves themselves: this is what sends it to their own game)
 		player.fallDistance = 0.0F;
 	}
 
+	private static boolean resting(final ServerPlayer player) {
+		final Vec3 going = player.getKnownMovement();
+		return going.x * going.x + going.z * going.z < 0.03 * 0.03;
+	}
+
+	/** About to walk into lava from where they stand? Then it holds against that for a moment (null: they aren't). */
+	private static Held walksIn(final ServerPlayer player, final long now) {
+		final Vec3 going = player.getKnownMovement();
+		final double speed = Math.sqrt(going.x * going.x + going.z * going.z);
+		if (speed < 0.03) {
+			return null;
+		}
+		for (double ahead = 0.3; ahead < 1.3; ahead += 0.2) {
+			BlockPos at = BlockPos.containing(player.getX() + going.x / speed * ahead, player.getY() + 0.1, player.getZ() + going.z / speed * ahead);
+			for (int down = 0; down < 5; down++, at = at.below()) {
+				if (player.level().getFluidState(at).is(net.minecraft.tags.FluidTags.LAVA)) {
+					final double hold = (speed > 0.23 ? 0.16 : 0.13) / speed; // (as much as a step gives you, running or walking)
+					return new Held(-going.x * hold, -going.z * hold, now + 8L);
+				}
+				if (!player.level().getBlockState(at).getCollisionShape(player.level(), at).isEmpty()) {
+					if (down == 0) {
+						return null;
+					}
+					break;
+				}
+			}
+		}
+		return null;
+	}
+
 	/** The shell comes down: run out (cracked: energy gone) or done; then the wait. */
 	private static void end(final ServerPlayer player, final boolean cracked) {
 		SHELLS.remove(player.getUUID());
+		HELD.remove(player.getUUID());
+		RISE.remove(player.getUUID());
 		TOWARD.remove(player.getUUID());
 		COOL.put(player.getUUID(), player.level().getGameTime() + COOLDOWN);
 		if (!player.isInLava()) {
