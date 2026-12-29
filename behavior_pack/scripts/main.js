@@ -25088,19 +25088,15 @@ var NANO = {
     p.sendMessage(say(J("command.powers_all", is("all")), ...POWERS.flatMap((name2) => [`§8 | §f${name2} §7`, is(name2)])));
   },
   expel: (p, [how]) => (how === "no" ? p.sendMessage(J("command.expel_no")) : how === "keep" || how === "drop" ? expel(p, how) : how === void 0 && apart(askExpel(p)), how !== void 0 && !["no", "keep", "drop"].includes(how)),
-  max: (p, w) => {
-    if (!isOp(p)) {
-      p.sendMessage(T("operators_max"));
-      return;
-    }
+  max: (p, w) => cheat(p, "/nanomax", () => {
     let said = ruled(p, "max", w);
     said && p.sendMessage(say("§c", said));
-  },
+  }),
   give: (p, w) => {
     if (w.length === 0)
       return !0;
     let what = whichOne(GIVES, shortName(w));
-    return what ? cheat(p, `nano:nanogive ${what}`) : p.sendMessage(say("§c", T("command.no_item", w.join(" ")))), !what;
+    return what ? cheat(p, `/nanogive ${what}`, () => giveOwn(p, what)) : p.sendMessage(say("§c", T("command.no_item", w.join(" ")))), !what;
   },
   wheel: (p) => withNanites2(p, () => openWheel(p)),
   mark: (p, w) => w.length === 0 || void mark2(p, w.join(" ")),
@@ -25109,7 +25105,7 @@ var NANO = {
       if (!what)
         return !0;
       let name2 = whichOne(PLACE_NAMES, shortName([what, ...whose]));
-      return name2 ? (cheat(p, `nano:nanolocate ${name2}`), !1) : (p.sendMessage(say("§c", T("command.no_place", [what, ...whose].join(" ")))), !0);
+      return name2 ? (cheat(p, `/nanolocate ${name2}`, () => findPlace(p, name2)), !1) : (p.sendMessage(say("§c", T("command.no_place", [what, ...whose].join(" ")))), !0);
     }
     return (what === "bases" || what === "beacons" || whose.length > 0) && !isOp(p) ? p.sendMessage(T("operators_only")) : locate(p, what, what === "base" ? whose.join(" ") : ""), !1;
   },
@@ -25176,9 +25172,9 @@ function ruled(player, what, w) {
     }
   }
 }
-var takes2 = (p, line2, some2) => p?.sendMessage(`§7/${line2} §f${some2.join("§8 | §f")}`);
-function cheat(p, line2) {
-  isOp(p) ? p.runCommand(line2) : p.sendMessage(say("§c", T("command.cheats")));
+var takes2 = (p, line2, some2) => p?.sendMessage(`§7/${line2} §f${some2.join("§8 | §f")}`), cheatsOn = !1;
+function cheat(p, line2, work) {
+  isOp(p) && (cheatsOn || p.getGameMode() === "Creative") ? work() : p.sendMessage(say("§c", T("command.cheats", line2)));
 }
 function nanoSaid(p) {
   let word2 = (on6) => J(on6 ? "word.on" : "word.off");
@@ -25216,7 +25212,12 @@ function registerCommands(registry) {
       return;
     }
     rest2[0] === void 0 && Object.hasOwn(RULE_IS, what) && p?.sendMessage(say("§b", RULE_IS[what]()));
-    let said = ruled(p, what, rest2.filter((x) => x !== void 0 && x !== "").map(String));
+    let words5 = rest2.filter((x) => x !== void 0 && x !== "").map(String);
+    if (what === "max" && p) {
+      NANO.max(p, words5);
+      return;
+    }
+    let said = ruled(p, what, words5);
     Array.isArray(said) ? takes2(p, `nanoworld ${what}`, said) : said !== void 0 && p?.isValid && p.sendMessage(say("§b", said));
   }), ok()));
   let numbered2 = (origin, set3) => (system97.run(() => {
@@ -25258,9 +25259,18 @@ function registerCommands(registry) {
     cheatsRequired: !0,
     mandatoryParameters: [{ name: "nano:item", type: CustomCommandParamType.Enum }],
     optionalParameters: [{ name: "amount", type: CustomCommandParamType.Integer }, { name: "players", type: CustomCommandParamType.PlayerSelector }]
-  }, (origin, what, n, who) => (system97.run(() => {
+  }, (origin, what, n, who) => (cheatsOn = !0, system97.run(() => {
     let me = asPlayer(origin);
     (who ?? (me ? [me] : [])).forEach((p) => p.isValid && giveOwn(p, String(what), n));
+  }), ok())), registry.registerCommand({
+    name: "nano:nanomax",
+    description: "Nanotech Body: maxed-out nanites for you (or for the players you name), with everything in them",
+    ...op,
+    cheatsRequired: !0,
+    optionalParameters: [{ name: "players", type: CustomCommandParamType.PlayerSelector }]
+  }, (origin, who) => (cheatsOn = !0, system97.run(() => {
+    let me = asPlayer(origin);
+    (who ?? (me ? [me] : [])).forEach((p) => p.isValid && maxOut(p));
   }), ok())), registry.registerEnum("nano:place", PLACE_NAMES), registry.registerCommand({
     name: "nano:nanolocate",
     description: "Nanotech Body: where the nearest ones of the mod's places are, in any dimension (hive, lost_signal, nanite_camp...)",
@@ -25268,6 +25278,7 @@ function registerCommands(registry) {
     cheatsRequired: !0,
     mandatoryParameters: [{ name: "nano:place", type: CustomCommandParamType.Enum }]
   }, (origin, what) => forPlayer2(origin, (p) => {
+    cheatsOn = !0;
     let name2 = whichOne(PLACE_NAMES, String(what));
     name2 ? findPlace(p, name2) : p.sendMessage(say("§c", T("command.no_place", String(what))));
   }));

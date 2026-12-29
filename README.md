@@ -96,8 +96,8 @@ Rows of the grid are split by /.
 
 ## Commands
 - `/nano` by itself tells you what's switched on and everything you can type after it: `/nano menu`, `/nano help`, `/nano say <words>`, `/nano mark <name>`, `/nano glow off`, `/nano expel` and more. If your words have a number in them, put them in quotes: `/nano say "TEAM 7"`
-- In a world with cheats on: `/nanogive seed_nanites 5` gives you the mod's items, and `/nanolocate hive` tells you where the nearest three are. The game lists all the names while you type, and you don't need `nanotech:` in front
-- For operators: `/nanoworld costs off` makes every power free, `/nanoworld <power> off` switches one off for everyone, `/nanomobs <percent>` sets how common nanite mobs are, and `/nano max` maxes out your nanites
+- In a world with cheats on: `/nanogive seed_nanites 5` gives you the mod's items, `/nanolocate hive` tells you where the nearest three are, and `/nanomax` maxes out your nanites. The game lists all the names while you type, and you don't need `nanotech:` in front
+- For operators: `/nanoworld costs off` makes every power free, `/nanoworld <power> off` switches one off for everyone, and `/nanomobs <percent>` sets how common nanite mobs are
 
 ## What the Java version has that Bedrock can't do
 - Copying other players, and their skins
