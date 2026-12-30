@@ -1,6 +1,7 @@
 # Nanotech Body 1.33.2 for Bedrock
 Your tools work again, a lava shell that gets you out, and commands you can find your way around in.
 
+- **The building platform** comes out next to grass, flowers and walls again, and slides. (Broken only in the first 1.33.2 file, on December 29. If yours doesn't come out, download 1.33.2 again.)
 - **Tools, weapons and an elytra inside your nanites work.** In 1.33.0 and 1.33.1, your nanite hand disappeared as soon as one of them was inside, and you could hardly dig or fight. If that happened to you, this version fixes it: nothing in your nanites is lost.
 - **The lava shell gets you out.** Walk into lava and hold forward a moment too long, and it let go of you over the edge: you fell back in, with 30 seconds until the next one. Now it carries you onto the bank, a step from the edge, holds you off if you keep walking at the lava, and lifts you out of a pit too.
 - **New: /nanogive, /nanolocate and /nanomax,** for worlds with cheats on. `/nanogive seed_nanites 5` hands you the mod's items, `/nanolocate hive` tells you where the nearest three are, in any dimension, and `/nanomax` maxes out your nanites. No `nanotech:` in front, and the game lists all the names while you type.

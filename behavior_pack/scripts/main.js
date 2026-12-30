@@ -24946,7 +24946,7 @@ var [OVER_P, NETHER_P, END_P] = ["minecraft:overworld", "minecraft:nether", "min
   mended_portal_nether: BURNT_SPREAD,
   last_camp: { d: END_P, spacing: 30, room: 19, salt: 122727n },
   lost_signal: { d: END_P, spacing: 60, room: 36, salt: 122711n }
-}, PIECES = { nanite_camp: { wide: 9 }, nanite_bunker: { wide: 9, deep: [2, 25] }, mended_portal: { wide: 11 } }, CAVES_P = ["minecraft:lush_caves", "minecraft:dripstone_caves", "minecraft:deep_dark"], LANDS = { nanite_bloom: [OVER_P, "nanotech:nanite_bloom"], burnt_bloom: [NETHER_P, "nanotech:burnt_bloom"] }, PLACE_NAMES = [...Object.keys(PLACES), ...Object.keys(LANDS)], PLACE_REACH = 12800, LAND_BOX = 6400, PLACE_MANY = 3, landIds = /* @__PURE__ */ new Map();
+}, PIECES = { nanite_camp: { wide: 9 }, nanite_bunker: { wide: 9, deep: [2, 25] }, mended_portal: { wide: 11 } }, CAVES_P = ["minecraft:lush_caves", "minecraft:dripstone_caves", "minecraft:deep_dark"], MOD_LANDS = { nanite_bloom: [OVER_P, "nanotech:nanite_bloom"], burnt_bloom: [NETHER_P, "nanotech:burnt_bloom"] }, PLACE_NAMES = [...Object.keys(PLACES), ...Object.keys(MOD_LANDS)], PLACE_REACH = 12800, LAND_BOX = 6400, PLACE_MANY = 3, landIds = /* @__PURE__ */ new Map();
 function landsWith(tags, but = []) {
   let key8 = `${tags.join()}-${but.join()}`;
   if (!landIds.has(key8)) {
@@ -25017,8 +25017,8 @@ function tellPlace(player, name2, d, all9) {
   }
 }
 function findPlace(player, name2, then = (all9, d) => tellPlace(player, name2, d, all9)) {
-  if (name2 in LANDS) {
-    let [d, id2] = LANDS[name2], from = there3In(player, d);
+  if (name2 in MOD_LANDS) {
+    let [d, id2] = MOD_LANDS[name2], from = there3In(player, d);
     systemP.runJob((function* () {
       let near5 = (i, j, wide2) => worldP.getDimension(d).calculateClosestBiomeFromSeed({ x: from.x + i * LAND_BOX, y: 64, z: from.z + j * LAND_BOX }, id2, { boundingSize: { x: wide2, y: 128, z: wide2 } }), far = (o) => Math.hypot(o.x - from.x, o.z - from.z), at2 = near5(0, 0, 1024);
       if (yield, at2 = at2 ?? near5(0, 0, LAND_BOX), yield, !at2)
@@ -25071,9 +25071,9 @@ function whichOne(some2, typed) {
   let plain8 = (x) => x.replace(/_/g, ""), w = plain8(shortName([typed])), begins = w.length > 2 ? some2.filter((x) => plain8(x).startsWith(w)) : [];
   return some2.find((x) => plain8(x) === w) ?? some2.find((x) => plain8(x) === `${w}s`) ?? (begins.length === 1 ? begins[0] : void 0);
 }
-var GIVES = "nanites seed_nanites glow_nanites medical_nanites mending_nanites nanite_foam naniteball nanite_arrow tracker_arrow tracker_dart shard_arrow nanite_tag nanite_magnet nanite_brush nanite_digger recall_tonic recall_vial_and_hub handbook nanite_base_protection nanite_beacon swarm_compass cube_cache glimmer_jar glimmer_jar_gold glimmer_jar_rose bloom_core bloom_moss bloomstone cube_bloom cube_bloom_on_a_stick glimleaf glimroot lattice lattice_seedling moss_trap nanite_pool nanite_pool_bucket nanite_milk sentry_eye sentry_lens burnt_sentry shard_glass shard_glass_pane shardling_crystal lurker_jaw swarm_heart heat_coil hot_slag slag_lump slagcrust glowing_slagcrust pale_plating lit_pale_plating signal_core stray_memory music_disc_bloomback music_disc_daybloom music_disc_deep_bloom music_disc_nightbloom music_disc_overcharge bloomback_spawn_egg cinder_spawn_egg echo_spawn_egg glimmer_spawn_egg lurker_spawn_egg nanite_swarm_spawn_egg sentry_spawn_egg shardling_spawn_egg tumbler_spawn_egg".split(" ");
+var GIVE_NAMES = "nanites seed_nanites glow_nanites medical_nanites mending_nanites nanite_foam naniteball nanite_arrow tracker_arrow tracker_dart shard_arrow nanite_tag nanite_magnet nanite_brush nanite_digger recall_tonic recall_vial_and_hub handbook nanite_base_protection nanite_beacon swarm_compass cube_cache glimmer_jar glimmer_jar_gold glimmer_jar_rose bloom_core bloom_moss bloomstone cube_bloom cube_bloom_on_a_stick glimleaf glimroot lattice lattice_seedling moss_trap nanite_pool nanite_pool_bucket nanite_milk sentry_eye sentry_lens burnt_sentry shard_glass shard_glass_pane shardling_crystal lurker_jaw swarm_heart heat_coil hot_slag slag_lump slagcrust glowing_slagcrust pale_plating lit_pale_plating signal_core stray_memory music_disc_bloomback music_disc_daybloom music_disc_deep_bloom music_disc_nightbloom music_disc_overcharge bloomback_spawn_egg cinder_spawn_egg echo_spawn_egg glimmer_spawn_egg lurker_spawn_egg nanite_swarm_spawn_egg sentry_spawn_egg shardling_spawn_egg tumbler_spawn_egg".split(" ");
 function giveOwn(to2, typed, n = 1) {
-  let what = whichOne(GIVES, typed);
+  let what = whichOne(GIVE_NAMES, typed);
   if (!what) {
     to2.sendMessage(say("§c", T("command.no_item", typed)));
     return;
@@ -25113,7 +25113,7 @@ var NANO = {
   give: (p, w) => {
     if (w.length === 0)
       return !0;
-    let what = whichOne(GIVES, shortName(w));
+    let what = whichOne(GIVE_NAMES, shortName(w));
     return what ? cheat(p, `/nanogive ${what}`, () => giveOwn(p, what)) : p.sendMessage(say("§c", T("command.no_item", w.join(" ")))), !what;
   },
   wheel: (p) => withNanites2(p, () => openWheel(p)),
@@ -25146,7 +25146,7 @@ var NANO = {
   expel: ["keep", "drop", "no"],
   mark: ["<name>"],
   locate: [...LOCATE, ...PLACE_NAMES],
-  give: GIVES.slice(0, 20).concat("..."),
+  give: GIVE_NAMES.slice(0, 20).concat("..."),
   ...Object.fromEntries(Object.keys(SWITCHES).map((w) => [w, ["on", "off"]])),
   look: Object.keys(LOOKS4),
   arms: ["wide", "slim"],
@@ -25270,7 +25270,7 @@ function registerCommands(registry) {
     for (let e of mobs)
       e.isValid && (how === "off" ? unturn(e, asPlayer(origin)) : turn2(e)) && n++;
     asPlayer(origin)?.sendMessage(say("§b", J(how === "off" ? "world.made_plain" : "world.made_nanite", n)));
-  }), ok())), registry.registerEnum("nano:item", GIVES), registry.registerCommand({
+  }), ok())), registry.registerEnum("nano:item", GIVE_NAMES), registry.registerCommand({
     name: "nano:nanogive",
     description: "Nanotech Body: gives you one of the mod's items, like /give, but without nanotech: in front",
     ...op,
