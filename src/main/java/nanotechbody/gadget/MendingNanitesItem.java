@@ -114,6 +114,8 @@ public class MendingNanitesItem extends Item {
 			level.playSound(null, player.getX(), player.getY() + 1.0, player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.4F);
 			level.playSound(null, player.getX(), player.getY() + 1.0, player.getZ(), NanoSounds.GATHER, SoundSource.PLAYERS, 0.4F, 1.5F);
 			player.stopUsingItem();
+			player.sendOverlayMessage(Txt.t("mending.done", "Good as new"));
+			player.getCooldowns().addCooldown(stack, 20); // (the button's still down: not again at once, and then "That isn't worn")
 		}
 		if (!player.getAbilities().instabuild) {
 			stack.hurtAndBreak(1, player, hand);

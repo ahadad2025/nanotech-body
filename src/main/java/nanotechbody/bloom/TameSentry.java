@@ -86,6 +86,8 @@ public class TameSentry extends PathfinderMob implements Searchlight {
 	private static final EntityDataAccessor<Float> LOOK_YAW = SynchedEntityData.defineId(TameSentry.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Float> LOOK_PITCH = SynchedEntityData.defineId(TameSentry.class, EntityDataSerializers.FLOAT);
 	private final List<Vec3> learned = new ArrayList<>();
+	/** (1.33.3) When it began to learn: the same click, held a little long, mustn't end it. */
+	private int pressedAt = -10;
 	private @Nullable BlockPos began;
 	private int at;
 	private int step = 1;
@@ -366,6 +368,13 @@ public class TameSentry extends PathfinderMob implements Searchlight {
 	}
 
 	public void used(final ServerPlayer owner) {
+		// (the button held a little long sends the same click again every four ticks: it counts once)
+		boolean same = this.tickCount - this.pressedAt < 7;
+		this.pressedAt = this.tickCount;
+		if (same) {
+			return;
+		}
+
 		if (this.learning()) {
 			this.learnt(owner);
 		} else {

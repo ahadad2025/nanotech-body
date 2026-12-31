@@ -175,7 +175,7 @@ public final class SkyView {
 		final double r = reach;
 		final AABB box = new AABB(at.x - r, at.y - height - 48.0, at.z - r, at.x + r, at.y + 24.0, at.z + r);
 		final List<LivingEntity> found = level.getEntitiesOfClass(LivingEntity.class, box, e -> e != player && e.isAlive() && !e.isInvisible()
-			&& !(e instanceof ArmorStand) && !e.isSpectator() && !nanotechbody.bloom.Lurker.disguised(e));
+			&& !(e instanceof ArmorStand) && !e.isSpectator() && (!nanotechbody.form.Disguise.fools(e, player) || nanotechbody.form.Disguise.asCreature(e)));
 		found.sort(Comparator.comparingDouble(e -> e.distanceToSqr(player)));
 		for (LivingEntity e : found) {
 			final double dx = e.getX() - at.x;
@@ -183,7 +183,7 @@ public final class SkyView {
 			if (dx * dx + dz * dz > r * r || !level.canSeeSky(BlockPos.containing(e.getX(), e.getEyeY(), e.getZ()))) {
 				continue;
 			}
-			final int kind = e instanceof Player ? PLAYER
+			final int kind = nanotechbody.form.Disguise.fools(e, player) ? nanotechbody.form.Disguise.asMonster(e) ? HOSTILE : OTHER : e instanceof Player ? PLAYER
 				: e instanceof Enemy || e instanceof Mob mob && mob.getTarget() == player ? HOSTILE : OTHER;
 			CREATURES.add(new Creature(e, kind, NaniteMobs.is(e)));
 			if (CREATURES.size() >= MOST_MARKS) {
@@ -297,7 +297,9 @@ public final class SkyView {
 		final int h = graphics.guiHeight();
 		final Camera camera = minecraft.gameRenderer.mainCamera();
 		final int fov = minecraft.options.fov().get();
-		graphics.text(font, Txt.s("sky.title", "SKY VIEW"), 13, 12, alpha(rgb, 0.75F * a), true);
+		final String title = Txt.s("sky.title", "SKY VIEW");
+		// (1.33.3: with a map in that corner it goes down to the other one)
+		graphics.text(font, title, Corner.right() ? graphics.guiWidth() - 13 - font.width(title) : 13, Corner.right() ? graphics.guiHeight() - 20 : 12, alpha(rgb, 0.75F * a), true);
 
 		// the creatures: marks (close ones clumped, with a count), the nearest monsters named
 		final List<int[]> marks = new ArrayList<>(); // x, y, kind, count, nanite, index
@@ -335,7 +337,7 @@ public final class SkyView {
 				continue;
 			}
 			final Creature creature = creatures.get(mark[5]);
-			final String label = creature.entity().getName().getString() + " " + Math.round(creature.entity().distanceTo(player)) + "m";
+			final String label = nanotechbody.form.Disguise.name(creature.entity(), player).getString() + " " + Math.round(creature.entity().distanceTo(player)) + "m";
 			final int[] box = {mark[0] + 5, mark[1] - 5, mark[0] + 7 + font.width(label), mark[1] + 5};
 			if (overlaps(box, taken) || marks.stream().anyMatch(other -> other != mark && other[2] != OTHER
 				&& other[0] + 3 >= box[0] && other[0] - 3 <= box[2] && other[1] + 3 >= box[1] && other[1] - 3 <= box[3])) {

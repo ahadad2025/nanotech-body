@@ -96,6 +96,25 @@ public final class FirstSteps {
 		return (now & STARTED) != 0 && ((now & FINISHED) == 0 || finishedAt >= 0L && System.currentTimeMillis() - finishedAt < READY_FOR);
 	}
 
+	/** (1.33.3) Rows no wider than the list of controls: [its mark (none on a line's second row), the words, the line's mark]. */
+	private static List<String[]> inRows(final Font font, final List<String[]> lines, final int room) {
+		final List<String[]> rows = new ArrayList<>();
+		for (String[] line : lines) {
+			String mark = line[0];
+			String row = "";
+			for (String word : line[1].split(" ")) {
+				if (!row.isEmpty() && font.width(line[0] + row + " " + word) > room) {
+					rows.add(new String[] {mark, row, line[0]});
+					mark = "";
+					row = "";
+				}
+				row = row.isEmpty() ? word : row + " " + word;
+			}
+			rows.add(new String[] {mark, row, line[0]});
+		}
+		return rows;
+	}
+
 	/** Draws the checklist's box with its top at y; returns how tall it was (0: not showing). */
 	public static int draw(final GuiGraphicsExtractor graphics, final Font font, final int y) {
 		if (!showing()) {
@@ -110,7 +129,8 @@ public final class FirstSteps {
 		} else {
 			final String jump = minecraft.options.keyJump.getTranslatedKeyMessage().getString();
 			final String crouch = minecraft.options.keyShift.getTranslatedKeyMessage().getString();
-			lines.add(step(now, SCAN, Txt.s("first_steps.scan", "Scan: press %s", key(NanoInput.SCAN_KEY))));
+			lines.add(step(now, SCAN, NanoInput.SCAN_KEY.isUnbound() ? Txt.s("first_steps.scan_wheel", "Scan: on the power wheel (hold %s)", key(NanoInput.WHEEL_KEY))
+				: Txt.s("first_steps.scan", "Scan: press %s", key(NanoInput.SCAN_KEY))));
 			lines.add(step(now, THRUST, Txt.s("first_steps.thrust", "Thrusters: %s twice in the air", jump)));
 			lines.add(step(now, GLIDE, Txt.s("first_steps.glide", "Glide: %s in the air, up high", jump)));
 			lines.add(step(now, LANDING, Txt.s("first_steps.landing", "Superhero landing: hold %s as you land", crouch)));
@@ -119,20 +139,21 @@ public final class FirstSteps {
 				lines.add(new String[] {"", Txt.s("first_steps.trackpad", "On a trackpad? Try Simple controls (press %s)", key(NanoInput.MENU_KEY))});
 			}
 		}
+		final List<String[]> rows = inRows(font, lines, ControlHints.room(graphics.guiWidth()));
 		int width = font.width(title);
-		for (String[] line : lines) {
-			width = Math.max(width, font.width(line[0] + line[1]) + 2);
+		for (String[] line : rows) {
+			width = Math.max(width, font.width(line[2] + line[1]) + 2);
 		}
-		final int x = 6;
-		final int height = 11 + lines.size() * 10;
+		final int x = Corner.x(graphics.guiWidth(), width);
+		final int height = 11 + rows.size() * 10;
 		graphics.fill(x - 3, y - 3, x + width + 3, y + height, 0x58000000);
 		graphics.text(font, title, x, y, 0xFFFFE27A, true);
 		int row = y + 12;
-		for (String[] line : lines) {
+		for (String[] line : rows) {
 			if (!line[0].isEmpty()) {
-				graphics.text(font, line[0], x, row, line[0].equals("✔ ") ? 0xFF7FE87F : 0xFF909090, true);
+				graphics.text(font, line[0], x, row, line[2].equals("✔ ") ? 0xFF7FE87F : 0xFF909090, true);
 			}
-			graphics.text(font, line[1], x + font.width(line[0]), row, line[0].equals("✔ ") ? 0xFF9FB0A0 : 0xFFFFFFFF, true);
+			graphics.text(font, line[1], x + font.width(line[2]), row, line[2].equals("✔ ") ? 0xFF9FB0A0 : 0xFFFFFFFF, true);
 			row += 10;
 		}
 		return height + 3;
@@ -143,6 +164,6 @@ public final class FirstSteps {
 	}
 
 	private static String key(final net.minecraft.client.KeyMapping mapping) {
-		return mapping.isUnbound() ? "?" : mapping.getTranslatedKeyMessage().getString();
+		return NanoInput.keyName(mapping);
 	}
 }

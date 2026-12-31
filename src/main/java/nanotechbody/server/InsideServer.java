@@ -152,6 +152,7 @@ public final class InsideServer {
 			player.sendOverlayMessage(Txt.t("inside.swapped", "Your nanites took in %s and gave back %s", coming.getHoverName(), going.getHoverName()));
 		} else {
 			player.sendOverlayMessage(Txt.t("inside.took_in", "Your nanites took in %s", coming.getHoverName()));
+			InsideHow.tell(player, kind, coming);
 		}
 		// (what everyone sees and hears: it lifting off the palm and spiralling up the arm into you, and what you get
 		// back printing in your hand: TakeLook)

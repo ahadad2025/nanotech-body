@@ -481,7 +481,7 @@ public final class NanoScreen extends OptionsSubScreen {
 		final boolean free = !nanotechbody.form.EnergyRules.fair(me);
 		this.note(free ? Txt.t("wheel.upgrade.free", "Upgrades count where powers cost energy (not here).")
 			: Txt.t("screen.upgrades.how", "Feed your nanites to make them stronger: here, on the power wheel's Upgrades page, or hold %s and press %s with"
-				+ " the food in your hand.", this.minecraft.options.keyShift.getTranslatedKeyMessage(), NanoInput.SUIT_KEY.getTranslatedKeyMessage()));
+				+ " the food in your hand.", this.minecraft.options.keyShift.getTranslatedKeyMessage(), NanoInput.keyName(NanoInput.SUIT_KEY)));
 		for (nanotechbody.form.Upgrades.Track track : nanotechbody.form.Upgrades.Track.values()) {
 			final int level = nanotechbody.form.Upgrades.level(packed, track);
 			final boolean best = level >= nanotechbody.form.Upgrades.TOP;
@@ -548,7 +548,7 @@ public final class NanoScreen extends OptionsSubScreen {
 				button -> this.minecraft.gui.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(this, this.options)))
 			.tooltip(Tooltip.create(Txt.t("screen.keys_tip", "Every power has a key in Controls, under Nanotech Body. The ones for gestures are"
 				+ " empty until you set them: handy with a gesture switched off, or with a controller. Or hold %s for the power wheel:"
-				+ " everything you can do right now, around your crosshair.", NanoInput.WHEEL_KEY.getTranslatedKeyMessage().getString())))
+				+ " everything you can do right now, around your crosshair.", NanoInput.keyName(NanoInput.WHEEL_KEY))))
 			.build());
 	}
 
@@ -748,13 +748,7 @@ public final class NanoScreen extends OptionsSubScreen {
 				lookSwitch(
 					"mannequins", "Cube mannequins", "Mannequins drawn as cubes too.", NanoSettings.cubeMannequins, value -> NanoSettings.cubeMannequins = value
 				),
-				lookSwitch(
-					"hints",
-					"Control hints",
-					"While you're in a form, a short list in the top-left corner of what your keys do in it, powers that work on top of it included.",
-					NanoSettings.hints,
-					value -> NanoSettings.hints = value
-				)
+				hintsButton()
 			);
 	}
 
@@ -785,7 +779,7 @@ public final class NanoScreen extends OptionsSubScreen {
 			.withTooltip(value -> Tooltip.create(Txt.t("screen.controls.about", "Simple: for trackpads and one hand on the keys. %s takes things in"
 				+ " with no crouch (the suit is on the power wheel), falls of 8 blocks or more land as superhero landings by themselves,"
 				+ " crouch and sprint become taps, and the two-key moves stay off whatever their switches below say. Classic: your keys"
-				+ " and the switches below, as they are.", NanoInput.SUIT_KEY.getTranslatedKeyMessage().getString())))
+				+ " and the switches below, as they are.", NanoInput.keyName(NanoInput.SUIT_KEY))))
 			.create(Txt.t("screen.controls", "Controls"), (button, value) -> {
 				setSimple(this.minecraft, value);
 				this.rebuildWidgets();
@@ -881,6 +875,24 @@ public final class NanoScreen extends OptionsSubScreen {
 				} else {
 					NanoSettings.setSuitColors(NanoSettings.suitPlates, v);
 				}
+			});
+	}
+
+	/** (1.33.3) The control hints: on (they find their corner), in the left one, in the right one, or off. */
+	private static AbstractWidget hintsButton() {
+		final Component shown = Txt.t("screen.look.hints", "Control hints");
+		final Component left = Txt.t("screen.look.hints.left", "Left");
+		final Component right = Txt.t("screen.look.hints.right", "Right");
+		final Component on = net.minecraft.network.chat.CommonComponents.OPTION_ON;
+		final Component off = net.minecraft.network.chat.CommonComponents.OPTION_OFF;
+		final Component cut = cut(shown, on, off, left, right);
+		final int now = NanoSettings.hints ? NanoSettings.hintSide : 3;
+		return CycleButton.<Integer>builder(value -> value == 0 ? on : value == 1 ? left : value == 2 ? right : off, now)
+			.withValues(List.of(0, 1, 2, 3))
+			.withTooltip(value -> tip(cut, shown, Txt.t("screen.look.hints.about", "While you're in a form, a short list in a top corner of what your keys do in it, powers that work on top of it included. By itself it takes the left corner, or the right one while another mod's map is in the left.")))
+			.create(cut != null ? cut : shown, (button, value) -> {
+				NanoSettings.hints = value != 3;
+				NanoSettings.hintSide = value == 3 ? 0 : value;
 			});
 	}
 

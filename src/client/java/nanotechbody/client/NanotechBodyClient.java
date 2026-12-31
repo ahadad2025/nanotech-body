@@ -175,6 +175,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		nanotechbody.client.look.OwnBody.init();
 		// Riptide: a dolphin leap out of the water, worked out here, is told to the world (so everyone sees you posed for it)
 		nanotechbody.form.RiptideRules.onLeap = player -> NanoInput.send(new NanoPayloads.Action(NanoPayloads.Action.RIPTIDE_LEAP));
 		nanotechbody.client.water.WaterClient.init();
@@ -483,7 +484,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 				.then(onOff("waveview", value -> NanoSettings.waveView = value))
 				.then(onOff("trail", value -> NanoSettings.trail = value))
 				.then(onOff("labels", value -> NanoSettings.labels = value))
-				.then(onOff("hints", value -> NanoSettings.hints = value))
+				.then(hints())
 				.then(onOff("skyview", value -> NanoSettings.skyView = value))
 				.then(onOff("threats", value -> NanoSettings.threats = value))
 				.then(onOff("threatping", value -> NanoSettings.threatPing = value))
@@ -496,7 +497,13 @@ public class NanotechBodyClient implements ClientModInitializer {
 					minecraft.execute(() -> minecraft.gui.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(
 						null, minecraft.options)));
 					return 1;
-				}))
+				})
+					// (1.33.3) the keys other mods use too: theirs alone from now on
+					.then(ClientCommands.literal("free").executes(ctx -> {
+						final Minecraft minecraft = Minecraft.getInstance();
+						minecraft.execute(() -> KeyClash.free(minecraft));
+						return 1;
+					})))
 				.then(ClientCommands.literal("menu").executes(ctx -> {
 					// (after the chat closes, or it would close this too)
 					final Minecraft minecraft = Minecraft.getInstance();
@@ -658,14 +665,14 @@ public class NanotechBodyClient implements ClientModInitializer {
 	 * about 30 lines, covering half the screen); /nano help all is the whole list.
 	 */
 	private static int help(final CommandContext<FabricClientCommandSource> context, final boolean all) {
-		final String menuKey = NanoInput.MENU_KEY.getTranslatedKeyMessage().getString();
+		final String menuKey = NanoInput.keyName(NanoInput.MENU_KEY);
 		if (!all) {
 			return shortHelp(context, menuKey);
 		}
 		context.getSource().sendFeedback(Txt.t("help.title", "Nanotech Body powers (point at one for more, or press %s for the powers screen):", menuKey).withStyle(ChatFormatting.AQUA));
 		if (!NanoInput.WHEEL_KEY.isUnbound()) {
 			context.getSource().sendFeedback(Txt.t("help.wheel", "Hold %s for the power wheel: everything you can do right now, around your crosshair.",
-				NanoInput.WHEEL_KEY.getTranslatedKeyMessage().getString()).withStyle(ChatFormatting.WHITE));
+				NanoInput.keyName(NanoInput.WHEEL_KEY)).withStyle(ChatFormatting.WHITE));
 		}
 		final net.minecraft.client.player.LocalPlayer me = net.minecraft.client.Minecraft.getInstance().player;
 		if (me != null && nanotechbody.form.EnergyRules.fair(me)) {
@@ -721,7 +728,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 		context.getSource().sendFeedback(Txt.t("help.title_short", "Nanotech Body (point at a power for more):").withStyle(ChatFormatting.AQUA));
 		if (!NanoInput.WHEEL_KEY.isUnbound()) {
 			context.getSource().sendFeedback(Txt.t("help.wheel", "Hold %s for the power wheel: everything you can do right now, around your crosshair.",
-				NanoInput.WHEEL_KEY.getTranslatedKeyMessage().getString()).withStyle(ChatFormatting.WHITE));
+				NanoInput.keyName(NanoInput.WHEEL_KEY)).withStyle(ChatFormatting.WHITE));
 		}
 		final java.util.List<PowerGuide.Power> powers = PowerGuide.powers();
 		for (int i = 0; i + 1 < Math.min(8, powers.size()); i += 2) {
@@ -740,6 +747,21 @@ public class NanotechBodyClient implements ClientModInitializer {
 		context.getSource().sendFeedback(Txt.t("help.the_rest", "The rest: press %s for every power, its switch and its keys (or /nano help all, here).", menuKey)
 			.withStyle(ChatFormatting.AQUA));
 		return 1;
+	}
+
+	/** (1.33.3) /nano hints on (they find their corner), left, right, off. */
+	private static LiteralArgumentBuilder<FabricClientCommandSource> hints() {
+		final LiteralArgumentBuilder<FabricClientCommandSource> hints = ClientCommands.literal("hints");
+		final String[] words = {"on", "left", "right", "off"};
+		for (int word = 0; word < words.length; word++) {
+			final int side = word;
+			hints.then(ClientCommands.literal(words[word]).executes(ctx -> {
+				NanoSettings.hints = side != 3;
+				NanoSettings.hintSide = side == 3 ? 0 : side;
+				return status(ctx);
+			}));
+		}
+		return hints;
 	}
 
 	private static LiteralArgumentBuilder<FabricClientCommandSource> onOff(final String name, final Consumer<Boolean> setter) {
@@ -819,14 +841,14 @@ public class NanotechBodyClient implements ClientModInitializer {
 				+ " | glow " + word(NanoSettings.glow)
 				+ " | climb view " + word(NanoSettings.climbView)
 				+ " | labels " + word(NanoSettings.labels)
-				+ " | hints " + word(NanoSettings.hints)
+				+ " | hints " + (NanoSettings.hints && NanoSettings.hintSide != 0 ? NanoSettings.hintSide == 1 ? "left" : "right" : word(NanoSettings.hints))
 				+ " | detail " + word(NanoSettings.detail)
 				+ " | hands " + word(NanoSettings.cubeHands)
 				+ " | armor " + word(NanoSettings.cubeArmor)
 				+ " | fill " + String.format("%.2f", NanoSettings.cubeFill)
 				+ " | quality " + VoxelLevels.NAMES[NanoSettings.quality]
 				+ Txt.s("status.where", "   (everything in one place: press %s or /nano menu; controls: /nano help)",
-					NanoInput.MENU_KEY.getTranslatedKeyMessage().getString())
+					NanoInput.keyName(NanoInput.MENU_KEY))
 		));
 		return 1;
 	}

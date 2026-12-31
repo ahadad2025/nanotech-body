@@ -52,7 +52,30 @@ public final class SuitHud {
 
 	public static float underCompass(final int bossBars) {
 		bars = bossBars;
-		return 29.0F * room;
+		// (1.33.3: with another mod's box in the middle the bars stay where the game has them: that box goes under them, and our compass under both)
+		return Corner.box() ? 0.0F : 29.0F * room;
+	}
+
+	/** (1.33.3) Where the boss bars end (0: there are none): the boxes in the corner start below them when they're wide enough to reach them. */
+	public static int bossEnd(final int tall) {
+		final int end = barsEnd(tall);
+		if (Corner.box()) {
+			return end + Corner.BOX + Math.round(29.0F * room);
+		}
+		return end == 0 ? 0 : Math.round(29.0F * room) + end;
+	}
+
+	/** Where the game itself has the last bar's lower end (0: there are none). */
+	private static int barsEnd(final int tall) {
+		if (bars == 0) {
+			return 0;
+		}
+		// (as the game lays them out: 19 apart, until they fill a third of the screen)
+		int last = 12;
+		for (int bar = 1; bar < bars && last + 19 < tall / 3; bar++) {
+			last += 19;
+		}
+		return last + 5;
 	}
 
 	private static final int OWN = 0x7FE8FF;
@@ -106,16 +129,18 @@ public final class SuitHud {
 					float headingPositive = heading < 0.0F ? heading + 360.0F : heading;
 					int cx = w / 2;
 					int top = 6;
+					// (1.33.3) under another mod's box about what you're looking at, if there is one
+					final int down = Corner.box() ? barsEnd(h) + Corner.BOX : 0;
 					int half = 70;
 					float sky = SkyView.shown();
 					boolean edge = sky > 0.3F;
 					if (sky > 0.01F) {
 						for (int k = 0; k < 8; k++) {
-							graphics.fill(cx - 70 - 4 - k * 2, 0, cx + 70 + 5 + k * 2, 30 - k, alpha(529440, 0.022F * sky * shown));
+							graphics.fill(cx - 70 - 4 - k * 2, down, cx + 70 + 5 + k * 2, down + 30 - k, alpha(529440, 0.022F * sky * shown));
 						}
 					}
 
-					graphics.horizontalLine(cx - 70, cx + 70, 15, dim);
+					graphics.horizontalLine(cx - 70, cx + 70, down + 15, dim);
 
 					for (int deg = 0; deg < 360; deg += 15) {
 						float d = deg - headingPositive;
@@ -123,17 +148,17 @@ public final class SuitHud {
 						int x = cx + Math.round(d * 1.4F);
 						if (Math.abs(x - cx) <= 70) {
 							boolean point = deg % 45 == 0;
-							graphics.verticalLine(x, 6 + (point ? 5 : 7), 15, point ? line : dim);
+							graphics.verticalLine(x, down + 6 + (point ? 5 : 7), down + 15, point ? line : dim);
 							if (point) {
 								String label = POINTS[deg / 45];
-								graphics.text(font, label, x - font.width(label) / 2, 2, deg % 90 == 0 ? text : dim, edge);
+								graphics.text(font, label, x - font.width(label) / 2, down + 2, deg % 90 == 0 ? text : dim, edge);
 							}
 						}
 					}
 
-					graphics.verticalLine(cx, 15, 20, text);
+					graphics.verticalLine(cx, down + 15, down + 20, text);
 					String degrees = Math.round(headingPositive) % 360 + "°";
-					graphics.text(font, degrees, cx - font.width(degrees) / 2, 21, text, edge);
+					graphics.text(font, degrees, cx - font.width(degrees) / 2, down + 21, text, edge);
 					long now = System.nanoTime();
 					Vec3 pos = player.position();
 					if (lastNanos != 0L) {
@@ -146,22 +171,29 @@ public final class SuitHud {
 					lastNanos = now;
 					int left = 14;
 					int mid = h / 2 - 16;
-					graphics.text(font, "ALT " + Mth.floor(pos.y), 14, mid, text, edge);
+					// (1.33.3) under the hints and the first steps where those come down this far (they do at the usual GUI size)
+					final int boxes = ControlHints.below == 0 ? mid : Math.max(mid, ControlHints.below + 5);
+					final boolean right = Corner.right();
+					int from = right ? mid : boxes;
+					int last = h - 19;
+					graphics.text(font, "ALT " + Mth.floor(pos.y), 14, from, text, edge);
 					int more = sky > 0.01F ? 11 : 0;
 					if (more > 0) {
-						graphics.text(font, "GND " + SkyView.ground(), 14, mid + 11, alpha(CYAN, 0.95F * shown * sky), edge);
+						graphics.text(font, "GND " + SkyView.ground(), 14, from + 11, alpha(CYAN, 0.95F * shown * sky), edge);
 					}
 
-					graphics.text(font, String.format("SPD %.1f", speed), 14, mid + 11 + more, text, edge);
-					graphics.text(font, "ARM " + player.getArmorValue(), 14, mid + 22 + more, dim, edge);
-					int next = mid + 33 + more;
+					graphics.text(font, String.format("SPD %.1f", speed), 14, from + 11 + more, text, edge);
+					if (from + 22 + more <= last) {
+						graphics.text(font, "ARM " + player.getArmorValue(), 14, from + 22 + more, dim, edge);
+					}
+					int next = from + 33 + more;
 					String clock = clock(minecraft);
-					if (clock != null) {
+					if (clock != null && next <= last) {
 						graphics.text(font, "TIME " + clock, 14, next, dim, edge);
 						next += 11;
 					}
 
-					if (state.form() == NanoForm.THRUST) {
+					if (state.form() == NanoForm.THRUST && next <= last) {
 						float power = ThrustRules.power(speed / 20.0) / 2.0F;
 						int bar = 44;
 						graphics.text(font, "THR", 14, next, text, edge);
@@ -178,17 +210,20 @@ public final class SuitHud {
 
 					float biome = biomeShown(minecraft, player);
 					if (biome > 0.02F && biomeName != null) {
-						graphics.text(font, biomeName, cx - font.width(biomeName) / 2, 33 + Math.min(3, bars) * 19, alpha(CYAN, 0.95F * shown * biome), edge);
+						// (1.33.3: beside the degrees while a wide list is where it would be)
+						final int wide = font.width(biomeName) / 2;
+						final boolean aside = ControlHints.reach > w / 2 - wide - 4;
+						graphics.text(font, biomeName, aside ? cx + 16 : cx - wide, aside ? down + 21 : down > 0 ? down + 33 : 33 + Math.min(3, bars) * 19, alpha(CYAN, 0.95F * shown * biome), edge);
 					}
 
 					String[] target = target(minecraft, player, delta.getGameTimeDeltaPartialTick(false));
 					if (target != null) {
 						for (int i = 0; i < target.length; i++) {
-							graphics.text(font, target[i], w - 14 - font.width(target[i]), mid + i * 11, i == 0 ? text : dim, edge);
+							graphics.text(font, target[i], w - 14 - font.width(target[i]), (right ? boxes : mid) + i * 11, i == 0 ? text : dim, edge);
 						}
 					}
 
-					SkyView.draw(graphics, delta.getGameTimeDeltaPartialTick(false), cx, 6, headingPositive, CYAN, shown);
+					SkyView.draw(graphics, delta.getGameTimeDeltaPartialTick(false), cx, 6 + down, headingPositive, CYAN, shown);
 					VisorZoom.draw(graphics, CYAN, shown);
 					ThreatArrows.draw(graphics, delta.getGameTimeDeltaPartialTick(false), shown);
 					boolean flash = now / 250000000L % 2L == 0L;
@@ -274,23 +309,25 @@ public final class SuitHud {
 
 	/** A line or two about what you're looking at: a creature's name, health and distance, or a block's name and distance. */
 	private static String[] target(final Minecraft minecraft, final LocalPlayer player, final float partialTicks) {
-		final HitResult hit = minecraft.hitResult;
-		if (hit instanceof EntityHitResult entityHit) {
+		final net.minecraft.world.phys.Vec3 eye = player.getEyePosition(partialTicks);
+		if (minecraft.hitResult instanceof net.minecraft.world.phys.EntityHitResult entityHit) {
 			final Entity entity = entityHit.getEntity();
-			final double distance = player.getEyePosition(partialTicks).distanceTo(entity.position());
-			if (nanotechbody.bloom.Lurker.disguised(entity)) {
-				// (1.25.0) a sleeping Lurker passes for the block it looks like
-				return new String[] {(entity instanceof Cinder ? Burnt.SLAG_LUMP : Bloom.BLOOM_MOSS).getName().getString(), String.format("%.1fm", distance)};
+			final double distance = eye.distanceTo(entity.position());
+			if (!nanotechbody.form.Disguise.fools(entity, player)) {
+				return entity instanceof LivingEntity living
+					? new String[] {living.getName().getString(), String.format("%.0f/%.0f HP  %.1fm", living.getHealth(), living.getMaxHealth(), distance)}
+					: new String[] {entity.getName().getString(), String.format("%.1fm", distance)};
 			}
-			if (entity instanceof LivingEntity living) {
-				return new String[] {living.getName().getString(), String.format("%.0f/%.0f HP  %.1fm", living.getHealth(), living.getMaxHealth(), distance)};
+			// (1.33.3) a disguise: what it passes for (a sleeping Lurker, too), or, blended in, what's behind it
+			final net.minecraft.network.chat.Component passes = nanotechbody.form.Disguise.passesFor(entity);
+			if (passes != null) {
+				final float health = nanotechbody.form.Disguise.healthFor(entity);
+				return new String[] {passes.getString(), health > 0.0F ? String.format("%.0f/%.0f HP  %.1fm", health, health, distance) : String.format("%.1fm", distance)};
 			}
-			return new String[] {entity.getName().getString(), String.format("%.1fm", distance)};
 		}
-		final Vec3 eye = player.getEyePosition(partialTicks);
-		final BlockHitResult block = player.level().clip(new ClipContext(eye, eye.add(player.getViewVector(partialTicks).scale(64.0)),
-			ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
-		if (block.getType() == HitResult.Type.BLOCK) {
+		final net.minecraft.world.phys.BlockHitResult block = player.level().clip(new net.minecraft.world.level.ClipContext(eye, eye.add(player.getViewVector(partialTicks).scale(64.0)),
+			net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, player));
+		if (block.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
 			final String name = player.level().getBlockState(block.getBlockPos()).getBlock().getName().getString();
 			return new String[] {name, String.format("%.1fm", eye.distanceTo(block.getLocation()))};
 		}

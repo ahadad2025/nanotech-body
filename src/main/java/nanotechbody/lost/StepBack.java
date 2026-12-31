@@ -2,7 +2,6 @@ package nanotechbody.lost;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import nanotechbody.NanoSounds;
 import nanotechbody.Txt;
@@ -67,7 +66,7 @@ public final class StepBack {
 					Vec3 at = to.at();
 					trail(level, from, at);
 					level.playSound(null, from.x, from.y, from.z, NanoSounds.STEP_BACK, SoundSource.PLAYERS, 0.7F, 0.9F);
-					player.teleportTo(level, at.x, at.y, at.z, Set.of(), player.getYRot(), player.getXRot(), true);
+					player.teleportTo(level, at.x, at.y, at.z, net.minecraft.world.entity.Relative.ROTATION, 0.0F, 0.0F, true); // (where you look stays yours)
 					player.setDeltaMovement(Vec3.ZERO);
 					player.resetFallDistance();
 					level.playSound(null, at.x, at.y, at.z, NanoSounds.STEP_BACK, SoundSource.PLAYERS, 0.9F, 1.15F);

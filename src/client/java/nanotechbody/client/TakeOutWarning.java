@@ -27,11 +27,21 @@ public final class TakeOutWarning extends Screen {
 		super(Txt.t("take_out_warning.title", "WARNING!!"));
 	}
 
+	/** (1.33.3) In the air with more than three blocks under you, on nothing that holds you: without the nanites you'd fall. */
+	private static boolean highUp(final net.minecraft.client.player.LocalPlayer player) {
+		return !player.onGround() && !player.getAbilities().flying && !player.isInWater() && !player.isPassenger()
+			&& player.level().noCollision(player, player.getBoundingBox().expandTowards(0.0, -3.2, 0.0));
+	}
+
 	/**
 	 * Taking your nanites out (the power wheel, the powers screen): straight away when everything fits or stays with them
 	 * anyway, otherwise asked first.
 	 */
 	public static void takeOut(final Minecraft minecraft) {
+		if (minecraft.player != null && highUp(minecraft.player)) {
+			NanoInput.label(Txt.s("wheel.why_not.land", "Land first: it needs the ground"));
+			return;
+		}
 		if (minecraft.player != null && Inside.wontFit(minecraft.player)) {
 			minecraft.gui.setScreen(new TakeOutWarning());
 			return;

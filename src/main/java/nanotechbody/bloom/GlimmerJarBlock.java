@@ -75,6 +75,10 @@ public class GlimmerJarBlock extends LanternBlock {
 
 	@Override
 	protected InteractionResult useWithoutItem(final BlockState state, final Level level, final BlockPos pos, final Player player, final BlockHitResult hit) {
+		if (!player.getMainHandItem().isEmpty()) {
+			return InteractionResult.PASS; // (1.33.3) holding a block, you're putting it next to the jar
+		}
+
 		if (level instanceof ServerLevel server) {
 			final Glimmer glimmer = BloomMobs.GLIMMER.create(server, EntitySpawnReason.TRIGGERED);
 			if (glimmer != null) {

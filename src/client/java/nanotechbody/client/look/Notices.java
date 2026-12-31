@@ -53,7 +53,7 @@ public final class Notices {
 			final List<Piece[]> how = new ArrayList<>();
 			how.add(new Piece[] {new Piece(minecraft.options.keyUse.getTranslatedKeyMessage().getString() + "  ", KEY),
 				new Piece(Txt.s("notice.nanites.right_click", "take the nanites in"), TEXT)});
-			how.add(new Piece[] {new Piece(Txt.s("notice.nanites.after", "Then hold %s for the power wheel", NanoInput.WHEEL_KEY.getTranslatedKeyMessage().getString()),
+			how.add(new Piece[] {new Piece(Txt.s("notice.nanites.after", "Then hold %s for the power wheel", NanoInput.keyName(NanoInput.WHEEL_KEY)),
 				TEXT)});
 			return new Notice(Txt.s("notice.nanites.title", "Nanites"), how);
 		}
@@ -74,7 +74,7 @@ public final class Notices {
 			NanoSettings.markShown(NanoSettings.Once.SEED_NANITES);
 			show(Txt.s("notice.seed.title", "Seed Nanites"), List.of(
 				new Piece[] {new Piece(Txt.s("notice.seed.craft", "Craft more: a copper ingot, iron nuggets and redstone."), TEXT)},
-				new Piece[] {new Piece(Txt.s("notice.seed.what", "Press %s to see what they make.", NanoInput.MENU_KEY.getTranslatedKeyMessage().getString()), KEY)}),
+				new Piece[] {new Piece(Txt.s("notice.seed.what", "Press %s to see what they make.", NanoInput.keyName(NanoInput.MENU_KEY)), KEY)}),
 				10.0F);
 		} else if (!NanoSettings.shown(NanoSettings.Once.COPPER) && !NanoAttachments.get(player).absorbed()
 			&& player.getInventory().contains(stack -> stack.is(Items.COPPER_INGOT) || stack.is(Items.RAW_COPPER))) {
@@ -82,7 +82,7 @@ public final class Notices {
 			NanoSettings.markShown(NanoSettings.Once.COPPER);
 			show(Txt.s("notice.copper.title", "Copper"), List.of(
 				new Piece[] {new Piece(Txt.s("notice.copper.makes", "Copper, iron nuggets and redstone make Seed Nanites."), TEXT)},
-				new Piece[] {new Piece(Txt.s("notice.copper.what", "Press %s to see what they're for.", NanoInput.MENU_KEY.getTranslatedKeyMessage().getString()), KEY)}),
+				new Piece[] {new Piece(Txt.s("notice.copper.what", "Press %s to see what they're for.", NanoInput.keyName(NanoInput.MENU_KEY)), KEY)}),
 				8.0F);
 		}
 	}
@@ -95,7 +95,7 @@ public final class Notices {
 		NanoSettings.markShown(NanoSettings.Once.PULL);
 		show(Txt.s("notice.pull.title", "Drops come to you"), List.of(
 			new Piece[] {new Piece(Txt.s("notice.pull.what", "Drops within 3 blocks that you can see come to you along a thread."), TEXT)},
-			new Piece[] {new Piece(Txt.s("notice.pull.off", "Switch it off on the powers screen (%s).", NanoInput.MENU_KEY.getTranslatedKeyMessage().getString()), KEY)}),
+			new Piece[] {new Piece(Txt.s("notice.pull.off", "Switch it off on the powers screen (%s).", NanoInput.keyName(NanoInput.MENU_KEY)), KEY)}),
 			8.0F);
 	}
 

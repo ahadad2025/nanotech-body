@@ -1,5 +1,7 @@
 package nanotechbody.client.look;
 
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -123,7 +125,7 @@ public final class ControlHints {
 	}
 
 	private static String key(final KeyMapping mapping) {
-		return mapping.getTranslatedKeyMessage().getString();
+		return NanoInput.keyName(mapping);
 	}
 
 	/**
@@ -609,27 +611,47 @@ public final class ControlHints {
 	}
 
 	/** A one-time note, in the same kind of box as the hints: its title, then its lines (each in its pieces' colors). */
-	private static void drawNotice(final GuiGraphicsExtractor graphics, final Font font, final Notices.Notice notice, final int y) {
-		int width = font.width(notice.title());
-		for (Notices.Piece[] line : notice.lines()) {
-			int wide = 0;
-			for (Notices.Piece piece : line) {
-				wide += font.width(piece.text());
-			}
-			width = Math.max(width, wide);
+	private static int drawNotice(final GuiGraphicsExtractor graphics, final Font font, final Notices.Notice notice, final boolean suited) {
+		final int screen = graphics.guiWidth();
+		List<FormattedCharSequence> rows = noticeRows(font, notice, room(screen));
+		int width = widest(font, notice.title(), rows);
+		int y = top(suited, width, graphics);
+		if (9 + width > screen / 2 - 10 && y + 11 + rows.size() * 10 > graphics.guiHeight() / 2 - 10) {
+			// (1.33.3) it would cover the crosshair: beside it, then
+			rows = noticeRows(font, notice, screen / 2 - 22);
+			width = widest(font, notice.title(), rows);
+			y = top(suited, width, graphics);
 		}
-		final int x = 6;
-		graphics.fill(x - 3, y - 3, x + width + 3, y + 11 + notice.lines().size() * 10, 0x90000000);
+		final int x = Corner.x(screen, width);
+		reach = 9 + width;
+		graphics.fill(x - 3, y - 3, x + width + 3, y + 11 + rows.size() * 10, 0x90000000);
 		graphics.text(font, notice.title(), x, y, TITLE, true);
-		int row = y + 12;
-		for (Notices.Piece[] line : notice.lines()) {
-			int at = x;
-			for (Notices.Piece piece : line) {
-				graphics.text(font, piece.text(), at, row, piece.color(), true);
-				at += font.width(piece.text());
-			}
-			row += 10;
+		int at = y + 12;
+		for (FormattedCharSequence row : rows) {
+			graphics.text(font, row, x, at, -1, true);
+			at += 10;
 		}
+		return y + 11 + rows.size() * 10;
+	}
+
+	private static int widest(final Font font, final String title, final List<FormattedCharSequence> rows) {
+		int width = font.width(title);
+		for (FormattedCharSequence row : rows) {
+			width = Math.max(width, font.width(row));
+		}
+		return width;
+	}
+
+	private static List<FormattedCharSequence> noticeRows(final Font font, final Notices.Notice notice, final int room) {
+		final List<FormattedCharSequence> rows = new ArrayList<>();
+		for (Notices.Piece[] line : notice.lines()) {
+			final net.minecraft.network.chat.MutableComponent words = Component.empty();
+			for (Notices.Piece piece : line) {
+				words.append(Component.literal(piece.text()).withStyle(style -> style.withColor(piece.color() & 0xFFFFFF)));
+			}
+			rows.addAll(font.split(words, room));
+		}
+		return rows;
 	}
 
 	/** The hint box as text, for the tests: "title: keys does; keys does" (empty: none). */
@@ -652,7 +674,60 @@ public final class ControlHints {
 		return lines.isEmpty() ? "nothing" : text.toString();
 	}
 
+	/** (1.33.3) Where the boxes in this corner end (0: there are none): the suit's numbers go under them, not through them. */
+	static int below;
+	/** (1.33.3) How far into the screen the box in this corner comes, from its side (0: there's none). */
+	static int reach;
+	/** (1.33.3) Where a box in the corner starts: at the top, or below the boss bars if it's wide enough to reach them. */
+	private static int top(final boolean suited, final int width, final GuiGraphicsExtractor graphics) {
+		final int y = Math.max(suited ? 30 : 6, Corner.under());
+		final int end = SuitHud.bossEnd(graphics.guiHeight());
+		return end == 0 || 9 + width < graphics.guiWidth() / 2 - 95 ? y : Math.max(y, end + 7);
+	}
+
+	/** (1.33.3) No row gets wider than this (or than the left half of a big screen): longer ones, as some languages have them, go on two. */
+	static final int WIDEST = 236;
+
+	static int room(final int wide) {
+		return Math.max(WIDEST, wide / 2 - 19);
+	}
+
+	/**
+	 * (1.33.3) The list's rows as they're drawn. A box so wide that it reaches the crosshair ends above it: left out are the lines every
+	 * shape has (the power wheel's, the last one, stays).
+	 */
+	private static List<FormattedCharSequence> rows(final Font font, final StringBuilder title, final List<Line> lines, final int wide, final int tall, final int y) {
+		final int above = (tall / 2 - 12 - y - 11) / 10;
+		// (too low to end above the crosshair: narrow enough to go down beside it)
+		final boolean beside = above < WITH_STEPS;
+		final int room = beside ? wide / 2 - 22 : room(wide);
+		final List<List<FormattedCharSequence>> all = new ArrayList<>();
+		int width = font.width(title.toString());
+		int many = 0;
+		for (Line line : lines) {
+			final List<FormattedCharSequence> one = font.split(Component.literal(line.keys()).withStyle(style -> style.withColor(0xFFFFFF))
+				.append(Component.literal("  " + line.does()).withStyle(style -> style.withColor(0xB8C4CC))), room);
+			for (FormattedCharSequence row : one) {
+				width = Math.max(width, font.width(row));
+			}
+			all.add(one);
+			many += one.size();
+		}
+		final int most = Math.max(WITH_STEPS, beside ? (tall - 64 - y - 11) / 10 : above);
+		while ((beside || 9 + width > wide / 2 - 10) && many > most && all.size() > 2) {
+			many -= all.remove(all.size() - 2).size();
+		}
+		final List<FormattedCharSequence> rows = new ArrayList<>();
+		all.forEach(rows::addAll);
+		return rows;
+	}
+
+	/** So many rows while the first steps are up: this form's own keys. The rest comes back once you've done those. */
+	private static final int WITH_STEPS = 4;
+
 	private static void draw(final GuiGraphicsExtractor graphics, final DeltaTracker delta) {
+		below = 0;
+		reach = 0;
 		if (!SentryView.draw(graphics)) {
 			Minecraft minecraft = Minecraft.getInstance();
 			LocalPlayer player = minecraft.player;
@@ -665,31 +740,46 @@ public final class ControlHints {
 					NanoState state = NanoAttachments.get(player);
 					Notices.Notice notice = Notices.current(minecraft);
 					if (notice != null) {
-						drawNotice(graphics, minecraft.font, notice, state.suited() ? 30 : 6);
+						below = drawNotice(graphics, minecraft.font, notice, state.suited());
 					} else if (!state.absorbed()) {
 						if (NanoAdvancements.done("root") && !NanoInput.MENU_KEY.isUnbound() && !carriesNanites(player)) {
 							String goal = Txt.s("hint.goal_nanites", "Your goal: craft Nanites (press %s)", new Object[]{key(NanoInput.MENU_KEY)});
-							int y = 6;
-							graphics.fill(3, 3, 6 + minecraft.font.width(goal) + 3, 16, 1879048192);
-							graphics.text(minecraft.font, goal, 6, 6, -8394497, true);
+							final int wide = minecraft.font.width(goal);
+							final int x = Corner.x(graphics.guiWidth(), wide);
+							final int y = top(false, wide, graphics);
+							graphics.fill(x - 3, y - 3, x + wide + 3, y + 10, 1879048192);
+							graphics.text(minecraft.font, goal, x, y, -8394497, true);
 						}
 					} else if (state.feature(1L)) {
 						StringBuilder title = new StringBuilder();
 						List<ControlHints.Line> lines = lines(player, state, minecraft.options, title);
+						if (lines.size() > WITH_STEPS && FirstSteps.showing()) {
+							lines = lines.subList(0, WITH_STEPS);
+						}
 						Font font = minecraft.font;
 						if (lines.isEmpty()) {
 							shownBefore = "";
-							FirstSteps.draw(graphics, font, state.suited() ? 30 : 6);
+							final int from = top(state.suited(), WIDEST, graphics);
+							final int tall = FirstSteps.draw(graphics, font, from);
+							below = tall == 0 ? 0 : from + tall;
 						} else {
-							int width = font.width(title.toString());
-
-							for (ControlHints.Line line : lines) {
-								width = Math.max(width, font.width(line.keys() + "  " + line.does()));
-							}
-
-							int x = 6;
 							int y = state.suited() ? 30 : 6;
-							int height = 11 + lines.size() * 10;
+							List<FormattedCharSequence> rows = rows(font, title, lines, graphics.guiWidth(), graphics.guiHeight(), y);
+							int width = font.width(title.toString());
+							for (FormattedCharSequence part : rows) {
+								width = Math.max(width, font.width(part));
+							}
+							final int under = top(state.suited(), width, graphics);
+							if (under != y) {
+								// (boss bars are up)
+								y = under;
+								rows = rows(font, title, lines, graphics.guiWidth(), graphics.guiHeight(), y);
+								width = font.width(title.toString());
+								for (FormattedCharSequence part : rows) {
+									width = Math.max(width, font.width(part));
+								}
+							}
+							int height = 11 + rows.size() * 10;
 							String said = title + lines.toString();
 							if (!said.equals(shownBefore)) {
 								shownBefore = said;
@@ -698,17 +788,17 @@ public final class ControlHints {
 
 							float age = (float)(System.currentTimeMillis() - shownSince) / 1000.0F;
 							float seen = age < 8.0F ? 1.0F : Math.max(0.6F, 1.0F - (age - 8.0F) / 2.0F);
-							graphics.fill(3, y - 3, 6 + width + 3, y + height, (int)(88.0F * seen) << 24);
-							graphics.text(font, title.toString(), 6, y, faded(-8394497, seen), true);
+							final int x = Corner.x(graphics.guiWidth(), width);
+							reach = 9 + width;
+							graphics.fill(x - 3, y - 3, x + width + 3, y + height, (int)(88.0F * seen) << 24);
+							graphics.text(font, title.toString(), x, y, faded(-8394497, seen), true);
 							int row = y + 12;
-
-							for (ControlHints.Line line : lines) {
-								graphics.text(font, line.keys(), 6, row, faded(-1, seen), true);
-								graphics.text(font, line.does(), 6 + font.width(line.keys() + "  "), row, faded(-4668212, seen), true);
+							for (FormattedCharSequence part : rows) {
+								graphics.text(font, part, x, row, faded(-1, seen), true);
 								row += 10;
 							}
-
-							FirstSteps.draw(graphics, font, y + height + 6);
+							final int tall = FirstSteps.draw(graphics, font, y + height + 6);
+							below = tall == 0 ? y + height : y + height + 6 + tall;
 						}
 					}
 				}

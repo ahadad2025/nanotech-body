@@ -178,6 +178,39 @@ public final class ClimbRules {
 		return !player.level().noCollision(player, new AABB(minX, floor + above, minZ, maxX, floor + above + 0.4, maxZ));
 	}
 
+	/**
+	 * (1.33.3) Is there a way in under this wall, right in front of you: a doorway, a gate, a cave's mouth? Running and jumping
+	 * into a house, your head meets the wall above the door; that isn't a wall to climb, you're on your way in.
+	 */
+	public static boolean wayIn(final Player player, final Wall wall) {
+		final AABB box = player.getBoundingBox();
+		double floor = Double.NaN;
+		for (VoxelShape shape : player.level().getBlockCollisions(player, new AABB(box.minX, box.minY - 1.6, box.minZ, box.maxX, box.minY + 1.0E-3, box.maxZ))) {
+			final double top = shape.max(Axis.Y);
+			if (top <= box.minY + 1.0E-3 && !(top <= floor)) {
+				floor = top;
+			}
+		}
+		if (Double.isNaN(floor)) {
+			return false; // (no ground a jump below you: you came from somewhere else)
+		}
+		// as wide and as high as you are, from the ground up, and a good step deep; a little to the side is fine too
+		final double half = (wall.dx() == 0 ? box.getXsize() : box.getZsize()) * 0.5 - 0.02;
+		final double middle = wall.dx() == 0 ? (box.minX + box.maxX) * 0.5 : (box.minZ + box.maxZ) * 0.5;
+		final double near = wall.surface() + (wall.dx() + wall.dz()) * 0.02;
+		final double far = wall.surface() + (wall.dx() + wall.dz()) * 0.7;
+		for (int side = -1; side <= 1; side++) {
+			final double at = middle + side * 0.35;
+			final AABB in = wall.dx() == 0
+				? new AABB(at - half, floor + 0.02, Math.min(near, far), at + half, floor + box.getYsize() - 0.05, Math.max(near, far))
+				: new AABB(Math.min(near, far), floor + 0.02, at - half, Math.max(near, far), floor + box.getYsize() - 0.05, at + half);
+			if (player.level().noCollision(player, in)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** Is the wall still there at the player's upper body? (If not, they're at the top and can pull themselves over.) */
 	public static boolean wallAtChest(final Player player, final Wall wall) {
 		final AABB box = player.getBoundingBox();

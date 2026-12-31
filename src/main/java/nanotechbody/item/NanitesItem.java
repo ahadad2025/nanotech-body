@@ -61,6 +61,8 @@ public class NanitesItem extends Item {
 				+ " pause menu) to see your powers, how to use each one, and switch them on or off. /nano help lists them in chat.",
 				Component.keybind("key.nanotechbody.wheel"), Component.keybind("key.nanotechbody.menu"))
 				.withStyle(ChatFormatting.AQUA));
+			serverPlayer.sendSystemMessage(Txt.t("nanites_item.out_again", "Want them out again? The power wheel has \u201c%s\u201d.",
+				Txt.t("wheel.take_out", "Take nanites out")).withStyle(ChatFormatting.AQUA)); // (1.33.3)
 			if (nanotechbody.form.EnergyRules.fair(serverPlayer)) {
 				serverPlayer.sendSystemMessage(Txt.t("nanites_item.energy_tip", "In survival your powers run on nanite energy (the bar over your hunger): it refills when you stop and stand on something, and slowly while you glide.").withStyle(ChatFormatting.AQUA));
 			}

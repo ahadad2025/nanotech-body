@@ -38,6 +38,21 @@ public class MedicalNanitesItem extends Item {
 		super(properties);
 	}
 
+	/** (1.33.3) Nothing wrong with you: it isn't used up for nothing. */
+	@Override
+	public net.minecraft.world.InteractionResult use(final Level level, final net.minecraft.world.entity.player.Player player, final net.minecraft.world.InteractionHand hand) {
+		if (player.getHealth() >= player.getMaxHealth() && !nanotechbody.form.NanoAttachments.get(player).chilled()
+			&& player.getActiveEffects().stream().noneMatch(effect -> effect.getEffect().value().getCategory() == MobEffectCategory.HARMFUL)) {
+			if (!level.isClientSide()) {
+				player.sendOverlayMessage(Txt.t("medical_nanites.nothing", "Nothing to heal: you're in perfect shape"));
+			}
+
+			return net.minecraft.world.InteractionResult.FAIL;
+		}
+
+		return super.use(level, player, hand);
+	}
+
 	@Override
 	public ItemStack finishUsingItem(final ItemStack stack, final Level level, final LivingEntity entity) {
 		if (level instanceof ServerLevel server) {

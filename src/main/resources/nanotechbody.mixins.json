@@ -45,6 +45,7 @@
 		"NaniteEnchantingMixin",
 		"NaniteMobTickMixin",
 		"NaniteNameMixin",
+		"DisguiseMixin",
 		"NaniteSkeletonMixin",
 		"NaniteSpawnMixin",
 		"NaniteTradeMixin",
