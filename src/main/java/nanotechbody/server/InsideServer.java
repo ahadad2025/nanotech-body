@@ -176,6 +176,11 @@ public final class InsideServer {
 
 	// ------------------------------------------------------------------ out, one at a time
 
+	/** Is it a tool or a sword, which the nanite hand copies from your bag as well? */
+	private static boolean isDug(final InsideKind kind) {
+		return kind == InsideKind.PICKAXE || kind == InsideKind.AXE || kind == InsideKind.SHOVEL || kind == InsideKind.HOE || kind == InsideKind.SWORD;
+	}
+
 	/** From the Inside you page: this one out, into your hand if it's empty, or your inventory. */
 	public static void takeOut(final ServerPlayer player, final InsideKind kind) {
 		if (player.isSpectator() || !NanoAttachments.get(player).absorbed()) {
@@ -198,7 +203,9 @@ public final class InsideServer {
 			return;
 		}
 		Inside.set(player, inside.with(kind, ItemStack.EMPTY));
-		player.sendOverlayMessage(Txt.t("inside.took_out", "Took out %s", stack.getHoverName()));
+		player.sendOverlayMessage((nanotechbody.form.EnergyRules.fair(player) && isDug(kind) && !SuitEnchants.of(stack).isEmpty()
+			? Txt.t("inside.took_out_copied", "Took out %s (your hand still copies it while you carry it)", stack.getHoverName())
+			: Txt.t("inside.took_out", "Took out %s", stack.getHoverName())));
 		fx(player, ItemStack.EMPTY, stack, false, toHand);
 	}
 

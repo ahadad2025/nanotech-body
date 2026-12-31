@@ -276,12 +276,18 @@ public final class SuitEnchants {
 
 	/** The same, leaving out what one of them (the one being used right now) lends: its own count already. */
 	public static ItemEnchantments lent(final Player player, final Part part, final @Nullable ItemStack except) {
+		return lent(player, part, except, true);
+	}
+
+	/** The same; {@code silk} false: as if there was no Silk Touch anywhere (what it kept away counts again). */
+	private static ItemEnchantments lent(final Player player, final Part part, final @Nullable ItemStack except, final boolean silk) {
 		final Inside inside = Inside.of(player);
 		if (inside.isEmpty() || !NanoAttachments.get(player).absorbed()) {
 			return ItemEnchantments.EMPTY;
 		}
 		final ItemEnchantments suit = of(player);
 		final List<Holder<Enchantment>> off = off(player);
+		final List<Holder<Enchantment>> toolOff = part == Part.HANDS ? toolOff(player) : List.of();
 		final ItemEnchantments.Mutable lent = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
 		for (ItemStack stack : inside.nonEmpty()) {
 			if (stack == except) {
@@ -289,12 +295,12 @@ public final class SuitEnchants {
 			}
 			for (Object2IntMap.Entry<Holder<Enchantment>> entry : of(stack).entrySet()) {
 				final Holder<Enchantment> enchantment = entry.getKey();
-				if (part(enchantment) != part || contains(off, enchantment)) {
+				if (part(enchantment) != part || contains(off, enchantment) || contains(toolOff, enchantment) || !silk && silky(enchantment)) {
 					continue;
 				}
 				boolean clashes = false;
 				for (Holder<Enchantment> mine : suit.keySet()) {
-					clashes |= !contains(off, mine) && clash(mine, enchantment);
+					clashes |= !contains(off, mine) && (silk || !silky(mine)) && clash(mine, enchantment);
 				}
 				for (Holder<Enchantment> already : lent.keySet()) {
 					clashes |= clash(already, enchantment);
@@ -535,21 +541,140 @@ public final class SuitEnchants {
 		if (!sword.isEmpty()) {
 			hand.setDamageValue(0); // a copy: it never breaks mid-hit
 		}
-		if (!suit.isEmpty() || !lent.isEmpty()) {
-			hand.set(DataComponents.ENCHANTMENTS, onTop(under(of(hand), lent), suit));
-		}
+		hand.set(DataComponents.ENCHANTMENTS, onTop(under(brings(player, hand), lent), suit));
 		return hand;
 	}
 
 	/** A tool the hand copies, with the hand enchantments switched on, on top (or a handful of nanites if it copies none). */
 	public static ItemStack onHand(final Player player, final @Nullable ItemStack tool) {
-		final ItemEnchantments suit = ownActive(player, Part.HANDS);
-		final ItemEnchantments lent = lent(player, Part.HANDS);
+		return onHand(player, tool, true);
+	}
+
+	/** The same; {@code silk} false: without Silk Touch, the tool's own, the suit's or a lent one (the Heat Coil goes first: see HeatHand). */
+	public static ItemStack onHand(final Player player, final @Nullable ItemStack tool, final boolean silk) {
+		final ItemEnchantments suit = silk ? ownActive(player, Part.HANDS) : loose(ownActive(player, Part.HANDS));
+		final ItemEnchantments lent = lent(player, Part.HANDS, null, silk);
 		final ItemStack hand = tool != null ? tool.copy() : new ItemStack(NanoItems.NANITES);
-		if (!suit.isEmpty() || !lent.isEmpty()) {
-			hand.set(DataComponents.ENCHANTMENTS, onTop(under(of(hand), lent), suit));
-		}
+		final ItemEnchantments own = silk ? brings(player, hand) : loose(brings(player, hand));
+		hand.set(DataComponents.ENCHANTMENTS, onTop(under(own, lent), suit));
 		return hand;
+	}
+
+	/**
+	 * (1.33.4) The enchantments of your tools that you've switched off for your hand, on the power wheel's Hands page: a tool
+	 * inside you lends them, and one you carry has them too when the hand copies it, so taking it out wouldn't stop them.
+	 */
+	public static List<Holder<Enchantment>> toolOff(final Player player) {
+		final List<Holder<Enchantment>> off = player.getAttached(NanoAttachments.TOOL_OFF);
+		return off != null ? off : List.of();
+	}
+
+	/** Is this one of your tools' enchantments switched off for your hand? */
+	public static boolean isToolOff(final Player player, final Holder<Enchantment> enchantment) {
+		return contains(toolOff(player), enchantment);
+	}
+
+	/** Have you switched your tools' Efficiency off? */
+	public static boolean slow(final Player player) {
+		for (Holder<Enchantment> one : toolOff(player)) {
+			if (one.is(Enchantments.EFFICIENCY)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Switches one that your tools bring off for your hand, or back on: false if none brings it. */
+	public static boolean switchTool(final Player player, final Holder<Enchantment> enchantment, final boolean on) {
+		final List<Holder<Enchantment>> off = new ArrayList<>(toolOff(player));
+		if (on ? !contains(off, enchantment) : contains(off, enchantment) || part(enchantment) != Part.HANDS || from(player, enchantment).isEmpty()) {
+			return false;
+		}
+		if (on) {
+			off.removeIf(one -> same((Holder<Enchantment>) one, enchantment));
+		} else {
+			off.add(enchantment);
+		}
+		if (off.isEmpty()) {
+			player.removeAttached(NanoAttachments.TOOL_OFF);
+		} else {
+			player.setAttached(NanoAttachments.TOOL_OFF, List.copyOf(off));
+		}
+		return true;
+	}
+
+	/** Which of your tools brings this one to your hand: one inside you, or else (what decides what a block gives) one you carry that the hand copies; EMPTY if none. */
+	public static ItemStack from(final Player player, final Holder<Enchantment> enchantment) {
+		final ItemStack inside = lender(player, enchantment);
+		if (inside.isEmpty() && (silky(enchantment) || enchantment.is(Enchantments.FORTUNE))) {
+			for (ItemStack tool : NanoTools.copied(player)) {
+				if (of(tool).getLevel(enchantment) > 0) {
+					return tool;
+				}
+			}
+		}
+		return inside;
+	}
+
+	/** What the wheel's Hands page lists besides the suit's own and what's lent: what your tools have that's switched off, and Silk Touch and Fortune of the ones you carry. */
+	public static List<Holder<Enchantment>> alsoOnHand(final Player player) {
+		final List<Holder<Enchantment>> all = new ArrayList<>();
+		final ItemEnchantments suit = of(player);
+		for (Holder<Enchantment> one : toolOff(player)) {
+			if (suit.getLevel(one) <= 0 && !from(player, one).isEmpty()) {
+				all.add(one);
+			}
+		}
+		final ItemEnchantments lent = lent(player, Part.HANDS);
+		for (ItemStack tool : NanoTools.copied(player)) {
+			for (Holder<Enchantment> one : of(tool).keySet()) {
+				if ((silky(one) || one.is(Enchantments.FORTUNE)) && suit.getLevel(one) <= 0 && lent.getLevel(one) <= 0 && !contains(all, one)) {
+					boolean beaten = false;
+					for (Holder<Enchantment> mine : ownActive(player, Part.HANDS).keySet()) {
+						beaten |= clash(mine, one);
+					}
+					if (!beaten) {
+						all.add(one);
+					}
+				}
+			}
+		}
+		return all;
+	}
+
+	/** What a tool the hand copies brings itself: all it has, but what's switched off (its Silk Touch too when the suit's own is off). */
+	public static ItemEnchantments brings(final Player player, final ItemStack tool) {
+		final ItemEnchantments own = of(tool);
+		if (own.isEmpty()) {
+			return own;
+		}
+		final List<Holder<Enchantment>> off = toolOff(player);
+		final List<Holder<Enchantment>> suitOff = off(player);
+		final ItemEnchantments.Mutable rest = new ItemEnchantments.Mutable(own);
+		rest.removeIf(one -> contains(off, (Holder<Enchantment>) one) || silky((Holder<Enchantment>) one) && contains(suitOff, (Holder<Enchantment>) one));
+		return rest.toImmutable();
+	}
+
+	/** Is this Silk Touch? */
+	private static boolean silky(final Holder<Enchantment> enchantment) {
+		return enchantment.is(Enchantments.SILK_TOUCH);
+	}
+
+	/** Has this got Silk Touch? */
+	public static boolean silky(final ItemStack stack) {
+		for (Holder<Enchantment> one : of(stack).keySet()) {
+			if (silky(one)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** These without Silk Touch. */
+	private static ItemEnchantments loose(final ItemEnchantments all) {
+		final ItemEnchantments.Mutable rest = new ItemEnchantments.Mutable(all);
+		rest.removeIf(one -> silky(one));
+		return rest.toImmutable();
 	}
 
 	/**

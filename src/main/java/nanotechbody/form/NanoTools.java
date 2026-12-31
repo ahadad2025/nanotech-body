@@ -111,7 +111,7 @@ public final class NanoTools {
 			final float speed = stoneSpeed(state);
 			return speed > 1.0F ? speed + suit : speed;
 		}
-		return tool.getDestroySpeed(state) + Math.max(efficiency(tool), suit);
+		return tool.getDestroySpeed(state) + Math.max(SuitEnchants.slow(player) ? 0.0F : efficiency(tool), suit);
 	}
 
 	/** Does the hand get this block's drops for this player? */
@@ -123,6 +123,32 @@ public final class NanoTools {
 		return stoneDrops(state) || !tool.isEmpty() && tool.isCorrectToolForDrops(state);
 	}
 
+	/** One block for each kind of tool: pickaxe, axe, shovel, hoe. */
+	private static final net.minecraft.world.level.block.Block[] KINDS = {net.minecraft.world.level.block.Blocks.STONE, net.minecraft.world.level.block.Blocks.OAK_LOG,
+		net.minecraft.world.level.block.Blocks.DIRT, net.minecraft.world.level.block.Blocks.HAY_BLOCK};
+
+	/** (1.33.4) The tools you carry that the hand copies, the best of each kind (not the ones inside your nanites; none where tools needn't be earned). */
+	public static java.util.List<ItemStack> copied(final Player player) {
+		final java.util.List<ItemStack> list = new java.util.ArrayList<>();
+		if (EnergyRules.fair(player)) {
+			final java.util.List<ItemStack> inside = Inside.of(player).items();
+			for (net.minecraft.world.level.block.Block kind : KINDS) {
+				final ItemStack tool = carriedTool(player, kind.defaultBlockState());
+				boolean known = tool.isEmpty();
+				for (ItemStack one : inside) {
+					known |= one == tool;
+				}
+				for (ItemStack one : list) {
+					known |= one == tool;
+				}
+				if (!known) {
+					list.add(tool);
+				}
+			}
+		}
+		return list;
+	}
+
 	/**
 	 * Where tools have to be earned: the tool you carry that the hand copies for this block, the best one for the
 	 * job (EMPTY when nothing you carry beats the nanites' own stone-level tools). A tool that gets the block's drops
@@ -130,6 +156,7 @@ public final class NanoTools {
 	 * your hotbar. One about to break isn't picked: the hand never uses up a tool's last bit of wear.
 	 */
 	public static ItemStack carriedTool(final Player player, final BlockState state) {
+		final boolean slow = SuitEnchants.slow(player);
 		ItemStack best = ItemStack.EMPTY;
 		float bestSpeed = stoneSpeed(state);
 		boolean bestDrops = stoneDrops(state);
@@ -142,7 +169,7 @@ public final class NanoTools {
 			if (raw <= 1.0F) {
 				continue; // not a tool for this
 			}
-			final float speed = raw + efficiency(stack);
+			final float speed = raw + (slow ? 0.0F : efficiency(stack));
 			final boolean drops = !state.requiresCorrectToolForDrops() || stack.isCorrectToolForDrops(state);
 			if (drops && !bestDrops || drops == bestDrops && speed > bestSpeed) {
 				best = stack;

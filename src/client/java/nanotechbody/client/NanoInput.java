@@ -638,6 +638,10 @@ public final class NanoInput {
 						jumpClicked = true;
 					}
 
+					if (jumpClicked && !jumpDown && !jumpWasDown) {
+						quickTapWings(player);
+					}
+
 					if (!jumpWasDown && (jumpDown || jumpClicked)) {
 						if (WaterRules.pulling(player)) {
 							lastJumpTap = -100;
@@ -1721,6 +1725,21 @@ public final class NanoInput {
 			case PLATFORM -> Txt.s("form.platform", "Building platform");
 			case BLOCK, SAY, MOB -> null; // (the world says what you've become)
 		};
+	}
+
+	/**
+	 * A tap of jump that was over before the game looked at the key again (it looks 20 times a second): the game never saw it,
+	 * so the wings stayed shut. They open for it now, wherever a longer press would have opened them.
+	 */
+	private static void quickTapWings(final LocalPlayer player) {
+		if (player.onGround() || player.getAbilities().flying || player.isFallFlying() || player.isSpectator() || FormRules.hasRealGlider(player)
+			|| grappleHolding(player) || WaterRules.pulling(player)) {
+			return;
+		}
+		if (player.tryToStartFallFlying()) {
+			player.connection.send(new net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket(player,
+				net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
+		}
 	}
 
 	/**

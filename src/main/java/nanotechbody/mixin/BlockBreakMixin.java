@@ -61,11 +61,11 @@ public abstract class BlockBreakMixin {
 		final ItemStack tool = this.nanotech$copied(destroyedWith, state);
 		// the suit's hand enchantments on top (Fortune, Silk Touch): on the copied tool, or on the nanites' own
 		if (destroyedWith.isEmpty() && this.player.getMainHandItem().isEmpty() && NanoTools.active(this.player)
-			&& !nanotechbody.form.SuitEnchants.active(this.player, nanotechbody.form.SuitEnchants.Part.HANDS).isEmpty()) {
-			original.call(block, level, owner, pos, state, blockEntity, nanotechbody.form.SuitEnchants.onHand(this.player, tool));
+			&& (tool != null || !nanotechbody.form.SuitEnchants.active(this.player, nanotechbody.form.SuitEnchants.Part.HANDS).isEmpty())) {
+			original.call(block, level, owner, pos, state, blockEntity, this.nanotech$coil(level, pos, state, blockEntity, nanotechbody.form.SuitEnchants.onHand(this.player, tool), tool));
 			return;
 		}
-		original.call(block, level, owner, pos, state, blockEntity, tool != null ? tool.copy() : destroyedWith);
+		original.call(block, level, owner, pos, state, blockEntity, tool != null ? this.nanotech$coil(level, pos, state, blockEntity, tool.copy(), tool) : destroyedWith);
 	}
 
 	/**
@@ -80,6 +80,13 @@ public abstract class BlockBreakMixin {
 	@Inject(method = "destroyBlock", at = @At("RETURN"))
 	private void nanotech$caughtDrops(final BlockPos pos, final CallbackInfoReturnable<Boolean> cir) {
 		nanotechbody.server.DropGrab.end();
+	}
+
+	/** (with a Heat Coil inside, the coil goes before Silk Touch: see HeatHand) */
+	@Unique
+	private ItemStack nanotech$coil(final ServerLevel level, final BlockPos pos, final BlockState state, final @Nullable BlockEntity blockEntity,
+		final ItemStack with, final @Nullable ItemStack copied) {
+		return nanotechbody.burnt.HeatHand.first(this.player, level, pos, state, blockEntity, with, copied);
 	}
 
 	/** The tool the nano hand copied for this block, or null (something in hand, powers free, or no tool better than stone). */

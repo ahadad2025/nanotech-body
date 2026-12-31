@@ -235,6 +235,17 @@ public final class NanoAttachments {
 					AttachmentSyncPredicate.all())
 		);
 
+	/** (1.33.4) The enchantments of your tools (inside you, or carried for the hand to copy) that you've switched off for your hand: see SuitEnchants.toolOff. */
+	public static final AttachmentType<java.util.List<net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment>>> TOOL_OFF =
+		AttachmentRegistry.create(
+			Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "tool_enchantments_off"),
+			builder -> builder
+				.persistent(net.minecraft.world.item.enchantment.Enchantment.CODEC.listOf())
+				.copyOnDeath()
+				.syncWith(net.minecraft.world.item.enchantment.Enchantment.STREAM_CODEC.apply(net.minecraft.network.codec.ByteBufCodecs.list()),
+					AttachmentSyncPredicate.all())
+		);
+
 	/**
 	 * The suit's colors (see SuitColors), as its owner picked them on the powers screen: sent by their game on joining
 	 * and whenever they change, and synced to everyone so they all see the same suit. Not saved: it comes back on joining.
