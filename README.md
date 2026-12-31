@@ -2,7 +2,7 @@
 
 **Download:** the `.mcaddon` under [Releases](https://github.com/ahadad2025/nanotech-body/releases/latest), or on [CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/nanotech-body). The Java version is in the branches [`main`](https://github.com/ahadad2025/nanotech-body) (Minecraft 26.4) and [`mc26.3`](https://github.com/ahadad2025/nanotech-body/tree/mc26.3).
 
-**What's in this branch:** the add-on's own files, version 1.33.3. `behavior_pack` is what it does (the script is `behavior_pack/scripts/main.js`), `resource_pack` is how it looks and sounds. To pack them yourself, zip the two folders and name the zip `.mcaddon`.
+**What's in this branch:** the add-on's own files, version 1.33.4. `behavior_pack` is what it does (the script is `behavior_pack/scripts/main.js`), `resource_pack` is how it looks and sounds. To pack them yourself, zip the two folders and name the zip `.mcaddon`.
 
 **Your body becomes a cloud of tiny cubes, one for every pixel of your skin, and they reshape into whatever you need.**
 

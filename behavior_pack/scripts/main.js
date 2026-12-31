@@ -179,6 +179,7 @@ import { system as system71 } from "@minecraft/server";
 import { EntityDamageCause as EntityDamageCause17, GameMode as GameMode16, system as system74 } from "@minecraft/server";
 import { Player as Player82, system as system77 } from "@minecraft/server";
 import { ItemStack as ItemStack31, StructureSaveMode as StructureSaveMode3, world as world43 } from "@minecraft/server";
+import { BlockVolume as BlockVolumeC } from "@minecraft/server";
 import { Block as Block43, Container as Container8, Dimension as Dimension47, Entity as Entity51, Player as Player87, system as system82, world as world47 } from "@minecraft/server";
 import { system as system88, world as world50 } from "@minecraft/server";
 import { EntityComponentTypes as EntityComponentTypes36, ItemStack as ItemStack34, Player as Player88, system as system83, world as world48 } from "@minecraft/server";
@@ -567,12 +568,12 @@ var THRUST = {
   falling: 0.25,
   brake: 0.4
 }, SWARM = { speed: 0.33, fast: 0.6, climb: 0.26, follow: 0.14 }, BALL = {
-  /** on the ground: the keys' push, and the part of its speed it keeps with them held (just what the game does by itself with the air's drag at 1.45: physics.ts, DRAGS), which
+  /** on the ground: the keys' push, and the part of its speed it keeps with them held (just what the game does by itself with the air's drag at 1.55: physics.ts, DRAGS), which
    *  come to this fast; let go it coasts; crouching brakes; and what's faster than that it keeps nearly all of */
   push: 0.098,
-  keep: 1 - 0.09 * 1.45,
-  top: 0.751,
-  coast: 1 - 0.09 * 0.65,
+  keep: 1 - 0.09 * 1.55,
+  top: 0.7025,
+  coast: 1 - 0.09,
   brake: 0.72,
   fastKeep: 0.993,
   /** how far the keys turn a fast one in a tick */
@@ -590,7 +591,7 @@ var THRUST = {
   /** off a ceiling */
   ceiling: 0.4,
   /** jump on the ground; holding it as it lands: this much more each bounce, up to this fast */
-  hop: 0.62,
+  hop: 0.754,
   pump: 0.4,
   pumpTop: 2
 }, BOAT = { keep: 0.546, deep: 0.18 }, CLIMB = { up: 0.2, down: 0.24, side: 0.16, stick: 0.04, leapOut: 0.42, leapUp: 0.48 }, SLIPPERY = {
@@ -1737,12 +1738,31 @@ var usable = (player, kind) => {
 function enchOn(player, kind, name2) {
   return insideOf(player).k[kind]?.e?.find(([n]) => n === name2)?.[1] ?? 0;
 }
-function lent(player) {
-  let out2 = /* @__PURE__ */ new Map(), i = insideOf(player), has3 = all2(player);
+var toolOff = (player, name2) => (insideOf(player).no ?? []).includes(name2);
+function broughtBy(player, name2) {
+  let i = insideOf(player), from;
+  for (let kind of KINDS) {
+    let l = i.k[kind]?.e?.find(([n]) => n === name2)?.[1] ?? 0;
+    l > (from?.level ?? 0) && (from = { level: l, name: i.k[kind].n ?? name(unpack(i.k[kind])), inside: !0 });
+  }
+  if (!from && (name2 === "silk_touch" || name2 === "fortune") && fair(player))
+    for (let [kind] of DIGS) {
+      let t = best(player, kind), l = t.slot === void 0 ? 0 : of(t.ench, name2), item = l > 0 ? container2(player)?.getItem(t.slot) : void 0;
+      if (item)
+        return { level: l, name: name(item), inside: !1 };
+    }
+  return from;
+}
+function switchTool(player, name2) {
+  let i = insideOf(player), by2 = broughtBy(player, name2), on6 = toolOff(player, name2);
+  i.no = on6 ? i.no.filter((n) => n !== name2) : [...i.no ?? [], name2], keepInside(player), matchHand(player), say2(player, say(on6 ? "§d" : "§7", enchantName(name2, by2?.level ?? 1), "§r", J(on6 ? "suit.switched_on" : "suit.switched_off"))), sound(player, "nanotech.absorb_small", 0.3, (on6 ? 1 : 0.85) + Math.random() * 0.1);
+}
+function lent(player, silk = !0) {
+  let out2 = /* @__PURE__ */ new Map(), isOn3 = (o) => (silk || o !== "silk_touch") && isOn(player, o), i = insideOf(player), has3 = all2(player);
   for (let kind of KINDS)
     for (let [name2, level4] of i.k[kind]?.e ?? []) {
       let known10 = KNOWN[name2];
-      !known10 || known10.part === "armor" || has3.has(name2) && !isOn(player, name2) || (known10.clash ?? []).some((o) => isOn(player, o) || out2.has(o)) || level4 > (out2.get(name2)?.level ?? 0) && out2.set(name2, { level: level4, kind });
+      !known10 || !silk && name2 === "silk_touch" || known10.part === "hands" && toolOff(player, name2) || known10.part === "armor" || has3.has(name2) && !isOn(player, name2) || (known10.clash ?? []).some((o) => isOn3(o) || out2.has(o)) || level4 > (out2.get(name2)?.level ?? 0) && out2.set(name2, { level: level4, kind });
     }
   return out2;
 }
@@ -3017,12 +3037,38 @@ function room(player, at2, axis, sign, far) {
   }
   return least;
 }
+var hopOf = (high3) => 0.08 * (Math.sqrt(0.25 + 25 * high3) - 0.5), JAVA_KEEPS = 0.99, keeps2 = (v) => v < LONG ? AIR_KEEPS : 0.98;
+function asJavaFalls(v) {
+  let far = 0, fast = 0;
+  for (let n = 0; n < 300 && fast < v; n++)
+    far += fast, fast = (fast + 0.08) * keeps2(fast);
+  return javaFrom(far);
+}
+function javaFrom(far) {
+  let fast = 0;
+  for (let n = 0; n < 300 && far > fast; n++)
+    far -= fast, fast = (fast + 0.08) * JAVA_KEEPS;
+  return fast;
+}
+function asJavaRises(v) {
+  let peak2 = (u, k) => {
+    let high3 = 0;
+    for (let n = 0; n < 200 && u > 0; n++)
+      high3 += u, u = (u - 0.08) * k;
+    return high3;
+  }, want = peak2(v, JAVA_KEEPS), [lo, hi] = [0, v + 0.1];
+  for (let n = 0; n < 14; n++) {
+    let mid2 = (lo + hi) / 2;
+    peak2(mid2, AIR_KEEPS) < want ? lo = mid2 : hi = mid2;
+  }
+  return hi;
+}
 function step2(player, at2, x, z) {
   let d = player.dimension, q = { x: at2.x + x, y: at2.y + STEP2 + 0.2, z: at2.z + z };
   try {
     if (stopsAt(d.getBlock(q), q) || stopsAt(d.getBlock({ x: at2.x, y: at2.y + STEP2 + HIGH2 * 0.8, z: at2.z }), { x: at2.x, y: at2.y + STEP2 + HIGH2 * 0.8, z: at2.z }))
       return;
-    let hit2 = blockOn(d, q, { x: 0, y: -1, z: 0 }, STEP2 + 0.2, { includePassableBlocks: !1, includeLiquidBlocks: !1 }), top2 = hit2 ? spotOf(hit2).y - at2.y : 0, over3 = { x: q.x, y: at2.y + top2 + HIGH2 * 0.9, z: q.z };
+    let hit2 = blockOn(d, q, { x: 0, y: -1, z: 0 }, STEP2 + 0.2, { includePassableBlocks: !1, includeLiquidBlocks: !1 }), under8 = hit2?.block, top2 = hit2 ? Math.max(spotOf(hit2).y, under8 && isHoled(under8.typeId) ? under8.location.y + topOf(under8) : -999) - at2.y : 0, over3 = { x: q.x, y: at2.y + top2 + HIGH2 * 0.9, z: q.z };
     return top2 <= STEP2 && !stopsAt(d.getBlock(over3), over3) ? top2 : void 0;
   } catch {
     return;
@@ -3049,7 +3095,9 @@ function rolled(player, x, z, ground2, brake, free5) {
   return { x: Math.cos(to2) * fast, z: Math.sin(to2) * fast };
 }
 function tickBall(player, m) {
-  let now2 = system9.currentTick, u = current(player, m), b = m.rolls ?? (m.rolls = { x: u.x, z: u.z, y: u.y, wallAt: -100, hopAt: -100, air: 0 }), at2 = whereTo(player, m), brake = leaves(player), jump = jumping(player), tapped = now2 - (m.jumpAt ?? -100) <= 1 && !m.jumpDone && !m.jumpWaits, thud = (hard2) => sound(player, SOUND.bounce, clamp(hard2 * 0.9, 0.18, 0.9), clamp(1.35 - hard2 * 0.45, 0.75, 1.3) + Math.random() * 0.08);
+  let now2 = system9.currentTick, u = current(player, m), b = m.rolls ?? (m.rolls = { x: u.x, z: u.z, y: u.y, wallAt: -100, hopAt: -100, air: 0, dive: u.y < -0.2 }), at2 = whereTo(player, m);
+  (b.air === 0 || b.y >= 0 || b.high === void 0) && (b.high = at2.y);
+  let brake = leaves(player), jump = jumping(player), tapped = now2 - (m.jumpAt ?? -100) <= 1 && !m.jumpDone && !m.jumpWaits, thud = (hard2) => sound(player, SOUND.bounce, clamp(hard2 * 0.9, 0.18, 0.9), clamp(1.35 - hard2 * 0.45, 0.75, 1.3) + Math.random() * 0.08);
   if (player.isInWater) {
     let next5 = rolled(player, u.x, u.z, !1, !1, !1);
     drive(player, m, { x: next5.x, y: u.y * 0.8 + 0.03, z: next5.z }, !0), Object.assign(b, { x: next5.x, z: next5.z, y: 0, from: void 0, air: 0 });
@@ -3058,9 +3106,10 @@ function tickBall(player, m) {
   let held6 = { x: Math.abs(u.x) < Math.abs(b.x) * 0.4 && Math.abs(b.x) > 0.05, z: Math.abs(u.z) < Math.abs(b.z) * 0.4 && Math.abs(b.z) > 0.05 }, v = { x: held6.x ? b.x : u.x, z: held6.z ? b.z : u.z }, under7 = room(player, at2, "y", -1, Math.max(0.6, -b.y + 0.1));
   b.air > 0 && under7 > 0.5 && Math.abs(u.y - b.y) > 0.15 && (b.y = u.y);
   let fell2 = b.y, ground2 = !(now2 - b.hopAt < TAKEOFF + 2 && fell2 > 0) && fell2 <= 0.02 && (under7 < 0.06 || landed(player, m)), touches3 = ground2 || isReal(player) && fell2 < 0 && under7 <= -fell2, up4, leapt = b.air === 0 && !ground2 && now2 - b.hopAt > 6 && now2 - b.wallAt > 6 && (m.track?.v.y ?? 0) > LEAPS, drop4 = b.from === void 0 ? 0 : b.from - at2.y;
-  if (touches3 && b.air > 1 && -fell2 > BALL.bounceMin && !brake && (b.flung || drop4 > DOWN2 || drop4 < 0.1 && -fell2 > BALL.bounceMin * 1.6 || jump))
-    up4 = jump ? Math.min(BALL.pumpTop, -fell2 * 0.98 + BALL.pump) : -fell2 * 0.98 * BALL.bounce, thud(-fell2), m.top = player.location.y;
-  else if (ground2 && b.air > 0 && drop4 > 0.3 && drop4 <= DOWN2) {
+  if (touches3 && b.air > 1 && -fell2 > BALL.bounceMin && !brake && (b.flung || drop4 > DOWN2 || drop4 < 0.1 && -fell2 > BALL.bounceMin * 1.6 || jump)) {
+    let down3 = b.dive ? asJavaFalls(-fell2) : javaFrom(b.high - at2.y);
+    b.dive = !1, up4 = asJavaRises(((jump ? Math.min(BALL.pumpTop, down3 + 0.03 + BALL.pump) : (down3 + 0.03) * BALL.bounce) - 0.08) * JAVA_KEEPS), thud(-fell2), m.top = player.location.y;
+  } else if (ground2 && b.air > 0 && drop4 > 0.3 && drop4 <= DOWN2) {
     let s = Math.hypot(v.x, v.z), faster2 = s > 0.15 && !brake ? Math.max(1, Math.min(DOWNHILL_TOP, Math.sqrt(s * s + DOWNHILL * drop4)) / s) : 1;
     v = { x: v.x * faster2, z: v.z * faster2 };
   } else ((jump || tapped) && !brake && ground2 && b.air === 0 && now2 - m.since > 5 || leapt) && (up4 = BALL.hop);
@@ -3076,7 +3125,7 @@ function tickBall(player, m) {
       let reach = gap2 + HALF + 0.15, high3 = step2(player, at2, axis === "x" ? sign * reach : next4.x / speed * Math.min(ahead2, reach), axis === "z" ? sign * reach : next4.z / speed * Math.min(ahead2, reach));
       if (high3 !== void 0) {
         over3 = !0;
-        let needs = high3 > 0.02 ? Math.sqrt(2 * 0.08 * (high3 + 0.16)) + 0.05 : 0;
+        let needs = high3 > (ground2 ? 0.52 : 0.02) ? hopOf(high3 + 0.16) : 0;
         needs > 0 && (ground2 || fell2 < needs - 0.1) && (gap2 < Math.abs(next4[axis]) * TAKEOFF * (high3 + 0.2) || ground2) && (up4 = needs, b.hopAt = now2, b.from = void 0);
         break;
       }
@@ -6150,7 +6199,10 @@ var NEAREST2 = "4 acacia_button acacia_fence acacia_fence_gate acacia_hanging_si
   return out2;
 }, LIKE = numbered(NEAREST2), SHAPE = numbered(SHAPES), nearestLook = (typeId) => LIKE.get(typeId) ?? -1, oddShape = (typeId) => SHAPE.get(typeId), Odd = { cross: 9, blossom: 10, lantern: 11, chain: 12, torch: 13, candle: 14, gate: 15, plate: 16, sides: 17, button: 18, lever: 19, rod: 20, lightning: 21, anvil: 22, core: 23, pickles: 24, egg: 25, bamboo: 26 }, watched = perPlayer(), built = perPlayer(), HIGH3 = 0.5, STAYS2 = 10, OWN2 = 0.5625, KINDS2 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((k) => `nanotech:stair_${k}`), OWN_ROOM = { half: 0.3, high: 1.8 };
 function tickStairs(player, most4, room4 = OWN_ROOM) {
-  most4 > 0 && build(player, most4, room4);
+  if (most4 > 0) {
+    let was = flatAhead.get(player.id), w4 = was && was.at === system21.currentTick - 1 && player.isOnGround ? wish(player) : void 0;
+    w4 && Math.abs(w4.x - was.x) < 0.05 && Math.abs(w4.z - was.z) < 0.05 ? flatAhead.delete(player.id) : build(player, most4, room4);
+  }
   let mine3 = built.get(player.id);
   if (!mine3)
     return;
@@ -6176,7 +6228,7 @@ function going(player) {
     all9.shift();
   return all9[0];
 }
-var WIDE = 0.75, WIDER = 0.65, SQUARELY = 0.42, AHEAD2 = 10, MOST_CELLS = 40, WAYS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+var WIDE = 0.75, WIDER = 0.65, SQUARELY = 0.42, AHEAD2 = 10, MOST_CELLS = 40, WAYS = [[1, 0], [-1, 0], [0, 1], [0, -1]], flatAhead = perPlayer();
 function edgeOf(b, nx, nz) {
   if (open(b) || isSoft(b))
     return 1 / 0;
@@ -6186,10 +6238,10 @@ function edgeOf(b, nx, nz) {
   return Math.min(...all9.map((q) => nx > 0 ? q[0] : nx < 0 ? 1 - q[3] : nz > 0 ? q[2] : 1 - q[5]), 1 / 0);
 }
 function edgeUp(d, x, y, z, nx, nz, most4, high4) {
-  let at3 = (h) => blockAt2(d, { x, y: h, z });
+  let at3 = (h) => cellAt(d, Math.floor(x), Math.floor(h), Math.floor(z));
   for (let k = 0; k <= Math.ceil(most4) - 1; k++) {
     let b = at3(y + k + 0.02);
-    if (!b || open(b) || isSoft(b) || /(cactus|bed|berry_bush)$/.test(b.typeId))
+    if (!b || open(b) || isSoft(b) || pricks(b.typeId))
       return 0;
     let top2 = Math.floor(y + k + 0.02) + (isHoled(b.typeId) ? topOf(b) : 1 - ontoIt(b.typeId)) - y;
     if (top2 < 0.6 || top2 > most4 + 0.02)
@@ -6205,6 +6257,7 @@ function edgeUp(d, x, y, z, nx, nz, most4, high4) {
   return 0;
 }
 function build(player, most4, room4) {
+  flatAhead.delete(player.id);
   let { l, v, w, ground: ground2 } = going(player), want = flat(w);
   if (want < 0.3)
     return;
@@ -6221,7 +6274,7 @@ function build(player, most4, room4) {
         return k;
     }
     return 1 / 0;
-  };
+  }, bare3 = !0;
   for (let i = 0; i < cells3.length && i < MOST_CELLS; i++) {
     let from = cells3[i];
     for (let [nx, nz] of WAYS) {
@@ -6234,8 +6287,9 @@ function build(player, most4, room4) {
         floor2 !== void 0 && (seen3.add(key8), cells3.push({ ...to2, y: floor2 }));
         continue;
       }
+      bare3 = !1;
       let edge2 = high3 > most4 + 0.02 ? edgeUp(d, x, from.y, z, nx, nz, most4, room4.high) : 0;
-      if (edge2 > 0 && nx * hx + nz * hz >= SQUARELY && open(blockAt2(d, { x: from.x + 0.5, y: from.y + edge2 + room4.high - 0.3, z: from.z + 0.5 }))) {
+      if (edge2 > 0 && nx * hx + nz * hz >= SQUARELY && open(cellAt(d, from.x, Math.floor(from.y + edge2 + room4.high - 0.3), from.z))) {
         if (seen3.add(key8), !steps2(player, from, nx, nz, edge2, l, soon2, room4, deepAt(from, nx, nz, edge2)))
           return;
         continue;
@@ -6244,6 +6298,7 @@ function build(player, most4, room4) {
         return;
     }
   }
+  bare3 && !mine3 && flatAhead.set(player.id, { at: system21.currentTick, x: w.x, z: w.z });
 }
 function steps2(player, from, nx, nz, high3, l, soon2, room4, deep = 1 / 0) {
   let alongX = nx !== 0, sign = nx + nz, face3 = (alongX ? from.x : from.z) + (sign > 0 ? 1 : 0), across3 = (alongX ? from.z : from.x) + 0.5, n = Math.min(KINDS2.length, Math.ceil((high3 - OWN2) / HIGH3 - 1e-6)), inLane = Math.min(Math.abs((alongX ? l.z : l.x) - across3), Math.abs((alongX ? soon2.z : soon2.x) - across3)) < 0.5 + room4.half, front = (alongX ? soon2.x : soon2.z) + sign * (room4.half + 0.02), before3 = inLane ? (face3 - front) * sign : 1 / 0, each4 = Math.min(0.5, deep / (n + 1), before3 / n);
@@ -6272,15 +6327,19 @@ function steps2(player, from, nx, nz, high3, l, soon2, room4, deep = 1 / 0) {
   }
   return !0;
 }
-var PASSES = new Set("acacia_button acacia_pressure_plate acacia_sapling acacia_standing_sign acacia_wall_sign activator_rail allium azure_bluet bamboo_button bamboo_pressure_plate bamboo_sapling bamboo_standing_sign bamboo_wall_sign beetroot birch_button birch_pressure_plate birch_sapling birch_standing_sign birch_wall_sign black_carpet blue_carpet blue_orchid brain_coral brain_coral_fan brain_coral_wall_fan brown_carpet brown_mushroom bubble_coral bubble_coral_fan bubble_coral_wall_fan bush cactus_flower carrots cave_vines cave_vines_body_with_berries cave_vines_head_with_berries chalkboard cherry_button cherry_pressure_plate cherry_sapling cherry_standing_sign cherry_wall_sign closed_eyeblossom copper_torch cornflower crimson_button crimson_fungus crimson_pressure_plate crimson_roots crimson_standing_sign crimson_wall_sign cyan_carpet dandelion dark_oak_button dark_oak_pressure_plate dark_oak_sapling darkoak_standing_sign darkoak_wall_sign dead_brain_coral dead_brain_coral_fan dead_brain_coral_wall_fan dead_bubble_coral dead_bubble_coral_fan dead_bubble_coral_wall_fan dead_fire_coral dead_fire_coral_fan dead_fire_coral_wall_fan dead_horn_coral dead_horn_coral_fan dead_horn_coral_wall_fan dead_tube_coral dead_tube_coral_fan dead_tube_coral_wall_fan deadbush detector_rail fern fire fire_coral fire_coral_fan fire_coral_wall_fan firefly_bush frame frog_spawn glow_frame glow_lichen golden_dandelion golden_rail gray_carpet green_carpet hanging_roots heavy_weighted_pressure_plate horn_coral horn_coral_fan horn_coral_wall_fan jungle_button jungle_pressure_plate jungle_sapling jungle_standing_sign jungle_wall_sign kelp ladder large_fern leaf_litter lever light_block_0 light_block_1 light_block_10 light_block_11 light_block_12 light_block_13 light_block_14 light_block_15 light_block_2 light_block_3 light_block_4 light_block_5 light_block_6 light_block_7 light_block_8 light_block_9 light_blue_carpet light_gray_carpet light_weighted_pressure_plate lilac lily_of_the_valley lime_carpet magenta_carpet mangrove_button mangrove_pressure_plate mangrove_propagule mangrove_standing_sign mangrove_wall_sign melon_stem moss_carpet nether_sprouts nether_wart oak_sapling open_eyeblossom orange_carpet orange_tulip oxeye_daisy pale_hanging_moss pale_moss_carpet pale_oak_button pale_oak_pressure_plate pale_oak_sapling pale_oak_standing_sign pale_oak_wall_sign peony pink_carpet pink_petals pink_tulip pitcher_plant polished_blackstone_button polished_blackstone_pressure_plate poplar_button poplar_pressure_plate poplar_sapling poplar_standing_sign poplar_wall_sign poppy potatoes powder_snow pumpkin_stem purple_carpet rail red_carpet red_mushroom red_shrub red_tulip redstone_torch redstone_wire reeds resin_clump rose_bush scaffolding sculk_vein sea_pickle seagrass short_dry_grass short_grass small_dripleaf_block snow_layer soul_torch spore_blossom spruce_button spruce_pressure_plate spruce_sapling spruce_standing_sign spruce_wall_sign standing_banner standing_sign stone_button stone_pressure_plate sunflower sweet_berry_bush tall_dry_grass tall_grass torch torchflower torchflower_crop trip_wire tripwire_hook tube_coral tube_coral_fan tube_coral_wall_fan twisting_vines unlit_redstone_torch vine wall_banner wall_sign warped_button warped_fungus warped_pressure_plate warped_roots warped_standing_sign warped_wall_sign web weeping_vines wheat white_carpet white_tulip wildflowers wither_rose wooden_button wooden_pressure_plate yellow_carpet ".trim().split(" ")), MORE = /* @__PURE__ */ new Set(["soul_fire", "portal", "end_portal", "end_gateway", "structure_void", "bubble_column", "pitcher_crop"]), OURS3 = /* @__PURE__ */ new Set(["thin_vine", "bloom_grass", "cube_bloom", "glimroot", "glow_nanites", "lattice_seedling", "nanite_pool", "parted", "dam", "slag_splat"]), LIKE2 = /(grass|fern|flower|tulip|poppy|dandelion|orchid|allium|bluet|daisy|blossom|torch|carpet|rail|sign|sapling|vine|vines|snow_layer|button|lever|pressure_plate|wire|banner|_roots|sprouts|seagrass|kelp|web|litter|petals|wildflowers|bush|mushroom|fungus|crop|crops|wheat|carrots|potatoes|beetroot|stem|lichen|coral|coral_fan|ladder|fire)$/;
+var PASSES = new Set("acacia_button acacia_pressure_plate acacia_sapling acacia_standing_sign acacia_wall_sign activator_rail allium azure_bluet bamboo_button bamboo_pressure_plate bamboo_sapling bamboo_standing_sign bamboo_wall_sign beetroot birch_button birch_pressure_plate birch_sapling birch_standing_sign birch_wall_sign black_carpet blue_carpet blue_orchid brain_coral brain_coral_fan brain_coral_wall_fan brown_carpet brown_mushroom bubble_coral bubble_coral_fan bubble_coral_wall_fan bush cactus_flower carrots cave_vines cave_vines_body_with_berries cave_vines_head_with_berries chalkboard cherry_button cherry_pressure_plate cherry_sapling cherry_standing_sign cherry_wall_sign closed_eyeblossom copper_torch cornflower crimson_button crimson_fungus crimson_pressure_plate crimson_roots crimson_standing_sign crimson_wall_sign cyan_carpet dandelion dark_oak_button dark_oak_pressure_plate dark_oak_sapling darkoak_standing_sign darkoak_wall_sign dead_brain_coral dead_brain_coral_fan dead_brain_coral_wall_fan dead_bubble_coral dead_bubble_coral_fan dead_bubble_coral_wall_fan dead_fire_coral dead_fire_coral_fan dead_fire_coral_wall_fan dead_horn_coral dead_horn_coral_fan dead_horn_coral_wall_fan dead_tube_coral dead_tube_coral_fan dead_tube_coral_wall_fan deadbush detector_rail fern fire fire_coral fire_coral_fan fire_coral_wall_fan firefly_bush frame frog_spawn glow_frame glow_lichen golden_dandelion golden_rail gray_carpet green_carpet hanging_roots heavy_weighted_pressure_plate horn_coral horn_coral_fan horn_coral_wall_fan jungle_button jungle_pressure_plate jungle_sapling jungle_standing_sign jungle_wall_sign kelp ladder large_fern leaf_litter lever light_block_0 light_block_1 light_block_10 light_block_11 light_block_12 light_block_13 light_block_14 light_block_15 light_block_2 light_block_3 light_block_4 light_block_5 light_block_6 light_block_7 light_block_8 light_block_9 light_blue_carpet light_gray_carpet light_weighted_pressure_plate lilac lily_of_the_valley lime_carpet magenta_carpet mangrove_button mangrove_pressure_plate mangrove_propagule mangrove_standing_sign mangrove_wall_sign melon_stem moss_carpet nether_sprouts nether_wart oak_sapling open_eyeblossom orange_carpet orange_tulip oxeye_daisy pale_hanging_moss pale_moss_carpet pale_oak_button pale_oak_pressure_plate pale_oak_sapling pale_oak_standing_sign pale_oak_wall_sign peony pink_carpet pink_petals pink_tulip pitcher_plant polished_blackstone_button polished_blackstone_pressure_plate poplar_button poplar_pressure_plate poplar_sapling poplar_standing_sign poplar_wall_sign poppy potatoes powder_snow pumpkin_stem purple_carpet rail red_carpet red_mushroom red_shrub red_tulip redstone_torch redstone_wire reeds resin_clump rose_bush scaffolding sculk_vein sea_pickle seagrass short_dry_grass short_grass small_dripleaf_block snow_layer soul_torch spore_blossom spruce_button spruce_pressure_plate spruce_sapling spruce_standing_sign spruce_wall_sign standing_banner standing_sign stone_button stone_pressure_plate sunflower sweet_berry_bush tall_dry_grass tall_grass torch torchflower torchflower_crop trip_wire tripwire_hook tube_coral tube_coral_fan tube_coral_wall_fan twisting_vines unlit_redstone_torch vine wall_banner wall_sign warped_button warped_fungus warped_pressure_plate warped_roots warped_standing_sign warped_wall_sign web weeping_vines wheat white_carpet white_tulip wildflowers wither_rose wooden_button wooden_pressure_plate yellow_carpet ".trim().split(" ")), MORE = /* @__PURE__ */ new Set(["soul_fire", "portal", "end_portal", "end_gateway", "structure_void", "bubble_column", "pitcher_crop"]), OURS3 = /* @__PURE__ */ new Set(["thin_vine", "bloom_grass", "cube_bloom", "glimroot", "glow_nanites", "lattice_seedling", "nanite_pool", "parted", "dam", "slag_splat"]), LIKE2 = /(grass|fern|flower|tulip|poppy|dandelion|orchid|allium|bluet|daisy|blossom|torch|carpet|rail|sign|sapling|vine|vines|snow_layer|button|lever|pressure_plate|wire|banner|_roots|sprouts|seagrass|kelp|web|litter|petals|wildflowers|bush|mushroom|fungus|crop|crops|wheat|carrots|potatoes|beetroot|stem|lichen|coral|coral_fan|ladder|fire)$/, passesKnown = /* @__PURE__ */ new Map();
 function passes(id2) {
+  let is = passesKnown.get(id2);
+  return is === void 0 && passesKnown.set(id2, is = passesBy(id2)), is;
+}
+function passesBy(id2) {
   if (id2.startsWith("minecraft:")) {
     let name2 = id2.slice(10);
     return PASSES.has(name2) || MORE.has(name2) || name2.endsWith("_hanging_sign");
   }
   return id2.startsWith("nanotech:") ? OURS3.has(id2.slice(9)) : LIKE2.test(id2);
 }
-var HARD2 = new RegExp("^minecraft:(.*_fence|(.*_)?fence_gate|(.*_)?bars|(.*_)?chain|.*copper_grate|(wooden|jungle|acacia|cherry|bamboo|poplar|iron|.*copper)_door|((jungle|acacia|cherry|mangrove|bamboo|poplar|crimson|warped|iron|.*copper)_)?trapdoor|lectern|(.*_)?chest|hopper|cauldron|(chipped_|damaged_)?anvil|brewing_stand|(flowering_)?azalea|(soul_|.*copper_)?lantern)$"), GAPPED = new RegExp("^minecraft:(enchanting_table|end_portal_frame|sniffer_egg|dragon_egg|pointed_dripstone|chorus_plant|bamboo|cactus|.*_shelf|.*copper_golem_statue|deprecated_anvil|grindstone|bell|decorated_pot|conduit|lightning_rod|end_rod|flower_pot|.*candle|campfire|soul_campfire)$"), ONTO = [
+var HARD2 = new RegExp("^minecraft:(.*_fence|(.*_)?fence_gate|(.*_)?bars|(.*_)?chain|.*copper_grate|(wooden|jungle|acacia|cherry|bamboo|poplar|iron|.*copper)_door|((jungle|acacia|cherry|mangrove|bamboo|poplar|crimson|warped|iron|.*copper)_)?trapdoor|lectern|(.*_)?chest|hopper|cauldron|(chipped_|damaged_)?anvil|brewing_stand|(flowering_)?azalea|(soul_|.*copper_)?lantern)$"), GAPPED = new RegExp("^minecraft:(enchanting_table|end_portal_frame|sniffer_egg|dragon_egg|pointed_dripstone|chorus_plant|bamboo|cactus|.*_shelf|.*copper_golem_statue|deprecated_anvil|grindstone|bell|decorated_pot|conduit|(.*_)?lightning_rod|end_rod|flower_pot|.*candle|campfire|soul_campfire|bed|straw_bed|farmland|grass_path|(.*_)?cake|(un)?powered_(repeater|comparator)|waterlily|cocoa|shelf_mushroom|.*_(skull|head)|daylight_detector(_inverted)?|turtle_egg|dried_ghast|stonecutter_block|amethyst_cluster|.*_amethyst_bud|(calibrated_)?sculk_sensor|sulfur_spike|big_dripleaf|heavy_core)$"), ONTO = [
   [/chest$/, 0.05],
   [/(farmland|grass_path|big_dripleaf)$/, 0.06],
   [/lectern$/, 0.1],
@@ -6316,11 +6375,14 @@ var HARD2 = new RegExp("^minecraft:(.*_fence|(.*_)?fence_gate|(.*_)?bars|(.*_)?c
 function roomOf(m) {
   return m.form === 13 ? { half: 0.225, high: 0.45 } : m.form === 4 ? { half: 0.3, high: 0.6 } : m.form === 1 ? { half: 0.4, high: 0.8 } : m.form === 9 && !m.climbTight ? { half: CLIMB_HALF * (m.size === 1 ? 2.5 : m.size === 2 ? 0.4 : 1), high: m.size === 1 ? 4.375 : m.size === 2 ? 0.72 : 1.8 } : m.size === 1 ? { half: 0.6, high: 4.375 } : m.size === 2 ? { half: 0.12, high: 0.72 } : { half: 0.3, high: 1.8 };
 }
-var THICK = 5, open = (b) => b !== void 0 && (b.isAir || b.isLiquid || isThin(b) || passes(b.typeId)), lets = (b) => open(b);
+var THICK = 5, open = (b) => b !== void 0 && (b.isOpen ?? (b.isAir || b.isLiquid || isThin(b) || passes(b.typeId))), lets = (b) => open(b);
 function stopsBody(player, m, b) {
   return open(b) ? !1 : !canSlip(player, m) || !(isSoft(b) || isHoled(b.typeId) && waysOf(b) !== 0 || GAPPED.test(b.typeId) || gapBy(b, !0) || gapBy(b, !1));
 }
-var carries = (b, way) => !b.isAir && (GAPPED.test(b.typeId) ? way !== WAY_Y : way !== WAY_Y && gapBy(b, way === WAY_X));
+var gappedKnown = /* @__PURE__ */ new Map(), gapped = (id2) => {
+  let is = gappedKnown.get(id2);
+  return is === void 0 && gappedKnown.set(id2, is = GAPPED.test(id2)), is;
+}, carries = (b, way) => !b.isAir && (gapped(b.typeId) ? way !== WAY_Y : way !== WAY_Y && gapBy(b, way === WAY_X));
 function stopped(player, m) {
   let t = track2(player, m);
   return t.stale >= 2 || flat(t.v) < 0.05;
@@ -6337,7 +6399,7 @@ function tickSlip(player, m) {
   m.slid = !0;
   let l = player.location, v = speedOf(player), w = wish(player), wants2 = flat(w), r = roomOf(m);
   rooms.set(player.id, r);
-  let reels = m.form === 10, { hard: hard2, soft: soft2 } = inside(d, l, r), pushed2 = [], way = WAY_X | WAY_Y | WAY_Z;
+  let reels = m.form === 10, { hard: hard2, soft: soft2, all: all9 } = inside(d, l, r), pushed2 = [], way = WAY_X | WAY_Y | WAY_Z;
   if (!reels && !hard2) {
     let at2 = spanAt(l, r), opens2 = (b) => isHoled(b.typeId) ? (waysOf(b) & way) !== 0 : carries(b, way);
     if (wants2 > 0.05 && stopped(player, m)) {
@@ -6345,7 +6407,7 @@ function tickSlip(player, m) {
       let x = w.x / wants2 * 0.2, z = w.z / wants2 * 0.2;
       pushed2 = touching(d, { x0: at2.x0 + x, x1: at2.x1 + x, y0: at2.y0 + 0.04, y1: at2.y1, z0: at2.z0 + z, z1: at2.z1 + z }, opens2), pushed2 = pushed2.filter((b) => {
         for (let y = Math.floor(at2.y0 + 0.04); y <= Math.floor(at2.y1); y++) {
-          let c = blockAt2(d, { x: b.location.x, y, z: b.location.z });
+          let c = cellAt(d, b.location.x, y, b.location.z);
           if (c && !open(c) && !isSoft(c) && !opens2(c))
             return !1;
         }
@@ -6366,7 +6428,7 @@ function tickSlip(player, m) {
     { x0: l.x - r.half, x1: l.x + r.half, y0: l.y - 0.07, y1: l.y - 1e-3, z0: l.z - r.half, z1: l.z + r.half },
     (b) => isSoft(b) || (waysOf(b) & WAY_Y) !== 0 || SINK.test(b.typeId)
   )[0], holding2 = !reels && crouching(player) && wants2 < 0.05 && !m.wheel && !m.useDown, top2 = holding2 ? onTop() : void 0;
-  return m.sink = holding2 && (top2 || hard2 || soft2) ? (m.sink ?? 0) + 1 : 0, m.sinking = m.sink >= SINK_AFTER, tickThin(player, r, m.step === 2 ? 2.1 : player.isOnGround && !player.isJumping ? 0.95 * Math.max(1, r.high / 1.8) : 1.5, m.sinking), reels || tickHoles(player, r, m.way ?? 7, pushes ? pushed2.filter((b) => isHoled(b.typeId)) : [], m.sinking), m.sinking || under3(player), tickHead(player, !0), reels || (slowed(player, m, hard2 ? "hard" : soft2 ? "soft" : void 0), m.softRest = Math.max(0, (m.softRest ?? 0) - 1), (hard2 && !m.wasHard || m.through && !was && !hard2) && going2(player, touchOf(idOf(hard2 ?? pushed2[0])), 0.55, 1.35 + Math.random() * 0.15), soft2 && !m.wasSoft && m.softRest === 0 && (going2(player, stepOf(idOf(soft2)), 0.35, 0.9 + Math.random() * 0.2), m.softRest = 6), m.wasHard = hard2 !== void 0, m.wasSoft = soft2 !== void 0), soft2 && rustle(player, v, r), m.sinking && top2 && carriedDown(player, m, top2) || m.form !== 2 && !reels && (carried(player, m) || pastIt(player, m, pushed2, r)) ? !0 : hard2 !== void 0 || soft2 !== void 0 || m.sinking;
+  return m.sink = holding2 && (top2 || hard2 || soft2) ? (m.sink ?? 0) + 1 : 0, m.sinking = m.sink >= SINK_AFTER, tickThin(player, r, m.step === 2 ? 2.1 : player.isOnGround && !player.isJumping ? 0.95 * Math.max(1, r.high / 1.8) : 1.5, m.sinking), reels || tickHoles(player, r, m.way ?? 7, pushes ? pushed2.filter((b) => isHoled(b.typeId)) : [], m.sinking, all9), m.sinking || under3(player), tickHead(player, !0), reels || (slowed(player, m, hard2 ? "hard" : soft2 ? "soft" : void 0), m.softRest = Math.max(0, (m.softRest ?? 0) - 1), (hard2 && !m.wasHard || m.through && !was && !hard2) && going2(player, touchOf(idOf(hard2 ?? pushed2[0])), 0.55, 1.35 + Math.random() * 0.15), soft2 && !m.wasSoft && m.softRest === 0 && (going2(player, stepOf(idOf(soft2)), 0.35, 0.9 + Math.random() * 0.2), m.softRest = 6), m.wasHard = hard2 !== void 0, m.wasSoft = soft2 !== void 0), soft2 && rustle(player, v, r), m.sinking && top2 && carriedDown(player, m, top2) || m.form !== 2 && !reels && (carried(player, m) || pastIt(player, m, pushed2, r)) ? !0 : hard2 !== void 0 || soft2 !== void 0 || m.sinking;
 }
 function going2(player, id2, volume, pitch) {
   let l = player.location;
@@ -6387,7 +6449,10 @@ function carried(player, m) {
   let l = player.location, sx = Math.abs(w.x) > Math.abs(w.z) ? Math.sign(w.x) : 0, sz = sx === 0 ? Math.sign(w.z) : 0, way = sx !== 0 ? WAY_X : WAY_Z, v = speedOf(player), pace = Math.max(0, v.x * sx + v.z * sz), d = player.dimension, at2 = (p) => blockAt2(d, p), up4 = (p) => ({ x: p.x, y: p.y + 1, z: p.z }), kind = (p) => {
     let b = at2(p);
     return b ? open(b) ? "open" : SOFT.test(b.typeId) ? "soft" : HARD2.test(b.typeId) || carries(b, way) ? "hard" : "shut" : "shut";
-  }, first2 = cell({ x: l.x + sx * 0.6, y: l.y + 0.1, z: l.z + sz * 0.6 }), a = [kind(first2), kind(up4(first2))];
+  }, first2 = cell({ x: l.x + sx * 0.6, y: l.y + 0.1, z: l.z + sz * 0.6 });
+  if ([0, 1].every((k) => open(cellAt(d, first2.x, first2.y + k, first2.z))))
+    return !1;
+  let a = [kind(first2), kind(up4(first2))];
   if (a.includes("shut") || a[0] === "open" && a[1] === "open" || [first2, up4(first2)].every((p, k) => open(at2(p)) && !(k === 1 && LIES.test(at2(p)?.typeId ?? "")) || canThin(d, at2(p))) || !a.includes("hard") || (m.push ?? 0) < pushAfter(player))
     return !1;
   let gap2 = (sx !== 0 ? sx > 0 ? first2.x - l.x : l.x - (first2.x + 1) : sz > 0 ? first2.z - l.z : l.z - (first2.z + 1)) - 0.3, from = { x: l.x + sx * Math.min(pace * SEEN_LATE, Math.max(0, gap2)), y: l.y, z: l.z + sz * Math.min(pace * SEEN_LATE, Math.max(0, gap2)) };
@@ -6459,20 +6524,24 @@ function through(player, m, to2, keep11, dense, start3, going5 = 0) {
   };
   go2(1);
 }
-var LEDGE_AFTER = 6, STUCK_AFTER = 3, SLANT = 0.6, SLIDING = 0.6, RAMP = 7, STEEPEST = 0.36, OVER = 0.07, PAST = 0.2, FROM_STANDING = 0.16, STAIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+var LEDGE_AFTER = 6, STUCK_AFTER = 3, VAIN_AFTER = 14, SLANT = 0.6, SLIDING = 0.6, RAMP = 7, STEEPEST = 0.36, OVER = 0.07, PAST = 0.2, FROM_STANDING = 0.16, STAIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 function ledge(d, x, y, z, wx, wz, tall2 = 2) {
   let high3 = bump(d, x, y, z, wx, wz, tall2);
   return high3 < 0.6 ? 0 : high3;
 }
+var bumpKnown = /* @__PURE__ */ new Map(), bumpKind = (id2) => {
+  let is = bumpKnown.get(id2);
+  return is === void 0 && bumpKnown.set(id2, is = /(cactus|bed|berry_bush)$/.test(id2) ? 1 : /_stairs$/.test(id2) ? 2 : 0), is;
+}, pricks = (id2) => bumpKind(id2) === 1, isStairs = (id2) => bumpKind(id2) === 2;
 function bump(d, x, y, z, wx, wz, tall2) {
   for (let up4 = tall2; up4 >= 0; up4--) {
-    let b = blockAt2(d, { x, y: y + up4 + 0.02, z });
+    let b = cellAt(d, Math.floor(x), Math.floor(y + up4 + 0.02), Math.floor(z));
     if (!b || open(b) || isSoft(b))
       continue;
     let id2 = b.typeId;
-    if (/(cactus|bed|berry_bush)$/.test(id2))
+    if (pricks(id2))
       return 0;
-    if (/_stairs$/.test(id2) && b.permutation.getState("upside_down_bit") !== !0) {
+    if (isStairs(id2) && b.permutation.getState("upside_down_bit") !== !0) {
       let way = STAIRS[b.permutation.getState("weirdo_direction")] ?? STAIRS[0];
       if (way[0] * wx + way[1] * wz > 0.5)
         return 0;
@@ -6496,7 +6565,7 @@ function bankBy(d, l, wx, wz, half) {
 }
 function floorAt(d, x, y, z) {
   for (let by2 = Math.floor(y + 0.58); by2 >= Math.floor(y) - 4; by2--) {
-    let b = blockAt2(d, { x, y: by2, z });
+    let b = cellAt(d, Math.floor(x), by2, Math.floor(z));
     if (!b)
       return;
     if (open(b) || isSoft(b) && by2 >= Math.floor(y - 0.02))
@@ -6507,17 +6576,17 @@ function floorAt(d, x, y, z) {
 }
 var clearOver = (d, x, top2, z, high3) => {
   for (let y = Math.ceil(top2 - 0.02) + 0.1; y < top2 + high3; y++)
-    if (!open(blockAt2(d, { x, y, z })))
+    if (!open(cellAt(d, Math.floor(x), Math.floor(y), Math.floor(z))))
       return !1;
   return !0;
-}, roomOver = (d, x, top2, z, from, high3 = 1.8) => clearOver(d, x, top2, z, high3) ? open(blockAt2(d, { x: from.x + 0.5, y: top2 + high3 - 0.3, z: from.z + 0.5 })) : !1;
+}, roomOver = (d, x, top2, z, from, high3 = 1.8) => clearOver(d, x, top2, z, high3) ? open(cellAt(d, Math.floor(from.x + 0.5), Math.floor(top2 + high3 - 0.3), Math.floor(from.z + 0.5))) : !1;
 function ledgeAhead(d, l, wx, wz, reach, most4) {
   let best2, front = Math.abs(wx) > Math.abs(wz) ? 0.3 / Math.abs(wx) : 0.3 / Math.abs(wz);
   for (let side2 of [0, -0.28, 0.28])
     for (let far = 0.05; far < reach; far += 0.12) {
       let x = l.x + wx * (front + far) - wz * side2, z = l.z + wz * (front + far) + wx * side2, high3 = ledge(d, x, l.y, z, wx, wz);
       if (high3 !== 0) {
-        if (high3 > most4 + 0.02 || !clearOver(d, x, l.y + high3, z, 1.8) || !open(blockAt2(d, { x: l.x, y: l.y + high3 + 1.5, z: l.z })))
+        if (high3 > most4 + 0.02 || !clearOver(d, x, l.y + high3, z, 1.8) || !open(cellAt(d, Math.floor(l.x), Math.floor(l.y + high3 + 1.5), Math.floor(l.z))))
           break;
         (!best2 || far < best2.far) && (best2 = { far, top: l.y + high3 });
         break;
@@ -6583,8 +6652,13 @@ function twoHigh(player, w, v, slips) {
   let l = placeOf(player), d = player.dimension, wx = w.x / want, wz = w.z / want;
   if (Math.max(Math.abs(wx), Math.abs(wz)) < 0.8)
     return !1;
+  let last8 = NaN, last9 = NaN;
   for (let far = 0.35; far < 0.35 + speed * (RAMP + 2 + roundOf(player) + LEDGE_AFTER + 3); far += 0.3) {
-    let at2 = { x: l.x + wx * far, y: l.y, z: l.z + wz * far }, high3 = ledge(d, at2.x, at2.y, at2.z, wx, wz);
+    let at2 = { x: l.x + wx * far, y: l.y, z: l.z + wz * far };
+    if (Math.floor(at2.x) === last8 && Math.floor(at2.z) === last9)
+      continue;
+    last8 = Math.floor(at2.x), last9 = Math.floor(at2.z);
+    let high3 = ledge(d, at2.x, at2.y, at2.z, wx, wz);
     if (high3 > 0) {
       let b = slips ? blockAt2(d, { ...at2, y: at2.y + 0.1 }) : void 0, way = Math.abs(wx) >= Math.abs(wz) ? WAY_X : WAY_Z;
       return (way === WAY_X ? ledge(d, at2.x, at2.y, l.z, wx, wz) : ledge(d, l.x, at2.y, at2.z, wx, wz)) > 1.25 && high3 > 1.25 && high3 <= 2.1 && !(b && (isHoled(b.typeId) && (waysOf(b) & way) !== 0 || carries(b, way)));
@@ -6635,7 +6709,7 @@ function tickFlow(player, m) {
     return;
   }
   let bare22 = system22.currentTick < (m.bareUntil ?? 0), giant = m.size === 1 && own6;
-  if (w && step4 > 0 && m.form !== 12 && (m.size === 0 || giant) && !m.slipping && !m.hold && !m.through && !player.isInWater ? pushedUp || sticks.has(player.id) ? rise(player, m, step4 === 2 ? 2.1 : 1.25) : tickStairs(player, bare22 ? 0 : giant ? step4 === 2 ? 5.25 : 3.1 : step4 === 2 ? 2.1 : 1.25, roomOf(m)) : (letDown(player, m), m.trail = void 0, tickStairs(player, 0)), w && m.form === 0 && !cold3 && !player.isInWater && mantle(player, m, w), !w || m.rising || m.through || cold3 || m.size !== 0 || m.ledge < STUCK_AFTER)
+  if (w && step4 > 0 && m.form !== 12 && (m.size === 0 || giant) && !m.slipping && !m.hold && !m.through && !player.isInWater ? pushedUp || sticks.has(player.id) ? rise(player, m, step4 === 2 ? 2.1 : 1.25) : tickStairs(player, bare22 ? 0 : giant ? step4 === 2 ? 5.25 : 3.1 : step4 === 2 ? 2.1 : 1.25, roomOf(m)) : (letDown(player, m), m.trail = void 0, tickStairs(player, 0)), w && m.form === 0 && !cold3 && !player.isInWater && mantle(player, m, w), !w || m.rising || m.through && m.ledge < VAIN_AFTER || cold3 || m.size !== 0 || m.ledge < STUCK_AFTER)
     return;
   let way = norm({ x: w.x, y: 0, z: w.z }), to2 = slides ? { x: slides === "x" ? Math.sign(w.x) : 0, y: 0, z: slides === "z" ? Math.sign(w.z) : 0 } : way, l = player.location, d = player.dimension, now2 = system22.currentTick, sides2 = slides || Math.min(Math.abs(way.x), Math.abs(way.z)) < 0.12 ? [to2] : [to2, ...["x", "z"].sort((a, b) => Math.abs(way[b]) - Math.abs(way[a])).map((a) => ({ x: a === "x" ? Math.sign(way.x) : 0, y: 0, z: a === "z" ? Math.sign(way.z) : 0 }))], lanes = slides ? [0] : [0, -0.28, 0.28];
   m.ledge >= STUCK_AFTER + 2 && bareFor(player, m);
@@ -6779,7 +6853,7 @@ function open2(d, at2, loud = 0.35) {
   if (!b || b.isAir || opened.has(k))
     return;
   let o = { d, at: at2, was: b.permutation, since: system23.currentTick, look: looks.get(k) }, wet3 = b.isWaterlogged;
-  b.setType(BLOCK.parted), wet3 && b.setWaterlogged(!0), looks.delete(k), opened.set(k, o), o.look?.e.isValid && o.look.e.setProperty("nanotech:open", !0), soundAt(d, { x: at2.x + 0.5, y: at2.y + 0.5, z: at2.z + 0.5 }, "nanotech.scatter", loud, 1.4 + Math.random() * 0.2), keep4();
+  b.setType(BLOCK.parted), cellForget(at2), wet3 && b.setWaterlogged(!0), looks.delete(k), opened.set(k, o), o.look?.e.isValid && o.look.e.setProperty("nanotech:open", !0), soundAt(d, { x: at2.x + 0.5, y: at2.y + 0.5, z: at2.z + 0.5 }, "nanotech.scatter", loud, 1.4 + Math.random() * 0.2), keep4();
 }
 function showing(player, at2, way, from) {
   let k = keyOf(player.dimension, at2), now2 = looks.get(k);
@@ -7963,7 +8037,7 @@ function best(player, kind, needs = 0, snips = 0) {
   if (!fair(player))
     return { tier: kind === "sword" ? 3 : 2, ench: [], speed: 8 };
   let blade = kind === "sword" && snips === 0, out2 = { tier: 0, ench: [], speed: snips > 0 && kind === "sword" ? 1 : SPEED[0] }, score = blade ? 0 : (needs <= 1 ? 1e3 : 0) + out2.speed, swords = [0, 1, 2, 3, -1, 0], takes3 = (id2, ench2, from) => {
-    let shears = id2.endsWith("shears"), tier = shears ? SHEARS : strength2(id2), speed = shears ? snips + quicker(ench2) : (SPEED[tier] ?? 0) + quicker(ench2), s = blade ? swords[tier] * 10 + of(ench2, "sharpness") : (needs <= (LEVEL[tier] ?? 0) ? 1e3 : 0) + speed;
+    let shears = id2.endsWith("shears"), tier = shears ? SHEARS : strength2(id2), haste = toolOff(player, "efficiency") ? 0 : quicker(ench2), speed = shears ? snips + haste : (SPEED[tier] ?? 0) + haste, s = blade ? swords[tier] * 10 + of(ench2, "sharpness") : (needs <= (LEVEL[tier] ?? 0) ? 1e3 : 0) + speed;
     (s > score || blade && s === score && out2.inside === void 0 && out2.slot === void 0) && (out2 = { tier: blade && tier > 3 ? 0 : tier, ench: ench2, speed, ...from }, score = s);
   }, inside4 = insideOf(player).k;
   for (let k of blade ? ["sword"] : snips > 0 ? kind === "sword" ? ["shears"] : [kind, "shears"] : [kind]) {
@@ -7986,13 +8060,13 @@ function getsDrops(player, id2) {
 }
 var MADE_OF = ["stone", "iron", "diamond", "netherite", "golden", "copper"];
 function toolFor2(player, block) {
-  let kind = digKind(block) ?? "pickaxe", t = best(player, kind, needsOf(block)), tool = new ItemStack11(`minecraft:${MADE_OF[t.tier]}_${kind}`, 1), ench2 = merged(player, t.ench, ON_DIG);
+  let kind = digKind(block) ?? "pickaxe", t = best(player, kind, needsOf(block)), tool = new ItemStack11(`minecraft:${MADE_OF[t.tier]}_${kind}`, 1), ench2 = merged(player, t.ench, ON_DIG, !coilFirst(player, block.permutation));
   return enchant(tool, ench2), { tool, silk: of(ench2, "silk_touch") > 0 };
 }
 var ON_DIG = ["efficiency", "fortune", "silk_touch"], ON_HIT = ["sharpness", "smite", "bane_of_arthropods", "fire_aspect", "knockback", "looting"];
-function merged(player, own6, names) {
-  let out2 = new Map(own6.filter(([n]) => names.includes(n))), clash = (a, b) => (KNOWN[a]?.clash ?? []).includes(b);
-  for (let [n, { level: level4 }] of lent(player))
+function merged(player, own6, all9, silk = !0) {
+  let names = silk ? all9 : all9.filter((n) => n !== "silk_touch"), out2 = new Map(own6.filter(([n]) => names.includes(n) && !toolOff(player, n) && !(n === "silk_touch" && all2(player).has(n) && !isOn(player, n)))), clash = (a, b) => (KNOWN[a]?.clash ?? []).includes(b);
+  for (let [n, { level: level4 }] of lent(player, silk))
     names.includes(n) && ![...out2.keys()].some((o) => clash(n, o)) && out2.set(n, Math.max(level4, out2.get(n) ?? 0));
   for (let n of names) {
     let mine3 = isOn(player, n) ? all2(player).get(n) ?? 0 : 0;
@@ -8129,7 +8203,7 @@ function matchHand(player) {
     held6 && c.setItem(at2, void 0), h.is = "", h.at = void 0;
     return;
   }
-  let list3 = merged(player, tool.ench, digging2 ? ON_DIG : ON_HIT), is = `${tool.tier}|${list3.map(([n, l]) => n + l).sort().join(",")}`;
+  let list3 = merged(player, tool.ench, digging2 ? ON_DIG : ON_HIT, !digging2 || !coilFirst(player, m.digs)), is = `${tool.tier}|${list3.map(([n, l]) => n + l).sort().join(",")}`;
   (h.is !== is || held6?.typeId !== HANDS[tool.tier]) && c.setItem(at2, standIn(tool.tier, list3)), h.is = is, h.at = at2;
 }
 function tidyHands(player, none = !1) {
@@ -8200,8 +8274,8 @@ function dug2(player, block) {
     return;
   let kind = digKind(block);
   m.digAt = system29.currentTick;
-  let was = `${m.dig} ${m.digNeeds} ${m.digSnips}`;
-  m.dig = kind ?? "none", m.digNeeds = needsOf(block), m.digSnips = snipsOf(block.type.id), kind && HANDS_FREE.has(m.form) && shape(player, m, kind), was !== `${m.dig} ${m.digNeeds} ${m.digSnips}` && matchHand(player);
+  let was = `${m.dig} ${m.digNeeds} ${m.digSnips} ${m.digHot}`;
+  m.dig = kind ?? "none", m.digNeeds = needsOf(block), m.digSnips = snipsOf(block.type.id), m.digs = block, m.digHot = coilFirst(player, block), kind && HANDS_FREE.has(m.form) && shape(player, m, kind), was !== `${m.dig} ${m.digNeeds} ${m.digSnips} ${m.digHot}` && matchHand(player);
 }
 function digsOn(player) {
   let m = mind(player);
@@ -10945,8 +11019,12 @@ function tickSheep(n, now2) {
     }
   }
   let wait4 = n.hide !== void 0 ? 20 : 4;
-  if ((now2 + n.off) % wait4 !== 0 && n.hide !== now2 + 120 && n.wool !== void 0 || !e.dimension.getPlayers({ location: e.location, maxDistance: 64, closest: 1 }).length || now2 - n.born < 15)
+  if ((now2 + n.off) % wait4 !== 0 && n.hide !== now2 + 120 && n.wool !== void 0)
     return;
+  let stands2 = `${e.location.x.toFixed(2)} ${e.location.y.toFixed(1)} ${e.location.z.toFixed(2)} ${Math.round(e.getRotation().y / 6)} ${n.hide !== void 0}`;
+  if (n.wool !== void 0 && n.stood === stands2 && (now2 + n.off) % 40 !== 0 || !e.dimension.getPlayers({ location: e.location, maxDistance: 64, closest: 1 }).length || now2 - n.born < 15)
+    return;
+  n.stood = stands2;
   let lab2 = woolFor(e, n.hide !== void 0);
   if (!lab2)
     return;
@@ -10984,7 +11062,7 @@ function leather(n) {
 }
 function tickWolf(n, now2) {
   let e = n.e;
-  if (e.getComponent("minecraft:is_tamed") !== void 0 && (now2 + n.off) % 60 === 0 && heal2(e, 1), now2 > n.foeUntil || !n.foe || (now2 + n.off) % 3 !== 0 || !e.isOnGround || e.getComponent("minecraft:is_sitting"))
+  if ((now2 + n.off) % 60 === 0 && e.getComponent("minecraft:is_tamed") !== void 0 && heal2(e, 1), now2 > n.foeUntil || !n.foe || (now2 + n.off) % 3 !== 0 || !e.isOnGround || e.getComponent("minecraft:is_sitting"))
     return;
   let foe = world24.getEntity(n.foe);
   if (!foe?.isValid || foe.dimension.id !== e.dimension.id) {
@@ -15590,7 +15668,7 @@ function thingsSlots(player, kinds2) {
       run: () => {
         settleHand(player);
         let item = takeOut(player, kind);
-        item === "full" ? say2(player, J("inside.no_room", k.n ?? name(unpack(k)))) : item && (dropReal(player), matchHand(player), say2(player, J("inside.took_out", name(item))), comesOut(player, item));
+        item === "full" ? say2(player, J("inside.no_room", k.n ?? name(unpack(k)))) : item && (dropReal(player), matchHand(player), say2(player, J(fair(player) && k.e?.length > 0 && DUG_WITH.has(kind) ? "inside.took_out_copied" : "inside.took_out", name(item))), comesOut(player, item));
       }
     }), kind === "spear" && out2.push({ name: J("wheel.inside.left_click.spear"), does: T("wheel.jab.does"), icon: toolIcon(k.t), on: i.jab, stay: !0, notes: [J(i.jab ? "wheel.enchant_on" : "wheel.enchant_off")], run: () => {
       i.jab = !i.jab, keepInside(player);
@@ -15705,11 +15783,12 @@ function upgrades(player) {
     };
   });
 }
+var DUG_WITH = /* @__PURE__ */ new Set(["pickaxe", "axe", "shovel", "hoe", "sword"]);
 function enchantSlots(player, part) {
   let mine3 = all2(player), from = lent(player), out2 = [], whose = (kind) => {
     let k = insideOf(player).k[kind];
     return k ? k.n ?? name(unpack(k)) : "";
-  }, known10 = Object.keys(KNOWN).filter((n) => KNOWN[n].part === part);
+  }, own7 = (n) => part === "hands" && !mine3.has(n), known10 = Object.keys(KNOWN).filter((n) => KNOWN[n].part === part);
   for (let n of known10) {
     let l = mine3.get(n);
     if (l === void 0)
@@ -15736,7 +15815,17 @@ function enchantSlots(player, part) {
     if (!by2 || isOn(player, n) && (mine3.get(n) ?? 0) >= by2.level)
       continue;
     let what = whose(by2.kind);
-    out2.push({ name: enchantName(n, by2.level), does: J(`suit.does.${n}`), icon: KNOWN[n].icon, on: !0, stay: !0, notes: [J("wheel.enchant_lent", what)], run: () => say2(player, J("wheel.enchant_lent.stop", what)) });
+    out2.push({ name: enchantName(n, by2.level), does: J(`suit.does.${n}`), icon: KNOWN[n].icon, on: !0, stay: !0, notes: [J("wheel.enchant_lent", what), ...own7(n) ? [J("wheel.enchant_on")] : []], run: () => own7(n) ? switchTool(player, n) : say2(player, J("wheel.enchant_lent.stop", what)) });
+  }
+  if (part === "hands") {
+    let more = [...insideOf(player).no ?? [], "silk_touch", "fortune"].filter((n, k, all9) => all9.indexOf(n) === k && KNOWN[n] && !mine3.has(n) && !from.has(n) && !clashing(player, n).length);
+    for (let n of more) {
+      let by2 = broughtBy(player, n);
+      if (!by2 || by2.inside && !toolOff(player, n))
+        continue;
+      let on6 = !toolOff(player, n);
+      out2.push({ name: enchantName(n, by2.level), does: J(`suit.does.${n}`), icon: KNOWN[n].icon, on: on6, stay: !0, notes: [J(by2.inside ? "wheel.enchant_lent" : "wheel.enchant_copied", by2.name), J(on6 ? "wheel.enchant_on" : "wheel.enchant_off")], run: () => switchTool(player, n) });
+    }
   }
   return out2;
 }
@@ -16065,12 +16154,12 @@ function yours(g) {
     }
   any3 && sound(g.by, "random.pop", 0.2, 1 + (Math.random() - Math.random()) * 0.35);
 }
-function grabDrops(player, dimension, block) {
+function grabDrops(player, dimension, block, was) {
   allowed(player, "tools", !0) && system57.runTimeout(() => {
     let c = player.isValid ? pack8(player) : void 0, mid2 = { x: block.x + 0.5, y: block.y + 0.4, z: block.z + 0.5 };
     if (!c || player.dimension.id !== dimension.id)
       return;
-    let fell2 = dimension.getEntities({ type: "minecraft:item", location: mid2, maxDistance: 2.5 }).filter((e) => system57.currentTick - (popped.get(e.id) ?? -100) <= 3 && !thrown2.has(e.id) && stackOf2(e) !== void 0 && !grabs.some((g) => g.drops.includes(e))), drops = comesOutHot(player, dimension, fell2).filter((e) => {
+    let fell2 = dimension.getEntities({ type: "minecraft:item", location: mid2, maxDistance: 2.5 }).filter((e) => system57.currentTick - (popped.get(e.id) ?? -100) <= 3 && !thrown2.has(e.id) && stackOf2(e) !== void 0 && !grabs.some((g) => g.drops.includes(e))), drops = comesOutHot(player, dimension, fell2, was).filter((e) => {
       let stack = stackOf2(e);
       return stack !== void 0 && room2(c, stack);
     });
@@ -17450,10 +17539,18 @@ function walksIn(player, w) {
   }
   return !1;
 }
+function lavaBeside(player) {
+  let l = cell({ ...player.location, y: player.location.y + 0.1 });
+  try {
+    return player.dimension.containsBlock(new BlockVolumeC({ x: l.x - 1, y: l.y - 1, z: l.z - 1 }, { x: l.x + 1, y: l.y, z: l.z + 1 }), { includeTypes: ["minecraft:lava", "minecraft:flowing_lava"] }, !0);
+  } catch {
+    return !1;
+  }
+}
 function tickShell(player, m) {
   let now2 = system60.currentTick, inside4 = isLava(blockOf(player.dimension, { x: player.location.x, y: player.location.y + 0.1, z: player.location.z }));
   if (m.shell === void 0) {
-    inside4 ? shellStart(player, m) : now2 % 5 === 0 && player.isOnGround && solid(blockOf(player.dimension, { ...player.location, y: player.location.y - 0.1 })) && (m.stood = { at: { ...player.location }, d: player.dimension.id }, [-1, 0, 1].some((x2) => [-1, 0, 1].some((z2) => [-1, 0].some((y) => isLava(blockOf(player.dimension, { x: player.location.x + x2, y: player.location.y + 0.1 + y, z: player.location.z + z2 }))))) || (m.inland = m.stood));
+    inside4 ? shellStart(player, m) : now2 % 5 === 0 && player.isOnGround && solid(blockOf(player.dimension, { ...player.location, y: player.location.y - 0.1 })) && (m.stood = { at: { ...player.location }, d: player.dimension.id }, lavaBeside(player) || (m.inland = m.stood));
     return;
   }
   let ground4 = !inside4 && player.isOnGround, w3 = ground4 ? wish(player) : void 0, held6 = !!w3 && walksIn(player, w3);
@@ -17804,7 +17901,7 @@ function digAs(player, dimension, p) {
   } catch {
     return;
   }
-  wearCopied(player), grabDrops(player, dimension, p);
+  wearCopied(player), grabDrops(player, dimension, p, id2);
 }
 var list2, live = /* @__PURE__ */ new WeakMap(), lives = (b) => {
   let l = live.get(b);
@@ -19429,7 +19526,7 @@ function rows2(v, c) {
     v[`step${k}`] = name2;
   });
 }
-var LONG3 = new Map(FIELDS), nothing = (name2, long) => /^(number|seconds|degrees|lines|beacons|far\d+)$/.test(name2) ? written("", name2) : /^(row|step)\d+$/.test(name2) ? "zzz" : /^key\d$/.test(name2) ? "zza" : name2 === "glow" ? "0" : "a".repeat(long), line = (v) => "nt:" + FIELDS.map(([name2, long]) => v[name2] ?? nothing(name2, long)).join(""), bytes = (text) => {
+var LONG3 = new Map(FIELDS), nothing = (name2, long) => /^(number|seconds|degrees|lines|beacons|far\d+)$/.test(name2) ? written("", name2) : /^(row|step)\d+$/.test(name2) ? "zzz" : /^key\d$/.test(name2) ? "zza" : name2 === "glow" ? "0" : "a".repeat(long), treeNow = globalThis.nanotechShows ? "1" : "", line = (v) => "nt:" + FIELDS.map(([name2, long]) => v[name2] ?? nothing(name2, long)).join(""), bytes = (text) => {
   let n = 0;
   for (let c of text) {
     let code = c.codePointAt(0) ?? 0;
@@ -22790,10 +22887,71 @@ function pairOf(d, b) {
   let found2 = near5.find(({ other: other2 }) => other2.getComponent("minecraft:inventory")?.container?.getItem(slot)?.nameTag === "nanotech");
   return mine3.setItem(slot, was), found2;
 }
-var hasBook = (b) => b.getComponent("minecraft:inventory")?.container?.getItem(0) !== void 0, SOFT = /(_leaves|_leaves_flowered|:mangrove_roots|:glimleaf)$/, THIN = /^nanotech:thin_/, KIND2 = /* @__PURE__ */ new Map();
+var hasBook = (b) => b.getComponent("minecraft:inventory")?.container?.getItem(0) !== void 0, CELLS_FOR = 4, cellsBy = perPlayer(), cellsNow = void 0, cellsBegun = 0, cellKey = (x, y, z) => ((x & 1048575) * 1048576 + (z & 1048575)) * 1024 + (y & 1023);
+function eachName(does) {
+  let list3 = /* @__PURE__ */ new Map();
+  return (id2) => {
+    let is = list3.get(id2);
+    return is === void 0 && list3.set(id2, is = does(id2)), is;
+  };
+}
+var Cell = class {
+  constructor(b, x, y, z) {
+    this.b = b, this.typeId = b.typeId, this.location = { x, y, z }, this.isAir = b.isAir, this.isLiquid = !this.isAir && b.isLiquid, this.isOpen = this.isAir || this.isLiquid || isThin(b) || passes(this.typeId), this.seen = 0;
+  }
+  get permutation() {
+    return this.b.permutation;
+  }
+};
+function cellsBegin(player) {
+  let now2 = system78.currentTick, d = player.dimension.id, c = cellsBy.get(player.id);
+  c || cellsBy.set(player.id, c = { phase: cellsBegun++ % CELLS_FOR, until: 0, d, at: /* @__PURE__ */ new Map(), soft: void 0 }), (now2 >= c.until || c.d !== d) && (c.at.clear(), c.soft = void 0, c.d = d, c.until = now2 + CELLS_FOR - (now2 + c.phase) % CELLS_FOR), cellsNow = c;
+}
+function cellsEnd() {
+  cellsNow = void 0;
+}
+function cellAt(d, x, y, z) {
+  let c = cellsNow;
+  if (c === void 0)
+    return blockAt2(d, { x, y, z });
+  let key8 = cellKey(x, y, z), one3 = c.at.get(key8);
+  if (one3 === void 0) {
+    let b = blockAt2(d, { x, y, z });
+    c.at.set(key8, one3 = b ? new Cell(b, x, y, z) : null);
+  }
+  return one3 ?? void 0;
+}
+function cellForget(at2) {
+  let key8 = cellKey(Math.floor(at2.x), Math.floor(at2.y), Math.floor(at2.z));
+  for (let c of cellsBy.values())
+    c.at.delete(key8), c.soft = void 0;
+}
+for (let heard5 of [world44.afterEvents.playerPlaceBlock, world44.afterEvents.playerBreakBlock, world44.afterEvents.blockExplode])
+  hear(heard5, (event3) => cellForget(event3.block.location));
+var softIds = void 0;
+function softIn(d, x0, y0, z0, x1, y1, z1, room4) {
+  let was = cellsNow?.soft;
+  if (was && was.x0 <= x0 && was.y0 <= y0 && was.z0 <= z0 && was.x1 >= x1 && was.y1 >= y1 && was.z1 >= z1)
+    return was.any;
+  if (!softIds) {
+    let all9 = BlockTypes.getAll().map((t) => t.id).filter((id2) => softName(id2));
+    softIds = { all: all9, thick: all9.filter((id2) => !thinName(id2)) };
+  }
+  let box3 = { x0: Math.floor(x0 - room4), y0: Math.floor(y0 - Math.min(1, room4)), z0: Math.floor(z0 - room4), x1: Math.floor(x1 + room4), y1: Math.floor(y1 + Math.min(1, room4)), z1: Math.floor(z1 + room4), any: !0 };
+  try {
+    let { min, max } = d.heightRange;
+    box3.any = box3.y1 >= min && box3.y0 < max && d.containsBlock(new BlockVolumeC({ x: box3.x0, y: Math.max(min, box3.y0), z: box3.z0 }, { x: box3.x1, y: Math.min(max - 1, box3.y1), z: box3.z1 }), { includeTypes: thinned.size > 0 ? softIds.all : softIds.thick }, !0);
+  } catch {
+  }
+  return cellsNow && (cellsNow.soft = { ...box3, x1: box3.x1 + 1, y1: box3.y1 + 1, z1: box3.z1 + 1 }), box3.any;
+}
+var SOFT = /(_leaves|_leaves_flowered|:mangrove_roots|:glimleaf)$/, THIN = /^nanotech:thin_/, KIND2 = /* @__PURE__ */ new Map();
 for (let [family3, ids2] of Object.entries(HOLES))
   ids2.forEach((id2, look9) => KIND2.set(`minecraft:${id2}`, { family: family3, look: look9 }));
-var X = 1, Y = 2, Z = 4, ALL4 = X | Y | Z, HOLED = new RegExp(`^nanotech:thin_(${Object.keys(HOLES).join("|")})$`), isHoled = (id2) => KIND2.has(id2) || HOLED.test(id2), GLIMLEAF = "nanotech:glimleaf", isThin = (b) => THIN.test(b.typeId) || b.typeId === GLIMLEAF && b.permutation.getState("nanotech:thin") === !0, AHEAD5 = 6, FAR_AWAY = 4, ROUND_YOU = 0.5, FARTHEST4 = 9, MOST13 = 40, LINGER5 = 12, SIDES10 = ["north", "east", "south", "west"], WAY3 = ["south", "west", "north", "east"], AXIS = ["x", "y", "z"], SPOUT = [0, 2, 3, 4, 5], LIQUID = ["water", "lava", "powder_snow"], thinned = /* @__PURE__ */ new Map(), joined = (s) => SIDES10.some((k) => (s[`wall_connection_type_${k}`] ?? "none") !== "none" || s[`minecraft:connection_${k}`] === !0), WHOLE_TRAP = /:(spruce|birch|dark_oak|pale_oak)_trapdoor$/;
+var X = 1, Y = 2, Z = 4, ALL4 = X | Y | Z, HOLED = new RegExp(`^nanotech:thin_(${Object.keys(HOLES).join("|")})$`), isHoled = eachName((id2) => KIND2.has(id2) || HOLED.test(id2)), GLIMLEAF = "nanotech:glimleaf", thinName = eachName((id2) => THIN.test(id2)), isThin = (b) => {
+  let id2 = b.typeId;
+  return thinName(id2) || id2 === GLIMLEAF && b.permutation.getState("nanotech:thin") === !0;
+}, AHEAD5 = 6, FAR_AWAY = 4, ROUND_YOU = 0.5, FARTHEST4 = 9, MOST13 = 40, LINGER5 = 12, SIDES10 = ["north", "east", "south", "west"], WAY3 = ["south", "west", "north", "east"], AXIS = ["x", "y", "z"], SPOUT = [0, 2, 3, 4, 5], LIQUID = ["water", "lava", "powder_snow"], thinned = /* @__PURE__ */ new Map(), joined = (s) => SIDES10.some((k) => (s[`wall_connection_type_${k}`] ?? "none") !== "none" || s[`minecraft:connection_${k}`] === !0), WHOLE_TRAP = /:(spruce|birch|dark_oak|pale_oak)_trapdoor$/;
 function gapsOf(b) {
   let family3 = KIND2.get(b.typeId)?.family;
   if (!family3)
@@ -22824,10 +22982,15 @@ function gapsOf(b) {
       return ALL4;
   }
 }
+var JOINS2 = eachName((id2) => /_(stairs|wall|pane|door)$/.test(id2));
 function gapBy(b, alongX) {
-  if (!/_(stairs|wall|pane)$/.test(b.typeId))
+  if (!JOINS2(b.typeId))
     return !1;
   let s = b.permutation.getAllStates();
+  if (b.typeId.endsWith("_door")) {
+    let way = WAY3.indexOf(s["minecraft:cardinal_direction"]), leaf2 = LEAF[ROUND5[(way + (s.open_bit === !0 ? s.door_hinge_bit === !0 ? 3 : 1 : 0)) % 4]];
+    return way >= 0 && alongX === leaf2[3] - leaf2[0] > 0.5;
+  }
   if (b.typeId.endsWith("_stairs"))
     return /^outer/.test(String(s["minecraft:corner"]));
   let on6 = (k) => (s[`wall_connection_type_${k}`] ?? "none") !== "none" || s[`minecraft:connection_${k}`] === !0;
@@ -22932,8 +23095,8 @@ function touching(d, q, kind) {
   for (let y = Math.floor(q.y0) - 1; y <= Math.floor(q.y1); y++)
     for (let x = Math.floor(q.x0); x <= Math.floor(q.x1); x++)
       for (let z = Math.floor(q.z0); z <= Math.floor(q.z1); z++) {
-        let b = blockAt2(d, { x, y, z });
-        b && !b.isAir && kind(b) && touches2(b, q) && out2.push(b);
+        let b = cellAt(d, x, y, z);
+        b && !b.isAir && kind(b) && touches2(b, q) && out2.push(b.b ?? b);
       }
   return out2;
 }
@@ -23098,7 +23261,7 @@ function wholeAgain(d, b, other2) {
 }
 function swap(b, to2) {
   let wet3 = b.isWaterlogged;
-  b.setPermutation(to2), wet3 && !b.isWaterlogged && b.setWaterlogged(!0);
+  b.setPermutation(to2), wet3 && !b.isWaterlogged && b.setWaterlogged(!0), cellForget(b.location);
 }
 var VINE = "minecraft:vine", THIN_VINE = "nanotech:thin_vine", HOLD4 = [["south", 1], ["west", 2], ["north", 4], ["east", 8]], isVine = (b) => b?.typeId === VINE || b?.typeId === THIN_VINE;
 function downFrom(d, top2) {
@@ -23238,8 +23401,12 @@ function thin(b, d, anyway = !1) {
   }
   return thinned.set(key8, { dimension: d, at: at2, until: system78.currentTick + LINGER5 }), !0;
 }
+var passes3 = 0;
 function tickThin(player, r, lift, down = !1) {
-  let d = player.dimension, l = player.location, v = speedOf(player), w = wish(player), fast = Math.hypot(v.x, v.y, v.z), go2 = flat(v) > 0.05 || Math.abs(v.y) > 0.2 ? v : { x: w.x * 0.22, y: 0, z: w.z * 0.22 }, real2 = isReal(player), long = Math.min(FARTHEST4, Math.max(fast, flat(go2)) * (AHEAD5 + (real2 ? Math.max(FAR_AWAY, leadOf(player)) : 0)) + 0.35), step4 = Math.hypot(go2.x, go2.y, go2.z), way = step4 > 0.01 ? { x: go2.x / step4, y: player.isOnGround ? 0 : go2.y / step4, z: go2.z / step4 } : { x: 0, y: 0, z: 0 }, most4 = r.half > 0.5 ? MOST13 * 3 : MOST13, n = 0, seen3 = /* @__PURE__ */ new Set(), ups = down ? [-0.1, -1.1] : [];
+  let d = player.dimension, l = player.location, v = speedOf(player), w = wish(player), fast = Math.hypot(v.x, v.y, v.z), go2 = flat(v) > 0.05 || Math.abs(v.y) > 0.2 ? v : { x: w.x * 0.22, y: 0, z: w.z * 0.22 }, real2 = isReal(player) || !1, long = Math.min(FARTHEST4, Math.max(fast, flat(go2)) * (AHEAD5 + (real2 ? Math.max(FAR_AWAY, leadOf(player)) : 0)) + 0.35), step4 = Math.hypot(go2.x, go2.y, go2.z), way = step4 > 0.01 ? { x: go2.x / step4, y: player.isOnGround ? 0 : go2.y / step4, z: go2.z / step4 } : { x: 0, y: 0, z: 0 }, most4 = r.half > 0.5 ? MOST13 * 3 : MOST13, n = 0, wide2 = r.half + ROUND_YOU + 0.01, go3 = step4 > 0.01 ? { x: way.x * long, y: way.y * long, z: way.z * long } : { x: 0, y: 0, z: 0 };
+  if (!softIn(d, l.x + Math.min(0, go3.x) - wide2, down ? l.y + Math.min(0, go3.y) - 1.11 : l.y, l.z + Math.min(0, go3.z) - wide2, l.x + Math.max(0, go3.x) + wide2, l.y + Math.max(0, go3.y) + r.high + lift, l.z + Math.max(0, go3.z) + wide2, 0.3 + Math.min(4, fast * CELLS_FOR)))
+    return !1;
+  let pass2 = ++passes3, ups = down ? [-0.1, -1.1] : [];
   for (let up4 = 0.1; up4 < r.high + (down ? 0 : lift); up4 += 0.9)
     ups.push(up4);
   ups.push(r.high + (down ? 0 : lift) - 0.05);
@@ -23249,16 +23416,16 @@ function tickThin(player, r, lift, down = !1) {
     for (let up4 of ups)
       for (let dx of sides2)
         for (let dz of sides2) {
-          let at2 = { x: Math.floor(x + dx), y: Math.floor(y + up4), z: Math.floor(z + dz) }, key8 = `${at2.x} ${at2.y} ${at2.z}`;
-          if (seen3.has(key8) || (seen3.add(key8), !down && at2.y + 1 <= l.y + 0.1))
+          let high3 = Math.floor(y + up4);
+          if (!down && high3 + 1 <= l.y + 0.1)
             continue;
-          let b = blockAt2(d, at2);
-          b && isSoft(b) && thin(b, d) && n++;
+          let b = cellAt(d, Math.floor(x + dx), high3, Math.floor(z + dz));
+          !b || b.seen === pass2 || (b.seen = pass2, isSoft(b) && thin(b.b ?? b, d) && n++);
         }
   }
   return n > 0;
 }
-var idOf = (b) => isThin(b) ? thickOf(b).type.id : b.typeId, nameOf3 = (b) => called(isThin(b) ? thickOf(b).type : b), isSoft = (b) => SOFT.test(b.typeId.replace(THIN, "minecraft:"));
+var idOf = (b) => isThin(b) ? thickOf(b).type.id : b.typeId, nameOf3 = (b) => called(isThin(b) ? thickOf(b).type : b), softName = eachName((id2) => SOFT.test(id2.replace(THIN, "minecraft:"))), isSoft = (b) => softName(b.typeId);
 function under3(player) {
   if (thinned.size === 0)
     return;
@@ -23288,11 +23455,11 @@ function tickThick() {
 }
 function inside(d, at2, r) {
   let all9 = touching(d, spanAt(at2, r, 0.02), (b) => isSoft(b) || isHoled(b.typeId)), hard2 = all9.find((b) => !isSoft(b) && isThin(b));
-  return hard2 ? { hard: hard2 } : { soft: all9[0] };
+  return hard2 ? { hard: hard2, all: all9 } : { soft: all9[0], all: all9 };
 }
 var waysOf = (b) => isThin(b) ? ALL4 : gapsOf(b), WAY_X = X, WAY_Y = Y, WAY_Z = Z;
-function tickHoles(player, r, way, into3 = [], down = !1) {
-  let d = player.dimension, l = player.location, v = speedOf(player), holed = (b) => isHoled(b.typeId), here = touching(d, spanAt(l, r), (b) => holed(b) && isThin(b));
+function tickHoles(player, r, way, into3 = [], down = !1, near5 = void 0) {
+  let d = player.dimension, l = player.location, v = speedOf(player), holed = (b) => isHoled(b.typeId), here = near5 ? near5.filter((b) => holed(b) && isThin(b)) : touching(d, spanAt(l, r), (b) => holed(b) && isThin(b));
   for (let b of [...here, ...into3])
     thin(b, d);
   if (down)
@@ -23323,7 +23490,7 @@ function tickHead(player, through3) {
   if (through3) {
     let d = player.dimension, eye = player.getHeadLocation(), v = speedOf(player);
     for (let t of [0, 2]) {
-      let at2 = { x: Math.floor(eye.x + v.x * t), y: Math.floor(eye.y + v.y * t), z: Math.floor(eye.z + v.z * t) }, b = now2.some((q) => q.at.x === at2.x && q.at.y === at2.y && q.at.z === at2.z) ? void 0 : blockAt2(d, at2);
+      let at2 = { x: Math.floor(eye.x + v.x * t), y: Math.floor(eye.y + v.y * t), z: Math.floor(eye.z + v.z * t) }, c = now2.some((q) => q.at.x === at2.x && q.at.y === at2.y && q.at.z === at2.z) ? void 0 : cellAt(d, at2.x, at2.y, at2.z), b = c && (c.isOpen === !1 ? void 0 : c.b ?? c);
       b && isThin(b) && (isSoft(b) || /_(bars|fence|gate|door|trapdoor|copper_trapdoor|chain|grate|lectern|chest|hopper|cauldron|anvil|brewing|azalea|lantern)$/.test(b.typeId) && !WHOLE_TRAP.test(wholeOf(b.permutation)?.type.id ?? "")) && (now2.push({ d, at: at2 }), b.permutation.getState(HEAD) === !1 && b.setPermutation(b.permutation.withState(HEAD, !0)));
     }
   }
@@ -23506,7 +23673,7 @@ function ownWalk(player, onGround) {
   let w = wish(player), a = (onGround ? KNOCK.walk : KNOCK.airWalk) * (player.isSprinting ? KNOCK.sprint : 1);
   return { x: w.x * a, z: w.z * a };
 }
-var DRAGS = [0, 0.12, 0.25, 0.4, 0.65, 1, 1.45], AIRY = DRAGS.length - 1, SIDE_DRAG = 0.09, DOWN_DRAG = 0.02, ENOUGH = 8e-3, TRUST = 0.15, KEPT4 = LATEST + 4, CARRIED = /* @__PURE__ */ new Set([
+var DRAGS = [0, 0.12, 0.25, 0.4, 0.65, 1, 1.55], AIRY = DRAGS.length - 1, SIDE_DRAG = 0.09, DOWN_DRAG = 0.02, ENOUGH = 8e-3, TRUST = 0.15, KEPT4 = LATEST + 4, CARRIED = /* @__PURE__ */ new Set([
   3,
   4,
   2,
@@ -24299,14 +24466,30 @@ function tickBurnt() {
     for (let p of world46.getAllPlayers())
       p.isValid && p.dimension.id === "minecraft:nether" && biomeAt(p.dimension, p.location) === BURNT2 && earn(p, "out_of_the_frying_pan");
 }
-var SMELTING = 3, heatOn = (player) => isNano(player) && insideOf(player).k.heat !== void 0 && allowed(player, "heat", !0);
-function comesOutHot(player, d, drops) {
+var SMELTING = 3, heatOn = (player) => isNano(player) && insideOf(player).k.heat !== void 0 && allowed(player, "heat", !0), COIL_SAYS = /* @__PURE__ */ new Map();
+function coilSays(perm) {
+  let id2 = perm.type.id, says = COIL_SAYS.get(id2);
+  if (says === void 0) {
+    says = "";
+    try {
+      let tables = world46.getLootTableManager(), tool = new ItemStack33(`minecraft:netherite_${digKind(perm) ?? "pickaxe"}`, 1), loose = tables.generateLootFromBlockPermutation(perm, tool) ?? [];
+      enchant(tool, [["silk_touch", 1]]);
+      let kept8 = tables.generateLootFromBlockPermutation(perm, tool) ?? [], made4 = loose.map((it) => smelts(it.typeId)?.to).filter((to2) => to2 !== void 0);
+      made4.some((to2) => kept8.some((it) => it.typeId === to2)) ? says = "itself" : (made4.length > 0 || kept8.some((it) => loose.some((o) => o.typeId === smelts(it.typeId)?.to))) && (says = "loose");
+    } catch {
+    }
+    COIL_SAYS.set(id2, says);
+  }
+  return says;
+}
+var coilFirst = (player, perm) => perm !== void 0 && heatOn(player) && (!fair(player) || mind(player).energy >= SMELTING) && coilSays(perm) === "loose";
+function comesOutHot(player, d, drops, was) {
   if (!heatOn(player))
     return drops;
   let out2 = [];
   for (let drop4 of drops) {
     let stack = drop4.isValid ? drop4.getComponent(EntityComponentTypes35.Item)?.itemStack : void 0, one = stack && smelts(stack.typeId);
-    if (!stack || !one) {
+    if (!stack || !one || stack.typeId === was && COIL_SAYS.get(was) === "itself") {
       out2.push(drop4);
       continue;
     }
@@ -24989,7 +25172,12 @@ var alive4 = (player) => (player.getComponent("minecraft:health")?.currentValue 
   ["labels", (p, m) => tickLabels(p, m)],
   // what's in the way, and what moves you
   ["through gaps", (p, m) => {
-    tickSlip(p, m);
+    cellsBegin(p);
+    try {
+      tickSlip(p, m);
+    } finally {
+      cellsEnd();
+    }
   }],
   ["shrinks in them", (p, m) => seeThrough(p, { gap: m.form === 4 ? Number(inHole(p)) : m.form === 0 && m.size !== 1 && !m.blend ? sheetBy(p, roomOf(m)) : 0 })],
   ["test walk", (p) => {
@@ -25001,7 +25189,14 @@ var alive4 = (player) => (player.getComponent("minecraft:health")?.currentValue 
   ["fall so far", (p, m) => {
     m.slipping && (m.top = p.location.y);
   }],
-  ["up steps", (p, m) => tickFlow(p, m)],
+  ["up steps", (p, m) => {
+    cellsBegin(p);
+    try {
+      tickFlow(p, m);
+    } finally {
+      cellsEnd();
+    }
+  }],
   ["perks", (p, m) => tickPerks(p, m)],
   ["falling", (p, m) => tickFall(p, m)],
   ["bowling", (p, m) => {
@@ -26236,7 +26431,7 @@ hear(world62.afterEvents.blockExplode, (event3) => {
 hear(world62.afterEvents.entityLoad, (event3) => event3.entity.isValid && mobEvents.loaded(event3.entity));
 hear(world62.afterEvents.playerBreakBlock, (event3) => {
   let { player, dimension, block } = event3, at2 = block.location;
-  broken(dimension, at2, player.getGameMode() === "Creative"), unpin(dimension, { ...at2 }), stirred(dimension, at2), stirLattice(dimension, at2), markerDug(dimension.id, at2), /diamond_ore$/.test(event3.brokenBlockPermutation.type.id) && system100.currentTick < (mind(player).sensed ?? 0) && earn(player, "diamond_sense"), isNano(player) && (event3.itemStackBeforeBreak === void 0 || isHand(event3.itemStackBeforeBreak)) && (wearCopied(player), comesApart(player, dimension, at2), grabDrops(player, dimension, at2)), vein(player, dimension, at2, event3.brokenBlockPermutation.type.id, event3.itemStackBeforeBreak);
+  broken(dimension, at2, player.getGameMode() === "Creative"), unpin(dimension, { ...at2 }), stirred(dimension, at2), stirLattice(dimension, at2), markerDug(dimension.id, at2), /diamond_ore$/.test(event3.brokenBlockPermutation.type.id) && system100.currentTick < (mind(player).sensed ?? 0) && earn(player, "diamond_sense"), isNano(player) && (event3.itemStackBeforeBreak === void 0 || isHand(event3.itemStackBeforeBreak)) && (wearCopied(player), comesApart(player, dimension, at2), grabDrops(player, dimension, at2, event3.brokenBlockPermutation.type.id)), vein(player, dimension, at2, event3.brokenBlockPermutation.type.id, event3.itemStackBeforeBreak);
 });
 hear(world62.afterEvents.playerPlaceBlock, (event3) => {
   mind(event3.player).builtAt = system100.currentTick, usedOne(event3.player), stirred(event3.block.dimension, event3.block.location), stirLattice(event3.block.dimension, event3.block.location), event3.block.typeId === "nanotech:glow_nanites" && earn(event3.player, "lights_on");

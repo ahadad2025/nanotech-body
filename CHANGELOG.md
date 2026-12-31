@@ -1,3 +1,18 @@
+# Nanotech Body 1.33.4 for Bedrock
+
+**Digging**
+- **The Heat Coil and Silk Touch get along.** With both, the coil goes first: an ore gives everything it has, smelted, and stone comes out as stone. What the coil can't smelt (glass, grass, ice) still drops itself. Before, an ore gave a single piece.
+- **A switch for what your tools bring.** Your hand copies the tools inside your nanites and the ones you carry, Silk Touch and Fortune included. The power wheel's Hands page shows them now, and you switch them off and on there. Before, taking the pickaxe out of your nanites didn't stop its Silk Touch: your hand still copied it from your inventory. The game tells you that now, too.
+- **Without any tool, your nanites dig like stone tools,** as they always said. Until now they also got diamonds, gold, redstone and even ancient debris. For those, take a pickaxe that's good enough into your nanites or carry one.
+
+**Moving**
+- **You walk through about 40 more kinds of blocks,** as in Java: the edges of beds, heads, cakes, repeaters, daylight detectors, amethyst, turtle eggs, sculk sensors, lightning rods, dripleaves, the edge of an open door, and more.
+- **The ball rolls as in Java.** It rolls up a ledge instead of hopping high over it, bounces off a fence, rolls out sooner when you let go, and jumps higher.
+- **A ledge with something standing right in front of it** no longer stops you: a flower pot, a chest, two fences on top of each other. Your cubes go through the one and up the other.
+
+**On phones and slower devices**
+- Walking about with nanites costs a world with several players about a third less work.
+
 # Nanotech Body 1.33.3 for Bedrock
 
 I went through every power, button and item again and tried it in every shape, to find what gets in your way while you just play. These are the things that did.
