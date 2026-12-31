@@ -1,3 +1,60 @@
+# Nanotech Body 1.33.3 for Bedrock
+
+I went through every power, button and item again and tried it in every shape, to find what gets in your way while you just play. These are the things that did.
+
+**Moving**
+- Your speed comes along from one power into the next: off a swing into the wings, the thrusters or the scout swarm, out of a dive, off the boosters into the wings. Down on your feet you run it out instead of stopping dead.
+- You walk up a ledge two blocks high from wherever you start. Before, starting one or two blocks in front of it, at a run or at a slant, you could get stuck right there.
+- A fence or a stone wall standing on a block no longer stops you: you step up beside it and go through the fence, or over the wall. A single fence you go through, as in Java, instead of hopping over it.
+- A closed door with holes in it, or a trapdoor, lets you through from both sides. Before, with its panel on the far side of the frame, it could hold you there.
+- Thrusters lit in a fall catch you after a few blocks instead of up to 17.
+- Pressing jump over and over to hop along no longer switches the thrusters on and off.
+- Crouching to an edge to look down no longer sends the bridge out right away: keep pushing for half a second (longer while you look down).
+- Running and jumping through a doorway or a cave mouth takes you in, not up the wall.
+- Standing or working in water one block deep, you stand. Walk on and you're a boat. No boat in waterfalls or on bubble lifts, and in water running out over the ground the boat sits on the water.
+- The building platform catches you out of any speed: out of a dive, a glide or a deep fall.
+- Crouch lets go of a wall and you stay off it for as long as you hold it. Before, with forward still held, the climber took hold again and again.
+- The grapple never takes a hold through lava, and says so.
+
+**Fighting**
+- Crouched, a punch at an enemy far off throws a swarm shot, too. Up close it's still the kinetic blast.
+- A double-click pulls a monster from right where your fist ends. Before, one 3 to 4 blocks off was too far to hit and too near to pull.
+- A swarm shot aimed right at a sleeping Lurker or Cinder hits it. Before, it flew past.
+- With a zombie, a husk, a spider, a cow or a chicken right in front of you, the grapple goes out like anywhere else. Before, nothing happened.
+
+**With a friend**
+- The building platform comes out with somebody beside you, and it takes everyone on it along: friends, pets, animals, villagers. They ride up, down and along with you, and when it comes in they land as softly as you do.
+- Your bridge stays up while a friend is still on it.
+- A disguise fools the visor, too. The suit's display, the zoom and the sky view say what a friend passes for ("Cow, 10/10 HP"). Before, they gave the friend's name and health away. A scan still finds everybody.
+- A monster right up against you no longer keeps the platform in. It's pushed off the spot.
+
+**Leaving and coming back**
+- Leave a world up in the air and you're up there again when you come back: on your platform, on the thrusters, in the wings, as the scout swarm or hanging on a wall. Before, you fell. From the middle of a bridge you come back to where it began.
+- Nothing uses energy while the world is still loading.
+
+**Buttons and items**
+- A click held a little long counts once for the Recall Vial, your Sentry, your Tumbler and the Tracker Dart.
+- Saying something big works out of the ball, the wall, the climber and the bridge.
+- Seed Nanites on a villager or a horse go in instead of opening the trades or putting you on the horse. The Nanite Magnet drains the water you look into.
+- What your Seed Nanites lifted goes down right beside somebody, too.
+
+**It tells you why**
+- An item that can't do anything right now says why in one short line.
+- A burnt-out Sentry says what it needs to wake up.
+- Taking the nanites in says how to get them out again. Taking a trident, a bow, a crossbow, a shield or a spear in says how you use it.
+- Four rods in a row say why there's no dome.
+- Medical Nanites aren't used up when nothing's wrong with you.
+
+**On the screen**
+- High up on the thrusters in the suit, the clock and the thrust bar lay on top of each other. Now each has its own line.
+- While the first steps are up, the list of controls only has that shape's own buttons, so it all fits.
+- In French, Spanish, Portuguese and Russian, the long rows of the first steps go on two instead of running across your crosshair.
+- The sky view says "Village" over villages on a hillside, too.
+
+**Small things**
+- /kill works on a scout swarm.
+- In spectator mode every shape comes in, as in Java.
+
 # Nanotech Body 1.33.2 for Bedrock
 Your tools work again, a lava shell that gets you out, and commands you can find your way around in.
 
