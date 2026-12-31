@@ -56,6 +56,7 @@ public final class DropGrab {
 
 	/** (After every tick, in case a break never finished: nothing else gets caught by mistake.) */
 	public static void forget() {
+		HeatHand.forget();
 		digging = null;
 		block = null;
 		TAKEN.clear();
@@ -64,6 +65,7 @@ public final class DropGrab {
 
 	/** The block has dropped everything: show the grab to whoever can see it. */
 	public static void end() {
+		HeatHand.forget();
 		final ServerPlayer player = digging;
 		digging = null;
 		block = null;

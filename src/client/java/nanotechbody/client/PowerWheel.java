@@ -1081,9 +1081,23 @@ public final class PowerWheel extends Screen {
 				continue; // (the suit's own is as good: nothing lent shows)
 			}
 			final String from = SuitEnchants.lender(player, enchantment).getHoverName().getString();
+			final boolean switched = part == SuitEnchants.Part.HANDS && all.getLevel(enchantment) <= 0; // (1.33.4: a switch of its own)
 			slots.add(new Slot(Enchantment.getFullname(enchantment, level).getString(), SuitEnchants.does(enchantment), null, enchantIcon(enchantment, true),
-				() -> NanoInput.label(Txt.s("wheel.enchant_lent.stop", "It's your %s's: take it out of your nanites to stop it", from)), null, true,
-				Txt.s("wheel.enchant_lent", "Lent by your %s while it's inside you.", from), true));
+				switched ? () -> NanoInput.send(new NanoPayloads.SuitEnchant(enchantment, false)) : () -> NanoInput.label(Txt.s("wheel.enchant_lent.stop", "It's your %s's: take it out of your nanites to stop it", from)), null, true,
+				Txt.s("wheel.enchant_lent", "Lent by your %s while it's inside you.", from) + (switched ? " " + Txt.s("wheel.enchant_on", "On: pick it to switch it off.") : ""), true));
+		}
+		// (1.33.4) what else your tools bring to your hand: what's switched off, and Silk Touch and Fortune of a tool you carry, which the hand copies
+		if (part == SuitEnchants.Part.HANDS) {
+			for (Holder<Enchantment> enchantment : SuitEnchants.alsoOnHand(player)) {
+				final ItemStack tool = SuitEnchants.from(player, enchantment);
+				final boolean on = !SuitEnchants.isToolOff(player, enchantment);
+				final boolean inside = !SuitEnchants.lender(player, enchantment).isEmpty();
+				final String whose = tool.getHoverName().getString();
+				slots.add(new Slot(Enchantment.getFullname(enchantment, Math.max(1, SuitEnchants.of(tool).getLevel(enchantment))).getString(), SuitEnchants.does(enchantment), null,
+					enchantIcon(enchantment, on), () -> NanoInput.send(new NanoPayloads.SuitEnchant(enchantment, !on)), null, on,
+					(inside ? Txt.s("wheel.enchant_lent", "Lent by your %s while it's inside you.", whose) : Txt.s("wheel.enchant_copied", "Copied from the %s you carry.", whose)) + " "
+						+ (on ? Txt.s("wheel.enchant_on", "On: pick it to switch it off.") : Txt.s("wheel.enchant_off", "Off: pick it to switch it on.")), on && inside));
+			}
 		}
 		return slots;
 	}

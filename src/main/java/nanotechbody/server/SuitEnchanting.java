@@ -277,6 +277,23 @@ public final class SuitEnchanting {
 
 	// ------------------------------------------------------------------ switching them on and off (the power wheel)
 
+	/** (1.33.4) The same for an enchantment one of your tools brings to your hand (see SuitEnchants.toolOff). */
+	private static void switchTool(final ServerPlayer player, final net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment, final boolean on) {
+		final net.minecraft.world.item.ItemStack tool = SuitEnchants.from(player, enchantment);
+		if (!SuitEnchants.switchTool(player, enchantment, on)) {
+			return; // (an old wheel, or someone else's message)
+		}
+		final int level = Math.max(1, SuitEnchants.of(tool).getLevel(enchantment));
+		final net.minecraft.network.chat.MutableComponent text = net.minecraft.world.item.enchantment.Enchantment.getFullname(enchantment, level).copy()
+			.withStyle(on ? net.minecraft.ChatFormatting.LIGHT_PURPLE : net.minecraft.ChatFormatting.GRAY)
+			.append((on ? Txt.t("suit.switched_on", " on") : Txt.t("suit.switched_off", " off")).withStyle(net.minecraft.ChatFormatting.WHITE));
+		player.sendOverlayMessage(text);
+		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), NanoSounds.ABSORB_SMALL, SoundSource.PLAYERS, 0.3F,
+			(on ? 1.0F : 0.85F) + player.getRandom().nextFloat() * 0.1F);
+		nanotechbody.NanotechBody.event("[nanotech] {} switched their tools' {} {}", player.getName().getString(),
+			net.minecraft.world.item.enchantment.Enchantment.getFullname(enchantment, level).getString(), on ? "on" : "off");
+	}
+
 	/** "Switch this one on (or off)", from the power wheel. */
 	public static void toggle(final ServerPlayer player, final Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment, final boolean on) {
 		if (!NanoAttachments.get(player).absorbed() || player.isSpectator()) {
@@ -284,6 +301,7 @@ public final class SuitEnchanting {
 		}
 		final java.util.List<Holder<net.minecraft.world.item.enchantment.Enchantment>> made = SuitEnchants.toggle(player, enchantment, on);
 		if (made == null) {
+			switchTool(player, enchantment, on); // (not in the suit: one of your tools' perhaps)
 			return; // (not in the suit: an old wheel, or someone else's message)
 		}
 		final ItemEnchantments all = SuitEnchants.of(player);
