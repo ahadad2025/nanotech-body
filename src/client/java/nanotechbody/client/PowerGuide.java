@@ -24,7 +24,7 @@ public final class PowerGuide {
 	}
 
 	private static String key(final net.minecraft.client.KeyMapping key) {
-		return key.getTranslatedKeyMessage().getString();
+		return NanoInput.keyName(key);
 	}
 
 	/** How to use a power with its own key: "press V", or (with no key set) the power wheel. */
@@ -612,7 +612,8 @@ public final class PowerGuide {
 				8796093022208L,
 				"stepback",
 				"Step back",
-				Txt.s("power.stepback.how", "take a Stray Memory in (crouch + the suit key), then press %s", new Object[]{key(NanoInput.STEP_BACK_KEY)}),
+				NanoInput.STEP_BACK_KEY.isUnbound() ? Txt.s("power.stepback.how_wheel", "take a Stray Memory in (crouch + the suit key), then pick Step back on the power wheel")
+					: Txt.s("power.stepback.how", "take a Stray Memory in (crouch + the suit key), then press %s", new Object[]{key(NanoInput.STEP_BACK_KEY)}),
 				Txt.s(
 					"wheel.step_back.does",
 					"Back to where you were four seconds ago: the place, and the fall you were in; not your health, nor what you've done since.",

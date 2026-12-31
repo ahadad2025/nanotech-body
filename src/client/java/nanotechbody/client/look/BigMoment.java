@@ -29,7 +29,7 @@ public final class BigMoment {
 	private static int beats;
 
 	public static void register() {
-		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "big_moment"),
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "big_moment"),
 			graphics -> BigMoment.draw(graphics, graphics.deltaTracker()));
 	}
 

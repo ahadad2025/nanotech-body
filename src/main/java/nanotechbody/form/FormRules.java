@@ -137,10 +137,13 @@ public final class FormRules {
 		final double speed = dive >= 0.0 ? Mth.lerp(dive, GLIDE_SPEED, DIVE_SPEED) : Mth.lerp(-dive, GLIDE_SPEED, SLOW_SPEED);
 		// a slight downward look costs little height; only a real dive drops you fast
 		final double sink = dive >= 0.0 ? Mth.lerp(dive * dive, GLIDE_SINK, DIVE_SINK) : Mth.lerp(-dive, GLIDE_SINK, SLOW_SINK);
+		// (1.33.3) speed you come with runs out slowly, and a fall they catch turns into speed ahead (see Carry)
+		final double flies = Carry.wings(movement, headingX, headingZ, speed, entity.getXRot(), CATCH_FORWARD);
+		final double swoop = Carry.swoop(movement, sink, CATCH_FALL);
 		return new Vec3(
-			movement.x + (headingX * speed / 20.0 - movement.x) * CATCH_FORWARD,
+			movement.x + (headingX * flies - movement.x) * CATCH_FORWARD + headingX * swoop,
 			movement.y + (-sink / 20.0 - movement.y) * CATCH_FALL,
-			movement.z + (headingZ * speed / 20.0 - movement.z) * CATCH_FORWARD
+			movement.z + (headingZ * flies - movement.z) * CATCH_FORWARD + headingZ * swoop
 		);
 	}
 

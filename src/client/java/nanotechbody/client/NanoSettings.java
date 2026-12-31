@@ -30,6 +30,7 @@ public final class NanoSettings {
 		Boolean bridgeView = null;
 		boolean labels = true;
 		boolean hints = true;
+		int hintSide = 0;
 		/** Gestures switched on (Gestures bits); missing in older settings files, so null means all on. */
 		Integer gestures = null;
 		/** Which gestures there were when this was saved: any newer one starts switched on (missing: from before the swarm shot's). */
@@ -146,6 +147,7 @@ public final class NanoSettings {
 			waveView = Boolean.TRUE.equals(saved.bridgeView);
 			labels = saved.labels;
 			hints = saved.hints;
+			hintSide = saved.hintSide;
 			wheelUsed = saved.wheelUsed;
 			wheelTurned = saved.wheelTurned;
 			tookIn = saved.tookIn;
@@ -204,6 +206,7 @@ public final class NanoSettings {
 		saved.bridgeView = waveView;
 		saved.labels = labels;
 		saved.hints = hints;
+		saved.hintSide = hintSide;
 		saved.wheelUsed = wheelUsed;
 		saved.wheelTurned = wheelTurned;
 		saved.tookIn = tookIn;
@@ -301,6 +304,8 @@ public final class NanoSettings {
 	public static volatile boolean labels = true;
 	/** The list of what your keys do in the form you're in (top-left corner). */
 	public static volatile boolean hints = true;
+	/** (1.33.3) The corner the hints are in: 0 finds one by itself (left, or right while another mod's map is in the left), 1 is left, 2 is right. */
+	public static volatile int hintSide = 0;
 	/** The power wheel has been opened at least once (until then the hints remind you of its key, even in your own body). */
 	public static volatile boolean wheelUsed = false;
 	/** 1.18.0: a page of the power wheel has been turned at least once (until then its middle says you can scroll for more). */

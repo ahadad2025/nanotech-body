@@ -12,6 +12,9 @@ public interface HudAccessor {
 	@Accessor("overlayMessageString")
 	@Nullable Component nanotech$getOverlayMessage();
 
+	@Accessor("overlayMessageString")
+	void nanotech$setOverlayMessage(@Nullable Component line);
+
 	@Accessor("overlayMessageTime")
 	int nanotech$getOverlayMessageTime();
 

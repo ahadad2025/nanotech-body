@@ -46,6 +46,16 @@ public final class SwarmRules {
 
 	/** One tick of flight: the speed the keys ask for, eased toward from the speed it has ({@code now}). */
 	public static Vec3 motion(final Player player, final Input input, final Vec3 now) {
+		return motion(player, input, now, false);
+	}
+
+	/** (1.33.3) Still faster than this flies by itself, with speed from before it began, and forward held? */
+	public static boolean faster(final Player player, final Input input, final Vec3 now) {
+		return input.forward() && now.horizontalDistance() > (boosting(input) ? FAST : SPEED);
+	}
+
+	/** One tick of it; with speed brought along from another shape, what's over its own runs out slowly (see Carry). */
+	public static Vec3 motion(final Player player, final Input input, final Vec3 now, final boolean brought) {
 		final float yaw = player.getYRot() * Mth.DEG_TO_RAD;
 		final float pitch = player.getXRot() * Mth.DEG_TO_RAD;
 		final Vec3 look = new Vec3(-Mth.sin(yaw) * Mth.cos(pitch), -Mth.sin(pitch), Mth.cos(yaw) * Mth.cos(pitch));
@@ -57,7 +67,11 @@ public final class SwarmRules {
 		if (wish.lengthSqr() > 1.0) {
 			wish = wish.normalize();
 		}
-		final Vec3 target = wish.scale(boosting(input) ? FAST : SPEED).add(0.0, up * CLIMB, 0.0);
+		double speed = boosting(input) ? FAST : SPEED;
+		if (brought && forward > 0.0) {
+			speed = Carry.aim(speed, Carry.ahead(now, wish.x, wish.z), FOLLOW, Carry.KEEP);
+		}
+		final Vec3 target = wish.scale(speed).add(0.0, up * CLIMB, 0.0);
 		return now.add(target.subtract(now).scale(FOLLOW));
 	}
 }

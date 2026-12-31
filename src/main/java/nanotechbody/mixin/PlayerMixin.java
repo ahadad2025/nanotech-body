@@ -60,6 +60,12 @@ public abstract class PlayerMixin {
 	/** Was this player flying as a swarm last tick? */
 	@Unique
 	private boolean nanotech$wasSwarm;
+	/** (1.33.3) The thrusters: 0 off, 1 flying, 2 just lit in a fall and braking it. */
+	@Unique
+	private int nanotech$jets;
+	/** (1.33.3) As a swarm or on the thrusters: still faster than they fly, with speed from before (see Carry). */
+	@Unique
+	private boolean nanotech$brought;
 
 	/** A disguised player that mobs haven't noticed can't be picked as a target. */
 	@ModifyReturnValue(method = "canBeSeenAsEnemy", at = @At("RETURN"))
@@ -82,7 +88,8 @@ public abstract class PlayerMixin {
 		if (!this.nanotech$wasSwarm) {
 			// just came apart: the jump that started it shouldn't carry the cloud up into the sky
 			this.nanotech$wasSwarm = true;
-			now = new Vec3(now.x * 0.5, 0.0, now.z * 0.5);
+			this.nanotech$brought = true;
+			now = new Vec3(now.x, 0.0, now.z);
 		}
 		if (player.isLocalPlayer() && SwarmRules.clientLatticeRide.test(player)) {
 			// (1.27.0) riding the Lattice: your own game moved you along it
@@ -94,7 +101,8 @@ public abstract class PlayerMixin {
 			// (this skips the game's own moving, and the check for bars and fences with it: a swarm streams through them too)
 			nanotechbody.form.SlipRules.clientTick(player, input);
 		}
-		final Vec3 motion = SwarmRules.motion(player, ClimbRules.input(player), now);
+		this.nanotech$brought = this.nanotech$brought && SwarmRules.faster(player, ClimbRules.input(player), now);
+		final Vec3 motion = SwarmRules.motion(player, ClimbRules.input(player), now, this.nanotech$brought);
 		player.setDeltaMovement(motion);
 		player.move(MoverType.SELF, motion);
 		player.resetFallDistance();
@@ -109,12 +117,24 @@ public abstract class PlayerMixin {
 	private void nanotech$thrustFlight(final Vec3 input, final CallbackInfo ci) {
 		final Player player = (Player) (Object) this;
 		if (!ThrustRules.flying(player)) {
+			this.nanotech$jets = 0;
 			return;
 		}
 		if (player.isLocalPlayer()) {
 			nanotechbody.form.SlipRules.clientTick(player, input);
 		}
-		final Vec3 motion = ThrustRules.motion(player, ClimbRules.input(player), player.getDeltaMovement());
+		Vec3 now = player.getDeltaMovement();
+		if (this.nanotech$jets == 0) {
+			// (1.33.3) just lit
+			this.nanotech$jets = now.y < ThrustRules.FALLING ? 2 : 1;
+			this.nanotech$brought = true;
+			now = ThrustRules.lit(now);
+		}
+		this.nanotech$brought = this.nanotech$brought && ThrustRules.faster(player, ClimbRules.input(player), now);
+		final Vec3 motion = this.nanotech$jets == 2 ? ThrustRules.caught(player, ClimbRules.input(player), now, this.nanotech$brought) : ThrustRules.motion(player, ClimbRules.input(player), now, this.nanotech$brought);
+		if (motion.y > -0.02) {
+			this.nanotech$jets = 1;
+		}
 		player.setDeltaMovement(motion);
 		player.move(MoverType.SELF, motion);
 		player.resetFallDistance();
@@ -182,6 +202,17 @@ public abstract class PlayerMixin {
 	}
 
 	/**
+	 * (1.33.3) Falling, not standing? The world works out a fall of its own for you between two of your game's messages; with crouch
+	 * held it took you for standing at an edge where that fall reached the ground a moment early, so coming down fast (off a swing,
+	 * out of the wings) it put you back up in the air and stopped you dead, just as you were about to land.
+	 */
+	@Unique
+	private boolean nanotech$fallsCrouched() {
+		final Player player = (Player) (Object) this;
+		return !player.level().isClientSide() && player.fallDistance > 0.5 && NanoAttachments.get(player).absorbed();
+	}
+
+	/**
 	 * Crouch sinks the swarm; it shouldn't also stop it at edges the way sneaking does. On the building platform, its
 	 * edges hold you as sneaking would, crouched or not (1.10.0).
 	 */
@@ -189,7 +220,7 @@ public abstract class PlayerMixin {
 	private boolean nanotech$swarmDoesntSneak(final boolean original) {
 		return NanoAttachments.get((Player) (Object) this).form() == NanoForm.PLATFORM
 			? true
-			: original && !SwarmRules.flying((Player) (Object) this) && !ThrustRules.flying((Player) (Object) this) && !GapRules.offTheEdge((Player) (Object) this);
+			: original && !this.nanotech$fallsCrouched() && !SwarmRules.flying((Player) (Object) this) && !ThrustRules.flying((Player) (Object) this) && !GapRules.offTheEdge((Player) (Object) this);
 	}
 
 	/** A rolling ball doesn't make footsteps (it has its own rolling sound). */

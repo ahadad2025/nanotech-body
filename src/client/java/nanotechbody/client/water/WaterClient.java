@@ -77,7 +77,7 @@ public final class WaterClient {
 				send(69);
 			}
 		}
-		while (NanoInput.WATER_KEY.consumeClick()) {
+		if (NanoInput.pressed(NanoInput.WATER_KEY)) {
 			if (minecraft.player != null && minecraft.gui.screen() == null) {
 				send(NanoPayloads.Action.WATER_GATHER);
 			}
@@ -150,7 +150,7 @@ public final class WaterClient {
 			if (water.gathering()) {
 				lines.add(
 					new String[]{
-						NanoInput.WATER_KEY.isUnbound() ? use : NanoInput.WATER_KEY.getTranslatedKeyMessage().getString(),
+						NanoInput.WATER_KEY.isUnbound() ? use : NanoInput.keyName(NanoInput.WATER_KEY),
 						Txt.s("hint.water.more", "hold it for more", new Object[0])
 					}
 				);

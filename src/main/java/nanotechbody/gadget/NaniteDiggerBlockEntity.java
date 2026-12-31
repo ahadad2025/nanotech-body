@@ -112,7 +112,7 @@ public class NaniteDiggerBlockEntity extends BlockEntity {
 
 	/** Started by a player (an empty hand) or by redstone (null). */
 	void start(final ServerLevel level, @Nullable final Player player) {
-		if (player instanceof ServerPlayer starter) {
+		if (player instanceof ServerPlayer starter && !this.running && (this.paused >= 0 || this.seeds > 0)) {
 			Advance.award(starter, "let_it_dig");
 		}
 

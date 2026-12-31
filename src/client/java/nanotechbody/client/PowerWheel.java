@@ -247,7 +247,7 @@ public final class PowerWheel extends Screen {
 		nanotechbody.client.look.FirstSteps.done(nanotechbody.client.look.FirstSteps.WHEEL);
 		final List<Tab> tabs = tabsFor(player);
 		if (tabs.isEmpty()) {
-			NanoInput.label(Txt.s("wheel.all_off", "Every power is switched off (press %s)", NanoInput.MENU_KEY.getTranslatedKeyMessage().getString()));
+			NanoInput.label(Txt.s("wheel.all_off", "Every power is switched off (press %s)", NanoInput.keyName(NanoInput.MENU_KEY)));
 			return;
 		}
 		minecraft.gui.setScreen(new PowerWheel(tabs));
@@ -404,7 +404,7 @@ public final class PowerWheel extends Screen {
 				return true;
 			}
 		}
-		NanoInput.label(Txt.s("wheel.repeat_not_now", "Can't do that here (hold %s for the power wheel)", NanoInput.WHEEL_KEY.getTranslatedKeyMessage().getString()));
+		NanoInput.label(Txt.s("wheel.repeat_not_now", "Can't do that here (hold %s for the power wheel)", NanoInput.keyName(NanoInput.WHEEL_KEY)));
 		return true;
 	}
 
@@ -870,7 +870,7 @@ public final class PowerWheel extends Screen {
 			}
 			this.tooltip(graphics, slot, at[this.hovered]);
 		} else {
-			final String key = NanoInput.WHEEL_KEY.getTranslatedKeyMessage().getString();
+			final String key = NanoInput.keyName(NanoInput.WHEEL_KEY);
 			final int group = page.slots().isEmpty() ? 0 : page.slots().get(0).spot() / 100 * 100;
 			final String how;
 			if (page.part() != null) {
@@ -1629,7 +1629,7 @@ public final class PowerWheel extends Screen {
 							icon(Items.SHIELD),
 							() -> act(9)
 						)
-						.quick(Txt.s("wheel.let_go_of", "let go of %s", new Object[]{key(NanoInput.WALL_KEY)}))
+						.quick(NanoInput.WALL_KEY.isUnbound() ? null : Txt.s("wheel.let_go_of", "let go of %s", new Object[]{key(NanoInput.WALL_KEY)}))
 				);
 				break;
 			case GRAPPLE:
@@ -1862,10 +1862,11 @@ public final class PowerWheel extends Screen {
 					player,
 					new PowerWheel.Slot(
 							Txt.s("wheel.wall", "Shield wall", new Object[0]),
-							Txt.s(
+							NanoInput.WALL_KEY.isUnbound() ? Txt.s("wheel.wall.does_no_key", "Spread out into a wall and step into it. Pick it again to pull it in.")
+							: Txt.s(
 								"wheel.wall.does",
 								"Spread out into a wall and step into it. Pick it again (or press %s) to pull it in.",
-								new Object[]{NanoInput.WALL_KEY.getTranslatedKeyMessage().getString()}
+								new Object[]{NanoInput.keyName(NanoInput.WALL_KEY)}
 							),
 							first(
 								switchWhyNot(form, NanoForm.WALL),
@@ -1875,7 +1876,7 @@ public final class PowerWheel extends Screen {
 							icon(Items.SHIELD),
 							() -> act(8)
 						)
-						.quick(Txt.s("wheel.hold", "hold %s", new Object[]{key(NanoInput.WALL_KEY)})),
+						.quick(NanoInput.WALL_KEY.isUnbound() ? null : Txt.s("wheel.hold", "hold %s", new Object[]{key(NanoInput.WALL_KEY)})),
 					1.0F,
 					0.25F
 				)
@@ -2469,7 +2470,7 @@ public final class PowerWheel extends Screen {
 	}
 
 	private static String key(final KeyMapping mapping) {
-		return mapping.getTranslatedKeyMessage().getString();
+		return NanoInput.keyName(mapping);
 	}
 
 	/** The quick way for a power with a gesture: the gesture if it's switched on, else its own key if set (null: neither). */

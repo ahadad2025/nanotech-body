@@ -52,7 +52,9 @@
 		"ChatUnderWheelMixin",
 		"BossUnderCompassMixin",
 		"DomeLightMixin",
-		"DomeSkyMixin"
+		"DomeSkyMixin",
+		"LongLineMixin",
+		"KeyNameMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

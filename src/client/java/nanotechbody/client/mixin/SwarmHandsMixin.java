@@ -28,6 +28,7 @@ public abstract class SwarmHandsMixin {
 	@Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
 	private void nanotech$swarmNoAttack(final CallbackInfoReturnable<Boolean> cir) {
 		if (nanotech$noHands()) {
+			nanotechbody.client.NanoInput.label(nanotechbody.Txt.s("label.no_hands", "You have no hands in this shape"));
 			cir.setReturnValue(false);
 		}
 	}
@@ -42,6 +43,7 @@ public abstract class SwarmHandsMixin {
 	@Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
 	private void nanotech$swarmNoUsing(final CallbackInfo ci) {
 		if (nanotech$noHands()) {
+			nanotechbody.client.NanoInput.label(nanotechbody.Txt.s("label.no_hands", "You have no hands in this shape"));
 			ci.cancel();
 		}
 	}

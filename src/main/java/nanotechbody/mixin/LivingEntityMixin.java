@@ -67,6 +67,28 @@ public abstract class LivingEntityMixin {
 		return weapon != null ? weapon.disableBlockingForSeconds() : original;
 	}
 
+	/**
+	 * (1.33.3) From 26.4 on you only get out of the water onto the bank while you press jump. For a boat, jump means standing
+	 * up, so it lay stuck at every shore: it slides up the bank by itself, and a ball rolls out, as in every version before.
+	 */
+	@com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "jumpOutOfFluid", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isJumping()Z"))
+	private boolean nanotech$upTheBank(final boolean original) {
+		if (original || !((Object) ((Object) this) instanceof Player player)) {
+			return original;
+		}
+		final NanoForm form = NanoAttachments.get(player).form();
+		if (form == NanoForm.BOAT || form == NanoForm.BALL) {
+			this.nanotech$boatAtBank = player.tickCount;
+			return true;
+		}
+		// (a shore one block up: the boat has stood up at it, and you're still on your way out)
+		return form == NanoForm.HUMAN && player.tickCount >= this.nanotech$boatAtBank && player.tickCount - this.nanotech$boatAtBank <= 40;
+	}
+
+	/** When you were last a boat (or a ball) right at a bank. */
+	@org.spongepowered.asm.mixin.Unique
+	private int nanotech$boatAtBank = -1000;
+
 	@Shadow
 	protected abstract double getEffectiveGravity();
 

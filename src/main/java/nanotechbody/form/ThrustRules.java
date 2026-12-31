@@ -53,6 +53,16 @@ public final class ThrustRules {
 
 	/** One tick of flight: the speed the keys ask for, eased toward from the speed it has ({@code now}). */
 	public static Vec3 motion(final Player player, final Input input, final Vec3 now) {
+		return motion(player, input, now, false);
+	}
+
+	/** (1.33.3) Still faster than this flies by itself, with speed from before it began, and forward held? */
+	public static boolean faster(final Player player, final Input input, final Vec3 now) {
+		return (cruising(player) || input.forward()) && now.horizontalDistance() > (cruising(player) ? CRUISE_SPEED : input.sprint() ? BOOST : CRUISE);
+	}
+
+	/** One tick of it; with speed brought along from another shape, what's over its own runs out slowly (see Carry). */
+	public static Vec3 motion(final Player player, final Input input, final Vec3 now, final boolean brought) {
 		final float yaw = player.getYRot() * Mth.DEG_TO_RAD;
 		final float pitch = player.getXRot() * Mth.DEG_TO_RAD;
 		final Vec3 look = new Vec3(-Mth.sin(yaw) * Mth.cos(pitch), -Mth.sin(pitch), Mth.cos(yaw) * Mth.cos(pitch));
@@ -65,7 +75,11 @@ public final class ThrustRules {
 		if (wish.lengthSqr() > 1.0) {
 			wish = wish.normalize();
 		}
-		Vec3 target = wish.scale(cruise ? CRUISE_SPEED : input.sprint() && input.forward() ? BOOST : CRUISE).add(0.0, up * CLIMB, 0.0);
+		double speed = cruise ? CRUISE_SPEED : input.sprint() && input.forward() ? BOOST : CRUISE;
+		if (brought && forward > 0.0) {
+			speed = Carry.aim(speed, Carry.ahead(now, wish.x, wish.z), FOLLOW, Carry.KEEP);
+		}
+		Vec3 target = wish.scale(speed).add(0.0, up * CLIMB, 0.0);
 		if (forward == 0.0 && sideways == 0.0 && up == 0.0) {
 			// nothing held: hover, bobbing gently
 			target = new Vec3(0.0, BOB * Mth.sin((float) (player.tickCount * Math.PI * 2.0 / BOB_TICKS)), 0.0);
@@ -76,5 +90,26 @@ public final class ThrustRules {
 	/** How hard the jets are pushing, from how fast you're going: 0 hovering, 1 cruising, 2 on the boosters. */
 	public static float power(final double blocksPerTick) {
 		return (float) NanoMath.clamp(blocksPerTick / CRUISE, 0.0, 2.0);
+	}
+
+	/**
+	 * (1.33.3) Just lit: out of a hop they lift you a little, always as high, whichever moment you pressed; and in a fall they brake it
+	 * hard, instead of letting you sink on for as many as 17 blocks (blocks per tick, and the share of the gap closed in a tick).
+	 */
+	public static final double OFF_THE_GROUND = 0.25;
+	private static final double LIFT = 0.12;
+	public static final double FALLING = -0.25;
+	private static final double CATCH = 0.4;
+
+	/** The speed they start from. */
+	public static Vec3 lit(final Vec3 now) {
+		return now.y >= FALLING && now.y < LIFT ? new Vec3(now.x, LIFT, now.z) : now;
+	}
+
+	/** One tick of braking a fall, down to what the keys ask for. */
+	public static Vec3 caught(final Player player, final Input input, final Vec3 now, final boolean brought) {
+		final Vec3 next = motion(player, input, now, brought);
+		final double wanted = now.y + (next.y - now.y) / FOLLOW;
+		return now.y < wanted ? new Vec3(next.x, now.y + (wanted - now.y) * CATCH, next.z) : next;
 	}
 }

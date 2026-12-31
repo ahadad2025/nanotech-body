@@ -128,6 +128,15 @@ public final class YankRules {
 		return 1.0;
 	}
 
+	/**
+	 * (1.33.3) How near (squared) a mob has to be for the arm to leave it to your hand: a block past where your hand ends, so a
+	 * right-click at a villager never grabs it. A monster has no use for one: a double-click pulls it from where your fist ends.
+	 */
+	private static double reachesHand(final Entity entity, final Player player, final double reach, final boolean pull) {
+		final double near = pull && hostile(entity, player) ? reach - 1.0 : reach;
+		return near * near;
+	}
+
 	/** Where a grabbed mob is reeled in to: just in front of you, at your feet. */
 	public static Vec3 spot(final Player player) {
 		final double yaw = Math.toRadians(player.getYRot());
@@ -158,7 +167,7 @@ public final class YankRules {
 		// when the crosshair just misses it, never a yank)
 		final double reach = player.entityInteractionRange() + 1.0;
 		for (Entity entity : player.level().getEntities(player, area, e -> !e.isSpectator() && (pull ? grabbable(e, player) : holdable(e)))) {
-			if (entity.getBoundingBox().distanceToSqr(eye) <= reach * reach) {
+			if (entity.getBoundingBox().distanceToSqr(eye) <= reachesHand(entity, player, reach, pull)) {
 				continue;
 			}
 			final java.util.Optional<Vec3> hit = entity.getBoundingBox().inflate(AIM_SLACK).clip(eye, end);

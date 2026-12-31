@@ -222,6 +222,8 @@ public class Tumbler extends TamableAnimal implements InventoryCarrier {
 		return baby;
 	}
 
+	private int satAt = -10;
+
 	@Override
 	public InteractionResult mobInteract(final Player player, final InteractionHand hand) {
 		final ItemStack held = player.getItemInHand(hand);
@@ -278,6 +280,11 @@ public class Tumbler extends TamableAnimal implements InventoryCarrier {
 			return InteractionResult.SUCCESS;
 		}
 		if (held.isEmpty()) {
+			boolean sameClick = this.tickCount - this.satAt < 7;
+			this.satAt = this.tickCount;
+			if (sameClick) {
+				return InteractionResult.SUCCESS;
+			}
 			this.setOrderedToSit(!this.isOrderedToSit());
 			this.jumping = false;
 			this.navigation.stop();

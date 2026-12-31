@@ -47,7 +47,7 @@ public final class LavaSense {
 	private static int warnings;
 
 	public static void register() {
-		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "lava_sense"),
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "lava_sense"),
 			graphics -> LavaSense.draw(graphics, graphics.deltaTracker()));
 	}
 

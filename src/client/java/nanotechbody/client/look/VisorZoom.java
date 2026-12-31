@@ -147,7 +147,7 @@ public final class VisorZoom {
 		for (Entity entity : minecraft.level.entitiesForRendering()) {
 			if (entity == camera || entity == player || entity.isSpectator() || !entity.isPickable() && !(entity instanceof LivingEntity)
 				|| entity instanceof LivingEntity living && living.isDeadOrDying()
-				|| entity.getRootVehicle() == player.getRootVehicle() || entity.isInvisibleTo(player)) {
+				|| entity.getRootVehicle() == player.getRootVehicle() || entity.isInvisibleTo(player) && (entity.isInvisible() || nanotechbody.form.Disguise.passesFor(entity) == null)) {
 				continue;
 			}
 			final AABB box = entity.getBoundingBox().inflate(Math.max(0.1, entity.getPickRadius()));
@@ -161,9 +161,9 @@ public final class VisorZoom {
 			}
 		}
 		if (nearest != null) {
-			targetName = nearest.getDisplayName().getString();
+			targetName = nanotechbody.form.Disguise.name(nearest, player).getString();
 			targetDistance = Math.sqrt(nearestSq);
-			targetCreature = nearest instanceof LivingEntity;
+			targetCreature = nearest instanceof LivingEntity && (!nanotechbody.form.Disguise.fools(nearest, player) || nanotechbody.form.Disguise.asCreature(nearest));
 		} else if (block instanceof BlockHitResult hit && block.getType() == HitResult.Type.BLOCK) {
 			targetName = minecraft.level.getBlockState(hit.getBlockPos()).getBlock().getName().getString();
 			targetDistance = reach;

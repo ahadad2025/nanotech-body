@@ -36,7 +36,7 @@ public final class LavaShellLook {
 	private static final Map<Integer, Long> SHELLS = new HashMap<>();
 
 	public static void register() {
-		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "lava_shell"),
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "lava_shell"),
 			graphics -> LavaShellLook.draw(graphics));
 	}
 
@@ -86,7 +86,7 @@ public final class LavaShellLook {
 				Gizmos.cuboid(box, GizmoStyle.strokeAndFill(ARGB.multiplyAlpha(EDGE, pulse), 3.0F, ARGB.multiplyAlpha(ORANGE, 0.32F * pulse)))
 					.setAlwaysOnTop();
 			}
-			if (minecraft.level.getRandom().nextInt(2) == 0) {
+			if (!mine && minecraft.level.getRandom().nextInt(2) == 0) {
 				final AABB box = entity.getBoundingBox();
 				minecraft.level.addParticle(ParticleTypes.LARGE_SMOKE, box.minX + minecraft.level.getRandom().nextDouble() * box.getXsize(),
 					box.maxY + 0.1, box.minZ + minecraft.level.getRandom().nextDouble() * box.getZsize(), 0.0, 0.06, 0.0);

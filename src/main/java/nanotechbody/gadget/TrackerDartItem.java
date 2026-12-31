@@ -35,7 +35,7 @@ public class TrackerDartItem extends Item implements ProjectileItem {
 			Projectile.spawnProjectileFromRotation(ThrownTrackerDart::new, server, stack, player, 0.0F, 2.2F, 0.5F);
 		}
 		player.awardStat(Stats.ITEM_USED.get(this));
-		player.getCooldowns().addCooldown(stack, 6);
+		player.getCooldowns().addCooldown(stack, 20);
 		stack.consume(1, player);
 		return InteractionResult.SUCCESS;
 	}

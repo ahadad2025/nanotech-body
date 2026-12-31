@@ -1,5 +1,6 @@
 package nanotechbody.client.look;
 
+import nanotechbody.client.NanoInput;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -161,11 +162,11 @@ public final class SentryView {
 	}
 
 	public static void keys(final Minecraft minecraft) {
-		boolean back = minecraft.options.keyShift.consumeClick()
-			| minecraft.options.keyInventory.consumeClick()
-			| minecraft.options.keyTogglePerspective.consumeClick();
-		int next = (minecraft.options.keyRight.consumeClick() | minecraft.options.keyUp.consumeClick() ? 1 : 0)
-			- (minecraft.options.keyLeft.consumeClick() | minecraft.options.keyDown.consumeClick() ? 1 : 0);
+		boolean back = NanoInput.pressed(minecraft.options.keyShift)
+			| NanoInput.pressed(minecraft.options.keyInventory)
+			| NanoInput.pressed(minecraft.options.keyTogglePerspective);
+		int next = (NanoInput.pressed(minecraft.options.keyRight) | NanoInput.pressed(minecraft.options.keyUp) ? 1 : 0)
+			- (NanoInput.pressed(minecraft.options.keyLeft) | NanoInput.pressed(minecraft.options.keyDown) ? 1 : 0);
 
 		for (KeyMapping key : minecraft.options.keyMappings) {
 			while (key.consumeClick()) {

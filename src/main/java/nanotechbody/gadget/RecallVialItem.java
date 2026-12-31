@@ -100,6 +100,10 @@ public class RecallVialItem extends Item {
 		final long now = server.getGameTime();
 		final Recall.Return back = vial.get(Recall.RETURN);
 		if (back != null && back.until() > now) {
+			if (back.until() - now > Recall.UNDO - 20) {
+				return InteractionResult.SUCCESS; // (1.33.3) you've only just got there: the button's still down
+			}
+
 			// back where you were, then a while before it works again
 			final ServerLevel there = server.getServer().getLevel(back.dimension());
 			if (there != null) {

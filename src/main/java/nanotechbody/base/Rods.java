@@ -179,6 +179,8 @@ public final class Rods {
 		} else if (after != null && !after.shapes(pos)) {
 			player.sendSystemMessage(Txt.t("base.rod_inside", "This rod is inside the others, so it doesn't shape the dome. Put it out past them to make the dome bigger.")
 				.withStyle(ChatFormatting.AQUA));
+		} else if (after == null && rods.size() >= 4) {
+			player.sendSystemMessage(Txt.t("base.in_a_row", "All 4 rods stand in a row. Take one up and put it off to the side, and your dome goes up").withStyle(ChatFormatting.AQUA));
 		} else if (after == null && !set.formed()) {
 			player.sendOverlayMessage(Txt.t("base.rod_down", "Rod %s of 4 down: put the others around what you want to keep safe", rods.size())
 				.withStyle(ChatFormatting.AQUA));

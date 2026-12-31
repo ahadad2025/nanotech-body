@@ -116,6 +116,27 @@ public class BurntSentryBlock extends Block {
 		}
 	}
 
+	/** (1.33.3) Touched with an empty hand: what it needs to wake up. */
+	@Override
+	protected net.minecraft.world.InteractionResult useWithoutItem(final BlockState state, final Level level, final BlockPos pos, final Player player, final net.minecraft.world.phys.BlockHitResult hit) {
+		if (!player.getMainHandItem().isEmpty()) {
+			return net.minecraft.world.InteractionResult.PASS;
+		}
+
+		if (!level.isClientSide()) {
+			final int warm = state.getValue(WARM);
+			if (under(level, pos) > 0) {
+				player.sendOverlayMessage(Txt.t("burnt_sentry.says.warming", "It's warming up: %s", Math.round(warm * 100.0F / 11.0F) + "%").withStyle(net.minecraft.ChatFormatting.AQUA));
+			} else if (level.getBlockState(pos.below()).getBlock() instanceof LatticeBlock) {
+				player.sendOverlayMessage(Txt.t("burnt_sentry.says.signal", "Its Lattice needs a redstone signal").withStyle(net.minecraft.ChatFormatting.AQUA));
+			} else {
+				player.sendOverlayMessage(Txt.t("burnt_sentry.says.out", "Burnt out. On Lattice with a redstone signal it wakes up, and it's yours").withStyle(net.minecraft.ChatFormatting.AQUA));
+			}
+		}
+
+		return net.minecraft.world.InteractionResult.SUCCESS;
+	}
+
 	static TameSentry wake(final ServerLevel level, final BlockPos pos, final BlockState state, final ServerPlayer who) {
 		TameSentry sentry = BloomMobs.TAME_SENTRY.create(level, EntitySpawnReason.CONVERSION);
 		if (sentry == null) {
