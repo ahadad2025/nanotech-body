@@ -580,6 +580,7 @@ The idea and design are the author's own. The code, pictures, sounds and music w
 - **On NeoForge (26.3 and 1.21.1), the Heat Coil works.** Until now it never smelted anything there, and what you dug with your bare hand fell on the ground instead of flying to you
 - **The Heat Coil and Silk Touch get along.** With both, the coil goes first: an ore gives everything it has, smelted, and stone comes out as stone. What the coil can't smelt (glass, grass, ice) still drops itself. Before, an ore gave a single piece
 - **A switch for what your tools bring to your hand:** the power wheel's Hands page shows the Silk Touch, Fortune and so on of the tools inside your nanites, and the Silk Touch and Fortune of a tool you carry, which your hand copies. Pick one to switch it off or on. Before, taking the pickaxe out of your nanites didn't stop its Silk Touch, since your hand still copied it from your inventory
+- **On 26.3 and 26.4, your view stays clear** while you walk through stairs or slabs. Before, the whole screen went dark for a moment
 - **A very quick tap of jump** in the air opens the wings, too
 - On 1.21.1 and 1.20.1, the game starts without this mod's harmless red lines in its log
 
