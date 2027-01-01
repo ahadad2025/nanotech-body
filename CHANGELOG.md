@@ -1,3 +1,20 @@
+# Nanotech Body 1.33.5 for Bedrock
+
+**Faster and lighter**
+- **Worlds open much faster.** On my test computer, the same world took 39 seconds to open with 1.33.4 and takes 29 now. Without any mod it takes 22.
+- **About half a gigabyte less memory.** The game used to keep a copy of every shape for everything that draws it. Now it only keeps what you can really see.
+- **A lighter screen, most of all on phones.** The mod's buttons, bars and visor are only there while they show something: about 500 small things to keep up to date instead of 2,700.
+- It all looks the same as before. If the mod was slow on your device or crashed next to other add-ons, please try this version and tell me what you play on.
+
+**Creatures, as in Java**
+- **Your swarm shot goes at the Ender Dragon by itself,** and hoglins count as monsters like all the others: a Nanite Dome keeps them out, a disguise fools them, and your tame Sentry watches them.
+- **Wild camels and skeleton horses are nobody's pets.** Your swarm, your blasts and your mace used to spare them as if they belonged to somebody.
+- Nanite iron golems, ravagers, hoglins and zoglins are as hard to pull as the plain ones.
+- A swarm leaves armor stands alone.
+
+**Moving**
+- Two brewing stands on top of each other no longer stop you, and neither does a carpet at chest height.
+
 # Nanotech Body 1.33.4 for Bedrock
 
 **Digging**

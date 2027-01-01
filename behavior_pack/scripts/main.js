@@ -6401,7 +6401,7 @@ function tickSlip(player, m) {
   rooms.set(player.id, r);
   let reels = m.form === 10, { hard: hard2, soft: soft2, all: all9 } = inside(d, l, r), pushed2 = [], way = WAY_X | WAY_Y | WAY_Z;
   if (!reels && !hard2) {
-    let at2 = spanAt(l, r), opens2 = (b) => isHoled(b.typeId) ? (waysOf(b) & way) !== 0 : carries(b, way);
+    let at2 = spanAt(l, r), opens2 = (b) => isHoled(b.typeId) ? (waysOf(b) & way) !== 0 : carries(b, way) || way !== WAY_Y && liesHigh(b, l.y);
     if (wants2 > 0.05 && stopped(player, m)) {
       way = Math.abs(w.x) >= Math.abs(w.z) ? WAY_X : WAY_Z;
       let x = w.x / wants2 * 0.2, z = w.z / wants2 * 0.2;
@@ -6441,7 +6441,7 @@ function going2(player, id2, volume, pitch) {
 function kept3(m, u) {
   return m.wasHard ? { x: u.x * SQUEEZE_KEEP, y: u.y, z: u.z * SQUEEZE_KEEP } : m.wasSoft ? { x: u.x * SOFT_KEEP, y: u.y < 0 ? u.y * SOFT_FALL_KEEP : u.y, z: u.z * SOFT_KEEP } : u;
 }
-var LIES = /(_carpet|snow_layer|_repeater|_comparator|waterlily|leaf_litter)$/;
+var LIES = /(_carpet|snow_layer|_repeater|_comparator|waterlily|leaf_litter)$/, liesHigh = (b, y) => b.location.y > Math.floor(y + 0.1) && LIES.test(b.typeId);
 function carried(player, m) {
   let w = wish(player);
   if (flat(w) <= 0.5 || m.useDown || m.hold)
@@ -6469,7 +6469,7 @@ function pastIt(player, m, pushed2, r) {
   let w = wish(player);
   if (flat(w) <= 0.5 || m.useDown || m.hold || (m.push ?? 0) < pushAfter(player))
     return !1;
-  let alongX = Math.abs(w.x) > Math.abs(w.z), sign = Math.sign(alongX ? w.x : w.z), way = alongX ? WAY_X : WAY_Z, l = player.location, d = player.dimension, stops2 = pushed2.filter((b) => !isHoled(b.typeId) && carries(b, way));
+  let alongX = Math.abs(w.x) > Math.abs(w.z), sign = Math.sign(alongX ? w.x : w.z), way = alongX ? WAY_X : WAY_Z, l = player.location, d = player.dimension, stops2 = pushed2.filter((b) => !isHoled(b.typeId) && (carries(b, way) || liesHigh(b, l.y)));
   if (stops2.length === 0)
     return !1;
   let far = stops2.map((b) => (alongX ? b.location.x : b.location.z) + (sign > 0 ? 1 : 0)), edge2 = sign > 0 ? Math.max(...far) : Math.min(...far);
@@ -8424,7 +8424,7 @@ function tickFeats(p, m, now2) {
         return b !== void 0 && (b.isWaterlogged || /water$/.test(b.typeId));
       }) && (g.water += flat(moved3), g.water >= 12 && earn(p, "bridge_over_troubled_water"));
     } else m.form !== 12 && (g.water = 0);
-    m.form === 7 && now2 % 10 === 0 && p.dimension.getEntities({ location: l, maxDistance: 3, families: ["monster"], closest: 1 }).length && earn(p, "just_a_block");
+    m.form === 7 && now2 % 10 === 0 && monstersAt(p.dimension, { location: l, maxDistance: 3, closest: 1 }).length && earn(p, "just_a_block");
   }
 }
 function look3(p) {
@@ -9521,7 +9521,7 @@ function shine3(e, o, now2) {
 var minds2 = (o, e) => e instanceof Player40 ? e.id !== o.owner && fairGame2(e) && !hiddenNow(e) && e.getEffect("invisibility") === void 0 && !isFriend(o.owner ?? "", e.id) : !0;
 function watch(e, o, now2) {
   let d = e.dimension, c = add(e.location, { x: 0, y: 0.55, z: 0 }), light3 = facing(o.yaw, o.pitch), nearest2, best2 = 1 / 0, fresh5 = [];
-  for (let one of [...d.getEntities({ location: c, maxDistance: REACH7 + 2, families: ["monster"] }), ...d.getPlayers({ location: c, maxDistance: REACH7 + 2 })]) {
+  for (let one of [...monstersAt(d, { location: c, maxDistance: REACH7 + 2 }), ...d.getPlayers({ location: c, maxDistance: REACH7 + 2 })]) {
     if (one.id === e.id || !one.isValid || !minds2(o, one))
       continue;
     let to2 = sub(center(one), c), far = Math.hypot(to2.x, to2.y, to2.z);
@@ -11121,7 +11121,7 @@ function tickBee(n, now2) {
 }
 function tickSpotter(n, now2, within, seconds) {
   let e = n.e, any3 = !1;
-  for (let m of near3(e, within, { families: ["monster"] }))
+  for (let m of [...near3(e, within, { families: ["monster"] }), ...e.dimension.id === "minecraft:nether" ? near3(e, within, { families: ["hoglin"] }) : []])
     (n.kind === "bat" || prey(m, 16) !== void 0 && dist(prey(m, 16).location, e.location) < 16) && (lightUp(m, seconds), any3 = !0);
   any3 && (n.kind === "bat" || ready(n, "squawk", now2, 100)) && soundAt(e.dimension, e.location, n.kind === "bat" ? "mob.bat.idle" : "mob.parrot.idle", n.kind === "bat" ? 0.9 : 1, n.kind === "bat" ? 1.7 : 1.5);
 }
@@ -11524,7 +11524,7 @@ function naniteDied(e, source2, at2, d) {
   }
   Math.random() < (monster2 ? DROP2.monster + DROP2.monsterLooting * looting : DROP2.animal + DROP2.animalLooting * looting) ? (d.spawnItem(new ItemStack17(ITEM.seed, 1 + Math.floor(Math.random() * (2 + looting))), add(at2, { x: 0, y: 0.4, z: 0 })), dust2(d, add(at2, { x: 0, y: 0.4, z: 0 }), 16, 0.3, 0.25, CYAN4, 1.1), soundAt(d, at2, "chime.amethyst_block", 0.9, 1.7)) : !monster2 && Math.random() < DROP2.nugget && d.spawnItem(new ItemStack17("minecraft:iron_nugget", 1 + Math.floor(Math.random() * (3 + looting))), add(at2, { x: 0, y: 0.4, z: 0 }));
 }
-var hostFor = (e) => canBe(e) && !e.nameTag && !e.getComponent("minecraft:is_tamed") && !busy(e);
+var hostFor = (e) => canBe(e) && !e.nameTag && (BORN_TAME.test(e.typeId) || !e.getComponent("minecraft:is_tamed")) && !busy(e);
 function sinkInto(swarm, host) {
   let d = host.dimension, made4 = turn2(host);
   made4 && (system38.runTimeout(() => made4.isValid && health2(made4)?.resetToMaxValue(), 4), hitLook(d, center(made4)), soundAt(d, made4.location, "nanotech.gather", 0.8, 0.8), remove(swarm));
@@ -13369,7 +13369,7 @@ function tickDecoys() {
     let there3 = !1, on6 = !1;
     try {
       let m = d.who.isValid ? mind(d.who) : void 0;
-      there3 = m !== void 0 && d.copy.isValid && d.copy.dimension.id === d.who.dimension.id && (d.who.getComponent(EntityComponentTypes22.Health)?.currentValue ?? 0) > 0, on6 = there3 && !d.called && !d.torn && d.age < TIME && allowed(d.who, "decoy", !0), on6 && m && (run2(d), d.age % 5 === 0 && m.form !== 8 && m.form !== 7 && (d.age > 60 && d.who.dimension.getEntities({ location: d.who.location, maxDistance: SEEN_WITHIN, families: ["monster"] }).length > 0 ? show : hide)(d.who));
+      there3 = m !== void 0 && d.copy.isValid && d.copy.dimension.id === d.who.dimension.id && (d.who.getComponent(EntityComponentTypes22.Health)?.currentValue ?? 0) > 0, on6 = there3 && !d.called && !d.torn && d.age < TIME && allowed(d.who, "decoy", !0), on6 && m && (run2(d), d.age % 5 === 0 && m.form !== 8 && m.form !== 7 && (d.age > 60 && monstersAt(d.who.dimension, { location: d.who.location, maxDistance: SEEN_WITHIN }).length > 0 ? show : hide)(d.who));
     } catch {
       on6 = !1;
     }
@@ -14506,7 +14506,7 @@ function fireFromWheel(player) {
   let m = mind(player);
   m.useDown = !1, fire(player, m);
 }
-var REEL = 0.9, HERE = 0.6, STUCK2 = 10, IN_FRONT = 1.7, TUG = 8, MAX_WIDTH = 2, MAX_HEIGHT = 3.2, SQUEEZE = 10, SHOOT = 3, STURDY = [[/^minecraft:(iron_golem|warden|shulker)$/, 1], [/^minecraft:ravager$/, 0.75], [/^minecraft:(hoglin|zoglin)$/, 0.6], [/^nanotech:lurker$/, 0.3], [/^nanotech:cinder$/, 0.6]];
+var REEL = 0.9, HERE = 0.6, STUCK2 = 10, IN_FRONT = 1.7, TUG = 8, MAX_WIDTH = 2, MAX_HEIGHT = 3.2, SQUEEZE = 10, SHOOT = 3, STURDY = [[/(^minecraft:|nanite_)(iron_golem|warden|shulker)$/, 1], [/(^minecraft:|nanite_)ravager$/, 0.75], [/(^minecraft:|nanite_)(hoglin|zoglin)$/, 0.6], [/(^minecraft:|nanite_)(zombie_)?nautilus$/, 0.3], [/^nanotech:lurker$/, 0.3], [/^nanotech:cinder$/, 0.6]];
 function give2(e) {
   let { extent } = e.getAABB();
   return extent.x * 2 > MAX_WIDTH || extent.y * 2 > MAX_HEIGHT ? 0 : 1 - (STURDY.find(([what]) => what.test(e.typeId))?.[1] ?? 0);
@@ -16357,7 +16357,7 @@ var RANGE3 = 192, SHOT_CLOSE = 40, FLY_SPEED = 1.5, BACK_SPEED = 1.1, HOMING = 0
   /* Climb */
 ]), shots = [], THINGS_HIT = ["minecraft:ender_crystal", "minecraft:shulker_bullet", "minecraft:fireball", "minecraft:breeze_wind_charge_projectile", "minecraft:wind_charge_projectile"], FLYING = ["minecraft:shulker_bullet", "minecraft:fireball", "minecraft:breeze_wind_charge_projectile", "minecraft:wind_charge_projectile"], BARS = /(iron|copper)_bars$/, FETCHED = ["minecraft:item", "minecraft:xp_orb"], alive3 = (e) => (e.getComponent(EntityComponentTypes25.Health)?.currentValue ?? 0) > 0, creature = (e) => !notCreatures.includes(e.typeId) && !THINGS_HIT.includes(e.typeId) && !FETCHED.includes(e.typeId);
 function stings(e, by2) {
-  return !e.isValid || e.id === by2.id || !creature(e) || !alive3(e) || friendly(by2, e) || golem(e) || e.getEffect("invisibility") && !e.matches({ families: ["nanotech_thing"] }) ? !1 : !(e instanceof Player64) || e.getGameMode() !== "Creative" && e.getGameMode() !== "Spectator";
+  return !e.isValid || e.id === by2.id || e.typeId === "minecraft:armor_stand" || !creature(e) || !alive3(e) || friendly(by2, e) || golem(e) || e.getEffect("invisibility") && !e.matches({ families: ["nanotech_thing"] }) ? !1 : !(e instanceof Player64) || e.getGameMode() !== "Creative" && e.getGameMode() !== "Spectator";
 }
 var picks2 = (e, by2, atPlayer = !1) => stings(e, by2) && !sleeps(e) && (fights(e, by2) || atPlayer && e instanceof Player64);
 function under5(e, eye, look9, reach) {
@@ -18800,7 +18800,7 @@ function pushOut(d, e, quiet2 = !1) {
 function clearOut(d) {
   try {
     let dim2 = world38.getDimension(d.base.d), box3 = { x: d.hi.x - d.lo.x, y: d.top - d.minY, z: d.hi.z - d.lo.z };
-    for (let e of dim2.getEntities({ location: { x: d.lo.x, y: d.minY, z: d.lo.z }, volume: box3, families: ["monster"], excludeTypes: notCreatures }))
+    for (let e of monstersAt(dim2, { location: { x: d.lo.x, y: d.minY, z: d.lo.z }, volume: box3, excludeTypes: notCreatures }))
       keptOut(e) && inside3(d, e.getAABB().center) && pushOut(d, e, !0);
   } catch {
   }
@@ -18850,7 +18850,7 @@ function tickBases() {
         for (let s of player.dimension.getEntities({ location: l, maxDistance: 64, excludeFamilies: ["mob", "player"] }))
           SHOTS3.has(s.typeId) && !seen3.has(s.id) && (seen3.add(s.id), stopShot(d, s));
         if (now2 % 2 === 0)
-          for (let e of player.dimension.getEntities({ location: l, maxDistance: 64, families: ["monster"], excludeTypes: notCreatures })) {
+          for (let e of monstersAt(player.dimension, { location: l, maxDistance: 64, excludeTypes: notCreatures })) {
             if (seen3.has(e.id) || !e.isValid || !keptOut(e))
               continue;
             seen3.add(e.id);
@@ -18871,7 +18871,7 @@ function appeared(e) {
     hotSpot(e.dimension, e.location);
     return;
   }
-  if (!e.matches({ families: ["monster"] }))
+  if (!monster(e))
     return;
   let at2 = e.location;
   spawnerBy(e.dimension, at2) ? e.addTag(FARMED) : keptOut(e) && domeAt(e.dimension.id, at2) && e.remove();
@@ -18914,12 +18914,12 @@ function guardHurt(event3) {
   let e = event3.hurtEntity, d = domeAt(e.dimension.id, e.getAABB().center);
   if (!d)
     return !1;
-  let { cause, damagingEntity: by2 } = event3.damageSource, theirs = e.matches({ families: ["monster"] });
+  let { cause, damagingEntity: by2 } = event3.damageSource, theirs = monster(e);
   if (by2?.isValid && by2.id !== e.id) {
     if (by2 instanceof Player72) {
       if (!(e instanceof Player72) && !theirs && !trusted(by2, d))
         return refuse(by2, d), !0;
-    } else if (by2.matches({ families: ["monster"] }) && !inside3(d, by2.getAABB().center))
+    } else if (monster(by2) && !inside3(d, by2.getAABB().center))
       return !0;
   }
   if (cause === EntityDamageCause15.blockExplosion || cause === EntityDamageCause15.entityExplosion) {
@@ -19872,7 +19872,7 @@ function tickMobCopy(player, m) {
     return;
   let near5 = [];
   try {
-    near5 = player.dimension.getEntities({ location: player.location, maxDistance: 24, families: ["monster"] });
+    near5 = monstersAt(player.dimension, { location: player.location, maxDistance: 24 });
   } catch {
   }
   let fooled = near5.some((e) => kin(m, e)) && near5.every((e) => kin(m, e) && !m.exposed?.has(e.id));
@@ -19881,7 +19881,7 @@ function tickMobCopy(player, m) {
 function watchers(player, far) {
   try {
     let eye = player.getHeadLocation();
-    return player.dimension.getEntities({ location: player.location, maxDistance: far, families: ["monster"] }).some((e) => e.isValid && e.id !== player.id && clearTo(player.dimension, e.getHeadLocation(), eye));
+    return monstersAt(player.dimension, { location: player.location, maxDistance: far }).some((e) => e.isValid && e.id !== player.id && clearTo(player.dimension, e.getHeadLocation(), eye));
   } catch {
     return !1;
   }
@@ -19896,7 +19896,7 @@ function watchersNow(player, now2) {
 }
 function watchersWithin(player, far) {
   try {
-    return player.dimension.getEntities({ location: player.location, maxDistance: far, families: ["monster"] }).length > 0;
+    return monstersAt(player.dimension, { location: player.location, maxDistance: far }).length > 0;
   } catch {
     return !1;
   }
@@ -19969,7 +19969,7 @@ function become(player, m, form, index, how = {}) {
   let boxed = m.form !== form || its !== void 0;
   if (setFormValue(player, form), boxed && box2(player, m), tickPlaces(player), m.unseen = form === 7 && !watchers(player, 24), m.exposed = void 0, m.ambient = 0, form === 8) {
     let eye = player.getHeadLocation();
-    for (let e of player.getGameMode() === GameMode14.Creative ? [] : player.dimension.getEntities({ location: player.location, maxDistance: 24, families: ["monster"] })) {
+    for (let e of player.getGameMode() === GameMode14.Creative ? [] : monstersAt(player.dimension, { location: player.location, maxDistance: 24 })) {
       let from = e.getHeadLocation(), way = norm(sub(eye, from));
       dot(way, e.getViewDirection()) > 0.92 && clearTo(player.dimension, eye, from) && expose(player, e);
     }
@@ -21542,12 +21542,17 @@ function friendly(player, e) {
   if (families(e, "villager") || families(e, "wandering_trader") || golem(e) || families(e, "allay") || /happy_ghast$/.test(e.typeId))
     return !0;
   try {
-    return e.getComponent("minecraft:tameable")?.isTamed ? !0 : e.getComponent("minecraft:is_tamed") !== void 0 && player.id !== "";
+    return e.getComponent("minecraft:tameable")?.isTamed ? !0 : !BORN_TAME.test(e.typeId) && e.getComponent("minecraft:is_tamed") !== void 0 && player.id !== "";
   } catch {
     return !1;
   }
 }
-var golem = (e) => /(iron|snow|copper)_golem$/.test(e.typeId), hostile2 = (e, by2) => monster(e) || madAt(e, by2), fights = (e, by2) => monster(e) && !neutral(e) || madAt(e, by2), monster = (e) => families(e, HOSTILE) || MONSTERS2.has(e.typeId), MONSTERS2 = /* @__PURE__ */ new Set(["minecraft:slime", "minecraft:magma_cube", "minecraft:ghast", "minecraft:phantom", "minecraft:shulker", "minecraft:hoglin"]), ours4 = !1;
+var BORN_TAME = /(^minecraft:|nanite_)(camel|camel_husk|skeleton_horse|happy_ghast)$/, golem = (e) => /(iron|snow|copper)_golem$/.test(e.typeId), hostile2 = (e, by2) => monster(e) || madAt(e, by2), fights = (e, by2) => monster(e) && !neutral(e) || madAt(e, by2), monster = (e) => families(e, HOSTILE) || FAMILYLESS.test(e.typeId);
+function monstersAt(d, how) {
+  let all10 = d.getEntities({ ...how, families: [HOSTILE] });
+  return d.id === "minecraft:nether" ? [...all10, ...d.getEntities({ ...how, families: ["hoglin"] })] : all10;
+}
+var ours4 = !1;
 function hurt(e, damage2, by2, cause = EntityDamageCause18.entityAttack, harm) {
   ours4 = !0;
   try {
@@ -22619,7 +22624,7 @@ function into2(c, x, more, eye, look9, reach) {
   }
   return near5 <= far ? near5 : void 0;
 }
-var hostile = (e, by2) => (e.matches({ families: ["monster"] }) || FAMILYLESS.test(e.typeId) || madAt(e, by2)) && !sleeps(e), FAMILYLESS = /(^minecraft:|nanite_)(slime|magma_cube|ghast|phantom|shulker|hoglin)$/, FACE2 = {
+var hostile = (e, by2) => (e.matches({ families: ["monster"] }) || FAMILYLESS.test(e.typeId) || madAt(e, by2)) && !sleeps(e), FAMILYLESS = /^minecraft:ender_dragon$|(^minecraft:|nanite_)(slime|magma_cube|ghast|phantom|shulker|hoglin)$/, FACE2 = {
   Up: v3(0, 1, 0),
   Down: v3(0, -1, 0),
   North: v3(0, 0, -1),
@@ -23089,7 +23094,7 @@ function sheetBy(player, r) {
   let part = high3.has(feet) ? high3.has(feet + 1) ? 0 : 1 : 2;
   return out2 === 0 ? 0 : out2 + 48 * (kind === 0 ? 0 : kind + part);
 }
-var touches2 = (b, q) => boxesOf(b).some((p) => b.location.x + p[0] < q.x1 && b.location.x + p[3] > q.x0 && b.location.y + p[1] < q.y1 && b.location.y + p[4] > q.y0 && b.location.z + p[2] < q.z1 && b.location.z + p[5] > q.z0);
+var STAND_FOOT = [[0, 0, 0, 1, 2 * PX, 1]], footToo = (b) => b.typeId === "minecraft:brewing_stand" ? [...STAND_FOOT, ...boxesOf(b)] : boxesOf(b), touches2 = (b, q) => footToo(b).some((p) => b.location.x + p[0] < q.x1 && b.location.x + p[3] > q.x0 && b.location.y + p[1] < q.y1 && b.location.y + p[4] > q.y0 && b.location.z + p[2] < q.z1 && b.location.z + p[5] > q.z0);
 function touching(d, q, kind) {
   let out2 = [];
   for (let y = Math.floor(q.y0) - 1; y <= Math.floor(q.y1); y++)

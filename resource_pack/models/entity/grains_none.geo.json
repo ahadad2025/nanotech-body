@@ -1,1 +1,0 @@
-{"format_version":"1.21.0","minecraft:geometry":[{"description":{"identifier":"geometry.nanotech.grains_none","texture_width":16,"texture_height":16,"visible_bounds_width":12,"visible_bounds_height":12,"visible_bounds_offset":[0,1.0,0]},"bones":[{"name":"root","pivot":[0,0,0]},{"name":"nanotech_block","parent":"root","pivot":[0,8,0]}]}]}
