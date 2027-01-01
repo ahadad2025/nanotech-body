@@ -766,6 +766,7 @@ nanotech.wheel.take_in.swap=devuelve tu %1$s
 nanotech.wheel.enchant_suit=Funciona mientras llevas el traje.
 nanotech.track.short=No tienes suficiente de eso
 nanotech.quick.thrusters=salta dos veces rápido
+nanotech.quick.thrusters_elytra=salta tres veces rápido
 nanotech.quick.glider=salta en el aire
 nanotech.quick.climb=corre y salta contra una pared
 nanotech.quick.grapple=mantén usar con la mano vacía

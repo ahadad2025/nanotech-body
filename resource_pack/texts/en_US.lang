@@ -766,6 +766,7 @@ nanotech.wheel.take_in.swap=gives back your %1$s
 nanotech.wheel.enchant_suit=It works while the suit is on.
 nanotech.track.short=You don't have enough of that
 nanotech.quick.thrusters=jump twice quickly
+nanotech.quick.thrusters_elytra=jump three times quickly
 nanotech.quick.glider=jump in the air
 nanotech.quick.climb=run and jump at a wall
 nanotech.quick.grapple=hold use with nothing in your hand

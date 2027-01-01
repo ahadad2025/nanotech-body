@@ -766,6 +766,7 @@ nanotech.wheel.take_in.swap=gibt %1$s zurück
 nanotech.wheel.enchant_suit=Wirkt, solange du den Anzug trägst.
 nanotech.track.short=Davon hast du nicht genug
 nanotech.quick.thrusters=zweimal schnell springen
+nanotech.quick.thrusters_elytra=dreimal schnell springen
 nanotech.quick.glider=in der Luft springen
 nanotech.quick.climb=gegen eine Wand rennen und springen
 nanotech.quick.grapple=mit leerer Hand Benutzen halten

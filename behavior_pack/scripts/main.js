@@ -14058,7 +14058,7 @@ function jumpPressed(player, first2 = tookOff(player, mind(player))) {
   let m = mind(player), now2 = system49.currentTick, quick2 = now2 - m.lastJump <= DOUBLE_TAP, quickAir = now2 - m.lastJump <= THRUST_TAP;
   if (m.lastJump = now2, m.water && crouching(player) || together(player, m, now2))
     return;
-  if (m.presses = now2 - (m.pressedAt ?? -100) > MASH ? 1 : (m.presses ?? 0) + 1, m.pressedAt = now2, m.presses === 1 && (m.litNow = !1), m.presses > 3 && nearGround(player) && (m.mashedAt = now2), m.form === 3 ? m.litNow : m.form !== 10 && m.form !== 9 && m.presses > 2 && nearGround(player)) {
+  if (m.presses = now2 - (m.pressedAt ?? -100) > MASH ? 1 : (m.presses ?? 0) + 1, m.pressedAt = now2, m.presses === 1 && (m.litNow = !1), m.presses > 3 && nearGround(player) && (m.mashedAt = now2), m.form === 3 ? m.litNow : m.form !== 10 && m.form !== 9 && m.presses > (m.form === 2 ? 3 : 2) && nearGround(player)) {
     m.lastJump = -100;
     return;
   }
@@ -14132,7 +14132,7 @@ function jumpPressed(player, first2 = tookOff(player, mind(player))) {
     player,
     1
     /* Glide */
-  ) || now2 - (m.groundAt ?? -100) <= IN_AIR)
+  ) || !quickAir && now2 - (m.groundAt ?? -100) <= IN_AIR)
     return;
   if (!airBelow(player, 1) && speedOf(player).y < 0) {
     m.wingsAt = now2;
@@ -15459,7 +15459,7 @@ function move2(player) {
       name: J("wheel.thrusters"),
       does: J("wheel.thrusters.does"),
       icon: I2 + "fireworks",
-      notes: quick("thrusters"),
+      notes: quick(elytraIn(player) ? "thrusters_elytra" : "thrusters"),
       why: first(chilly, stuck(
         m,
         3
@@ -25170,7 +25170,13 @@ function tickCompass(player, now2) {
     readInt(player, PROP.needle) !== is && write(player, PROP.needle, is);
   }
 }
-var alive4 = (player) => (player.getComponent("minecraft:health")?.currentValue ?? 1) > 0, withNanites = forPlayer([
+var alive4 = (player) => (player.getComponent("minecraft:health")?.currentValue ?? 1) > 0;
+function tickPerched(player, m) {
+  if (!(m.form === 0 || m.form === 3 || m.form === 10))
+    for (let e of player.getComponent("minecraft:rideable")?.getRiders() ?? [])
+      e.isValid && e.typeId.endsWith("parrot") && e.addEffect("invisibility", 9, { showParticles: !1 });
+}
+var withNanites = forPlayer([
   ["name", (p, m) => tickName(p, m, !0)],
   ["dead", (p, m) => alive4(p) ? !1 : (tickPad(p, m), !0)],
   // where you are, and what the cold takes from you: everything after sees that
@@ -25223,6 +25229,9 @@ var alive4 = (player) => (player.getComponent("minecraft:health")?.currentValue 
     m.form === 1 && tickBowl(p, m);
   }],
   ["shape", (p) => tickForm(p)],
+  ["a parrot on you", (p, m, now2) => {
+    now2 % 4 === 1 && tickPerched(p, m);
+  }],
   ["air", (p, m) => tickAir(p, m)],
   ["loops", (p, m) => tickLoops(p, m)],
   ["water", (p, m) => tickWater(p, m)],

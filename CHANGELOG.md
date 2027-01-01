@@ -1,3 +1,25 @@
+# Nanotech Body 1.33.7 for Bedrock
+
+I put on everything you can wear and carry, in all four styles of the suit, and looked at it from every side. This is what didn't fit.
+
+**Through a fence, a door or bars**
+- **Everything on you comes apart with you:** armor, an elytra, the shield and the weapons on your back, the thing in your hand, the suit's cape and your companion. They used to go through in one piece.
+
+**The suit with real armor**
+- **A real chestplate and real boots lie over the suit in every style.** In the heavy suit, the scales and the symbiote, the suit's belt covered the lower half of a chestplate.
+- **The light on the suit's belt shows in every style.** In the heavy suit you never saw it.
+
+**On your back**
+- **Weapons lie on a chestplate and on the heavy suit** instead of sinking into them.
+- **The shield is under the cape now, and under an elytra you wear.** Its edge used to poke through.
+- **In the water the cape streams along your back.** It used to stand straight up.
+- **A parrot on your shoulder** is out of sight while you're a ball, a swarm or another shape without shoulders. It used to hang in the air.
+
+**With an elytra inside you**
+- **Jump three times quickly and you're on the thrusters, from flat ground, too.** The second jump opens the wings, the third lights the jets. Before, you couldn't get onto them that way at all.
+
+**From 1.33.5 and 1.33.6, if you haven't got those yet:** worlds open much faster, the game needs about half a gigabyte less memory, and the playing screen is far less work for a phone.
+
 # Nanotech Body 1.33.6 for Bedrock
 
 **Lighter on phones and tablets**
