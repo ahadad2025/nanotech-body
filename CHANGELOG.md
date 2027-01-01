@@ -1,3 +1,14 @@
+# Nanotech Body 1.33.6 for Bedrock
+
+**Lighter on phones and tablets**
+- **The playing screen is much less work for your device.** The energy bar, the suit's display, the touch buttons and the notices used to be there all the time, just hidden, and your device had to go through all of them again and again. Now only what you can see is there. That's about a third of the work, and a tenth while there's nothing to show. It looks the same as before.
+- **"SKY VIEW" no longer lies on top of the little figure** that Minecraft shows in the corner while you fly.
+
+**From 1.33.5, if you haven't got that one yet**
+- **Worlds open much faster,** and the game needs about half a gigabyte less memory.
+
+If the mod is still slow on your device, please tell me in a comment what you play on.
+
 # Nanotech Body 1.33.5 for Bedrock
 
 **Faster and lighter**
