@@ -63,7 +63,8 @@ public final class Friendly {
 			return false;
 		}
 		final boolean neutral = entity instanceof net.minecraft.world.entity.NeutralMob
-			|| entity instanceof net.minecraft.world.entity.monster.piglin.AbstractPiglin;
+			|| entity instanceof net.minecraft.world.entity.monster.piglin.AbstractPiglin
+				&& !(entity instanceof net.minecraft.world.entity.monster.piglin.PiglinBrute); // (1.33.5) (a brute never minds its own business)
 		return !neutral || entity instanceof Mob mob && (mob.getTarget() == by || mob.isAggressive());
 	}
 }

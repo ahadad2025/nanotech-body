@@ -576,6 +576,11 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures, sounds and music were made with the help of Claude, an AI assistant (Claude composed the songs: CLDE on their labels is Claude). The sound effects are mixed from recordings in the public domain (CC0).
 
 ## Version history
+### 1.33.5: small fixes, and a much lighter Bedrock version
+- **Your swarm goes at piglin brutes by itself.** A brute always attacks, but the swarm took it for a piglin that minds its own business.
+- **A shulker is too heavy to pull, and your hand says so at once.** Before, the nanites tugged at it for nothing: the game never moves a shulker.
+- On Bedrock, worlds open much faster with this version and need about half a gigabyte less memory.
+
 ### 1.33.4: the Heat Coil on NeoForge, and a switch for what your tools bring
 - **On NeoForge (26.3 and 1.21.1), the Heat Coil works.** Until now it never smelted anything there, and what you dug with your bare hand fell on the ground instead of flying to you
 - **The Heat Coil and Silk Touch get along.** With both, the coil goes first: an ore gives everything it has, smelted, and stone comes out as stone. What the coil can't smelt (glass, grass, ice) still drops itself. Before, an ore gave a single piece

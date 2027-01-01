@@ -119,7 +119,8 @@ public final class YankRules {
 	 * for a mob a map maker has set to stand still: the game doesn't move those at all).
 	 */
 	public static double give(final Entity entity) {
-		if (entity.getBbWidth() > MAX_WIDTH || entity.getBbHeight() > MAX_HEIGHT || entity instanceof Mob mob && mob.isNoAi()) {
+		if (entity.getBbWidth() > MAX_WIDTH || entity.getBbHeight() > MAX_HEIGHT || entity instanceof Mob mob && mob.isNoAi()
+			|| entity instanceof net.minecraft.world.entity.monster.Shulker) { // (1.33.5) (a shulker: the game never moves one)
 			return 0.0;
 		}
 		if (entity instanceof LivingEntity living) {
