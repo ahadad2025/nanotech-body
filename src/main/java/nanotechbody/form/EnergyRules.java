@@ -185,7 +185,7 @@ public final class EnergyRules {
 
 	private static float upkeep(final NanoState state, final int size, final boolean boosting, final boolean cruising, final float boost) {
 		float upkeep = switch (state.form()) {
-			case THRUST -> cruising ? THRUST_CRUISE : boosting ? boost : THRUST;
+			case THRUST -> cruising ? Math.max(THRUST, THRUST_CRUISE * boost / THRUST_BOOST) : boosting ? boost : THRUST; // (1.33.8) (the Thrust upgrade counts for cruising, too: it used to cost more than the boost from level III on)
 			case SWARM -> boosting ? SWARM_BOOST : SWARM;
 			case WALL -> WALL;
 			case MOB -> MOB;

@@ -64,7 +64,7 @@ public final class NaniteFoam {
 				break;
 			}
 			final BlockState there = level.getBlockState(pos);
-			if (!fills(there) || player != null && !level.mayInteract(player, pos)) {
+			if (!fills(there) || player != null && (!player.mayBuild() || !level.mayInteract(player, pos))) {
 				continue;
 			}
 			final AABB box = new AABB(pos);

@@ -364,7 +364,7 @@ public final class HeldWater extends Entity {
 		final List<BlockPos> spots = new java.util.ArrayList<>();
 		for (BlockPos offset : this.blocks()) {
 			final BlockPos at = middle.offset(offset);
-			if (level.getBlockState(at).isAir() && level.isInWorldBounds(at)) {
+			if (level.getBlockState(at).isAir() && level.isInWorldBounds(at) && level.mayInteract(player, at) && player.mayBuild()) { // (1.33.8) (not where you may not build)
 				spots.add(at);
 			}
 		}

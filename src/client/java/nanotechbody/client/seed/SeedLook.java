@@ -281,6 +281,18 @@ public final class SeedLook {
 				}
 			}
 			case SeedPayloads.Effect.TAKEN_IN -> LatticeTakeIn.begin(pos, state);
+			case SeedPayloads.Effect.LIFTED -> {
+				// (1.33.8) up there with the platform at once, instead of sunk into it while the game slides them up
+				final net.minecraft.world.entity.Entity e = minecraft.level.getEntity(stateId);
+				if (e != null && e != minecraft.player && pos.getY() > e.getY()) {
+					if (e.getInterpolation() != null) {
+						e.getInterpolation().cancel();
+					}
+					e.setPos(e.getX(), pos.getY(), e.getZ());
+					e.yo = pos.getY();
+					e.yOld = pos.getY();
+				}
+			}
 			case SeedPayloads.Effect.OPENED -> WallParting.opened(pos, state);
 			case SeedPayloads.Effect.CLOSED -> {
 				WallParting.closed(pos);

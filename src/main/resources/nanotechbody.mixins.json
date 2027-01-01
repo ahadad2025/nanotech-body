@@ -84,6 +84,7 @@
 		"DomeEndermanMixin",
 		"DomeEndermanTakeMixin",
 		"DomeExplosionMixin",
+    "FloorMixin",
 		"DomeFarmlandMixin",
 		"DomeFireMixin",
 		"DomeFluidMixin",

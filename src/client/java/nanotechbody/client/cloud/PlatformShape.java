@@ -38,6 +38,7 @@ final class PlatformShape implements LiveShape {
 	private int padY;
 	private boolean found;
 	private int checks;
+	private @org.jspecify.annotations.Nullable BlockPos lastUnder;
 
 	private PlatformShape(final int n) {
 		this.n = n;
@@ -100,11 +101,12 @@ final class PlatformShape implements LiveShape {
 		if (level == null) {
 			return;
 		}
-		if (this.found && this.checks++ % 5 != 0) {
-			return;
-		}
 		// the pad's top is at your feet: its blocks are the ones under them
 		final BlockPos under = BlockPos.containing(frame.worldX, frame.worldY - 0.5, frame.worldZ);
+		if (this.found && under.equals(this.lastUnder) && this.checks++ % 5 != 0) { // (1.33.8) (moved a block: looked at again at once)
+			return;
+		}
+		this.lastUnder = under;
 		this.cells.clear();
 		for (int dx = -2; dx <= 2; dx++) {
 			for (int dz = -2; dz <= 2; dz++) {

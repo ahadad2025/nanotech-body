@@ -1394,6 +1394,17 @@ public final class NanoServer {
 	}
 
 	/**
+	 * (1.33.8) How much of a fall (or a crash into a wall) is left once a Resistance potion and what's enchanted on your armor (worn,
+	 * or the suit's) have taken their part: they count first, and your nanites only pay for the rest.
+	 */
+	private static float past(final ServerPlayer player, final net.minecraft.world.damagesource.DamageSource source) {
+		final MobEffectInstance holds = player.getEffect(MobEffects.RESISTANCE);
+		final float left = holds == null ? 1.0F : Math.max(0.0F, 1.0F - 0.2F * (holds.getAmplifier() + 1));
+		final float guards = net.minecraft.world.item.enchantment.EnchantmentHelper.getDamageProtection((ServerLevel) player.level(), player, source);
+		return guards <= 0.0F ? left : net.minecraft.world.damagesource.CombatRules.getDamageAfterMagicAbsorb(left, guards);
+	}
+
+	/**
 	 * Where powers cost energy, a fall's landing softened by the nanites (the cushion, a ball's bounce, a superhero
 	 * landing, or the cushion in a crash into a wall) is paid for: 2 energy for each point of damage it soaks up
 	 * (4 a heart). What there isn't enough energy for still hurts. Where powers are free, nothing changes here (the
@@ -1411,7 +1422,7 @@ public final class NanoServer {
 		final Counters counters = counters(player);
 		final boolean soft = crash ? state.feature(NanoFeatures.CUSHION) : counters.softLanding == player.tickCount;
 		counters.softLanding = -1000;
-		if (!soft) {
+		if (!soft || player.isInvulnerableTo((ServerLevel) player.level(), crash ? player.damageSources().flyIntoWall() : player.damageSources().fall())) { // (1.33.8) (where falls harm nobody, by the world's rule, there's nothing to pay for)
 			return damage;
 		}
 		final float energy = NanoAttachments.energy(player);
@@ -1419,7 +1430,7 @@ public final class NanoServer {
 		final float wanted = state.chilled() ? damage * ChillRules.CUSHION_SHARE : damage;
 		// whole points for a fall (the game counts falls in whole points), any amount for a crash
 		// (1.14.0: the Toughness upgrade makes each point cheaper)
-		final float perDamage = EnergyRules.perDamage(player);
+		final float perDamage = EnergyRules.perDamage(player) * past(player, crash ? player.damageSources().flyIntoWall() : player.damageSources().fall());
 		float soaked = Math.min(wanted, energy / perDamage);
 		if (!crash) {
 			soaked = (float) Math.floor(soaked);
@@ -2014,6 +2025,7 @@ public final class NanoServer {
 							&& state.feature(512L)
 							&& works.dimension() == player.level().dimension()
 							&& !(horizontal(player.position(), Vec3.atBottomCenterOf(counters.wallMiddle)) > 0.75)
+							&& !(Math.abs(player.getY() - counters.wallMiddle.getY()) > 1.6) // (the ground under it gone: you fall, and the wall comes down)
 							&& !player.isPassenger()) {
 							if (input.forward() && !input.backward() && player.tickCount - counters.wallSlid >= 8) {
 								slideWall(player, works, counters);
@@ -2590,7 +2602,7 @@ public final class NanoServer {
 	/** (1.33.3) The same, but for those who come along. */
 	private static boolean padFits(final ServerLevel level, final ServerPlayer player, final BlockPos pos, final Set<BlockPos> own, final List<Entity> along) {
 		final BlockState there = level.getBlockState(pos);
-		if (!(own.contains(pos) && there.is(NanoBlocks.NANITE)) && !there.isAir() && !there.canBeReplaced()) {
+		if (!(own.contains(pos) && there.is(NanoBlocks.NANITE)) && !there.isAir() && !there.canBeReplaced() && !wallFits(there) && !lowerHalf(level, pos, there)) {
 			return false;
 		}
 		return level.getEntities(player, new net.minecraft.world.phys.AABB(pos).deflate(0.05, 0.0, 0.05), e -> !e.isSpectator() && e.isPickable() && !PlatformRiders.among(e, along)).isEmpty()
@@ -2644,6 +2656,9 @@ public final class NanoServer {
 		if (!player.onGround() && !padFits(level, player, feet.below(), Set.of())) {
 			y = feet.getY();
 		}
+		if (player.onGround() && standsIn(level, feet)) {
+			y = feet.getY() + 1; // (1.33.8) (what you stand on takes that space: right above it, then)
+		}
 		final BlockPos middle = new BlockPos(feet.getX(), y, feet.getZ());
 		final List<Entity> with = player.onGround() ? PlatformRiders.lifts(player, middle) : List.of(); // (friends, pets: they come up with you)
 		PlatformRiders.shoveOff(player, middle, with);
@@ -2669,7 +2684,7 @@ public final class NanoServer {
 		}
 		WORKS.put(player.getUUID(), new Works(level.dimension(), cells, player.position(), originals));
 		for (BlockPos pos : cells) {
-			level.setBlock(pos, NanoBlocks.NANITE.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+			putIn(level, pos, originals.get(pos));
 		}
 		PlatformRiders.showNow(player, with, cells);
 		for (Entity e : with) {
@@ -2682,6 +2697,7 @@ public final class NanoServer {
 		counters.platformMoved = player.tickCount;
 		if (lift > 0.0) {
 			Put.at(player, at.x, y + 1.0, at.z);
+			PlatformRiders.up(player);
 		}
 		if (!player.onGround()) {
 			counters.platformRaised = player.tickCount;
@@ -2727,8 +2743,11 @@ public final class NanoServer {
 			for (BlockPos pos : works.blocks()) {
 				if (!moved.contains(pos) && level.getBlockState(pos).is(NanoBlocks.NANITE)) {
 					final BlockState was = works.originals().get(pos);
-					level.setBlock(pos, was != null ? was : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
-						net.minecraft.world.level.block.Block.UPDATE_ALL);
+					if (was != null) {
+						putBack(level, pos, was);
+					} else {
+						level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+					}
 				}
 			}
 		}
@@ -2746,7 +2765,7 @@ public final class NanoServer {
 		}
 		WORKS.put(player.getUUID(), new Works(works.dimension(), moved, works.anchor().add(way.getStepX(), way.getStepY(), way.getStepZ()), originals));
 		for (BlockPos pos : moved) {
-			level.setBlock(pos, NanoBlocks.NANITE.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+			putIn(level, pos, originals.get(pos));
 		}
 		final Set<BlockPos> changed = new HashSet<>(works.blocks());
 		changed.addAll(moved);
@@ -2761,12 +2780,59 @@ public final class NanoServer {
 		counters.platformMiddle = counters.platformMiddle.relative(way);
 		if (way != Direction.DOWN) {
 			Put.by(player, way.getStepX(), way.getStepY(), way.getStepZ());
+			if (way == Direction.UP) {
+				PlatformRiders.up(player);
+			}
 		}
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), NanoSounds.SHIFT, SoundSource.PLAYERS, 0.5F, way == Direction.DOWN ? 0.8F : 1.2F);
 	}
 
 	private static boolean wallFits(final BlockState state) {
 		return state.isAir() || state.is(WALL_STANDS_IN) && (!state.hasProperty(SnowLayerBlock.LAYERS) || state.getValue(SnowLayerBlock.LAYERS) <= 1);
+	}
+
+	/** (1.33.8) The lower half of a plant two blocks tall (its other half is right above it)? */
+	private static boolean lowerHalf(final ServerLevel level, final BlockPos pos, final BlockState state) {
+		if (!(state.getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock) || !state.getFluidState().isEmpty()
+			|| state.getValue(net.minecraft.world.level.block.DoublePlantBlock.HALF) != net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER) {
+			return false;
+		}
+		final BlockState top = level.getBlockState(pos.above());
+		return top.is(state.getBlock()) && top.getValue(net.minecraft.world.level.block.DoublePlantBlock.HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER;
+	}
+
+	/** (1.33.8) A wall stands in tall grass and the like, too, where both halves of the plant are in it (they come back together). */
+	private static boolean wallFits(final ServerLevel level, final BlockPos pos, final boolean top) {
+		final BlockState state = level.getBlockState(pos);
+		return wallFits(state) || (top ? state.getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock && lowerHalf(level, pos.below(), level.getBlockState(pos.below()))
+			: lowerHalf(level, pos, state));
+	}
+
+	/**
+	 * (1.33.8) A nanite block goes in, where something may have stood. A plant two blocks tall is taken out whole and without a
+	 * word to its halves (each would drop as soon as the other's gone).
+	 */
+	private static void putIn(final ServerLevel level, final BlockPos pos, final @Nullable BlockState was) {
+		if (was == null || !(was.getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock)) {
+			level.setBlock(pos, NanoBlocks.NANITE.defaultBlockState(), 3);
+			return;
+		}
+		if (lowerHalf(level, pos, level.getBlockState(pos))) {
+			level.setBlock(pos.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 18);
+		}
+		level.setBlock(pos, NanoBlocks.NANITE.defaultBlockState(), 18);
+	}
+
+	/** (1.33.8) What stood there comes back (a plant two blocks tall with its other half). */
+	private static void putBack(final ServerLevel level, final BlockPos pos, final BlockState was) {
+		if (!(was.getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock)) {
+			level.setBlock(pos, was, 3);
+			return;
+		}
+		level.setBlock(pos, was, 18);
+		if (was.getValue(net.minecraft.world.level.block.DoublePlantBlock.HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER && level.getBlockState(pos.above()).isAir()) {
+			level.setBlock(pos.above(), was.setValue(net.minecraft.world.level.block.DoublePlantBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 18);
+		}
 	}
 
 	// ---------------------------------------------------------------- the shield wall
@@ -2781,8 +2847,14 @@ public final class NanoServer {
 		ServerLevel level = player.level();
 		Direction facing = player.getDirection();
 		Direction side = facing.getClockWise();
-		BlockPos front = player.blockPosition().relative(facing);
-		if (wallFits(level.getBlockState(front)) && wallFits(level.getBlockState(front.above()))) {
+		// (1.33.8) (on a path, farmland, soul sand, a chest or a slab, the space at your feet is what you stand on: the wall stands on top of it)
+		final BlockPos feet = player.blockPosition();
+		final double raised = player.getY() - feet.getY();
+		BlockPos front = (raised >= 0.4 && standsIn(level, feet) ? feet.above() : feet).relative(facing);
+		if (raised > 0.05 && player.onGround() && front.getY() == feet.getY() && floorGoesOn(player, front) && !(wallFits(level, front, false) && wallFits(level, front.above(), true))) {
+			front = front.above(); // (1.33.8) (the floor itself takes that space: daylight detectors, trapdoors, deep snow)
+		}
+		if (wallFits(level, front, false) && wallFits(level, front.above(), true)) {
 			Set<BlockPos> placed = new HashSet<>();
 			Map<BlockPos, BlockState> stoodThere = new HashMap<>();
 			List<BlockPos> cells = new ArrayList<>();
@@ -2794,7 +2866,7 @@ public final class NanoServer {
 			}
 
 			for (BlockPos pos : cells) {
-				if (wallFits(level.getBlockState(pos)) && clearForWall(level, player, pos, facing)) {
+				if (wallFits(level, pos, pos.getY() > front.getY()) && clearForWall(level, player, pos, facing)) {
 					placed.add(pos.immutable());
 					if (!level.getBlockState(pos).isAir()) {
 						stoodThere.put(pos.immutable(), level.getBlockState(pos));
@@ -2806,7 +2878,7 @@ public final class NanoServer {
 				WORKS.put(player.getUUID(), new NanoServer.Works(level.dimension(), placed, player.position(), stoodThere));
 
 				for (BlockPos pos : placed) {
-					level.setBlock(pos, NanoBlocks.NANITE.defaultBlockState(), 3);
+					putIn(level, pos, stoodThere.get(pos));
 				}
 
 				NanoServer.Counters counters = counters(player);
@@ -2826,10 +2898,29 @@ public final class NanoServer {
 	/** How often the wall slides a step forward while you walk (ticks): 2.5 blocks a second, slowly. */
 	private static final int WALL_SLIDE = 8;
 
+	/** (1.33.8) Is this space taken by something you can stand on that isn't a full block (a path, farmland, soul sand, a chest, a slab, a carpet)? */
+	private static boolean standsIn(final ServerLevel level, final BlockPos feet) {
+		final BlockState low = level.getBlockState(feet);
+		return !low.isAir() && !low.canBeReplaced() && !low.is(NanoBlocks.NANITE) && !wallFits(low) && !lowerHalf(level, feet, low);
+	}
+
+	/** (1.33.8) Does what's in this space end at about the height you stand at (the floor you're on goes on there)? */
+	private static boolean floorGoesOn(final ServerPlayer player, final BlockPos pos) {
+		final net.minecraft.world.phys.shapes.VoxelShape low = player.level().getBlockState(pos).getCollisionShape(player.level(), pos);
+		return !low.isEmpty() && Math.abs(pos.getY() + low.max(net.minecraft.core.Direction.Axis.Y) - player.getY()) <= 0.6;
+	}
+
+	/** (1.33.8) How high you stand at this spot of the wall: a path or a slab is a little lower than what's next to it. */
+	private static double wallFloor(final ServerPlayer player, final BlockPos spot) {
+		final net.minecraft.world.phys.shapes.VoxelShape low = player.level().getBlockState(spot.below()).getCollisionShape(player.level(), spot.below());
+		final double floor = low.isEmpty() ? player.getY() : spot.getY() - 1 + low.max(net.minecraft.core.Direction.Axis.Y);
+		return Math.abs(floor - player.getY()) <= 0.6 ? floor : player.getY();
+	}
+
 	/** Into the wall you've just raised: its middle (its blocks there let you through, see NaniteBlock). */
 	private static void stepIn(final ServerPlayer player) {
 		final BlockPos middle = counters(player).wallMiddle;
-		Put.at(player, middle.getX() + 0.5, player.getY(), middle.getZ() + 0.5);
+		Put.at(player, middle.getX() + 0.5, wallFloor(player, middle), middle.getZ() + 0.5);
 	}
 
 	/** Letting go: the wall comes down and you pull back out of it, onto the spot you stood on (if there's still room). */
@@ -2839,7 +2930,8 @@ public final class NanoServer {
 		if (works == null || works.dimension() != player.level().dimension()) {
 			return;
 		}
-		final Vec3 spot = works.anchor();
+		final Vec3 from = works.anchor();
+		final Vec3 spot = new Vec3(from.x, wallFloor(player, BlockPos.containing(from.x, counters(player).wallMiddle.getY() + 0.5, from.z)), from.z);
 		if (player.level().noCollision(player, player.getBoundingBox().move(spot.subtract(player.position())))) {
 			Put.at(player, spot.x, spot.y, spot.z);
 		}
@@ -2860,7 +2952,7 @@ public final class NanoServer {
 			BlockPos ahead = pos.relative(facing);
 			BlockState there = level.getBlockState(ahead);
 			boolean own = works.blocks().contains(ahead) && there.is(NanoBlocks.NANITE);
-			if ((wallFits(there) || own) && clearForWall(level, player, ahead, facing)) {
+			if ((wallFits(level, ahead, ahead.getY() > next.getY()) || own) && clearForWall(level, player, ahead, facing)) {
 				wanted.add(ahead.immutable());
 				BlockState was = own ? works.originals().get(ahead) : (there.isAir() ? null : there);
 				if (was != null) {
@@ -2878,7 +2970,7 @@ public final class NanoServer {
 				if (!wanted.contains(pos) && level.getBlockState(pos).is(NanoBlocks.NANITE)) {
 					BlockState was = works.originals().get(pos);
 					if (was != null) {
-						level.setBlock(pos, was, 3);
+						putBack(level, pos, was);
 					} else {
 						level.removeBlock(pos, false);
 					}
@@ -2887,13 +2979,13 @@ public final class NanoServer {
 
 			for (BlockPos pos : wanted) {
 				if (!level.getBlockState(pos).is(NanoBlocks.NANITE)) {
-					level.setBlock(pos, NanoBlocks.NANITE.defaultBlockState(), 3);
+					putIn(level, pos, stoodThere.get(pos));
 				}
 			}
 
 			counters.wallMiddle = next;
 			counters.wallSlid = player.tickCount;
-			Put.at(player, next.getX() + 0.5, player.getY(), next.getZ() + 0.5);
+			Put.at(player, next.getX() + 0.5, wallFloor(player, next), next.getZ() + 0.5);
 			level.playSound(null, next.getX() + 0.5, next.getY() + 1.0, next.getZ() + 0.5, NanoSounds.WALL_UP, SoundSource.PLAYERS, 0.45F, 1.3F);
 		} else {
 			counters.wallSlid = player.tickCount;
@@ -3221,7 +3313,7 @@ public final class NanoServer {
 		WORKS.put(player.getUUID(), new NanoServer.Works(level.dimension(), span, player.position(), originals));
 
 		for (BlockPos pos : span) {
-			level.setBlock(pos, NanoBlocks.NANITE.defaultBlockState(), 3);
+			putIn(level, pos, originals.get(pos));
 		}
 
 		NanoServer.Counters counters = counters(player);
@@ -3270,7 +3362,7 @@ public final class NanoServer {
 			if (level.getBlockState(pos).is(NanoBlocks.NANITE)) {
 				final BlockState was = works.originals().get(pos);
 				if (was != null) {
-					level.setBlock(pos, was, net.minecraft.world.level.block.Block.UPDATE_ALL);
+					putBack(level, pos, was);
 				} else {
 					level.removeBlock(pos, false);
 				}
@@ -3404,7 +3496,7 @@ public final class NanoServer {
 				// whatever was there before (the water, the lava, the grass) comes back
 				final BlockState was = works.originals().get(pos);
 				if (was != null) {
-					level.setBlock(pos, was, net.minecraft.world.level.block.Block.UPDATE_ALL);
+					putBack(level, pos, was);
 				} else {
 					level.removeBlock(pos, false);
 				}

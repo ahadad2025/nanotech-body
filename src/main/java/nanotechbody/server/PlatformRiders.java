@@ -109,6 +109,19 @@ final class PlatformRiders {
 		} else {
 			e.teleportTo(e.getX() + x, e.getY() + y, e.getZ() + z);
 		}
+		if (y > 0.0) {
+			up(e);
+		}
+	}
+
+	/**
+	 * (1.33.8) This one came up with the platform: told to everybody around, whose games would slide them to where they are now
+	 * in three ticks (meanwhile they'd stand in the platform).
+	 */
+	static void up(final Entity e) {
+		if (e.level() instanceof net.minecraft.server.level.ServerLevel level) {
+			nanotechbody.seed.SeedServer.effect(level, BlockPos.containing(e.getX(), e.getY() + 1.0E-3, e.getZ()), nanotechbody.seed.SeedPayloads.Effect.LIFTED, e.getId());
+		}
 	}
 
 	/**
