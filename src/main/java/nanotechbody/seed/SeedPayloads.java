@@ -128,6 +128,8 @@ public final class SeedPayloads {
 		public static final int WALL_STRUCK = 25;
 		/** (1.33.0) Lattice taking a part in (state: the lattice it was until now): see LatticeTakeIn. */
 		public static final int TAKEN_IN = 26;
+		/** (1.33.8) Someone carried up by a building platform (state: their entity id; here: where their feet are now). */
+		public static final int LIFTED = 27;
 		public static final Type<Effect> TYPE = new Type<>(id("seed_effect"));
 		public static final StreamCodec<ByteBuf, Effect> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, Effect::kind,

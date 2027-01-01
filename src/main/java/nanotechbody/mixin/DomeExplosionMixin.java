@@ -4,9 +4,12 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import java.util.List;
 import nanotechbody.base.DomeGuard;
+import nanotechbody.form.NanoAttachments;
+import nanotechbody.form.NanoForm;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ServerExplosion;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -19,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Explosions: no block inside a dome switched on breaks (or catches fire), and nothing inside a dome is hurt or thrown
- * by a blast outside it.
+ * by a blast outside it. And your shield wall stands: it takes the blast (and pays for it), so you aren't thrown out of it.
  */
 @Mixin(ServerExplosion.class)
 public abstract class DomeExplosionMixin {
@@ -49,5 +52,16 @@ public abstract class DomeExplosionMixin {
 		final List<Entity> kept = new java.util.ArrayList<>(hit);
 		kept.removeIf(entity -> DomeGuard.shieldsFrom(entity, center));
 		return kept;
+	}
+
+	/** (1.33.8) Thrown by the blast, you'd be out of your shield wall, and it would fall: no throw while it stands. */
+	@WrapOperation(method = {"hurtEntities()V", "hurtEntities(Ljava/util/List;)V"}, at = @At(value = "INVOKE",
+		target = "Lnet/minecraft/world/entity/Entity;isPushedByExplosions()Z"))
+	private boolean nanotech$wallStands(final Entity entity, final Operation<Boolean> original) {
+		if (entity instanceof Player player && NanoAttachments.get(player).form() == NanoForm.WALL) {
+			player.setDeltaMovement(Vec3.ZERO);
+			return false;
+		}
+		return original.call(entity);
 	}
 }

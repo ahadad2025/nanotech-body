@@ -49,7 +49,7 @@ public final class SeedMagnet {
 		final ServerLevel level = player.level();
 		final SeedData seeds = SeedData.of(level);
 		final SeedData.Seed seed = seeds.get(pos.asLong());
-		if (!level.mayInteract(player, pos)) {
+		if (!player.mayBuild() || !level.mayInteract(player, pos)) {
 			return InteractionResult.FAIL;
 		}
 		if (seed == null || seed.water() || seed.open().isPresent()) {
@@ -72,7 +72,7 @@ public final class SeedMagnet {
 		final ServerLevel level = player.level();
 		final SeedData seeds = SeedData.of(level);
 		final SeedData.Seed seed = seeds.get(pos.asLong());
-		if (!level.mayInteract(player, pos)) {
+		if (!player.mayBuild() || !level.mayInteract(player, pos)) {
 			return InteractionResult.FAIL;
 		}
 		if (seed == null || !seed.water()) {

@@ -42,6 +42,8 @@ public final class LavaShellServer {
 	public static final int COOLDOWN = 600;
 	/** In the air when its time's up: this much longer (ticks). On firm ground: down after this many. */
 	private static final int IN_THE_AIR = 20;
+	/** (1.33.8) As long as it's taking you to a bank, it holds on for as much longer (on a slow computer, two seconds can be over halfway there). */
+	private static final int ON_THE_WAY = 60;
 	private static final int STAND = 10;
 	/** How far the shell looks for a bank when it doesn't know where you last stood (blocks). */
 	private static final int BANK = 6;
@@ -106,13 +108,14 @@ public final class LavaShellServer {
 		final Long cool = COOL.get(id);
 		if (SHELLS.containsKey(id) || player.isSpectator() || player.isCreative() || !player.isAlive() || cool != null && now < cool
 			|| player.hasEffect(MobEffects.FIRE_RESISTANCE) || !NanoAttachments.get(player).feature(NanoFeatures.LAVA_SHELL)
-			|| !EnergyRules.affords(player, LEAST)) {
+			|| !EnergyRules.affords(player, LEAST)
+			|| player.isInvulnerableTo((ServerLevel) player.level(), player.level().damageSources().lava())) { // (1.33.8) (a world where fire harms nobody: nothing to keep off you)
 			return false;
 		}
 		SHELLS.put(id, now + LONGEST);
 		STOOD.remove(id);
 		final Vec3 inland = INLAND.get(id);
-		final Vec3 safe = inland != null && inland.distanceToSqr(player.position()) < 5.0 * 5.0 ? stepBack(player, inland) : stepBack(player, SAFE.get(id));
+		final Vec3 safe = firm(player, inland) && inland.distanceToSqr(player.position()) < 5.0 * 5.0 ? stepBack(player, inland) : firm(player, SAFE.get(id)) ? stepBack(player, SAFE.get(id)) : null; // (1.33.8) (dug away under you: to the nearest bank instead)
 		if (safe != null && safe.distanceToSqr(player.position()) < 24.0 * 24.0) {
 			TOWARD.put(id, safe);
 		} else if (player.level() instanceof ServerLevel level) {
@@ -144,7 +147,7 @@ public final class LavaShellServer {
 				if (ground && (held == null || now > held.until)) {
 					held = walksIn(player, now); // (the key still held: no straight back in, for as long as it's up)
 				}
-				if (now > until + (lava || ground ? 0 : IN_THE_AIR) || (!ground || held != null) && !NanoServer.drain(player, COST / 20.0F)) {
+				if (now > until + (ground ? 0 : TOWARD.containsKey(id) ? ON_THE_WAY : lava ? 0 : IN_THE_AIR) || (!ground || held != null) && !NanoServer.drain(player, COST / 20.0F)) {
 					end(player, now <= until);
 				} else if (lava) {
 					STOOD.remove(id);
@@ -174,6 +177,15 @@ public final class LavaShellServer {
 				}
 			}
 		}
+	}
+
+	/** (1.33.8) Is there still firm ground at that spot, and room for you (it wasn't dug away, and there's no lava there by now)? */
+	private static boolean firm(final ServerPlayer player, final Vec3 spot) {
+		if (spot == null || spot.distanceToSqr(player.position()) > 24.0 * 24.0) {
+			return false;
+		}
+		final net.minecraft.world.phys.AABB there = player.getBoundingBox().move(spot.subtract(player.position())).deflate(0.01);
+		return player.level().noCollision(player, there) && !player.level().containsAnyLiquid(there) && !player.level().noCollision(player, there.move(0.0, -0.2, 0.0));
 	}
 
 	/** That spot at the lava's edge, or a step farther from the lava, if there's firm ground there. */
