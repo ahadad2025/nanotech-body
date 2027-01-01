@@ -1,3 +1,34 @@
+# Nanotech Body 1.33.8 for Bedrock
+
+I tried every power on 29 kinds of ground, with every potion, and with the world's own rules switched on and off. This is what got in the way.
+
+**On every kind of ground**
+- **The building platform, the shield wall, the ball and your decoy come wherever you stand:** on a path, farmland, soul sand, mud, chests, slabs, enchanting tables, daylight detectors, trapdoors, deep snow and carpets. They used to say there's no room, because what you stand on takes the space at your feet.
+- **The wall and the platform also stand in tall grass, ferns, sunflowers and flowers, and next to torches and candles.** What stood there comes back when your nanites go.
+- **Paths and farmland stay paths and farmland.** Under the wall and the platform they turned into dirt.
+
+**Your own potions**
+- **They stay yours.** Taking the suit off took your own Night Vision and Water Breathing along, and turning back from a block the Invisibility you drank as one.
+- **Invisible means invisible:** as a block, a swarm or a boat, too, and no cubes fly when you change.
+- **Levitation and Slow Falling work with your shapes:** wings close, thrusters and the swarm keep their height, and there's no superhero landing out of a slow fall.
+- **The ball is always equally fast,** whatever you drank, and Jump Boost makes it hop higher.
+
+**Harm**
+- **Falling onto dripstone is a soft landing like any other.** It killed you, with nanites too.
+- **The lava shell takes you to the nearest bank when the ground you stood on is gone.** Dig away the block under you over a lava lake, and it carried you back to a spot that wasn't there any more: you fell in again. And it holds until you stand there: on a slow computer its two seconds could be over halfway.
+- **The air in the suit lasts about as long as on Java.**
+
+**Cruising on thrusters**
+- **The Thrust upgrade counts for cruising, too.** From level III on, cruising cost more energy than the faster boost.
+
+**The world's own rules**
+- **With block drops switched off, what your nanites dig drops nothing.**
+- **Where fire harms nobody, the lava shell stays down.**
+- **The building platform comes in Adventure mode, too,** and visitors can't change a world with their nanites.
+
+**And**
+- **`/nano look`** opens the page for your looks right away.
+
 # Nanotech Body 1.33.7 for Bedrock
 
 I put on everything you can wear and carry, in all four styles of the suit, and looked at it from every side. This is what didn't fit.

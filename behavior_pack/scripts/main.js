@@ -1212,12 +1212,12 @@ function own2(player, id2, volume = 1, pitch = 1) {
   }
 }
 function burst(player, id2, height = 1) {
-  if (!player.isValid)
+  if (!player.isValid || drankUnseen(player, mind(player)))
     return;
   let l = player.location;
   puff(player.dimension, id2, { x: l.x, y: l.y + height, z: l.z });
 }
-var any = (n) => (Math.random() - 0.5) * 2 * n, ASKING = {
+var any = (n) => (Math.random() - 0.5) * 2 * n, blocksDrop = () => world35.gameRules.doTileDrops, ASKING = {
   "minecraft:enchanting_table_particle": () => ({ x: any(0.8), y: 0.3 + Math.random() * 0.6, z: any(0.8) }),
   "minecraft:electric_spark_particle": () => ({ x: 1, y: 1, z: 1 }),
   "minecraft:soul_particle": () => ({ x: any(0.1), y: 0.1, z: any(0.1) }),
@@ -3112,7 +3112,10 @@ function tickBall(player, m) {
   } else if (ground2 && b.air > 0 && drop4 > 0.3 && drop4 <= DOWN2) {
     let s = Math.hypot(v.x, v.z), faster2 = s > 0.15 && !brake ? Math.max(1, Math.min(DOWNHILL_TOP, Math.sqrt(s * s + DOWNHILL * drop4)) / s) : 1;
     v = { x: v.x * faster2, z: v.z * faster2 };
-  } else ((jump || tapped) && !brake && ground2 && b.air === 0 && now2 - m.since > 5 || leapt) && (up4 = BALL.hop);
+  } else if ((jump || tapped) && !brake && ground2 && b.air === 0 && now2 - m.since > 5 || leapt) {
+    let springs = player.getEffect("jump_boost");
+    up4 = springs === void 0 ? BALL.hop : asJavaRises(0.77 + 0.1 * (springs.amplifier + 1));
+  }
   let flung = up4 !== void 0, next4 = rolled(player, v.x, v.z, ground2 && up4 === void 0, brake && ground2, now2 - b.wallAt < OFF_WALL), push3 = flat(wish(player)) > 0.05 || jump, speed = Math.hypot(next4.x, next4.z), over3 = !1;
   if (up4 === void 0 && speed > 0.06 && !brake) {
     let ahead2 = HALF + speed * TAKEOFF;
@@ -4290,7 +4293,7 @@ function seedsJoined(block, most4 = MOST_LIFTED) {
   return out2;
 }
 function broken(dimension, at2, creative) {
-  if (ownerOf(dimension, at2) && (plant(dimension, at2, void 0), !creative))
+  if (ownerOf(dimension, at2) && (plant(dimension, at2, void 0), !creative && blocksDrop()))
     try {
       dimension.spawnItem(new ItemStack5(ITEM.seed, 1), { x: at2.x + 0.5, y: at2.y + 0.5, z: at2.z + 0.5 });
     } catch {
@@ -4999,15 +5002,15 @@ function* sketch(player, air, o, far, seconds) {
   let from = system18.currentTick, d = player.dimension, side2 = far * 2 + 3, grid2 = new Uint8Array(side2 * side2 * side2), cell3 = (x, y, z) => x - o.x + far + 1 + side2 * (y - o.y + far + 1 + side2 * (z - o.z + far + 1)), n = 0;
   for (let p of air)
     grid2[cell3(p.x, p.y, p.z)] = 1, ++n % 1500 === 0 && (yield);
-  let firm = /* @__PURE__ */ new Map(), holds4 = (x, y, z) => {
-    let key8 = cell3(x, y, z), is = firm.get(key8);
+  let firm2 = /* @__PURE__ */ new Map(), holds4 = (x, y, z) => {
+    let key8 = cell3(x, y, z), is = firm2.get(key8);
     if (is === void 0) {
       try {
         is = solid(d.getBlock({ x, y, z }));
       } catch {
         is = !1;
       }
-      firm.set(key8, is), n += 25;
+      firm2.set(key8, is), n += 25;
     }
     return is;
   }, edges = [], been = walked.get(player.id), seen3 = /* @__PURE__ */ new Set();
@@ -5418,8 +5421,7 @@ var HARMFUL = [
   "oozing",
   "weaving",
   "wind_charged",
-  "instant_damage",
-  "bad_omen"
+  "instant_damage"
 ];
 function ails(player) {
   let h = player.getComponent(EntityComponentTypes8.Health);
@@ -5697,7 +5699,7 @@ function tickDiggers() {
 }
 function diggerGone(d, at2, was) {
   let w = waves.get(`${d.id} ${at2.x} ${at2.y} ${at2.z}`), left2 = w?.paused !== void 0 ? Math.max(0, Math.floor((w.length - (order(w.length)[w.next]?.along ?? w.length)) / PER_SEED)) : 0, n = (Number(was.getState("nanotech:seeds")) || 0) + (was.getState("nanotech:full") === !0 ? 1 : 0) + left2;
-  n > 0 && d.spawnItem(new ItemStack7(ITEM.seed, n), { x: at2.x + 0.5, y: at2.y + 0.5, z: at2.z + 0.5 });
+  n > 0 && blocksDrop() && d.spawnItem(new ItemStack7(ITEM.seed, n), { x: at2.x + 0.5, y: at2.y + 0.5, z: at2.z + 0.5 });
 }
 function diggerSignal(block, power2) {
   let on6 = power2 > 0;
@@ -6038,7 +6040,7 @@ function cacheGone(d, at2, drop4) {
     let it = c.getItem(k);
     it && d.spawnItem(it, middle4(at2));
   }
-  e?.remove(), drop4 && d.spawnItem(new ItemStack8(CACHE, 1), middle4(at2));
+  e?.remove(), drop4 && blocksDrop() && d.spawnItem(new ItemStack8(CACHE, 1), middle4(at2));
 }
 var PICKED = /* @__PURE__ */ new Set([BLOCK.core, BLOCK.stone, BLOCK.eye, BLOCK.digger]);
 function blownUp(d, at2, id2, by2) {
@@ -6446,7 +6448,7 @@ function carried(player, m) {
   let w = wish(player);
   if (flat(w) <= 0.5 || m.useDown || m.hold)
     return !1;
-  let l = player.location, sx = Math.abs(w.x) > Math.abs(w.z) ? Math.sign(w.x) : 0, sz = sx === 0 ? Math.sign(w.z) : 0, way = sx !== 0 ? WAY_X : WAY_Z, v = speedOf(player), pace = Math.max(0, v.x * sx + v.z * sz), d = player.dimension, at2 = (p) => blockAt2(d, p), up4 = (p) => ({ x: p.x, y: p.y + 1, z: p.z }), kind = (p) => {
+  let l = player.location, sx = Math.abs(w.x) > Math.abs(w.z) ? Math.sign(w.x) : 0, sz = sx === 0 ? Math.sign(w.z) : 0, way = sx !== 0 ? WAY_X : WAY_Z, v = speedOf(player), pace2 = Math.max(0, v.x * sx + v.z * sz), d = player.dimension, at2 = (p) => blockAt2(d, p), up4 = (p) => ({ x: p.x, y: p.y + 1, z: p.z }), kind = (p) => {
     let b = at2(p);
     return b ? open(b) ? "open" : SOFT.test(b.typeId) ? "soft" : HARD2.test(b.typeId) || carries(b, way) ? "hard" : "shut" : "shut";
   }, first2 = cell({ x: l.x + sx * 0.6, y: l.y + 0.1, z: l.z + sz * 0.6 });
@@ -6455,11 +6457,11 @@ function carried(player, m) {
   let a = [kind(first2), kind(up4(first2))];
   if (a.includes("shut") || a[0] === "open" && a[1] === "open" || [first2, up4(first2)].every((p, k) => open(at2(p)) && !(k === 1 && LIES.test(at2(p)?.typeId ?? "")) || canThin(d, at2(p))) || !a.includes("hard") || (m.push ?? 0) < pushAfter(player))
     return !1;
-  let gap2 = (sx !== 0 ? sx > 0 ? first2.x - l.x : l.x - (first2.x + 1) : sz > 0 ? first2.z - l.z : l.z - (first2.z + 1)) - 0.3, from = { x: l.x + sx * Math.min(pace * SEEN_LATE, Math.max(0, gap2)), y: l.y, z: l.z + sz * Math.min(pace * SEEN_LATE, Math.max(0, gap2)) };
+  let gap2 = (sx !== 0 ? sx > 0 ? first2.x - l.x : l.x - (first2.x + 1) : sz > 0 ? first2.z - l.z : l.z - (first2.z + 1)) - 0.3, from = { x: l.x + sx * Math.min(pace2 * SEEN_LATE, Math.max(0, gap2)), y: l.y, z: l.z + sz * Math.min(pace2 * SEEN_LATE, Math.max(0, gap2)) };
   for (let k = 1; k <= THICK; k++) {
     let p = { x: first2.x + sx * k, y: first2.y, z: first2.z + sz * k }, here = [kind(p), kind(up4(p))], free5 = (q, what) => what === "open" || (what === "soft" || what === "hard") && canThin(d, at2(q)) && thinAt(d, at2(q));
     if (free5(p, here[0]) && free5(up4(p), here[1]))
-      return through(player, m, { x: p.x + 0.5 - sx * 0.18, y: l.y, z: p.z + 0.5 - sz * 0.18 }, { x: sx === 0 ? l.x : void 0, z: sz === 0 ? l.z : void 0 }, 14, from, pace), m.push = 0, !0;
+      return through(player, m, { x: p.x + 0.5 - sx * 0.18, y: l.y, z: p.z + 0.5 - sz * 0.18 }, { x: sx === 0 ? l.x : void 0, z: sz === 0 ? l.z : void 0 }, 14, from, pace2), m.push = 0, !0;
     if (here.includes("shut"))
       return !1;
   }
@@ -6636,11 +6638,11 @@ function rise(player, m, most4) {
   let speed = Math.hypot(go2.vx, go2.vz), moves2 = speed > 0.08 && go2.vx * w.x + go2.vz * w.z > speed * want * 0.6;
   if (!moves2 && speed > 0.03)
     return;
-  let pace = moves2 ? Math.min(speed, 0.36) : FROM_STANDING, wx = moves2 ? go2.vx / speed : w.x / want, wz = moves2 ? go2.vz / speed : w.z / want, ahead2 = moves2 ? speed * (now2 - go2.at + round) : 0, at2 = { x: l.x + wx * ahead2, y: l.y, z: l.z + wz * ahead2 }, step4 = ledgeAhead(d, at2, wx, wz, moves2 ? pace * (RAMP + 3) + 0.1 : 0.3, most4);
-  if (!step4 || step4.far > pace * (step4.top - l.y > 1.2 ? RAMP + 2 : RAMP) + 0.05)
+  let pace2 = moves2 ? Math.min(speed, 0.36) : FROM_STANDING, wx = moves2 ? go2.vx / speed : w.x / want, wz = moves2 ? go2.vz / speed : w.z / want, ahead2 = moves2 ? speed * (now2 - go2.at + round) : 0, at2 = { x: l.x + wx * ahead2, y: l.y, z: l.z + wz * ahead2 }, step4 = ledgeAhead(d, at2, wx, wz, moves2 ? pace2 * (RAMP + 3) + 0.1 : 0.3, most4);
+  if (!step4 || step4.far > pace2 * (step4.top - l.y > 1.2 ? RAMP + 2 : RAMP) + 0.05)
     return;
-  let need = step4.top + OVER - l.y, v = Math.min(STEEPEST, need / Math.max(1, step4.far / pace - 0.5)), first2 = l.y + v;
-  m.rising = { n: 0, heard: { ...l }, at: { ...at2 }, y: first2, ys: [l.y, first2], top: step4.top, far: step4.far, speed: pace, v }, m.lastMoved = { x: moves2 ? go2.vx : 0, y: 0, z: moves2 ? go2.vz : 0 }, drive(player, m, { x: wx * pace, y: v, z: wz * pace }, !0);
+  let need = step4.top + OVER - l.y, v = Math.min(STEEPEST, need / Math.max(1, step4.far / pace2 - 0.5)), first2 = l.y + v;
+  m.rising = { n: 0, heard: { ...l }, at: { ...at2 }, y: first2, ys: [l.y, first2], top: step4.top, far: step4.far, speed: pace2, v }, m.lastMoved = { x: moves2 ? go2.vx : 0, y: 0, z: moves2 ? go2.vz : 0 }, drive(player, m, { x: wx * pace2, y: v, z: wz * pace2 }, !0);
 }
 function letDown(player, m) {
   m.rising && (m.air && (Math.abs(m.air.v.y) > 0.02 && drive(player, m, { x: m.air.v.x, y: 0, z: m.air.v.z }, !0), ownAir(player, m)), m.rising = void 0, m.riseRest = system22.currentTick + roundOf(player) + 2, end(m));
@@ -7879,10 +7881,40 @@ function cool(player, l) {
   } catch {
   }
 }
-var burning = perPlayer(), effect = (player, id2, amplifier, ticks = 6) => {
+var burning = perPlayer();
+function lend(player, m, id2, amplifier, ticks, who, keep11 = ticks) {
+  let t = system28.currentTick, has3 = player.getEffect(id2), all9 = m.lent ?? (m.lent = {}), was = all9[id2], on6 = was !== void 0 && t <= was.until, yours2 = has3 !== void 0 && (has3.duration === -1 || has3.duration > (on6 ? was.until - t : ticks) + 2 || has3.amplifier !== (on6 ? was.amplifier : amplifier)), mine3 = yours2 ? { amplifier: has3.amplifier, ends: has3.duration === -1 ? 1 / 0 : t + has3.duration } : on6 && has3 !== void 0 ? was.mine : void 0;
+  all9[id2] = { amplifier, until: on6 && !yours2 && has3 !== void 0 ? Math.max(was.until, t + ticks) : t + ticks, mine: mine3, by: { ...was?.by, [who]: t + keep11 } }, player.addEffect(id2, ticks, { amplifier, showParticles: !1 });
+}
+function lentNoMore(player, m, id2, who) {
+  let was = m.lent?.[id2];
+  if (!was || who !== void 0 && was.by[who] === void 0)
+    return;
+  let t = system28.currentTick;
+  if (!(who !== void 0 && (delete was.by[who], Object.values(was.by).some((till) => till >= t)))) {
+    delete m.lent[id2];
+    try {
+      let has3 = player.getEffect(id2);
+      if (has3 === void 0 && t < was.until - 1 || has3 !== void 0 && (has3.duration === -1 || t + has3.duration > was.until + 2 || has3.amplifier !== was.amplifier))
+        return;
+      has3 !== void 0 && player.removeEffect(id2);
+      let left2 = Math.min(2e7, (was.mine?.ends ?? 0) - t);
+      left2 > 1 && player.addEffect(id2, Math.round(left2), { amplifier: was.mine.amplifier });
+    } catch {
+    }
+  }
+}
+function tickLent(player, m) {
+  if (m.lent === void 0)
+    return;
+  let t = system28.currentTick;
+  for (let [id2, l] of Object.entries(m.lent))
+    Object.values(l.by).some((till) => till >= t) || lentNoMore(player, m, id2);
+}
+var effect = (player, id2, amplifier, ticks = 6) => {
   try {
     let now2 = player.getEffect(id2);
-    (!now2 || now2.amplifier < amplifier || now2.amplifier === amplifier && now2.duration < 4) && player.addEffect(id2, ticks, { amplifier, showParticles: !1 });
+    (!now2 || now2.amplifier < amplifier || now2.amplifier === amplifier && now2.duration < 4) && lend(player, mind(player), id2, amplifier, ticks, "perk");
   } catch {
   }
 };
@@ -9173,7 +9205,7 @@ function callHelp(s) {
   let pieces3 = others3(s);
   pieces3.some((p) => p.n < s.n) || pieces3.reduce((n, p) => n + health(p), health(s)) > WHOLE2 * (1 - (s.calls + 1) / (CALLS2 + 1)) || (s.calls++, s.callIn = AGAIN2, pieces3.forEach((p) => Object.assign(p, { calls: s.calls, callIn: s.callIn })), pour2(s.e.dimension, s.home, (k) => usable2(s, k)) > 0 && voice(s, "roar", 4, 1.3));
 }
-var FIRE2 = /* @__PURE__ */ new Set([EntityDamageCause7.fire, EntityDamageCause7.fireTick, EntityDamageCause7.lava, EntityDamageCause7.campfire, EntityDamageCause7.magma]), NOT_HURT = /* @__PURE__ */ new Set([EntityDamageCause7.drowning, EntityDamageCause7.fall, EntityDamageCause7.suffocation]), BLOWS = /* @__PURE__ */ new Set([
+var FIRE2 = /* @__PURE__ */ new Set([EntityDamageCause7.fire, EntityDamageCause7.fireTick, EntityDamageCause7.lava, EntityDamageCause7.campfire, EntityDamageCause7.magma]), NOT_HURT = /* @__PURE__ */ new Set([EntityDamageCause7.drowning, EntityDamageCause7.fall, EntityDamageCause7.stalagmite, EntityDamageCause7.suffocation]), BLOWS = /* @__PURE__ */ new Set([
   EntityDamageCause7.entityAttack,
   EntityDamageCause7.projectile,
   EntityDamageCause7.entityExplosion,
@@ -9218,8 +9250,8 @@ var FIRE2 = /* @__PURE__ */ new Set([EntityDamageCause7.fire, EntityDamageCause7
     s.dying = !0;
     let last8 = others3(s).length === 0;
     others3(s).slice(0, 1).forEach(counted3), soundAt(d, at2, last8 ? "nanotech.hive_swarm_death" : "nanotech.nanite_swarm_death", 3);
-    let from = add(at2, { x: 0, y: tall(s) / 2, z: 0 }), more = (n) => Math.floor(Math.random() * n);
-    last8 ? (d.spawnItem(new ItemStack13(ITEM.heart, 1), from), d.spawnItem(new ItemStack13(ITEM.seed, 4 + more(4)), from), fallApart(d, s.home), beaten(d, s.home)) : d.spawnItem(new ItemStack13(ITEM.seed, 1 + more(2)), from), system33.runTimeout(() => swarms.delete(e.id), 40);
+    let from = add(at2, { x: 0, y: tall(s) / 2, z: 0 }), more = (n) => Math.floor(Math.random() * n), drops2 = world20.gameRules.doMobLoot;
+    last8 ? (drops2 && (d.spawnItem(new ItemStack13(ITEM.heart, 1), from), d.spawnItem(new ItemStack13(ITEM.seed, 4 + more(4)), from)), fallApart(d, s.home), beaten(d, s.home)) : drops2 && d.spawnItem(new ItemStack13(ITEM.seed, 1 + more(2)), from), system33.runTimeout(() => swarms.delete(e.id), 40);
   },
   shot(type, d, at2, by2, on6, shot) {
     if (type === THING.cube)
@@ -9600,7 +9632,7 @@ function stopLens(player) {
     return;
   lenses.delete(player.id), l.e.isValid && (own3(l.e).look = void 0, unseen2(player, l.e, !1));
   let m = mind(player);
-  m.mirror = !1, m.behind = void 0, m.busy = system35.currentTick + 6, mayWalk(player, !0), player.camera.clear(), player.onScreenDisplay.setHudVisibility(1, HIDDEN2), player.teleport(player.location, { rotation: l.was }), player.onScreenDisplay.setActionBar(" "), player.playSound("nanotech.sentry_eye_off", { volume: 0.5, pitch: 0.8 });
+  lentNoMore(player, m, "night_vision", "eyes"), m.mirror = !1, m.behind = void 0, m.busy = system35.currentTick + 6, mayWalk(player, !0), player.camera.clear(), player.onScreenDisplay.setHudVisibility(1, HIDDEN2), player.teleport(player.location, { rotation: l.was }), player.onScreenDisplay.setActionBar(" "), player.playSound("nanotech.sentry_eye_off", { volume: 0.5, pitch: 0.8 });
 }
 function tickLens(player, m, now2) {
   let l = lenses.get(player.id);
@@ -9623,7 +9655,7 @@ function tickLens(player, m, now2) {
   let view = player.getViewDirection(), yaw = Math.hypot(view.x, view.z) < 0.01 ? player.getRotation().y : yawOf(view), pitch = -Math.asin(Math.max(-1, Math.min(1, view.y))) / RAD;
   own3(l.e).look = { yaw, pitch, until: now2 + 10 };
   let eye = add(l.e.location, { x: 0, y: 0.55, z: 0 }), v = own3(l.e).v;
-  if (player.camera.setCamera("minecraft:free", { location: add(eye, mul(v, 2)), rotation: { x: Math.max(-89.9, Math.min(89.9, pitch)), y: yaw }, ...now2 - l.since > 2 ? { easeOptions: { easeTime: 0.1, easeType: EasingType.Linear } } : {} }), (now2 % 40 === 0 || now2 === l.since + 1) && (player.addEffect("night_vision", 300, { showParticles: !1 }), unseen2(player, l.e, !0)), now2 % 5 === 0) {
+  if (player.camera.setCamera("minecraft:free", { location: add(eye, mul(v, 2)), rotation: { x: Math.max(-89.9, Math.min(89.9, pitch)), y: yaw }, ...now2 - l.since > 2 ? { easeOptions: { easeTime: 0.1, easeType: EasingType.Linear } } : {} }), (now2 % 40 === 0 || now2 === l.since + 1) && (lend(player, m, "night_vision", 0, 300, "eyes", 45), unseen2(player, l.e, !0)), now2 % 5 === 0) {
     let sees5 = own3(l.e).sees, far = Math.round(dist(player.location, l.e.location)), parts3 = [
       nameOf4(l.e),
       all9.length > 1 ? `  ${all9.findIndex((e) => e.id === l.e.id) + 1}/${all9.length}` : "",
@@ -10292,7 +10324,7 @@ var mobEvents = {
         event3.cancel = !0;
         return;
       }
-      e.typeId === MOB.shardling && prop(e, "nanotech:state") === 2 ? event3.damage *= 2 : e.typeId === MOB.lurker && prop(e, "nanotech:open") !== !0 ? event3.damage *= 1.5 : e.typeId === MOB.cinder ? event3.damage = cinderTakes(e, event3.damage, event3.damageSource) : e.typeId === MOB.swarm && (cause === EntityDamageCause8.fire || cause === EntityDamageCause8.fireTick || cause === EntityDamageCause8.lava ? event3.damage *= 2 : cause === EntityDamageCause8.projectile ? event3.damage *= 0.5 : (cause === EntityDamageCause8.fall || cause === EntityDamageCause8.suffocation) && (event3.cancel = !0)), unboundEvents.beforeHurt(event3), lostEvents.beforeHurt(event3);
+      e.typeId === MOB.shardling && prop(e, "nanotech:state") === 2 ? event3.damage *= 2 : e.typeId === MOB.lurker && prop(e, "nanotech:open") !== !0 ? event3.damage *= 1.5 : e.typeId === MOB.cinder ? event3.damage = cinderTakes(e, event3.damage, event3.damageSource) : e.typeId === MOB.swarm && (cause === EntityDamageCause8.fire || cause === EntityDamageCause8.fireTick || cause === EntityDamageCause8.lava ? event3.damage *= 2 : cause === EntityDamageCause8.projectile ? event3.damage *= 0.5 : (cause === EntityDamageCause8.fall || cause === EntityDamageCause8.stalagmite || cause === EntityDamageCause8.suffocation) && (event3.cancel = !0)), unboundEvents.beforeHurt(event3), lostEvents.beforeHurt(event3);
     }
   },
   hurt(e, damage2, source2) {
@@ -11380,7 +11412,7 @@ function rust(p, by2) {
 var SPRINGY = new Set(["horse", "donkey", "mule", "skeleton_horse", "zombie_horse", "camel", "camel_husk", "llama", "trader_llama"].map((k) => `nanotech:nanite_${k}`)), FIRE3 = /* @__PURE__ */ new Set([EntityDamageCause9.fire, EntityDamageCause9.fireTick, EntityDamageCause9.lava, EntityDamageCause9.campfire, EntityDamageCause9.magma]), BLOWS2 = /* @__PURE__ */ new Set([EntityDamageCause9.entityAttack, EntityDamageCause9.projectile, EntityDamageCause9.entityExplosion, EntityDamageCause9.blockExplosion, EntityDamageCause9.contact, EntityDamageCause9.anvil, EntityDamageCause9.fallingBlock, EntityDamageCause9.lightning]), FOR_SURE = /* @__PURE__ */ new Set([EntityDamageCause9.void, EntityDamageCause9.override, EntityDamageCause9.selfDestruct, EntityDamageCause9.none]);
 function naniteBeforeHurt(ev) {
   let e = ev.hurtEntity, { cause } = ev.damageSource, n = all5.get(e.id);
-  if (cause === EntityDamageCause9.fall) {
+  if (cause === EntityDamageCause9.fall || cause === EntityDamageCause9.stalagmite) {
     let under7 = n && SPRINGY.has(e.typeId) ? e : e.getComponent("minecraft:riding")?.entityRidingOn;
     if (under7 && SPRINGY.has(under7.typeId))
       return ev.cancel = !0, !0;
@@ -12594,7 +12626,7 @@ function settle(player) {
   } else
     tidyHands(player, !0);
 }
-var WAYS4 = [{ x: 0, y: 0, z: 1 }, { x: -1, y: 0, z: 0 }, { x: 0, y: 0, z: -1 }, { x: 1, y: 0, z: 0 }], facingSide = (player) => (Math.round(player.getRotation().y / 90) % 4 + 4) % 4, SLIDE2 = 8, SLIDE_COST = 0.5, PLANTS2 = /^minecraft:(short_grass|short_dry_grass|tall_dry_grass|fern|deadbush|bush|firefly_bush|leaf_litter|wildflowers|pink_petals|dandelion|golden_dandelion|poppy|blue_orchid|allium|azure_bluet|oxeye_daisy|cornflower|lily_of_the_valley|torchflower|closed_eyeblossom|open_eyeblossom|(red|orange|white|pink)_tulip|nether_sprouts|(crimson|warped)_roots|snow_layer)$/, keyOf2 = (p) => `${p.x}|${p.y}|${p.z}`, open4 = (d, p) => {
+var WAYS4 = [{ x: 0, y: 0, z: 1 }, { x: -1, y: 0, z: 0 }, { x: 0, y: 0, z: -1 }, { x: 1, y: 0, z: 0 }], facingSide = (player) => (Math.round(player.getRotation().y / 90) % 4 + 4) % 4, SLIDE2 = 8, SLIDE_COST = 0.5, PLANTS2 = /^minecraft:([a-z_]+_carpet|(soul_|copper_)?torch|([a-z_]+_)?candle|short_grass|short_dry_grass|tall_dry_grass|fern|deadbush|bush|firefly_bush|leaf_litter|wildflowers|pink_petals|dandelion|golden_dandelion|poppy|blue_orchid|allium|azure_bluet|oxeye_daisy|cornflower|lily_of_the_valley|torchflower|closed_eyeblossom|open_eyeblossom|(red|orange|white|pink)_tulip|nether_sprouts|(crimson|warped)_roots|snow_layer)$/, keyOf2 = (p) => `${p.x}|${p.y}|${p.z}`, open4 = (d, p) => {
   try {
     let b = d.getBlock(p);
     return b !== void 0 && (b.isAir || b.typeId === BLOCK.hold || PLANTS2.test(b.typeId) && Number(b.permutation.getState("height") ?? 0) === 0);
@@ -12634,43 +12666,86 @@ function shove2(player, d, at2, f) {
   }
   return !0;
 }
-var up3 = /* @__PURE__ */ new Set(), cellOf3 = (d, p) => `${d.id}|${p.x}|${p.y}|${p.z}`, inWall2 = (b) => up3.has(cellOf3(b.dimension, b.location));
+var up3 = /* @__PURE__ */ new Set(), cellOf3 = (d, p) => `${d.id}|${p.x}|${p.y}|${p.z}`, inWall2 = (b) => up3.has(cellOf3(b.dimension, b.location)), TALL_PLANT = /^minecraft:(tall_grass|large_fern|sunflower|lilac|rose_bush|peony|pitcher_plant)$/, isUpper = (b) => b.permutation.getState("upper_block_bit") === !0;
+function lowerHalf(d, p) {
+  let b = blockAt4(d, p), top2 = b && TALL_PLANT.test(b.typeId) && !isUpper(b) ? blockAt4(d, { ...p, y: p.y + 1 }) : void 0;
+  return top2 !== void 0 && top2.typeId === b.typeId && isUpper(top2);
+}
+var FURROW = /^minecraft:(grass_path|farmland)$/;
+function groundOf(d, p) {
+  let b = blockAt4(d, { x: p.x, y: p.y - 1, z: p.z });
+  return b && FURROW.test(b.typeId) ? b.permutation : void 0;
+}
+function groundBack(d, p, was) {
+  let b = was && blockAt4(d, { x: p.x, y: p.y - 1, z: p.z });
+  b?.typeId === "minecraft:dirt" && b.setPermutation(was);
+}
+var wallOpen = (d, p, top2) => open4(d, p) || lowerHalf(d, top2 ? { ...p, y: p.y - 1 } : p);
+function quietly(d, go2) {
+  let rules2 = world35.gameRules, was = rules2.doTileDrops;
+  rules2.doTileDrops = !1;
+  try {
+    go2();
+  } finally {
+    rules2.doTileDrops = was;
+  }
+}
 function place2(player, d, mid2, side2, was) {
-  let out2 = [];
-  for (let p of sidesOf(mid2, side2))
-    if (!(!open4(d, p) || !shove2(player, d, p, WAYS4[side2])))
+  let out2 = [], goes2 = sidesOf(mid2, side2).filter((p) => wallOpen(d, p, p.y > mid2.y) && shove2(player, d, p, WAYS4[side2])), plants2 = !1;
+  for (let p of goes2) {
+    let b = blockAt4(d, p);
+    b && !b.isAir && b.typeId !== BLOCK.hold && (was.set(keyOf2(p), b.permutation), plants2 ||= TALL_PLANT.test(b.typeId));
+    let ground5 = groundOf(d, p);
+    ground5 && was.set("under " + keyOf2(p), ground5);
+  }
+  let go2 = () => {
+    for (let p of goes2)
       try {
-        let b = d.getBlock(p);
-        b && !b.isAir && b.typeId !== BLOCK.hold && was.set(keyOf2(p), b.permutation), d.setBlockPermutation(p, BlockPermutation10.resolve(BLOCK.hold)), up3.add(cellOf3(d, p)), out2.push(p);
+        d.setBlockPermutation(p, BlockPermutation10.resolve(BLOCK.hold)), up3.add(cellOf3(d, p)), out2.push(p);
       } catch {
       }
-  return out2;
+  };
+  return plants2 ? quietly(d, go2) : go2(), out2;
 }
 function clearCells(w, keep11 = []) {
-  for (let p of w.cells)
+  for (let p of [...w.cells].sort((a, b) => a.x - b.x || a.z - b.z || a.y - b.y))
     if (!keep11.some((k) => k.x === p.x && k.y === p.y && k.z === p.z)) {
       up3.delete(cellOf3(w.d, p));
       try {
         let b = w.d.getBlock(p);
-        b?.typeId === BLOCK.hold && b.setPermutation(w.was.get(keyOf2(p)) ?? BlockPermutation10.resolve("minecraft:air")), w.was.delete(keyOf2(p));
+        b?.typeId === BLOCK.hold && (b.setPermutation(w.was.get(keyOf2(p)) ?? BlockPermutation10.resolve("minecraft:air")), groundBack(w.d, p, w.was.get("under " + keyOf2(p)))), w.was.delete(keyOf2(p)), w.was.delete("under " + keyOf2(p));
       } catch {
       }
     }
 }
+function footing(player, free5, least) {
+  let l = player.location, y = Math.floor(l.y + 0.01);
+  if (!player.isOnGround || l.y - y < least)
+    return y;
+  let b = blockAt4(player.dimension, { x: Math.floor(l.x), y, z: Math.floor(l.z) });
+  return !b || b.typeId === BLOCK.hold || free5(b) ? y : y + 1;
+}
+function wallStand(player, spot22) {
+  let l = player.location, b = blockAt4(player.dimension, { ...spot22, y: spot22.y - 1 }), top2 = b && solid(b) ? spot22.y - 1 + topIn(b) : l.y;
+  return Math.abs(top2 - l.y) <= 0.6 ? top2 : l.y;
+}
 function raiseWall(player, m) {
-  let side2 = facingSide(player), f = WAYS4[side2], l = player.location, mid2 = { x: Math.floor(l.x) + f.x, y: Math.floor(l.y + 0.01), z: Math.floor(l.z) + f.z }, d = player.dimension;
-  if (!open4(d, mid2) || !open4(d, { ...mid2, y: mid2.y + 1 }) || !shove2(player, d, mid2, f))
+  let side2 = facingSide(player), f = WAYS4[side2], l = player.location, mid2 = { x: Math.floor(l.x) + f.x, y: footing(player, (b) => wallOpen(player.dimension, b.location, !1), 0.4), z: Math.floor(l.z) + f.z }, d = player.dimension, floor5 = blockAt4(d, mid2);
+  if (player.isOnGround && l.y - mid2.y > 0.05 && floor5 && (!wallOpen(d, mid2, !1) || !wallOpen(d, { ...mid2, y: mid2.y + 1 }, !0)) && (solid(floor5) || floor5.typeId === "minecraft:snow_layer") && Math.abs(mid2.y + topIn(floor5) - l.y) <= 0.6 && mid2.y++, !wallOpen(d, mid2, !1) || !wallOpen(d, { ...mid2, y: mid2.y + 1 }, !0) || !shove2(player, d, mid2, f))
     return !1;
   wallUp(player);
   let was = /* @__PURE__ */ new Map();
-  return m.wall = { d, mid: mid2, side: side2, back: { ...l }, slid: system45.currentTick, cells: place2(player, d, mid2, side2, was), was }, m.rainy = riptide(player, m) && rainsAt(d, { x: mid2.x + 0.5, y: mid2.y + 2, z: mid2.z + 0.5 }), write(player, PROP.side, side2), player.teleport({ x: mid2.x + 0.5, y: l.y, z: mid2.z + 0.5 }), !0;
+  return m.wall = { d, mid: mid2, side: side2, back: { ...l }, slid: system45.currentTick, cells: place2(player, d, mid2, side2, was), was }, m.rainy = riptide(player, m) && rainsAt(d, { x: mid2.x + 0.5, y: mid2.y + 2, z: mid2.z + 0.5 }), write(player, PROP.side, side2), player.teleport({ x: mid2.x + 0.5, y: wallStand(player, mid2), z: mid2.z + 0.5 }), !0;
 }
 function lowerWall(player, m) {
   let w = m.wall;
   if (m.wall = void 0, !!w) {
     clearCells(w);
     try {
-      player.dimension.id === w.d.id && open4(w.d, w.back) && open4(w.d, { ...w.back, y: w.back.y + 1 }) && player.teleport(w.back);
+      if (player.dimension.id === w.d.id && Math.abs(player.location.y - w.mid.y) <= 1.6 && open4(w.d, { ...w.back, y: w.mid.y }) && open4(w.d, { ...w.back, y: w.mid.y + 1 })) {
+        let on6 = { x: Math.floor(w.back.x), y: w.mid.y, z: Math.floor(w.back.z) };
+        player.teleport({ ...w.back, y: wallStand(player, on6) });
+      }
     } catch {
     }
   }
@@ -12680,8 +12755,11 @@ function tickWall(player, m) {
   let w = m.wall;
   if (!w || w.d.id !== player.dimension.id || player.getGameMode() === GameMode15.Spectator || riding(player))
     return !1;
-  let now2 = system45.currentTick, l = player.location, dx = l.x - (w.mid.x + 0.5), dz = l.z - (w.mid.z + 0.5);
-  return Math.max(Math.abs(dx), Math.abs(dz)) > 1.4 || Math.abs(l.y - w.mid.y) > 1.6 ? !1 : ((Math.max(Math.abs(dx), Math.abs(dz)) > 0.24 || l.y > w.mid.y + 0.3) && player.teleport({ x: w.mid.x + 0.5, y: w.mid.y, z: w.mid.z + 0.5 }), now2 % 100 === 0 && (w.cells = [...w.cells, ...place2(player, w.d, w.mid, w.side, w.was).filter((p) => !w.cells.some((c) => c.x === p.x && c.y === p.y && c.z === p.z))]), steering(player).forward > 0.5 && now2 - w.slid >= SLIDE2 && slide(player, w), stopShots(player, w), now2 % 2 === 0 && riptide(player, m) && rainsAt(w.d, { x: l.x, y: w.mid.y + 2, z: l.z }) && rainCurtain(player, w), !0);
+  let now2 = system45.currentTick, l = player.location, dx = l.x - (w.mid.x + 0.5), dz = l.z - (w.mid.z + 0.5), far10 = now2 - (m.wallBlast ?? -99) < 8 ? 6 : 1.4;
+  if (Math.max(Math.abs(dx), Math.abs(dz)) > far10 || Math.abs(l.y - w.mid.y) > Math.max(1.6, far10 - 1))
+    return !1;
+  let floats4 = l.y > w.mid.y && lifted(player) !== void 0;
+  return (Math.max(Math.abs(dx), Math.abs(dz)) > 0.24 || l.y > w.mid.y + 0.3 && !floats4) && player.teleport({ x: w.mid.x + 0.5, y: floats4 ? l.y : Math.min(l.y, w.mid.y), z: w.mid.z + 0.5 }), now2 % 100 === 0 && (w.cells = [...w.cells, ...place2(player, w.d, w.mid, w.side, w.was).filter((p) => !w.cells.some((c) => c.x === p.x && c.y === p.y && c.z === p.z))]), steering(player).forward > 0.5 && now2 - w.slid >= SLIDE2 && slide(player, w), stopShots(player, w), now2 % 2 === 0 && riptide(player, m) && rainsAt(w.d, { x: l.x, y: w.mid.y + 2, z: l.z }) && rainCurtain(player, w), !0;
 }
 function rainCurtain(player, w) {
   let now2 = system45.currentTick, at2 = { x: w.mid.x + 0.5, y: w.mid.y + 1, z: w.mid.z + 0.5 };
@@ -12692,11 +12770,11 @@ function rainCurtain(player, w) {
 }
 function slide(player, w) {
   let f = WAYS4[w.side], next4 = { x: w.mid.x + f.x, y: w.mid.y, z: w.mid.z + f.z };
-  if (w.slid = system45.currentTick, !open4(w.d, next4) || !open4(w.d, { ...next4, y: next4.y + 1 }) || !shove2(player, w.d, next4, f) || !affords(player, SLIDE_COST))
+  if (w.slid = system45.currentTick, !wallOpen(w.d, next4, !1) || !wallOpen(w.d, { ...next4, y: next4.y + 1 }, !0) || !shove2(player, w.d, next4, f) || !affords(player, SLIDE_COST))
     return;
   spend(player, SLIDE_COST);
   let cells3 = place2(player, w.d, next4, w.side, w.was);
-  clearCells(w, cells3), w.mid = next4, w.cells = cells3, w.back = { x: w.back.x + f.x, y: w.back.y, z: w.back.z + f.z }, player.teleport({ x: next4.x + 0.5, y: next4.y, z: next4.z + 0.5 }), sound(player, "nanotech.wall_up", 0.45, 1.3);
+  clearCells(w, cells3), w.mid = next4, w.cells = cells3, w.back = { x: w.back.x + f.x, y: w.back.y, z: w.back.z + f.z }, player.teleport({ x: next4.x + 0.5, y: lifted(player) !== void 0 ? Math.max(next4.y, player.location.y) : wallStand(player, next4), z: next4.z + 0.5 }), sound(player, "nanotech.wall_up", 0.45, 1.3);
 }
 var SHOTS2 = /* @__PURE__ */ new Set([
   "minecraft:arrow",
@@ -12771,17 +12849,24 @@ function cavesIn(player) {
 function guards(player) {
   return mind(player).form === 5 && mind(player).wall !== void 0;
 }
-var laid = /* @__PURE__ */ new Map(), keyOf3 = (d, p) => `${d.id}|${p.x}|${p.y}|${p.z}`, GIVES = /^minecraft:(short_grass|tall_grass|short_dry_grass|tall_dry_grass|fern|large_fern|deadbush|bush|snow_layer|vine|seagrass|glow_lichen|leaf_litter|(soul_)?fire|crimson_roots|warped_roots|nether_sprouts|hanging_roots|structure_void|light_block.*)$/, givesWay = (b) => b.isAir || b.isLiquid || GIVES.test(b.typeId) && Number(b.permutation.getState("height") ?? 0) === 0, isLaid = (b) => laid.has(keyOf3(b.dimension, b.location));
+var laid = /* @__PURE__ */ new Map(), keyOf3 = (d, p) => `${d.id}|${p.x}|${p.y}|${p.z}`, GIVES = /^minecraft:(short_grass|tall_grass|short_dry_grass|tall_dry_grass|fern|large_fern|deadbush|bush|snow_layer|vine|seagrass|glow_lichen|leaf_litter|(soul_)?fire|crimson_roots|warped_roots|nether_sprouts|hanging_roots|structure_void|light_block.*)$/, givesWay = (b) => b.isAir || b.isLiquid || GIVES.test(b.typeId) && Number(b.permutation.getState("height") ?? 0) === 0, isLaid = (b) => laid.has(keyOf3(b.dimension, b.location)), padWay = (b) => givesWay(b) || b.typeId === "minecraft:snow_layer" || open4(b.dimension, b.location) || lowerHalf(b.dimension, b.location);
 function lay(d, at2, ticks, over3 = !1) {
   let p = { x: Math.floor(at2.x), y: Math.floor(at2.y), z: Math.floor(at2.z) }, key8 = keyOf3(d, p), was = laid.get(key8);
   if (was)
     return was.until = Math.max(was.until, system46.currentTick + ticks), !0;
   try {
     let b = d.getBlock(p);
-    if (!b || !(over3 ? givesWay(b) : b.isAir))
+    if (!b || !(over3 ? padWay(b) : b.isAir))
       return !1;
-    let stood2 = b.isAir ? void 0 : b.permutation, still3 = stood2 !== void 0 && b.typeId === "minecraft:water" && Number(stood2.getState("liquid_depth")) === 0;
-    return b.setPermutation(BlockPermutation11.resolve(BLOCK.hold)), still3 && b.setWaterlogged(!0), laid.set(key8, { dimension: d, at: p, until: system46.currentTick + ticks, was: stood2 }), !0;
+    let stood2 = b.isAir ? void 0 : b.permutation, top2 = over3 && lowerHalf(d, p) ? blockAt4(d, { ...p, y: p.y + 1 }) : void 0, under7 = groundOf(d, p);
+    if (top2) {
+      let other2 = top2.permutation;
+      return quietly(d, () => {
+        top2.setType("minecraft:air"), b.setPermutation(BlockPermutation11.resolve(BLOCK.hold));
+      }), laid.set(key8, { dimension: d, at: p, until: system46.currentTick + ticks, was: stood2, top: other2, under: under7 }), !0;
+    }
+    let still3 = stood2 !== void 0 && b.typeId === "minecraft:water" && Number(stood2.getState("liquid_depth")) === 0;
+    return b.setPermutation(BlockPermutation11.resolve(BLOCK.hold)), still3 && b.setWaterlogged(!0), laid.set(key8, { dimension: d, at: p, until: system46.currentTick + ticks, was: stood2, under: under7 }), !0;
   } catch {
     return !1;
   }
@@ -12795,7 +12880,11 @@ function tickLaid() {
 function takeUp(l) {
   try {
     let b = l.dimension.getBlock(l.at);
-    b?.typeId === BLOCK.hold && b.setPermutation(l.was ?? BlockPermutation11.resolve("minecraft:air"));
+    if (b?.typeId === BLOCK.hold) {
+      b.setPermutation(l.was ?? BlockPermutation11.resolve("minecraft:air")), groundBack(l.dimension, l.at, l.under);
+      let over3 = l.top && blockAt4(l.dimension, { ...l.at, y: l.at.y + 1 });
+      over3?.isAir && over3.setPermutation(l.top);
+    }
   } catch {
   }
 }
@@ -13148,10 +13237,10 @@ function landsSoftly(event3) {
 }
 function padFits(player, p, own6, along = []) {
   let d = player.dimension, b = blockAt4(d, p);
-  if (!b || !(givesWay(b) || b.typeId === BLOCK.hold && own6?.has(keyOf3(d, p))))
+  if (!b || !(padWay(b) || b.typeId === BLOCK.hold && own6?.has(keyOf3(d, p))))
     return !1;
   try {
-    return !d.getEntities({ location: { x: p.x + 0.5, y: p.y, z: p.z + 0.5 }, maxDistance: 4, excludeTypes: notCreatures }).some((e) => e.id !== player.id && !along.some((a) => a.id === e.id) && !riding(e) && reachesInto(e, p) && !(e instanceof Player51 && String(e.getGameMode()) === "Spectator")) && touchable(player, p);
+    return !d.getEntities({ location: { x: p.x + 0.5, y: p.y, z: p.z + 0.5 }, maxDistance: 4, excludeTypes: notCreatures }).some((e) => e.id !== player.id && !along.some((a) => a.id === e.id) && !riding(e) && reachesInto(e, p) && !(e instanceof Player51 && String(e.getGameMode()) === "Spectator")) && mayChange(player, p);
   } catch {
     return !1;
   }
@@ -13188,7 +13277,7 @@ function padShoves(player, mid2, riders) {
 function startPlatform(player, inAir8 = !player.isOnGround) {
   if (tooCold(player) || !allowed(player, "platform"))
     return !1;
-  let m = mind(player), l = soonAt(player), feet = { x: Math.floor(l.x), y: Math.floor(l.y + 0.01), z: Math.floor(l.z) }, y = inAir8 ? feet.y - 1 : feet.y;
+  let m = mind(player), l = soonAt(player), feet = { x: Math.floor(l.x), y: Math.floor(l.y + 0.01), z: Math.floor(l.z) }, y = inAir8 ? feet.y - 1 : footing(player, padWay, 0);
   inAir8 && !padFits(player, { ...feet, y }) && (y = feet.y);
   let lift = y + 1 - l.y, mid2 = { ...feet, y }, with2 = padLifts(player, mid2);
   if (padShoves(player, mid2, with2), !padFits(player, mid2, void 0, with2) || lift > 0 && !fits(player.dimension, { x: l.x, y: y + 1, z: l.z }, 0.6, 1.8))
@@ -15204,12 +15293,7 @@ function setOption(player, bit, on6) {
 }
 function readOptions(player) {
   let off2 = optionsOff(player), m = mind(player);
-  if (!m.noNight && (off2 & 1) !== 0)
-    try {
-      player.removeEffect("night_vision");
-    } catch {
-    }
-  m.noNight = (off2 & 1) !== 0, m.fromBehind = (off2 & FROM_BEHIND) !== 0, m.noClock = (off2 & 8) !== 0, m.noThreats = (off2 & 512) !== 0, m.noSky = (off2 & 1024) !== 0, m.noLava = (off2 & 2048) !== 0, m.noAim = (off2 & 8192) !== 0, m.noLabels = (off2 & 16) !== 0, m.noFlight = (off2 & 32) !== 0, m.noPing = (off2 & 64) !== 0, m.simple = (off2 & SIMPLE) !== 0;
+  !m.noNight && (off2 & 1) !== 0 && lentNoMore(player, m, "night_vision", "suit"), m.noNight = (off2 & 1) !== 0, m.fromBehind = (off2 & FROM_BEHIND) !== 0, m.noClock = (off2 & 8) !== 0, m.noThreats = (off2 & 512) !== 0, m.noSky = (off2 & 1024) !== 0, m.noLava = (off2 & 2048) !== 0, m.noAim = (off2 & 8192) !== 0, m.noLabels = (off2 & 16) !== 0, m.noFlight = (off2 & 32) !== 0, m.noPing = (off2 & 64) !== 0, m.simple = (off2 & SIMPLE) !== 0;
 }
 var RANGE = 256, MOST9 = 3, HOLD3 = 20, WAIT2 = 1200, STILL = 0.4, EACH = 2, SHOW = 20;
 function dice(seed2) {
@@ -17477,12 +17561,22 @@ function flashes(player, how, ticks) {
   }, ticks));
 }
 var LONGEST2 = 40, COOLDOWN = 600, COST2 = 15;
+function firm(player, spot22) {
+  let y = Math.floor(spot22.y + 0.01), part = spot22.y - y, ground6 = !1;
+  for (let [dx, dz] of [[0, 0], [0.28, 0.28], [0.28, -0.28], [-0.28, 0.28], [-0.28, -0.28]]) {
+    let at2 = (up4) => blockOf(player.dimension, { x: spot22.x + dx, y: y + up4, z: spot22.z + dz }), feet2 = at2(0), head4 = at2(1);
+    if (!feet2 || !head4 || feet2.isLiquid || head4.isLiquid || solid(head4) || solid(feet2) && topIn(feet2) > part + 0.1)
+      return !1;
+    ground6 ||= solid(feet2) || feet2.typeId === "minecraft:snow_layer" || part < 0.1 && solid(at2(-1));
+  }
+  return ground6;
+}
 function shellStart(player, m) {
   let now2 = system60.currentTick;
-  if (m.shell !== void 0 || now2 < (m.shellCool ?? 0) || player.getGameMode() === GameMode11.Creative || !allowed(player, "lavashell", !0) || player.getEffect("fire_resistance") || fair(player) && m.energy < COST2)
+  if (m.shell !== void 0 || !world35.gameRules.fireDamage || now2 < (m.shellCool ?? 0) || player.getGameMode() === GameMode11.Creative || !allowed(player, "lavashell", !0) || player.getEffect("fire_resistance") || fair(player) && m.energy < COST2)
     return !1;
   m.shell = now2 + LONGEST2, m.shellStood = 0;
-  let known32 = m.inland && m.inland.d === player.dimension.id && dist(m.inland.at, player.location) < 5 ? m.inland.at : m.stood && m.stood.d === player.dimension.id && dist(m.stood.at, player.location) < 24 ? m.stood.at : void 0, safe = known32 ? inlandOf(player, known32) : bank(player.dimension, player.location, 6);
+  let known32 = m.inland && m.inland.d === player.dimension.id && dist(m.inland.at, player.location) < 5 && firm(player, m.inland.at) ? m.inland.at : m.stood && m.stood.d === player.dimension.id && dist(m.stood.at, player.location) < 24 && firm(player, m.stood.at) ? m.stood.at : void 0, safe = known32 ? inlandOf(player, known32) : bank(player.dimension, player.location, 6);
   return m.shellTo = safe, write(
     player,
     PROP.over,
@@ -17554,7 +17648,7 @@ function tickShell(player, m) {
     return;
   }
   let ground4 = !inside4 && player.isOnGround, w3 = ground4 ? wish(player) : void 0, held6 = !!w3 && walksIn(player, w3);
-  if (now2 > m.shell + (inside4 || ground4 ? 0 : 20) || (!ground4 || held6) && !spend(player, COST2 / 20, !0)) {
+  if (now2 > m.shell + (ground4 ? 0 : m.shellTo ? 60 : inside4 ? 0 : 20) || (!ground4 || held6) && !spend(player, COST2 / 20, !0)) {
     shellEnd(player, m, now2 <= m.shell);
     return;
   }
@@ -17894,9 +17988,9 @@ function digAs(player, dimension, p) {
     return;
   let id2 = b.typeId, { tool, silk } = toolFor2(player, b);
   try {
-    let drops = world35.getLootTableManager().generateLootFromBlock(b, tool) ?? [];
+    let gives22 = blocksDrop(), drops = gives22 ? world35.getLootTableManager().generateLootFromBlock(b, tool) ?? [] : [];
     breaks(dimension, p), drops.forEach((d) => dimension.spawnItem(d, { x: p.x + 0.5, y: p.y + 0.4, z: p.z + 0.5 }));
-    let worth2 = silk ? void 0 : WORTH2.find(([what]) => what.test(id2)), xp = worth2 ? worth2[1] + Math.floor(Math.random() * (worth2[2] - worth2[1] + 1)) : 0;
+    let worth2 = silk || !gives22 ? void 0 : WORTH2.find(([what]) => what.test(id2)), xp = worth2 ? worth2[1] + Math.floor(Math.random() * (worth2[2] - worth2[1] + 1)) : 0;
     xp > 0 && player.addExperience(xp);
   } catch {
     return;
@@ -18699,7 +18793,7 @@ function mayChange(player, p) {
 }
 var touchable = (player, p) => {
   let mode2 = player.getGameMode();
-  return mode2 !== GameMode13.Adventure && mode2 !== GameMode13.Spectator && mayChange(player, p);
+  return mode2 !== GameMode13.Adventure && mode2 !== GameMode13.Spectator && player.playerPermissionLevel !== PlayerPermissionLevel.Visitor && mayChange(player, p);
 }, shielded = (d, p) => domeAt(d.id, { x: p.x + 0.5, y: p.y + 0.5, z: p.z + 0.5 }) !== void 0, baseOf = (d, at2) => all8().find((b) => b.d === d.id && b.r.some((r) => r.x === at2.x && r.y === at2.y && r.z === at2.z)), openSet = (player) => all8().find((b) => b.o === player.id && b.r.length < 4 && (b.d === player.dimension.id || b.r.length === 0)) ?? all8().find((b) => b.o === player.id && b.r.length < 4), farApart = (r) => Math.max(0, ...r.flatMap((a, i) => r.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.z - b.z))));
 function whyNot(player, at2) {
   let l = limits();
@@ -18861,8 +18955,7 @@ function tickBases() {
   }
 }
 function litUp(player) {
-  let has3 = player.getEffect("night_vision");
-  (!has3 || has3.duration < 260) && player.addEffect("night_vision", 300, { showParticles: !1 });
+  lend(player, mind(player), "night_vision", 0, 300, "dome", 25);
 }
 function appeared(e) {
   if (all8().length === 0 || !e.isValid)
@@ -19641,9 +19734,9 @@ function tint(player, s) {
   let parts3 = [16, 8, 0].map((by2) => rgb2 >> by2 & 255);
   if (Math.max(...parts3) < 60)
     return;
-  let lifted = parts3.map((x) => x + (255 - x) * 0.35), least = 1 / 0;
+  let lifted2 = parts3.map((x) => x + (255 - x) * 0.35), least = 1 / 0;
   for (let [letter, color3, code] of TINTS) {
-    let away2 = [16, 8, 0].reduce((sum, by2, k) => sum + (lifted[k] - (color3 >> by2 & 255)) ** 2, 0);
+    let away2 = [16, 8, 0].reduce((sum, by2, k) => sum + (lifted2[k] - (color3 >> by2 & 255)) ** 2, 0);
     away2 < least && (least = away2, [s.tint, s.code] = [letter, code]);
   }
 }
@@ -19919,24 +20012,24 @@ function watchersWithin(player, far) {
 var SHADOWLESS = 240;
 function noShadow(player, m) {
   let now2 = system70.currentTick;
-  if (!(m.shadowless !== void 0 && now2 - m.shadowless.at < 40))
+  if (!(m.shadowless !== void 0 && now2 - m.shadowless < 40))
     try {
-      if (m.shadowless === void 0) {
-        let own6 = player.getEffect("invisibility");
-        m.shadowless = { at: now2, till: own6 ? now2 + own6.duration : 0, power: own6?.amplifier ?? 0 }, player.triggerEvent("nanotech:no_shadow");
-      }
-      m.shadowless.at = now2, player.addEffect("invisibility", SHADOWLESS, { showParticles: !1 });
+      m.shadowless === void 0 && player.triggerEvent("nanotech:no_shadow"), m.shadowless = now2, lend(player, m, "invisibility", 0, SHADOWLESS, "shape");
     } catch {
     }
 }
+function drankUnseen(player, m) {
+  let has3 = player.getEffect("invisibility");
+  if (has3 === void 0)
+    return !1;
+  let was = m.lent?.invisibility, t = system70.currentTick;
+  return was === void 0 || has3.duration === -1 || t + has3.duration > was.until + 2 || (was.mine?.ends ?? 0) > t;
+}
 function ownShadow(player, m) {
-  let was = m.shadowless;
-  if (was) {
+  if (m.shadowless !== void 0) {
     m.shadowless = void 0;
     try {
-      player.removeEffect("invisibility"), player.triggerEvent("nanotech:shadow");
-      let left2 = was.till - system70.currentTick;
-      left2 > 0 && player.addEffect("invisibility", left2, { amplifier: was.power });
+      lentNoMore(player, m, "invisibility", "shape"), player.triggerEvent("nanotech:shadow");
     } catch {
     }
   }
@@ -19957,7 +20050,7 @@ function tickBlock(player, m) {
   let now2 = system70.currentTick;
   m.snapAt !== void 0 && now2 >= m.snapAt && (m.snapAt = void 0, (!player.isSneaking || device(player) !== "keys") && snapToGrid(player, m));
   let l = player.location, moved3 = m.blockAt ? Math.hypot(l.x - m.blockAt.x, l.z - m.blockAt.z) : 0;
-  m.blockAt = { ...l }, m.snapped && Math.hypot(l.x - m.snapped.x, l.z - m.snapped.z) > 0.05 && (m.snapped = void 0), m.unseen || player.getGameMode() === GameMode14.Creative || !watchersNow(player, now2) ? noShadow(player, m) : ownShadow(player, m), m.unseen && (now2 % 4 === 0 && (m.watched = moved3 > 0.03 && watchers(player, 8)), m.suspicion = moved3 > 0.03 && m.watched ? (m.suspicion ?? 0) + 2 : Math.max(0, (m.suspicion ?? 0) - 1), m.suspicion > 30 && (m.unseen = !1, show(player), say2(player, J("nano_server.youve_been_spotted")), sound(player, "random.click", 0.7, 0.6)));
+  m.blockAt = { ...l }, m.snapped && Math.hypot(l.x - m.snapped.x, l.z - m.snapped.z) > 0.05 && (m.snapped = void 0), !drankUnseen(player, m) && (m.unseen || player.getGameMode() === GameMode14.Creative || !watchersNow(player, now2)) ? noShadow(player, m) : ownShadow(player, m), m.unseen && (now2 % 4 === 0 && (m.watched = moved3 > 0.03 && watchers(player, 8)), m.suspicion = moved3 > 0.03 && m.watched ? (m.suspicion ?? 0) + 2 : Math.max(0, (m.suspicion ?? 0) - 1), m.suspicion > 30 && (m.unseen = !1, show(player), say2(player, J("nano_server.youve_been_spotted")), sound(player, "random.click", 0.7, 0.6)));
 }
 function become(player, m, form, index, how = {}) {
   if (tooCold(player) || riding(player) || !allowed(player, form === 8 ? "mobcopy" : "block"))
@@ -20097,19 +20190,20 @@ function tickChameleon(player, m) {
 }
 function toggleSuit(player) {
   let m = mind(player);
-  if (!(!m.suit && !allowed(player, "suit")))
-    if (m.suit = !m.suit, write(player, PROP.suit, m.suit), sound(player, m.suit ? "nanotech.suit_up" : "nanotech.suit_down", m.suit ? 0.9 : 0.8), m.suit)
-      suitedUp(player);
-    else
-      try {
-        player.removeEffect("night_vision"), player.removeEffect("water_breathing");
-      } catch {
-      }
+  !m.suit && !allowed(player, "suit") || (m.suit = !m.suit, write(player, PROP.suit, m.suit), sound(player, m.suit ? "nanotech.suit_up" : "nanotech.suit_down", m.suit ? 0.9 : 0.8), m.suit ? suitedUp(player) : (lentNoMore(player, m, "night_vision", "suit"), lentNoMore(player, m, "water_breathing", "suit")));
 }
 function tickSuit(player, m) {
   if (!(!m.suit || system70.currentTick % 40 !== 0))
     try {
-      m.noNight || player.addEffect("night_vision", 300, { showParticles: !1 }), player.isInWater && (!fair(player) || ench(player, "respiration") > 0 || m.airUntil === void 0 || system70.currentTick < m.airUntil) ? (m.airUntil === void 0 && (m.airUntil = system70.currentTick + 300 * (1 + ench(player, "respiration"))), player.addEffect("water_breathing", 60, { showParticles: !1 })) : player.isInWater || (m.airUntil = void 0);
+      m.noNight || lend(player, m, "night_vision", 0, 300, "suit", 45);
+      let air = player.getEffect("water_breathing");
+      if (player.getEffect("conduit_power") !== void 0 || air !== void 0 && (air.duration === -1 || air.duration > 62))
+        m.airUntil = void 0;
+      else if (player.isInWater && (!fair(player) || ench(player, "respiration") > 0 || m.airUntil === void 0 || system70.currentTick < m.airUntil)) {
+        m.airUntil === void 0 && (m.airUntil = system70.currentTick + 300 * (1 + ench(player, "respiration")));
+        let more = !fair(player) || ench(player, "respiration") > 0 ? 60 : Math.max(2, Math.min(60, m.airUntil - system70.currentTick));
+        lend(player, m, "water_breathing", 0, more, "suit");
+      } else player.isInWater || (m.airUntil = void 0);
     } catch {
     }
 }
@@ -20482,7 +20576,7 @@ var swarmsFrom = (from) => goesFrom(
   /* Thrusters */
 ) && from !== 1 && from !== 4 && from !== 2 && from !== 11, glidesFrom = (f) => f !== 9 && f !== 1 && f !== 4 && f !== 5 && f !== 12 && f !== 15 && f !== 8 && f !== 6, startFrom = (m) => m.form === 0 || m.form === 8 || m.form === 7 || m.form === 15;
 function startGlider(player) {
-  if (!couldFly(player) || player.isOnGround || !allowed(player, "glider"))
+  if (!couldFly(player) || player.isOnGround || lifted(player) !== void 0 || !allowed(player, "glider"))
     return !1;
   stopFlying(player);
   let m = mind(player), was = leave(player, m);
@@ -20729,7 +20823,7 @@ function crashed(player, m, now2) {
   puff(player.dimension, "nanotech:splat", at2, { x: way.x, z: way.z, s: clamp(speed / 12, 0.3, 2.2), n: 190 * clamp((speed - 3) / 13, 0.15, 0.8) }), puff(player.dimension, "nanotech:splat_sparks", at2, { x: way.x, z: way.z, s: clamp(speed / 12, 0.3, 2.2) });
   let damage2 = lost2 * 10 - 3;
   if (damage2 > 0 && fair(player)) {
-    let each = perDamage(player), soft2 = allowed(player, "cushion", !0) ? Math.min(chilled(m) ? damage2 * 0.5 : damage2, m.energy / each) : 0;
+    let each = perDamage(player) * Math.max(0, taken(player, m, EntityDamageCause18.flyIntoWall, 1, !0) ?? 1), soft2 = allowed(player, "cushion", !0) ? Math.min(chilled(m) ? damage2 * 0.5 : damage2, m.energy / each) : 0;
     spend(player, soft2 * each, !0), soft2 < (chilled(m) ? damage2 * 0.5 : damage2) - 1e-3 && allowed(player, "cushion", !0) && say2(player, soft2 > 1e-3 ? J("energy.not_enough_to_soften") : J("energy.none_to_soften")), damage2 - soft2 > 0.5 && system72.run(() => player.isValid && crashHurts(player, damage2 - soft2));
   }
   return m.form !== 2;
@@ -20746,7 +20840,7 @@ function tickForm(player) {
   }
   switch (m.form) {
     case 2: {
-      if (onGround || !canFly(player) || player.isInWater) {
+      if (onGround || !canFly(player) || player.isInWater || lifted(player) !== void 0) {
         onGround && landFlight(player, m), toBody(player);
         break;
       }
@@ -20802,7 +20896,7 @@ function tickForm(player) {
         toBody(player, !0);
         break;
       }
-      drive(player, m, swarmFly(player, current(player, m)), !0), system72.currentTick % 2 === 0 && puff(player.dimension, PARTICLE.smoke, { x: player.location.x, y: player.location.y + 0.4, z: player.location.z });
+      drive(player, m, swarmFly(player, current(player, m)), !0), system72.currentTick % 2 === 0 && !drankUnseen(player, m) && puff(player.dimension, PARTICLE.smoke, { x: player.location.x, y: player.location.y + 0.4, z: player.location.z });
       break;
     }
     case 1:
@@ -21284,9 +21378,9 @@ function put6(c, off2, k) {
   let at2 = add(c.at, off2), b = blockAt2(c.d, at2);
   !b?.isAir || c.d.getEntitiesAtBlockLocation(at2).some((e) => e.typeId !== MOB.echo && e.getComponent(EntityComponentTypes32.Health) !== void 0) || (b.setType(BLOCK.pale), k % 3 === 0 && soundAt(c.d, at2, "nanotech.pale_set", 0.3, 0.8 + Math.random() * 0.5));
 }
-function drop3(c, off2, quietly = !1) {
+function drop3(c, off2, quietly2 = !1) {
   let at2 = add(c.at, off2), b = blockAt2(c.d, at2);
-  b?.typeId === BLOCK.pale && (b.setType("minecraft:air"), quietly || (puff(c.d, "nanotech:dust", { x: at2.x + 0.5, y: at2.y + 0.4, z: at2.z + 0.5 }, { n: 3, w: 0.3, h: 0.3, s: 0.8, ...PALE2 }), Math.random() < 0.2 && soundAt(c.d, at2, "nanotech.pale_fall", 0.35, 0.7 + Math.random() * 0.5)));
+  b?.typeId === BLOCK.pale && (b.setType("minecraft:air"), quietly2 || (puff(c.d, "nanotech:dust", { x: at2.x + 0.5, y: at2.y + 0.4, z: at2.z + 0.5 }, { n: 3, w: 0.3, h: 0.3, s: 0.8, ...PALE2 }), Math.random() < 0.2 && soundAt(c.d, at2, "nanotech.pale_fall", 0.35, 0.7 + Math.random() * 0.5)));
 }
 function watch2(c, mid2, all9) {
   if (String(world41.getDifficulty()) === "Peaceful" || Date.now() < c.quiet)
@@ -21739,7 +21833,7 @@ function slam(player, fall) {
 }
 function tickFall(player, m) {
   let y = player.location.y;
-  if (m.form === 2 || m.form === 3 || m.form === 4 || m.form === 9 || m.form === 6 || m.form === 10 || m.form === 11 || player.isInWater || player.isFlying || player.isClimbing || player.isGliding) {
+  if (m.form === 2 || m.form === 3 || m.form === 4 || m.form === 9 || m.form === 6 || m.form === 10 || m.form === 11 || player.isInWater || player.isFlying || player.isClimbing || player.isGliding || !player.isOnGround && (player.getEffect("slow_falling") !== void 0 || lifted(player) !== void 0)) {
     m.top = y;
     return;
   }
@@ -21781,7 +21875,7 @@ function beforeHurt(event3) {
   if (!(player instanceof Player80) || !isNano(player))
     return;
   let m = mind(player), source2 = event3.damageSource, cause = source2.cause, now2 = system75.currentTick;
-  if (cause === EntityDamageCause18.fall) {
+  if (cause === EntityDamageCause18.fall || cause === EntityDamageCause18.stalagmite) {
     if (now2 - (m.padOut ?? -1e3) <= PAD_CATCHES && m.form === 0 && !player.isInWater && (m.padOut = void 0, !player.isSneaking || !allowed(player, "landing", !0))) {
       event3.cancel = !0;
       return;
@@ -21795,7 +21889,7 @@ function beforeHurt(event3) {
       event3.cancel = !0;
       return;
     }
-    let share3 = chilled(m) ? 0.5 : 1, hurts = taken(player, m, cause, raw3, !0), saves = hurts * share3, cost = saves * perDamage(player), has3 = fair(player) ? m.energy : 1e9, pays = Math.min(cost, has3), saved = cost <= 0 ? saves : saves * (pays / cost);
+    let share3 = chilled(m) ? 0.5 : 1, hurts = taken(player, m, EntityDamageCause18.fall, raw3, !0), saves = hurts * share3, cost = saves * perDamage(player), has3 = fair(player) ? m.energy : 1e9, pays = Math.min(cost, has3), saved = cost <= 0 ? saves : saves * (pays / cost);
     fair(player) && (m.energy = Math.max(0, m.energy - pays), m.spentAt = now2);
     let left3 = hurts - saved;
     saved < Math.floor(saves) - 1e-3 && system75.run(() => player.isValid && say2(player, saved > 1e-3 ? J("energy.not_enough_to_soften") : J("energy.none_to_soften"))), left3 < 0.5 ? event3.cancel = !0 : event3.damage = left3;
@@ -21808,7 +21902,7 @@ function beforeHurt(event3) {
   let by2 = source2.damagingEntity ?? source2.damagingProjectile, from = by2?.isValid ? by2.location : void 0;
   if (guards(player) && (by2 !== void 0 || cause === EntityDamageCause18.blockExplosion || cause === EntityDamageCause18.entityExplosion)) {
     let damage2 = worthNow(event3), blast2 = cause === EntityDamageCause18.blockExplosion || cause === EntityDamageCause18.entityExplosion;
-    event3.cancel = !0, system75.run(() => {
+    event3.cancel = !0, blast2 && (m.wallBlast = now2), system75.run(() => {
       player.isValid && (chargeUp2(player, damage2), hit(player, damage2, from ?? player.location, blast2 ? "blast" : source2.damagingProjectile ? "shot" : "blow", source2.damagingProjectile ? void 0 : by2) || cavesIn(player));
     });
     return;
@@ -22121,7 +22215,7 @@ function setWater(player) {
   for (let c of all9)
     try {
       let b = d.getBlock(add(mid2, c));
-      b?.isAir && spots.push(b);
+      b?.isAir && touchable(player, b.location) && spots.push(b);
     } catch {
     }
   if (spots.length === 0) {
@@ -23120,10 +23214,44 @@ function touching(d, q, kind) {
       }
   return out2;
 }
-var OWN3 = { half: 0.3, high: 1.8 }, rooms = perPlayer(), spanAt = (l, r, less = 1e-3) => ({ x0: l.x - r.half + less, y0: l.y + less, z0: l.z - r.half + less, x1: l.x + r.half - less, y1: l.y + r.high - less, z1: l.z + r.half - less });
+var OWN3 = { half: 0.3, high: 1.8 }, rooms = perPlayer(), spanAt = (l, r, less = 1e-3) => ({ x0: l.x - r.half + less, y0: l.y + less, z0: l.z - r.half + less, x1: l.x + r.half - less, y1: l.y + r.high - less, z1: l.z + r.half - less }), LOWS = new Map(Object.entries({
+  grass_path: 0.9375,
+  farmland: 0.9375,
+  soul_sand: 0.875,
+  mud: 0.875,
+  end_portal_frame: 0.8125,
+  enchanting_table: 0.75,
+  bed: 0.5625,
+  stonecutter_block: 0.5625,
+  sculk_sensor: 0.5,
+  calibrated_sculk_sensor: 0.5,
+  sculk_shrieker: 0.5,
+  cake: 0.5,
+  campfire: 0.4375,
+  soul_campfire: 0.4375,
+  daylight_detector: 0.375,
+  daylight_detector_inverted: 0.375,
+  unpowered_repeater: 0.125,
+  powered_repeater: 0.125,
+  unpowered_comparator: 0.125,
+  powered_comparator: 0.125,
+  flower_pot: 0.375,
+  sea_pickle: 0.4375,
+  turtle_egg: 0.4375,
+  heavy_core: 0.5,
+  conduit: 0.6875,
+  dried_ghast: 0.625,
+  ...Object.fromEntries(["", ..."white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black".split(" ")].map((c) => [(c && c + "_") + "candle", 0.375])),
+  ...Object.fromEntries("skeleton wither_skeleton zombie player creeper dragon piglin".split(" ").map((c) => [c + (/skeleton/.test(c) ? "_skull" : "_head"), 0.5]))
+}).map(([id2, high3]) => ["minecraft:" + id2, high3])), topIn = (b) => {
+  let s = b.permutation;
+  return b.typeId === "minecraft:snow_layer" ? Number(s.getState("height") ?? 0) / 8 : b.typeId.endsWith("trapdoor") && s.getState("open_bit") === !1 ? s.getState("upside_down_bit") === !0 ? 1 : 0.1875 : LOWS.get(b.typeId) ?? (isHoled(b.typeId) ? Math.max(0, ...boxesOf(b).map((q) => q[4])) : 1);
+};
 function stopsAt(b, p) {
   if (!b || !solid(b) || isThin(b))
     return !1;
+  if (LOWS.has(b.typeId))
+    return p.y - b.location.y < LOWS.get(b.typeId);
   let x = p.x - b.location.x, y = p.y - b.location.y, z = p.z - b.location.z;
   return !isHoled(b.typeId) || boxesOf(b).some((q) => x >= q[0] && x <= q[3] && y >= q[1] && y <= q[4] && z >= q[2] && z <= q[5]);
 }
@@ -23565,7 +23693,7 @@ function registerThin(registry) {
         let o = blockAt2(e.dimension, { ...at2, y: at2.y + (e.brokenBlockPermutation.getState("nanotech:upper") ? -1 : 1) });
         o && o.typeId === e.brokenBlockPermutation.type.id && o.setType("minecraft:air");
       }
-      if (e.player?.getGameMode() !== GameMode17.Creative && !/glass_pane$/.test(whole5.type.id)) {
+      if (e.player?.getGameMode() !== GameMode17.Creative && !/glass_pane$/.test(whole5.type.id) && blocksDrop()) {
         let item = whole5.getItemStack(1) ?? new ItemStack32(whole5.type.id, 1);
         e.dimension.spawnItem(item, e.block.center());
       }
@@ -23690,8 +23818,16 @@ function ownWalk(player, onGround) {
     return { x: 0, z: 0 };
   if (!walks2(player))
     return { x: 0, z: 0 };
-  let w = wish(player), a = (onGround ? KNOCK.walk : KNOCK.airWalk) * (player.isSprinting ? KNOCK.sprint : 1);
+  let w = wish(player), a = (onGround ? KNOCK.walk * pace(player) : KNOCK.airWalk) * (player.isSprinting ? KNOCK.sprint : 1);
   return { x: w.x * a, z: w.z * a };
+}
+function pace(player) {
+  let fast = player.getEffect("speed"), slow2 = player.getEffect("slowness");
+  return fast === void 0 && slow2 === void 0 ? 1 : Math.max(0, (1 + 0.2 * (fast === void 0 ? 0 : fast.amplifier + 1)) * (1 - 0.15 * (slow2 === void 0 ? 0 : slow2.amplifier + 1)));
+}
+function lifted(player) {
+  let lifts = player.getEffect("levitation");
+  return lifts === void 0 ? void 0 : 0.05 * (lifts.amplifier + 1);
 }
 var DRAGS = [0, 0.12, 0.25, 0.4, 0.65, 1, 1.55], AIRY = DRAGS.length - 1, SIDE_DRAG = 0.09, DOWN_DRAG = 0.02, ENOUGH = 8e-3, TRUST = 0.15, KEPT4 = LATEST + 4, CARRIED = /* @__PURE__ */ new Set([
   3,
@@ -23702,9 +23838,9 @@ var DRAGS = [0, 0.12, 0.25, 0.4, 0.65, 1, 1.55], AIRY = DRAGS.length - 1, SIDE_D
   1
   /* Ball */
 ]), carried3 = (player, m) => (CARRIED.has(m.form) || m.flying || m.rising !== void 0 || m.pour !== void 0) && !player.isInWater;
-function onItsOwn(v, pull3, drag, walk2, grip) {
+function onItsOwn(v, pull3, drag, walk2, grip, rise4) {
   let side2 = (1 - SIDE_DRAG * DRAGS[drag]) * grip;
-  return { x: v.x * side2 + walk2.x, y: (v.y - (pull3 ? KNOCK.gravity : 0)) * (1 - DOWN_DRAG * DRAGS[drag]), z: v.z * side2 + walk2.z };
+  return { x: v.x * side2 + walk2.x, y: (rise4 !== void 0 ? v.y + (rise4 - v.y) * 0.2 : v.y - (pull3 ? KNOCK.gravity : 0)) * (1 - DOWN_DRAG * DRAGS[drag]), z: v.z * side2 + walk2.z };
 }
 var noted = perPlayer(), airs = perPlayer();
 function setAir(player, name2) {
@@ -23823,10 +23959,10 @@ function steer4(player, m, a, u, swings, rolls = !1) {
   if (isReal(player))
     for (let axis of ["x", "z"])
       Math.abs(walk2[axis]) > 1e-4 && Math.abs(u[axis]) < 0.05 && inTheWay(player, axis, Math.sign(walk2[axis]) * 1e-3, 0.02) && (walk2[axis] = 0);
-  let now2 = system79.currentTick, grip = a.ground && !rolls ? slipperiness(player) : 1;
+  let now2 = system79.currentTick, rise4 = lifted(player), grip = a.ground && !rolls ? slipperiness(player) : 1;
   a.ground = player.isOnGround, a.want = { ...u };
   let lies2 = rolls && a.ground && u.y <= 0, off2 = (pull3, drag) => {
-    let n2 = onItsOwn(a.v, pull3, drag, walk2, grip);
+    let n2 = onItsOwn(a.v, pull3, drag, walk2, grip, rise4);
     return Math.hypot(u.x - n2.x, lies2 ? 0 : u.y - n2.y, u.z - n2.z);
   }, best2 = () => {
     let out2 = [a.pull, a.drag, off2(a.pull, a.drag)];
@@ -23841,7 +23977,7 @@ function steer4(player, m, a, u, swings, rolls = !1) {
     let [pull3, drag] = best2();
     (pull3 !== a.pull || drag !== a.drag) && (a.pull = pull3, a.drag = drag, a.changed = now2, setAir(player, `air_${pull3 ? 1 : 0}${drag}`));
   }
-  let n = onItsOwn(a.v, a.pull, a.drag, walk2, grip);
+  let n = onItsOwn(a.v, a.pull, a.drag, walk2, grip, rise4);
   if (lies2 && (n.y = 0), !settled2 || Math.hypot(u.x - n.x, u.y - n.y, u.z - n.z) > ENOUGH) {
     let v = { x: u.x - walk2.x, y: a.ground && u.y <= 0 ? -KNOCK.gravity * KNOCK.fallDrag : u.y, z: u.z - walk2.z };
     try {
@@ -24165,11 +24301,12 @@ function upkeep(player, m) {
   let cost = 0;
   switch (m.form) {
     case 3:
-      cost = m.cruise ? 1.75 / 20 : boosting(player) ? [2.5, 2.2, 1.9, 1.6, 1.3][level(
+      let boost3 = [2.5, 2.2, 1.9, 1.6, 1.3][level(
         player,
         3
         /* Thrust */
-      )] / 20 : 1 / 20;
+      )];
+      cost = m.cruise ? Math.max(1, 1.75 * boost3 / 2.5) / 20 : boosting(player) ? boost3 / 20 : 1 / 20;
       break;
     case 4:
       cost = (boosting(player) ? 1.5 : 0.5) / 20;
@@ -25317,6 +25454,7 @@ var withNanites = forPlayer([
   ["no sounds of yours", (p) => hush2(p)],
   ["name", (p, m) => tickName(p, m, !1)]
 ]), anyone = forPlayer([
+  ["lent", (p, m) => tickLent(p, m)],
   ["own view", (p) => tickOwnView(p)],
   ["brush", (p) => tickBrush(p)],
   ["thaw", (p) => thawing(p)],
@@ -25821,7 +25959,7 @@ var NANO = {
     }
     return (what === "bases" || what === "beacons" || whose.length > 0) && !isOp(p) ? p.sendMessage(T("operators_only")) : locate(p, what, what === "base" ? whose.join(" ") : ""), !1;
   },
-  look: (p, [how]) => Object.hasOwn(LOOKS4, how ?? "") ? (write(p, PROP.look, LOOKS4[how]), p.sendMessage(say("§b", T("settings.cubes"), "§f: ", T(`settings.cubes.${LOOKS4[how]}`))), !1) : !0,
+  look: (p, [how]) => how === void 0 && isNano(p) ? (apart(openLook(p)), !1) : Object.hasOwn(LOOKS4, how ?? "") ? (write(p, PROP.look, LOOKS4[how]), p.sendMessage(say("§b", T("settings.cubes"), "§f: ", T(`settings.cubes.${LOOKS4[how]}`))), !1) : !0,
   arms: (p, [how]) => how !== "wide" && how !== "slim" ? !0 : (write(p, PROP.slim, how === "slim"), p.sendMessage(say("§b", T("settings.arms"), "§f: ", T(`settings.arms.${how}`))), !1),
   hud: (p, [how]) => HUDS.includes(how) ? (p.setDynamicProperty(DYN.noHud, how === "plain" ? !0 : how === "drawn" ? void 0 : p.getDynamicProperty(DYN.noHud)), (how === "visor" || how === "novisor") && p.setDynamicProperty(DYN.noVisor, how === "novisor" ? !0 : void 0), forgetHud(p.id), !1) : !0,
   menus: (p, [how]) => how !== "drawn" && how !== "plain" ? !0 : (setDrawn(p, how === "drawn"), p.sendMessage(T(how === "drawn" ? "menus.drawn" : "menus.plain")), !1),
