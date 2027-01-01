@@ -694,6 +694,7 @@
   "nanotechbody.wheel.thrusters.cost": "消耗 %s（加速时 %s）。",
   "nanotechbody.wheel.thrusters.does": "朝你看的方向飞行（在地面时会先跳起）。",
   "nanotechbody.wheel.thrusters.gesture": "快速按两下 %s",
+  "nanotechbody.wheel.thrusters.gesture3": "快速按三下 %s",
   "nanotechbody.wheel.thrusters_off": "关闭推进器",
   "nanotechbody.wheel.thrusters_off.does": "切断喷流（滑翔翼或软着陆会接住你）。",
   "nanotechbody.wheel.tiny": "迷你",

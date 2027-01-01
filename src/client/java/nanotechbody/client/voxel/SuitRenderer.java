@@ -109,6 +109,12 @@ public final class SuitRenderer {
 		int colors;
 		/** The player's look (Looks, packed): the suit's style, the mask, the nanites' shape. */
 		int looks;
+		/** (1.33.7) A real helmet over the suit: the whole head is plated under it, not only the face. */
+		boolean hood;
+		/** (1.33.7) A real chestplate over the suit. */
+		boolean vest;
+		/** (1.33.7) Real boots over the suit. */
+		boolean shod;
 		private float chestX;
 		private float chestY;
 		private float chestZ;
@@ -157,11 +163,43 @@ public final class SuitRenderer {
 
 		/** (1.17.0) A worn piece's sleeve: -1 the right (its outside toward -x), 1 the left, 0 not a sleeve. */
 		int arm(final ModelPart part) {
+			if (this.armor && this.belt(part) == 3) {
+				return 2; // (1.33.7) under a real piece: flat (see SuitFit.shape)
+			}
 			final PlayerModel model = this.model;
 			if (!this.armor || model == null) {
 				return 0;
 			}
 			return part == model.rightArm ? -1 : part == model.leftArm ? 1 : 0;
+		}
+
+		/**
+		 * (1.33.7) The suit's leggings where another piece lies over them. The light on their belt goes onto the chest piece (1), and isn't there under a
+		 * real chestplate (2). Under a real chestplate or real boots they lie flat on you (3): a style that stands out came out through them. 0: as they are.
+		 */
+		int belt(final ModelPart part) {
+			final PlayerModel model = this.model;
+			if (model == null || this.texture == null || !this.texture.getPath().contains("humanoid_leggings")) {
+				return 0;
+			}
+			if (part == model.body) {
+				final boolean lights = NaniteArmor.isLights(this.texture);
+				return this.vest ? lights ? 2 : 3 : lights ? 1 : this.style() == nanotechbody.form.Looks.SCALES ? 3 : 0; // (the scales' rows came out through the chest piece's)
+			}
+			return this.shod && (part == model.rightLeg || part == model.leftLeg) ? 3 : 0;
+		}
+
+		/** (1.33.7) Lifts the belt's light from the leggings onto the chest piece (1), or presses the leggings flat onto you (3). */
+		void lift(final PoseStack poseStack, final ModelPart part, final int belt) {
+			final float press = SuitFit.press(this.style());
+			if (belt == 1) {
+				final float by = 0.1F + 0.45F * press;
+				poseStack.scale(1.0F + by / 4.2F, 1.0F, 1.0F + by / 2.2F);
+			} else {
+				final float kept = 0.04F + 0.5F * press;
+				final float half = this.model != null && part == this.model.body ? 4.0F : 2.0F;
+				poseStack.scale(half / (half + kept), 1.0F, 2.0F / (2.0F + kept));
+			}
 		}
 
 		/** Which of the suit's pieces a part of a nanite armor piece's model is part of (a bit from SuitRules.bit; 0: none). */
@@ -247,6 +285,9 @@ public final class SuitRenderer {
 			armor.flash = flash != null ? flash : 0.0F;
 			armor.colors = colors(data);
 			armor.looks = looks(data);
+			final Integer build = data.getData(CloudRegistry.NANITE_ARMOR);
+			armor.vest = build != null && (build & 2) == 0;
+			armor.shod = build != null && (build & 8) == 0;
 			return armor;
 		}
 		final int looks = looks(data);
@@ -259,6 +300,8 @@ public final class SuitRenderer {
 			Set.of(player.rightArm, player.leftArm), false, false, texture);
 		skin.colors = colors(data);
 		skin.looks = looks;
+		final Integer build = data.getData(CloudRegistry.NANITE_ARMOR);
+		skin.hood = build != null && (build & 1) == 0;
 		return skin;
 	}
 
@@ -302,7 +345,7 @@ public final class SuitRenderer {
 	 */
 	private static boolean plated(final Frame frame, final int role, final float x, final float y, final float z, final float[] box,
 		final boolean fine) {
-		return role == WHOLE || role == MASK && z < box[2] - box[5] + 1.0F || role == GAUNTLET && y > ELBOW
+		return role == WHOLE || role == MASK && (frame.hood || z < box[2] - box[5] + 1.0F) || role == GAUNTLET && y > ELBOW
 			|| role == EYES && fine && z < box[2] - box[5] + 1.0F && eyes(frame.style(), frame.eyes(), x, y);
 	}
 
@@ -465,7 +508,7 @@ public final class SuitRenderer {
 			return visorColor(frame.colors, style);
 		}
 		if (role == MASK) {
-			return fine && eyes(style, frame.eyes(), cx, cy) ? visorColor(frame.colors, style) : plate(frame.colors, FACEPLATE, 0.33F, style);
+			return fine && eyes(style, frame.eyes(), cx, cy, cz, box) ? visorColor(frame.colors, style) : plate(frame.colors, FACEPLATE, 0.33F, style);
 		}
 		if (cy > box[1] + box[4] - 1.0F || Math.abs(cy - WRIST) < 0.5F) {
 			return plate(frame.colors, GAUNTLET_SEAM, 0.35F, style); // the palm and knuckles, and the wrist
@@ -513,6 +556,11 @@ public final class SuitRenderer {
 	/** How bright the suit's lights are for its style: a heavy suit's dimmer, a symbiote's dim. */
 	private static float lightLevel(final int style) {
 		return style == nanotechbody.form.Looks.HEAVY ? 0.72F : style == nanotechbody.form.Looks.SYMBIOTE ? 0.5F : 1.0F;
+	}
+
+	/** (1.33.7) The eyes are on the face only, not on the back of a head that is all plated (see Frame.hood). */
+	private static boolean eyes(final int style, final int shape, final float x, final float y, final float z, final float[] box) {
+		return z < box[2] - box[5] + 1.0F && eyes(style, shape, x, y);
 	}
 
 	/**
@@ -592,7 +640,11 @@ public final class SuitRenderer {
 		if (!part.skipDraw && (role == MASK || role == EYES || role == GAUNTLET || role == WHOLE || role == ARMOR)) {
 			final boolean glint = role == ARMOR && (frame.glint & frame.piece(part)) != 0;
 			final int arm = frame.arm(part);
-			for (ModelPart.Cube cube : access.nanotech$getCubes()) {
+			final int belt = frame.belt(part);
+			if (belt == 1 || belt == 3) {
+				frame.lift(poseStack, part, belt);
+			}
+			for (ModelPart.Cube cube : belt == 2 ? java.util.List.<ModelPart.Cube>of() : access.nanotech$getCubes()) {
 				glowCube(VoxelCube.of(cube, detail.texture(), detail.level()), role, poseStack.last(), buffer, frame, time, glint, arm);
 			}
 		}
@@ -728,7 +780,7 @@ public final class SuitRenderer {
 					hot = Math.max(hot, 0.22F);
 				}
 			} else if (p >= 0.5F) {
-				if ((role == MASK || role == EYES) && fine && eyes(style, frame.eyes(), cx, cy)) {
+				if ((role == MASK || role == EYES) && fine && eyes(style, frame.eyes(), cx, cy, cz, box)) {
 					steady = 0.95F * p * level;
 					strength = Math.max(strength, steady);
 					hot = 0.65F;
@@ -1152,7 +1204,7 @@ public final class SuitRenderer {
 			if (!plated(this.frame, role, x, y, voxels.data[o + 2], voxels.box, true)) {
 				return DARK;
 			}
-			return role == MASK || role == EYES ? eyes(this.frame.style(), this.frame.eyes(), x, y) ? EYE : DARK : Math.abs(y - WRIST) < 0.5F ? BAND : DARK;
+			return role == MASK || role == EYES ? eyes(this.frame.style(), this.frame.eyes(), x, y, voxels.data[o + 2], voxels.box) ? EYE : DARK : Math.abs(y - WRIST) < 0.5F ? BAND : DARK;
 		}
 
 		/** This cube as one of the suit's plates (its color), or 0: it stays what it is. */

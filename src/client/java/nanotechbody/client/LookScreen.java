@@ -514,7 +514,7 @@ public final class LookScreen extends Screen {
 		if (this.suitedPreview) {
 			// suited up: the suit's change long done, and a nanite piece in every armor slot you've left empty
 			((FabricRenderState) state).setData(CloudRegistry.SUIT, new SuitLook.Pose(true, 100.0F));
-			((FabricRenderState) state).setData(CloudRegistry.NANITE_ARMOR, nanotechbody.form.SuitRules.built(player));
+			((FabricRenderState) state).setData(CloudRegistry.NANITE_ARMOR, nanotechbody.form.SuitRules.seen(player));
 			// (1.22.0) and the picked cape and companion with it (they used to show only if you really were suited up)
 			final int picked = Looks.clean(NanoSettings.looks);
 			final nanotechbody.client.look.NaniteCape.Drawn cape = nanotechbody.client.look.NaniteCape.preview(player, picked);
@@ -528,7 +528,7 @@ public final class LookScreen extends Screen {
 		((FabricRenderState) state).setData(CloudRegistry.INSIDE, nanotechbody.client.look.InsideOnBody.preview(player, Looks.clean(NanoSettings.looks),
 			this.suitedPreview || nanotechbody.form.NanoAttachments.get(player).suited()));
 		// what you just picked, straight away (the world hears it a moment later)
-		((FabricRenderState) state).setData(CloudRegistry.LOOKS, Looks.clean(NanoSettings.looks));
+		((FabricRenderState) state).setData(CloudRegistry.LOOKS, nanotechbody.form.SuitRules.seen(player, Looks.clean(NanoSettings.looks)));
 		final int high = this.previewBottom - this.previewTop;
 		final float scale = high / 2.4F;
 		final Vector3f at = new Vector3f(0.0F, state.boundingBoxHeight / 2.0F + 0.0625F, 0.0F);

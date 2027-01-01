@@ -65,6 +65,8 @@ public final class CloudRegistry {
 	public static final RenderStateDataKey<nanotechbody.client.world.FlowEvents.Step> STEP = RenderStateDataKey.create(() -> "nanotechbody step");
 	/** The gaps of the bars, fence or door this player is streaming through right now, or null. */
 	public static final RenderStateDataKey<nanotechbody.client.world.GapMap> GAPS = RenderStateDataKey.create(() -> "nanotechbody gaps");
+	/** (1.33.7) How far what they carry has come apart for the way through a gap (see FlowEvents.packed); none for not at all. */
+	public static final RenderStateDataKey<Float> PACKED = RenderStateDataKey.create(() -> "nanotechbody packed");
 	/** Your own body pouring up a step: how far below the player it's drawn (blocks, 0 or less). */
 	public static final RenderStateDataKey<Float> FLOW = RenderStateDataKey.create(() -> "nanotechbody flow");
 	/** Kinetic charge: how full it is and how bright the flash of a blast still is. */

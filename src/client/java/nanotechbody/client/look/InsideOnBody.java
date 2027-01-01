@@ -166,7 +166,8 @@ public final class InsideOnBody extends RenderLayer<AvatarRenderState, PlayerMod
 	private boolean shieldAndPocket(final PoseStack poseStack, final SubmitNodeCollector collector, final int light, final AvatarRenderState state,
 		final Drawn drawn) {
 		final PlayerModel model = this.getParentModel();
-		final Shown shield = find(drawn, InsideKind.SHIELD);
+		// (1.33.7: a cape hangs over it: it's under there, and its edge doesn't poke through)
+		final Shown shield = ((FabricRenderState) state).getData(CloudRegistry.CAPE) == null ? find(drawn, InsideKind.SHIELD) : null;
 		if (shield != null) {
 			poseStack.pushPose();
 			model.root().translateAndRotate(poseStack);
@@ -205,7 +206,7 @@ public final class InsideOnBody extends RenderLayer<AvatarRenderState, PlayerMod
 			model.root().translateAndRotate(poseStack);
 			model.body.translateAndRotate(poseStack);
 			// (1.17.0: smaller, and close against the back, so their tips don't stand up past your shoulders)
-			poseStack.translate(0.0F, 6.6F / 16.0F, (shielded ? 3.0F : 2.3F) / 16.0F + i * 0.004F);
+			poseStack.translate(0.0F, 6.6F / 16.0F, (((FabricRenderState) state).getData(CloudRegistry.CAPE) != null ? 2.3F : Math.max(shielded ? 3.0F : 2.3F, drawn.back() - 0.1F)) / 16.0F + i * 0.004F);
 			poseStack.rotate(Axis.ZP.rotationDegrees(angle));
 			draw(poseStack, collector, light, state, weapons.get(i), 0.66F, -45.0F, 0.0F);
 			poseStack.popPose();
@@ -336,7 +337,12 @@ public final class InsideOnBody extends RenderLayer<AvatarRenderState, PlayerMod
 		final double longest = Math.max(box.getXsize(), Math.max(box.getYsize(), box.getZsize()));
 		// (anything solid, the pocket's box, kept small: it's as big as it looks every way round)
 		final boolean solid = Math.min(box.getXsize(), Math.min(box.getYsize(), box.getZsize())) > longest * 0.5;
-		final float scale = (longest > 1.0E-4 ? (float) (size / longest) : size) * (solid ? Math.min(1.0F, 0.18F / size) : 1.0F);
+		// (1.33.7) through bars, a fence or a door they come apart with you: gone while your middle is in it, back on the other side
+		final Float packed = ((FabricRenderState) state).getData(CloudRegistry.PACKED);
+		if (packed != null && packed > 0.97F) {
+			return;
+		}
+		final float scale = (longest > 1.0E-4 ? (float) (size / longest) : size) * (solid ? Math.min(1.0F, 0.18F / size) : 1.0F) * (packed == null ? 1.0F : 1.0F - packed);
 		poseStack.pushPose();
 		poseStack.translate(0.0F, 0.0F, out);
 		// (the model's frame is upside down: the right way up first)

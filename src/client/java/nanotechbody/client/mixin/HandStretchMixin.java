@@ -24,5 +24,11 @@ public abstract class HandStretchMixin {
 		if (out > 0.0F) {
 			poseStack.translate(0.0F, out / 16.0F, 0.0F);
 		}
+		// (1.33.7) through bars, a fence or a door the thing in your hand comes apart with you
+		final Float packed = ((net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState) state).getData(nanotechbody.client.cloud.CloudRegistry.PACKED);
+		if (packed != null) {
+			final float left = Math.max(1.0F - packed, 0.001F);
+			poseStack.scale(left, left, left);
+		}
 	}
 }

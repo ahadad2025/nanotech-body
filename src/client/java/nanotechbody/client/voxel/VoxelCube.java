@@ -59,6 +59,8 @@ public final class VoxelCube {
 	public final int merge;
 	/** The whole box: center xyz, half size xyz (model pixels). */
 	public final float[] box;
+	/** (1.33.7) How far the game puffs this box out (0: your body, half a pixel: leggings, a pixel: the other pieces). */
+	public float grow;
 
 	/**
 	 * A dark block filling the inside of a box (center xyz, half size xyz, u, v), or null.
@@ -146,6 +148,7 @@ public final class VoxelCube {
 			}
 		}
 
+		final float puffed = ((max[1] - min[1]) - (cube.maxY - cube.minY)) * 0.5F;
 		if (press < 0.995F) {
 			// pressed in (1.17.0): the grow (how far an armor layer puffs out past the box) kept only in part, so the armor
 			// lies close over what's under it instead of standing out round the shoulders and head
@@ -337,7 +340,9 @@ public final class VoxelCube {
 			(min[0] + max[0]) * 0.5F, (min[1] + max[1]) * 0.5F, (min[2] + max[2]) * 0.5F,
 			(max[0] - min[0]) * 0.5F, (max[1] - min[1]) * 0.5F, (max[2] - min[2]) * 0.5F
 		};
-		return new VoxelCube(written == most ? data : Arrays.copyOf(data, written * STRIDE), written, core, merge, box);
+		final VoxelCube built = new VoxelCube(written == most ? data : Arrays.copyOf(data, written * STRIDE), written, core, merge, box);
+		built.grow = puffed;
+		return built;
 	}
 
 	/**

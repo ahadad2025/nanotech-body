@@ -88,7 +88,12 @@ public final class NaniteCompanion extends RenderLayer<AvatarRenderState, Player
 			return;
 		}
 		final float seconds = state.ageInTicks / 20.0F;
-		final float shown = drawn.shown();
+		// (1.33.7) through bars, a fence or a door it draws in to you, and comes out again on the other side
+		final Float packed = ((FabricRenderState) state).getData(CloudRegistry.PACKED);
+		final float shown = drawn.shown() * (packed == null ? 1.0F : 1.0F - packed);
+		if (shown < 0.02F) {
+			return;
+		}
 		final float[] cubes = shape(drawn.kind(), seconds);
 		final int count = cubes.length / 4;
 		final int plate = 0xFF000000 | drawn.plate();

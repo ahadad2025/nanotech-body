@@ -37,7 +37,7 @@ A Minecraft Java Edition mod for **Fabric** on **Minecraft 26.4** (and 26.4.1), 
 | Copy a player | Press M at a player | Take on their skin (and name, if you like); M looking away gives you yours back |
 | Copy a mob | Press M at a mob | Become a copy of it; mobs of that kind leave you alone. M at another mob becomes that one; M looking away changes you back |
 | Scout swarm | Press Y | A flying cloud of cubes that fits through tiny gaps; sprint to boost; Y again pulls you back together; from 1.27.0, jump while you touch Lattice to ride along it at 30 blocks a second (crouch to drop out) |
-| Thrusters | Jump twice quickly (three times in creative; with an elytra worn or inside you, two jumps open the elytra, and jumping while gliding lights them; from 1.30.0, while the rain holds you, two jumps light them even with an elytra inside) | Fly where you look; sprint boosts, sprint twice cruises (you fly on by yourself, steering by looking), let go to hover |
+| Thrusters | Jump twice quickly (three times in creative; with an elytra worn or inside you, two jumps open the elytra, and a third lights them, from 1.33.7 from flat ground, too; from 1.30.0, while the rain holds you, two jumps light them even with an elytra inside) | Fly where you look; sprint boosts, sprint twice cruises (you fly on by yourself, steering by looking), let go to hover |
 | Grapple arm | Hold right-click at a far block or mob with an empty hand (up to 160 blocks, or whatever the world's operator sets); double-click a mob to pull it to you | From 1.32.0, **one click moves you, a double-click moves the mob.** One click, held: the arm holds on **until you let go of the button**. Something up above you, and it lifts you off your feet and you swing from it the way you look, your feet kept off the ground; something about level with you, and it pulls you along to it. Let go early in the upswing to go fast, later to go high (you keep your speed). Hold jump to pull yourself all the way in, crouch to let out more strand; under a ceiling you hang there, and a flying mob carries you along. In the air, aimed at open sky, it grabs the best spot ahead and above you (a few glints show where). It works underwater too. A double-click: the mob is pulled to you and let go of, or, with the second click held, it stays in your grip as you turn and walk. That locks on to a hostile mob near your aim and squeezes it the whole time (a little damage); an iron golem or a warden is too heavy, and bosses and other players' pets can't be pulled |
 | Shield wall | Hold Z | A 3 by 2 wall that stops arrows, mobs and players. You stand inside it: hits on it cost energy instead of health, and walking forward pushes it on |
 | Bridge | Crouch at an edge and keep pushing forward | A bridge out the way you look, up to 28 blocks: across a gap or water, or a ramp up or down. You ride it as the crest of a wave, and it rolls up behind you (jump to hop off). It stays up while a friend is still on it (from 1.33.3) |
@@ -576,6 +576,15 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures, sounds and music were made with the help of Claude, an AI assistant (Claude composed the songs: CLDE on their labels is Claude). The sound effects are mixed from recordings in the public domain (CC0).
 
 ## Version history
+### 1.33.7: everything you wear and carry fits
+- **Through a fence, a door or bars, everything on you comes apart with you:** the shield and the weapons on your back, the thing in your hand, the suit's cape and your companion. They used to go through in one piece
+- **Real armor lies cleanly over the suit, in every style.** Single cubes of your clothes and of the suit came out through it, and in the scales and the symbiote it was half a chestplate. Under a real helmet your whole head is plated
+- **The light on the suit's belt** no longer comes and goes, and the suit's light no longer shines through a pumpkin or a mob's head you wear
+- **Weapons on your back lie on a chestplate and on the heavy suit** instead of sinking in, and the shield stays under the cape
+- **In the water the cape streams along your back** instead of standing straight up
+- **With an elytra inside you, three quick jumps put you on the thrusters,** from flat ground, too: the second opens the wings, the third lights the jets
+- There is no 1.33.6 for Java: that one was for Bedrock only
+
 ### 1.33.5: small fixes, and a much lighter Bedrock version
 - **Your swarm goes at piglin brutes by itself.** A brute always attacks, but the swarm took it for a piglin that minds its own business.
 - **A shulker is too heavy to pull, and your hand says so at once.** Before, the nanites tugged at it for nothing: the game never moves a shulker.

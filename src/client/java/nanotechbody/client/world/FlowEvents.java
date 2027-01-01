@@ -38,6 +38,9 @@ public final class FlowEvents {
 		boolean onGround = true;
 		@Nullable Step step;
 		@Nullable GapMap gaps;
+		/** (1.33.7) How far what you carry (inside you, in your hands) has come apart with you for the way through them: this tick and the last. */
+		float packed;
+		float lastPacked;
 		long seenTick;
 	}
 
@@ -81,6 +84,9 @@ public final class FlowEvents {
 				rustle(level, player);
 			}
 			// the gaps: only while streaming through, pushing in, or right up against them (cheap to rule out first)
+			track.lastPacked = track.packed;
+			final float pinch = track.gaps == null ? 0.0F : track.gaps.pinch(player.getX(), player.getY() + 1.0, player.getZ());
+			track.packed += Math.max(-0.2F, Math.min(0.5F, pinch - track.packed));
 			track.gaps = null;
 			if (NanoAttachments.get(player).form() == NanoForm.SWARM && nanotechbody.client.NanoLook.drawsCubes(player)) {
 				// a scout swarm funnels through the holes it flies through
@@ -174,6 +180,12 @@ public final class FlowEvents {
 	public static @Nullable GapMap gaps(final int entityId) {
 		final Track track = TRACKS.get(entityId);
 		return track == null ? null : track.gaps;
+	}
+
+	/** (1.33.7) How far what this player carries has come apart for the way through a gap: 0 not at all, 1 out of sight. */
+	public static float packed(final int entityId, final float partialTicks) {
+		final Track track = TRACKS.get(entityId);
+		return track == null ? 0.0F : track.lastPacked + (track.packed - track.lastPacked) * partialTicks;
 	}
 
 	public static void clear() {

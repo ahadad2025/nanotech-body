@@ -694,6 +694,7 @@
   "nanotechbody.wheel.thrusters.cost": "Costs %s (%s on the boosters).",
   "nanotechbody.wheel.thrusters.does": "Fly where you look (from the ground you hop up first).",
   "nanotechbody.wheel.thrusters.gesture": "%s twice quickly",
+  "nanotechbody.wheel.thrusters.gesture3": "%s three times quickly",
   "nanotechbody.wheel.thrusters_off": "Thrusters off",
   "nanotechbody.wheel.thrusters_off.does": "Cut the jets (the glider or a soft landing catches you).",
   "nanotechbody.wheel.tiny": "Tiny",

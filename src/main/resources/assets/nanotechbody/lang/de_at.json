@@ -694,6 +694,7 @@
   "nanotechbody.wheel.thrusters.cost": "Kostet %s (%s mit Schub).",
   "nanotechbody.wheel.thrusters.does": "Flieg, wohin du schaust (vom Boden hüpfst du zuerst hoch).",
   "nanotechbody.wheel.thrusters.gesture": "%s zweimal schnell drücken",
+  "nanotechbody.wheel.thrusters.gesture3": "%s dreimal schnell drücken",
   "nanotechbody.wheel.thrusters_off": "Düsen aus",
   "nanotechbody.wheel.thrusters_off.does": "Schalte die Strahlen ab (der Gleiter oder eine weiche Landung fängt dich auf).",
   "nanotechbody.wheel.tiny": "Winzig",

@@ -101,6 +101,8 @@ public final class NaniteCape extends RenderLayer<AvatarRenderState, PlayerModel
 			lean += 22.0F;
 		}
 		lean = Math.clamp(lean, -4.0F, 88.0F);
+		// (1.33.7) swimming, it streams along your back: it used to stand straight up from it
+		lean *= 1.0F - 0.85F * state.swimAmount;
 		final float moving = Math.min(1.0F, state.capeLean / 60.0F);
 		final float ripple = 1.8F + 7.0F * moving;
 
@@ -121,7 +123,9 @@ public final class NaniteCape extends RenderLayer<AvatarRenderState, PlayerModel
 			z += Mth.sin(a);
 		}
 		// forming: row by row from the shoulders down
-		final float formed = drawn.shown() * rows;
+		// (1.33.7) through bars, a fence or a door it rolls up, and down again on the other side
+		final Float packed = ((FabricRenderState) state).getData(CloudRegistry.PACKED);
+		final float formed = drawn.shown() * (packed == null ? 1.0F : 1.0F - packed) * rows;
 		final int plate = drawn.plate();
 		final int lightRgb = drawn.light();
 		final float back = (drawn.style() == Looks.HEAVY ? 3.4F : 2.75F) / 16.0F;
