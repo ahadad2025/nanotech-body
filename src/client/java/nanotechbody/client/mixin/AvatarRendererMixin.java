@@ -293,7 +293,7 @@ public abstract class AvatarRendererMixin {
 			nanotechbody.client.look.SuitLook.Pose suitPose = SuitLook.update(player);
 			state.setData(CloudRegistry.MIMIC, MimicLook.update(player, state.skin.body().texturePath(), partialTicks));
 			state.setData(CloudRegistry.SUIT, suitPose);
-			state.setData(CloudRegistry.NANITE_ARMOR, !suitPose.any() && !nano.suited() ? 0 : SuitRules.built(player));
+			state.setData(CloudRegistry.NANITE_ARMOR, !suitPose.any() && !nano.suited() ? 0 : SuitRules.seen(player));
 			int glint = 0;
 			if (suitPose.any() || nano.suited()) {
 				for (Holder<Enchantment> enchantment : SuitEnchants.active(player, Part.ARMOR).keySet()) {
@@ -306,7 +306,7 @@ public abstract class AvatarRendererMixin {
 			state.setData(CloudRegistry.SUIT_GLINT, glint);
 			state.setData(CloudRegistry.SUIT_FLASH, SoakLook.flash(player, partialTicks));
 			state.setData(CloudRegistry.SUIT_COLORS, SuitColors.of(player));
-			state.setData(CloudRegistry.LOOKS, Looks.of(player));
+			state.setData(CloudRegistry.LOOKS, SuitRules.seen(player, Looks.of(player)));
 			nanotechbody.client.look.ThrustLook.Pose thrust = ThrustLook.update(player, partialTicks);
 			state.setData(CloudRegistry.THRUST, thrust);
 			if (thrust.posed()) {
@@ -324,6 +324,8 @@ public abstract class AvatarRendererMixin {
 			state.setData(CloudRegistry.LANDING, LandingLook.of(player.getId(), state.walkAnimationSpeed > 0.2F));
 			state.setData(CloudRegistry.STEP, FlowEvents.step(player.getId(), player.level().getGameTime()));
 			state.setData(CloudRegistry.GAPS, FlowEvents.gaps(player.getId()));
+			final float packed = nanotechbody.client.world.FlowEvents.packed(player.getId(), partialTicks);
+			state.setData(CloudRegistry.PACKED, packed > 0.0F ? packed : null);
 			float flow = FlowLook.offset(player, partialTicks);
 			state.setData(CloudRegistry.FLOW, flow != 0.0F ? flow : null);
 			state.setData(CloudRegistry.KINETIC, KineticLook.of(player));

@@ -694,6 +694,7 @@
   "nanotechbody.wheel.thrusters.cost": "Custa %s (%s acelerando).",
   "nanotechbody.wheel.thrusters.does": "Voe para onde você olha (do chão você dá um pulinho antes).",
   "nanotechbody.wheel.thrusters.gesture": "aperte %s duas vezes rápido",
+  "nanotechbody.wheel.thrusters.gesture3": "aperte %s três vezes rápido",
   "nanotechbody.wheel.thrusters_off": "Desligar propulsores",
   "nanotechbody.wheel.thrusters_off.does": "Corte os jatos (o planador ou um pouso suave segura você).",
   "nanotechbody.wheel.tiny": "Minúsculo",

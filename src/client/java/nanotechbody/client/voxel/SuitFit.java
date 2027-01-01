@@ -57,6 +57,17 @@ public final class SuitFit {
 	 * @param box the piece's box: its middle (x, y, z) and half sizes (pixels)
 	 */
 	static void shape(final int style, final int arm, final float[] box, final float[] data, final int o, final float[] out) {
+		if (arm == 2) {
+			// (1.33.7) under a real chestplate or real boots: flat
+			out[0] = data[o];
+			out[1] = data[o + 1];
+			out[2] = data[o + 2];
+			out[3] = 1.0F;
+			out[4] = 1.0F;
+			out[5] = 1.0F;
+			out[6] = 0.0F;
+			return;
+		}
 		float cx = data[o];
 		float cy = data[o + 1];
 		float cz = data[o + 2];

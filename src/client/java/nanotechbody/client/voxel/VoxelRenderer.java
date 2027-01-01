@@ -46,6 +46,11 @@ public final class VoxelRenderer {
 	 * @param halfU half an original texture pixel across (texture coordinates), when the texture is a tiled
 	 *              copy (see {@link nanotechbody.client.look.TileTextures}); 0 for a plain texture
 	 */
+	/** (1.33.7) How a cube drifts: both ways (0), only outward (1), not at all (2) or only inward (-1). Never further than usual. */
+	private static float sway(final int layer, final float sway) {
+		return layer == 0 ? sway : layer == 2 ? 0.0F : 0.5F * (sway + layer);
+	}
+
 	/** What the body drawing has cost so far (for the performance check in the tests): calls, cubes, nanoseconds. */
 	public static long statCalls;
 	public static long statCubes;
@@ -152,7 +157,12 @@ public final class VoxelRenderer {
 			final boolean nozzle = !morph && nozzles != null && detail.level() == 0 && nozzles.contains(part);
 			// the grapple arm (or the grabbing arm): this part's cubes stretched out along the strand
 			final VoxelStretch.Reach stretched = morph ? null : VoxelStretch.reachFor(part);
-			for (ModelPart.Cube cube : cubes) {
+			// (1.33.7) the light on the suit's belt goes onto the chest piece (see SuitRenderer.Frame.belt)
+			final int belt = suit != null ? suit.belt(part) : 0;
+			if (belt == 1 || belt == 3) {
+				suit.lift(poseStack, part, belt);
+			}
+			for (ModelPart.Cube cube : belt == 2 ? java.util.List.<ModelPart.Cube>of() : cubes) {
 				final VoxelCube voxels = everyCube ? VoxelCube.of(cube) : VoxelCube.of(cube, detail.texture(), detail.level());
 				statCubes += voxels.count;
 				if (morph) {
@@ -427,6 +437,9 @@ public final class VoxelRenderer {
 		// so do any suit's pieces once they've closed up into plates, so its lines of light stay on top of them)
 		final boolean shimmer = NanoSettings.shimmer && !(suit != null && SuitRenderer.solid(suit, suitRole));
 		final float stirs = suit != null && suitRole == SuitRenderer.ARMOR && fillAtRest > 0.0F ? 1.0F - fillBlend : 1.0F;
+		// (1.33.7) in the suit everything lies close together: what is under a piece only moves inward, leggings hold still, and the outer
+		// pieces only move outward. With all of them going both ways, single cubes of your trousers and the leggings came through the piece over them.
+		final int layer = press < 0.995F ? voxels.grow > 0.75F ? 1 : 2 : suit != null && suitRole != SuitRenderer.ARMOR && suit.pose.on() ? -1 : 0;
 		final float[] data = voxels.data;
 		final float[] corners = new float[24];
 		// (1.17.0) worn armor in the suit takes the style's own silhouette (see SuitFit.shape)
@@ -476,7 +489,7 @@ public final class VoxelRenderer {
 			int cubeColor = color;
 			if (shimmer) {
 				final float phase = data[o + VoxelCube.PHASE];
-				final float drift = SHIMMER_DISTANCE * stirs * Mth.sin(time * 0.17F + phase);
+				final float drift = SHIMMER_DISTANCE * stirs * sway(layer, Mth.sin(time * 0.17F + phase));
 				cx += data[o + VoxelCube.OUTWARD] * drift;
 				cy += data[o + VoxelCube.OUTWARD + 1] * drift;
 				cz += data[o + VoxelCube.OUTWARD + 2] * drift;

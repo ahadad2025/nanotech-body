@@ -86,6 +86,13 @@ public final class GapMap {
 
 	// ---------------------------------------------------------------- reading it
 
+	/** (1.33.7) How deep in it a body is whose middle is here: 0 clear of it, 1 in the middle of it. */
+	public float pinch(final double x, final double y, final double z) {
+		final double off = Math.abs(this.along(x, y, z) - (this.lo + this.hi) * 0.5);
+		final float a = (float) Math.max(0.0, Math.min(1.0, (0.36 - off) / 0.28));
+		return a * a * (3.0F - 2.0F * a);
+	}
+
 	/** A point's place along the way through, and across it (u, v: the other two axes, x before y before z). */
 	public double along(final double x, final double y, final double z) {
 		return this.axis == 0 ? x : this.axis == 1 ? y : z;

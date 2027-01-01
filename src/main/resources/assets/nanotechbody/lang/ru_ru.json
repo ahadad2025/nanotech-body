@@ -694,6 +694,7 @@
   "nanotechbody.wheel.thrusters.cost": "Стоит %s (%s с ускорением).",
   "nanotechbody.wheel.thrusters.does": "Лети туда, куда смотришь (с земли сначала подпрыгиваешь).",
   "nanotechbody.wheel.thrusters.gesture": "нажми %s дважды быстро",
+  "nanotechbody.wheel.thrusters.gesture3": "нажми %s трижды быстро",
   "nanotechbody.wheel.thrusters_off": "Выключить двигатели",
   "nanotechbody.wheel.thrusters_off.does": "Погаси струи (тебя подхватит планер или мягкое приземление).",
   "nanotechbody.wheel.tiny": "Крошка",

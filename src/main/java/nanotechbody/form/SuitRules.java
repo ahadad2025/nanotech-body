@@ -72,6 +72,21 @@ public final class SuitRules {
 		return armor[0] > 0.0;
 	}
 
+	/** (1.33.7) A pumpkin or a mob's head sits on your head: it covers the suit's helmet and mask, whose light used to shine through it. */
+	public static boolean headBlock(final LivingEntity entity) {
+		return entity.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof net.minecraft.world.item.BlockItem && !covered(entity, EquipmentSlot.HEAD);
+	}
+
+	/** (1.33.7) Which of the pieces the nanites build are to be seen (see {@link #headBlock}). */
+	public static int seen(final LivingEntity entity) {
+		return headBlock(entity) ? built(entity) & ~bit(EquipmentSlot.HEAD) : built(entity);
+	}
+
+	/** (1.33.7) The player's look as it is to be seen: no mask under a pumpkin or a mob's head. */
+	public static int seen(final LivingEntity entity, final int looks) {
+		return headBlock(entity) ? Looks.withMask(looks, Looks.MASK_HIDDEN) : looks;
+	}
+
 	/** Which pieces the nanites build for this player (bits from {@link #bit}). */
 	public static int built(final LivingEntity entity) {
 		int bits = 0;

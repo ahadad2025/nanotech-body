@@ -632,6 +632,8 @@ public final class NanoInput {
 					boolean jumpDown = minecraft.options.keyJump.isDown();
 					flewBefore = lastFlying;
 					lastFlying = player.getAbilities().flying;
+					glidedBefore = lastGliding;
+					lastGliding = player.isFallFlying();
 					boolean jumpClicked = false;
 
 					while (minecraft.options.keyJump.consumeClick()) {
@@ -1797,7 +1799,12 @@ public final class NanoInput {
 			hoppedAt = tick;
 		}
 
-		if (state.form() == NanoForm.THRUST ? litNow : state.form() != NanoForm.CLIMB && presses > 2 && nearGround(player)) {
+		// (1.33.7) on an elytra inside you it takes one press more: the first one in the air opens the wings (your own game at once, the
+		// world's word for it comes a moment later), the next one lights the thrusters. It used to count as hopping along, and from
+		// flat ground nothing came of it.
+		final boolean wings = state.form() == NanoForm.GLIDER || state.form() == NanoForm.HUMAN && glidedBefore && player.isFallFlying()
+			&& !FormRules.hasRealGlider(player);
+		if (state.form() == NanoForm.THRUST ? litNow : state.form() != NanoForm.CLIMB && presses > (wings ? 3 : 2) && nearGround(player)) {
 			lastJumpTap = -100;
 			return;
 		}
@@ -1823,7 +1830,7 @@ public final class NanoInput {
 						lastJumpTap = -100;
 						send(new NanoPayloads.Action(12));
 					}
-				} else if (NanoSettings.gesture(8) && state.form() == NanoForm.GLIDER) {
+				} else if (NanoSettings.gesture(8) && wings) {
 					lastJumpTap = -100;
 					litNow = true;
 					litAt = tick;
@@ -1900,6 +1907,9 @@ public final class NanoInput {
 	/** The game's own (creative) flying at the end of the last tick, and as it was before this one's presses. */
 	private static boolean lastFlying;
 	private static boolean flewBefore;
+	/** (1.33.7) The same for the wings: were they open before this tick's press? (The press that opens them doesn't light the thrusters too.) */
+	private static boolean lastGliding;
+	private static boolean glidedBefore;
 	/** When the sprint key was last tapped on thrusters or the glider (a tick number), for cruise's double tap. */
 	private static int sprintTapAt = -100;
 	/** Cruise's own steady glide: the angle it holds (degrees, looking a little down). */

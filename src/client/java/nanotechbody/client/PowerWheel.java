@@ -1756,7 +1756,8 @@ public final class PowerWheel extends Screen {
 							icon(Items.FIREWORK_ROCKET),
 							() -> NanoInput.thrustKey(player, NanoAttachments.get(player))
 						)
-						.quick(quick(8, Txt.s("wheel.thrusters.gesture", "%s twice quickly", new Object[]{jump}), NanoInput.THRUST_KEY)),
+						.quick(quick(8, FormRules.elytraInside(player).isEmpty() ? Txt.s("wheel.thrusters.gesture", "%s twice quickly", new Object[]{jump})
+							: Txt.s("wheel.thrusters.gesture3", "%s three times quickly", new Object[]{jump}), NanoInput.THRUST_KEY)),
 					Txt.s("wheel.thrusters.cost", "Costs %s (%s on the boosters).", new Object[]{PowerGuide.energy(1.0F, 1.0F), amount(PowerGuide.boost() * 20.0F)}),
 					1.0F
 				)
