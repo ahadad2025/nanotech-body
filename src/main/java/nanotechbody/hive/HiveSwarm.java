@@ -887,6 +887,7 @@ public class HiveSwarm extends Monster {
 				this.angle = Math.atan2(this.getZ() - this.homeAt().z, this.getX() - this.homeAt().x);
 				this.setMode(this.split && !this.pieces().isEmpty() ? 8 : 1);
 			}
+			return; // (on its way home: nobody there counts; with nobody there at all this used to stop the game)
 		} else if (target == null) {
 			this.setMode(this.split && !this.pieces().isEmpty() ? HUNTING : CIRCLING);
 			return;
