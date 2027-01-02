@@ -244,6 +244,11 @@ public final class YankServer {
 		if (distance > 2.5) {
 			want = want.add(0.0, 0.1 * give, 0.0);
 		}
+		// (1.34.1) you're moving yourself, on the thrusters or the wings: it comes along, and doesn't fall behind
+		final Vec3 going = player.getKnownMovement();
+		if (going.lengthSqr() > 0.01) {
+			want = want.add(going.scale(give));
+		}
 		run.speed = run.speed.add(want.subtract(run.speed).scale(0.5));
 		target.setDeltaMovement(run.speed);
 		target.syncVelocity = true; // (sent to whoever it is too: a player moves themselves)
