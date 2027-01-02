@@ -14489,11 +14489,22 @@ function useUp2(player) {
     release(player);
   }
 }
+function chainOn(player, m, now2) {
+  let c = m.chain;
+  if (!(m.useDown || c.touch) || m.wheel || m.menu || m.pull || m.hold || steering(player).forward <= 0.1 || riding(player) || player.isInWater || m.form !== 0 || !allowed(player, "grapple", !0)) {
+    m.chain = void 0;
+    return;
+  }
+  if (lookForSwing(player), now2 - c.at < 2 || (player.isOnGround ? now2 - c.at < 6 : (m.u ?? speedOf(player)).y >= SWING.next))
+    return;
+  let next4 = choose2(player, !1);
+  next4 && (next4.rides || next4.straight && next4.point.y > player.location.y + 2.5 && dist(next4.point, player.location) < 24) && (take3(player, m, next4), m.hold && (m.loose = c.touch, m.firstMob = void 0), m.chain = void 0);
+}
 function tickHand(player, m) {
   let now2 = system51.currentTick;
-  m.useDown && m.wheel && now2 - m.useAt === HOLD2 && runQuick(player), m.waits ? m.useDown && now2 - m.useAt >= HELD2 ? take3(player, m, m.waits) : !m.useDown && now2 - m.useAt > DOUBLE && (m.waits = void 0) : m.asks ? (m.asks = m.useDown && now2 - m.useAt < HELD_ON, m.useDown && !m.asks && fire(player, m)) : m.useDown && !m.wheel && !m.hold && !m.pull && now2 > m.useAt && now2 % 2 === 0 && !player.isOnGround && !touch2(player) && holdsHand(player) && fire(player, m, !0), tickSpot(player, m, now2);
+  m.chain && chainOn(player, m, now2), m.useDown && m.wheel && now2 - m.useAt === HOLD2 && runQuick(player), m.waits ? m.useDown && now2 - m.useAt >= HELD2 ? take3(player, m, m.waits) : !m.useDown && now2 - m.useAt > DOUBLE && (m.waits = void 0) : m.asks ? (m.asks = m.useDown && now2 - m.useAt < HELD_ON, m.useDown && !m.asks && fire(player, m)) : m.useDown && !m.chain && !m.wheel && !m.hold && !m.pull && now2 > m.useAt && now2 % 2 === 0 && !player.isOnGround && !touch2(player) && holdsHand(player) ? fire(player, m, !0) : m.useDown && !m.chain && !m.wheel && !m.hold && !m.pull && now2 >= m.useAt + 6 && player.isOnGround && steering(player).forward > 0.1 && !touch2(player) && holdsHand(player) && (m.chain = { at: now2 - 6, touch: !1 }), tickSpot(player, m, now2);
   let out2;
-  m.hold && (out2 = anchor(m.hold), out2 && now2 - m.hold.start === 3 && (soundAt(player.dimension, out2, "nanotech.grapple_latch", 0.9), gripAt(player, out2), sound(player, "nanotech.grapple_latch", 0.4, 1.1))), m.pull && (tickPull(player, m), out2 = m.pull ? center(m.pull) : out2), writeArm(player, m, m.pull ? 2 : 1, m.pinned ?? out2);
+  m.hold && (out2 = anchor(m.hold), out2 && now2 - m.hold.start === 3 && (soundAt(player.dimension, out2, "nanotech.grapple_latch", 0.9), gripAt(player, out2), sound(player, "nanotech.grapple_latch", 0.4, 1.1))), m.pull && (tickPull(player, m), out2 = m.pull ? center(m.pull) : out2), !out2 && m.reaches && now2 - m.reaches.at < 5 && (out2 = m.reaches.to), writeArm(player, m, m.pull ? 2 : 1, m.pinned ?? out2);
 }
 function writeArm(player, m, how, at2) {
   if (m.shown && !at2)
@@ -14534,9 +14545,9 @@ var TURNED = 10;
 function fire(player, m, again = !1) {
   if (riding(player) || m.form === 6 || (again ? !allowed(player, "grapple", !0) : tooCold(player) || !allowed(player, "grapple")) || !couldFly(player) && !player.isInWater)
     return;
-  let mobs = YANKS.has(m.form), now2 = system51.currentTick, far = blockAim(player), hold3 = marked(player, m) ?? choose2(player, mobs, !0), mob = hold3?.mob;
+  let mobs = YANKS.has(m.form), now2 = system51.currentTick, far = blockAim(player), hold3 = marked(player, m) ?? choose2(player, mobs), mob = hold3?.mob;
   if (!hold3) {
-    now2 - (m.farTold ?? -100) > 40 && (player.isOnGround || now2 - m.useAt > 15) && (m.farTold = now2, say2(player, lavaTo(player, player.getHeadLocation(), player.getViewDirection(), rules.grapple) ? J("why_not.grapple_lava") : J("why_not.grapple_far", rules.grapple)));
+    !again && now2 - (m.reaches?.at ?? -100) > 10 && (m.reaches = { at: now2, to: add(player.getHeadLocation(), mul(player.getViewDirection(), 6)) }, sound(player, "nanotech.grapple_shoot", 0.35, 1.25)), now2 - (m.farTold ?? -100) > 40 && (player.isOnGround || now2 - m.useAt > 15) && (m.farTold = now2, say2(player, lavaTo(player, player.getHeadLocation(), player.getViewDirection(), rules.grapple) ? J("why_not.grapple_lava") : J("why_not.grapple_nothing")));
     return;
   }
   if (!mob && mobs && m.useDown && m.form !== 0 && m.form !== 10 && mobAim(player, far?.point, !0, !0)) {
@@ -14565,7 +14576,7 @@ function gripAt(player, at2) {
   let b = norm(sub(player.getHeadLocation(), at2)), flat_ = Math.hypot(b.x, b.z), s = flat_ < 1e-3 ? { x: 1, y: 0, z: 0 } : { x: -b.z / flat_, y: 0, z: b.x / flat_ }, u = { x: s.y * b.z - s.z * b.y, y: s.z * b.x - s.x * b.z, z: s.x * b.y - s.y * b.x };
   puff(player.dimension, "nanotech:grip", at2, { bx: b.x, by: b.y, bz: b.z, sx: s.x, sy: s.y, sz: s.z, ux: u.x, uy: u.y, uz: u.z });
 }
-var MARK_EVERY = 3, MARKS_KEPT = 12, MARK_FROM = 4.5, LOOKING_DOWN = 38, IDLE_FOR = 70, MARKS = /* @__PURE__ */ new Set([
+var MARK_EVERY = 2, MARKS_KEPT = 12, MARK_FROM = 4.5, LOOKING_DOWN = 38, IDLE_FOR = 70, MARKS = /* @__PURE__ */ new Set([
   0,
   3
   /* Thrusters */
@@ -14576,7 +14587,7 @@ function tickSpot(player, m, now2) {
     m.marks = void 0;
     return;
   }
-  if (lookForSpot(player), now2 % MARK_EVERY !== 0)
+  if (lookForSwing(player), now2 % MARK_EVERY !== 0)
     return;
   if (meantFor(player, m)) {
     m.marks = void 0;
@@ -14588,8 +14599,10 @@ function tickSpot(player, m, now2) {
   let eye = player.getHeadLocation(), far = dist(hold3.point, eye);
   if (far < MARK_FROM)
     return;
-  let s = Math.max(0.16, far * 0.026), back2 = Math.min(far * 0.3, hold3.mob ? halfWidth(hold3.mob) + 0.25 : 0.2), near5 = mul(sub(eye, hold3.point), 1 / far), off2 = hold3.face ? mul(hold3.face, s * Math.sqrt(Math.max(0, 1 - dot(near5, hold3.face) ** 2))) : { x: 0, y: 0, z: 0 };
-  ownPuff(player, hold3.straight ? "nanotech:mark_pull" : "nanotech:mark_swing", add(add(hold3.point, mul(near5, back2)), off2), { s });
+  let s = Math.max(0.16, far * 0.026), back2 = Math.min(far * 0.3, hold3.mob ? halfWidth(hold3.mob) + 0.25 : 0.2), near5 = mul(sub(eye, hold3.point), 1 / far), off2 = hold3.face ? mul(hold3.face, s * Math.sqrt(Math.max(0, 1 - dot(near5, hold3.face) ** 2))) : { x: 0, y: 0, z: 0 }, to2 = add(add(hold3.point, mul(near5, back2)), off2), was = m.markWas && now2 - m.markWas.at <= MARK_EVERY + 2 && dist(m.markWas.p, to2) < 14 ? m.markWas : void 0, p = was ? add(add(was.p, mul(was.v, 0.5)), mul(sub(to2, add(was.p, mul(was.v, 0.5))), 0.55)) : to2, goes = was ? sub(p, was.p) : v3();
+  m.markWas = { at: now2, p, v: goes };
+  let fast = len(goes) / MARK_EVERY * 20;
+  ownPuff(player, hold3.straight ? "nanotech:mark_pull" : "nanotech:mark_swing", p, fast > 0.05 ? { s, vx: goes.x, vy: goes.y, vz: goes.z, v: fast } : { s, vx: 0, vy: 1, vz: 0, v: 0 });
 }
 function fireFromWheel(player) {
   let m = mind(player);
@@ -15593,7 +15606,7 @@ function move2(player) {
       m,
       10
       /* Grapple */
-    ), riding(player) && J("wheel.busy.riding"), !choose2(player) && J("wheel.grapple.why_not2", rules.grapple)),
+    ), riding(player) && J("wheel.busy.riding"), !choose2(player) && J("wheel.grapple.why_not3")),
     run: () => fireFromWheel(player)
   }, COST.grapple)), ok2("bridge") && m.form !== 12 && out2.push({
     id: "bridge",
@@ -20681,7 +20694,7 @@ function startClimb(player, facing3 = !1, at2, back8) {
     return facing3 && say2(player, J("nano_server.no_room_to_change_back")), !1;
   stopFlying(player);
   let was = leave(player, m), out2 = flatWall(player, m, side2) ? roomToClimb(player, m) : void 0;
-  return m.climbTight = !out2, m.climbRound = void 0, m.climbAgain = m.climbedOn !== void 0 && system72.currentTick - m.climbedOn <= CLIMB_ON, m.climbedOn = void 0, m.climbOut = out2 && (out2.x !== 0 || out2.z !== 0) ? out2 : void 0, m.climbFrom = system72.currentTick, m.climbLooks = m.climbNear = void 0, m.climbLook = void 0, m.climbFace = void 0, holdWall(player, m, side2), m.hop = facing3 && player.isOnGround ? system72.currentTick + HOP3 : void 0, m.noWall = m.climbDown = m.climbPush = m.climbStuck = 0, setFormValue(
+  return m.climbTight = !out2, m.climbRound = void 0, m.roofed = !1, m.climbKeep = void 0, m.climbAgain = m.climbedOn !== void 0 && system72.currentTick - m.climbedOn <= CLIMB_ON, m.climbedOn = void 0, m.climbOut = out2 && (out2.x !== 0 || out2.z !== 0) ? out2 : void 0, m.climbFrom = system72.currentTick, m.climbLooks = m.climbNear = void 0, m.climbLook = void 0, m.climbFace = void 0, holdWall(player, m, side2), m.hop = facing3 && player.isOnGround ? system72.currentTick + HOP3 : void 0, m.noWall = m.climbDown = m.climbPush = m.climbStuck = 0, setFormValue(
     player,
     9
     /* Climb */
@@ -20725,7 +20738,10 @@ var CLIMB_JUMPED = 12, CLIMB_PUSH = 2, CLIMB_REST = 8, PUSHES = 0.5, CLIMB_ON = 
 function maybeClimb(player, m) {
   let now2 = system72.currentTick;
   jumping(player) && (m.jumpedAt = now2);
-  let on6 = m.climbedOn !== void 0 && now2 - m.climbedOn <= CLIMB_ON, push3 = wish(player), pushes = steering(player).forward > 0.3 || flat(push3) > 0.3 && !on6, side2 = (now2 - (m.jumpedAt ?? -100) <= CLIMB_JUMPED && !landed(player, m) || on6) && pushes && !crouching(player) && now2 >= (m.climbRest ?? 0) && !player.isInWater && !flies4(player) && !player.isGliding && !m.rising && !m.hold && allowed(player, "climb", !0) && gestureOn(
+  let on6 = m.climbedOn !== void 0 && now2 - m.climbedOn <= CLIMB_ON;
+  if (jumping(player) && !player.isOnGround && !crouching(player) && player.getRotation().x < -50 && now2 >= (m.climbRest ?? 0) && !player.isGliding && !m.rising && startRoof(player))
+    return;
+  let push3 = wish(player), pushes = steering(player).forward > 0.3 || flat(push3) > 0.3 && !on6, side2 = (now2 - (m.jumpedAt ?? -100) <= CLIMB_JUMPED && !landed(player, m) || on6) && pushes && !crouching(player) && now2 >= (m.climbRest ?? 0) && !player.isInWater && !flies4(player) && !player.isGliding && !m.rising && !m.hold && allowed(player, "climb", !0) && gestureOn(
     player,
     16
     /* Climb */
@@ -20963,21 +20979,141 @@ function toggleCruise(player) {
 function tickCruise(player, m) {
   m.cruise && (m.form === 3 && fair(player) && m.energy <= CRUISE_LOW ? (m.cruise = !1, say2(player, J("label.cruise_low"))) : steering(player).forward < -0.5 && (m.cruise = !1, say2(player, J("label.cruise_off"))));
 }
+function goOn(player, m, ahead2) {
+  let touch3 = touch2(player) && m.loose === !0, again = ahead2 && (m.useDown || touch3);
+  letGo2(player), toBody(player, !0), sound(player, "nanotech.grapple_release", 0.6, 0.95 + Math.random() * 0.1), m.chain = again ? { at: system72.currentTick, touch: touch3 } : void 0;
+}
 function tickGrapple(player, m) {
   if (!m.hold || riding(player)) {
     toBody(player, !0);
     return;
   }
-  let now2 = current(player, m), strong = !fair(player) || m.energy >= 1, { did: did2, costs } = tickHold(player, m, m.hold, now2, strong);
-  if (did2 === "gone") {
-    tell(player, "nanotech.grapple.lost"), toBody(player);
+  let now2 = current(player, m), strong = !fair(player) || m.energy >= 1, { did: did2, costs } = tickHold(player, m, m.hold, now2, strong), r = m.hold?.rides ? m.hold.ride : void 0, ahead2 = steering(player).forward > 0.1;
+  if (!(r?.atWall && ahead2 && allowed(player, "climb", !0) && startClimb(player))) {
+    if (r?.done || !r && did2 === "moving" && ahead2 && m.hold?.straight && !m.hold.mob && (m.hold.face?.y === 1 || ledge2(player, m.hold)) && arrived(player, m.hold, m.bumped === !0)) {
+      goOn(player, m, ahead2);
+      return;
+    }
+    if (did2 === "gone") {
+      tell(player, "nanotech.grapple.lost"), toBody(player);
+      return;
+    }
+    costs && spend(player, REEL_COST, !0), m.graceUntil = system72.currentTick + 10, did2 === "moving" && strong && jumping(player) && upAgainstWall(player, m, m.hold) && allowed(player, "climb", !0) ? startClimb(player) : did2 === "moving" && m.hold?.face?.y === -1 && !m.hold.rides && arrived(player, m.hold, m.bumped === !0) && startRoof(player);
+  }
+}
+var ROUND4 = 40, ROOF_CRAWL = 0.19, ROOF_TURNS = 55;
+function roofOver(player, m, l = player.location) {
+  let r = roomOf(m), q = { x0: l.x - r.half + 0.08, x1: l.x + r.half - 0.08, y0: l.y + r.high - 0.05, y1: l.y + r.high + 0.16, z0: l.z - r.half + 0.08, z1: l.z + r.half - 0.08 }, under22;
+  for (let b of hits(player, m, q)) {
+    let o = b.location;
+    for (let [x0, y0, z0, x1, y1, z1] of boxesOf(b))
+      o.x + x0 < q.x1 && o.x + x1 > q.x0 && o.z + z0 < q.z1 && o.z + z1 > q.z0 && o.y + y0 >= l.y + r.high - 0.1 && o.y + y0 < q.y1 && (under22 = under22 === void 0 ? o.y + y0 : Math.min(under22, o.y + y0));
+  }
+  return under22;
+}
+var stickWay = (input) => Math.atan2(input.left, input.forward);
+function keepOn(player, m, way) {
+  let input = steering(player);
+  m.climbKeep = Math.hypot(input.forward, input.left) > 0.3 ? { ...way, stick: stickWay(input), yaw: player.getRotation().y } : void 0;
+}
+function keptOn(player, m, input) {
+  let k = m.climbKeep;
+  return k && (Math.hypot(input.forward, input.left) <= 0.3 || Math.abs(turnBy((stickWay(input) - k.stick) / RAD)) > 40 || Math.abs(turnBy(player.getRotation().y - k.yaw)) > ROOF_TURNS) && (m.climbKeep = void 0), m.climbKeep;
+}
+function underRoof(player, m, roof2) {
+  m.roofed = !0, m.noRoof = m.roofPush = 0, m.climbRound = void 0, m.climbStuck = 0, roofLook(player, m, roof2);
+}
+function roofLook(player, m, roof2) {
+  let look9 = 256 + 4 * Math.max(0, Math.min(63, Math.round((roof2 - player.location.y) * 16 / (m.size === 1 ? 2.5 : m.size === 2 ? 0.4 : 1))));
+  look9 !== m.climbLook && (m.climbLook = look9, write(player, PROP.side, look9));
+}
+function startRoof(player) {
+  let m = mind(player), roof2 = riding(player) || flies4(player) || player.isInWater || tooCold(player, !0) || !allowed(player, "climb", !0) ? void 0 : roofOver(player, m);
+  if (roof2 === void 0 || m.form !== 0 && !roomToStand(player))
+    return !1;
+  stopFlying(player);
+  let was = leave(player, m);
+  return m.climbTight = !0, m.climbRound = m.climbKeep = m.climbOut = m.climbedOn = m.hop = void 0, m.climbFrom = system72.currentTick, m.climbLook = void 0, m.climbX = m.climbZ = 0, m.noWall = m.climbDown = m.climbPush = 0, setFormValue(
+    player,
+    9
+    /* Climb */
+  ), box2(player, m), mayWalk(player, !1), begin(player, m, { x: 0, y: 0.05, z: 0 }), shapeSound(
+    player,
+    was,
+    9
+    /* Climb */
+  ), underRoof(player, m, roof2), !0;
+}
+function offRoof(player, m, rest2 = !0) {
+  m.climbRest = rest2 ? system72.currentTick + CLIMB_REST : 0, m.roofed = !1, m.climbKeep = m.climbRound = void 0, toBody(player);
+}
+function tickRoof(player, m, onGround) {
+  let now2 = system72.currentTick, input = steering(player), l = player.location, r = roomOf(m), late2 = roundOf(player);
+  if (m.top = l.y, m.climbDown = onGround ? (m.climbDown ?? 0) + 1 : 0, riding(player) || flies4(player) || player.isGliding || player.isInWater || leaves(player) || m.climbDown > 8) {
+    offRoof(player, m);
     return;
   }
-  costs && spend(player, REEL_COST, !0), m.graceUntil = system72.currentTick + 10, did2 === "moving" && strong && jumping(player) && upAgainstWall(player, m, m.hold) && allowed(player, "climb", !0) && startClimb(player);
+  current(player, m);
+  let keep11 = keptOn(player, m, input), push3 = keep11 ? { x: keep11.x, y: 0, z: keep11.z } : wish(player), way = flat(push3) > 0.2 ? mul(push3, 1 / flat(push3)) : void 0, roof2 = roofOver(player, m);
+  if (roof2 === void 0) {
+    if (way && now2 < (m.climbCross ?? 0)) {
+      drive(player, m, { x: way.x * ROOF_CRAWL, y: 0.01, z: way.z * ROOF_CRAWL }, !0);
+      return;
+    }
+    let to2 = way ?? m.climbWent;
+    for (let alongX of to2 ? Math.abs(to2.x) >= Math.abs(to2.z) ? [!0, !1] : [!1, !0] : []) {
+      let x = alongX ? -Math.sign(to2.x) : 0, z = alongX ? 0 : -Math.sign(to2.z), y = l.y + r.high, q = { x0: l.x - r.half + (x < 0 ? -0.45 : 0.05), x1: l.x + r.half + (x > 0 ? 0.45 : -0.05), y0: y + 0.06, y1: y + 0.5, z0: l.z - r.half + (z < 0 ? -0.45 : 0.05), z1: l.z + r.half + (z > 0 ? 0.45 : -0.05) };
+      if ((x !== 0 || z !== 0) && blocked(player, m, q)) {
+        m.roofed = !1, m.noWall = 0, m.climbX = m.climbZ = 0, holdWall(player, m, { x, z, facing: 1 }), m.climbRound = { x: l.x - x * 0.14, z: l.z - z * 0.14, there: !1, over: !0, until: now2 + ROUND4 }, keepOn(player, m, { rises: !0 }), drive(player, m, { x: -x * 0.14, y: 0.02, z: -z * 0.14 }, !0);
+        return;
+      }
+    }
+    if (m.noRoof = (m.noRoof ?? 0) + 1, m.noRoof > 2 + late2) {
+      offRoof(player, m, !1);
+      return;
+    }
+    drive(player, m, { x: (way?.x ?? 0) * ROOF_CRAWL * 0.5, y: 0.03, z: (way?.z ?? 0) * ROOF_CRAWL * 0.5 }, !0);
+    return;
+  }
+  if (m.noRoof = 0, roofLook(player, m, roof2), !way) {
+    drive(player, m, { x: 0, y: 0.08, z: 0 }, !0);
+    return;
+  }
+  m.climbWent = way;
+  let before2 = wallBy(player, m, reachOf(m), way);
+  if (before2 && before2.x * way.x + before2.z * way.z > 0.6) {
+    if (m.roofPush = (m.roofPush ?? 0) + 1, m.roofPush > 3 + late2) {
+      m.roofPush = 0, m.roofed = !1, m.climbX = m.climbZ = 0, holdWall(player, m, before2), keepOn(player, m, { down: !0 }), drive(player, m, { x: before2.x * CLIMB.stick, y: -CLIMB.up, z: before2.z * CLIMB.stick }, !0);
+      return;
+    }
+  } else
+    m.roofPush = 0;
+  drive(player, m, { x: way.x * ROOF_CRAWL, y: 0.08, z: way.z * ROOF_CRAWL }, !0);
 }
-var ROUND4 = 40;
+function tickDown(player, m, onGround) {
+  let l = player.location, side2 = wallBy(player, m, reachOf(m), { x: m.climbX * 2, z: m.climbZ * 2 }), on6 = { x: m.climbX, z: m.climbZ };
+  if (m.top = l.y, m.noWall = 0, current(player, m), onGround) {
+    m.climbKeep = void 0;
+    return;
+  }
+  let r = roomOf(m);
+  if (!side2 || side2.x !== on6.x || side2.z !== on6.z || !blocked(player, m, spanAt({ x: l.x + on6.x * 0.3, y: l.y, z: l.z + on6.z * 0.3 }, r, 0.02))) {
+    m.roofed = !0, m.noRoof = 0, m.climbCross = system72.currentTick + 8 + roundOf(player), keepOn(player, m, { x: on6.x, z: on6.z }), drive(player, m, { x: on6.x * ROOF_CRAWL, y: 0, z: on6.z * ROOF_CRAWL }, !0);
+    return;
+  }
+  holdWall(player, m, side2), tickGrips(player, side2), wallLook(player, m, side2), drive(player, m, { x: on6.x * CLIMB.stick, y: -CLIMB.up, z: on6.z * CLIMB.stick }, !0);
+}
 function tickClimb(player, m, onGround) {
-  let now2 = system72.currentTick, hop = now2 < (m.hop ?? 0), input = steering(player), forward = hop ? 1 : input.forward, side2 = wallBy(player, m, hop ? 0.6 : void 0), l = player.location, on6 = side2 ?? { x: m.climbX, z: m.climbZ }, yaw = player.getRotation().y * RAD, along = { x: -on6.z, z: on6.x };
+  if (m.roofed) {
+    tickRoof(player, m, onGround);
+    return;
+  }
+  let now2 = system72.currentTick, hop = now2 < (m.hop ?? 0), stick = steering(player), keep11 = keptOn(player, m, stick);
+  if (keep11?.down && !leaves(player) && !riding(player)) {
+    tickDown(player, m, onGround);
+    return;
+  }
+  let input = keep11?.rises ? { forward: 1, left: 0 } : stick, forward = hop ? 1 : input.forward, side2 = wallBy(player, m, hop ? 0.6 : void 0, keep11?.rises ? { x: m.climbX * 2, z: m.climbZ * 2 } : void 0), l = player.location, on6 = side2 ?? { x: m.climbX, z: m.climbZ }, yaw = player.getRotation().y * RAD, along = { x: -on6.z, z: on6.x };
   if (along.x * Math.cos(yaw) + along.z * Math.sin(yaw) < 0 && (along = { x: -along.x, z: -along.z }), !side2 && !m.climbRound && (m.noWall ?? 0) === 0 && Math.abs(input.left) > 0.3 && now2 - (m.climbFrom ?? 0) > 6) {
     let by2 = Math.sign(input.left), past2 = hangs(m) + roomOf(m).half + 0.04;
     m.climbRound = { x: l.x + on6.x * past2 - along.x * by2 * 0.1, z: l.z + on6.z * past2 - along.z * by2 * 0.1, there: !1, until: now2 + ROUND4 / 2 };
@@ -21026,7 +21162,11 @@ function tickClimb(player, m, onGround) {
     if (over3() && nearer > 0.04 && !over3(nearer))
       now2 >= (m.climbNear ?? 0) && (m.climbLooks = 0), m.climbNear = now2 + 12 + roundOf(player);
     else if (over3()) {
-      let tried = m.climbStuck = (m.climbStuck ?? 0) + 1, way = tried % 4 === 1 ? wayRound(player, m, side2) : void 0;
+      let tried = m.climbStuck = (m.climbStuck ?? 0) + 1, way = tried % 4 === 1 ? wayRound(player, m, side2) : void 0, roof2 = tried % 4 === 1 && (!way || Math.abs(way.x * side2.x + way.z * side2.z) > 0.3) ? roofOver(player, m) : void 0;
+      if (roof2 !== void 0) {
+        underRoof(player, m, roof2), keepOn(player, m, { x: -side2.x, z: -side2.z }), drive(player, m, { x: 0, y: 0.05, z: 0 }, !0);
+        return;
+      }
       way ? (m.climbRound = { x: l.x + way.x, z: l.z + way.z, there: !1, until: now2 + ROUND4, over: !0 }, m.climbStuck = 0) : tried === 10 && say2(player, J("why_not.climb_no_room"));
     }
   } else
@@ -21041,8 +21181,18 @@ function hangOn(player, m) {
   return now2 - h.from < 6 + late2 ? (h.y = y, 0) : now2 < h.until ? h.by : now2 < h.until + 4 + late2 || Math.abs(h.y - y) < 0.1 ? 0 : (h.by = clamp((h.y - y) / 4, -0.12, 0.12), h.until = now2 + 4, h.by);
 }
 function leapOff(player) {
-  let m = mind(player), { climbX, climbZ } = m;
-  toBody(player, !0), m.climbRest = system72.currentTick + CLIMB_REST, begin(player, m, { x: 0, y: 0, z: 0 }), drive(player, m, { x: -climbX * CLIMB.leapOut, y: CLIMB.leapUp, z: -climbZ * CLIMB.leapOut }, !0), m.flying = !0, shapeSound(
+  let m = mind(player), { climbX, climbZ, roofed } = m;
+  if (m.roofed = !1, m.climbKeep = void 0, toBody(player, !0), roofed) {
+    let way = lookWay(player);
+    m.climbRest = system72.currentTick + CLIMB_REST, begin(player, m, { x: 0, y: 0, z: 0 }), drive(player, m, { x: way.x * 0.35, y: -0.12, z: way.z * 0.35 }, !0), m.flying = !0, shapeSound(
+      player,
+      9,
+      0
+      /* Body */
+    );
+    return;
+  }
+  m.climbRest = system72.currentTick + CLIMB_REST, begin(player, m, { x: 0, y: 0, z: 0 }), drive(player, m, { x: -climbX * CLIMB.leapOut, y: CLIMB.leapUp, z: -climbZ * CLIMB.leapOut }, !0), m.flying = !0, shapeSound(
     player,
     9,
     0
@@ -22352,7 +22502,7 @@ extraWater.push((player) => {
     { name: T("wheel.water.nearer"), does: T("wheel.water.nearer.does"), icon: I3 + "lead", stay: !0, why: w.far <= NEAREST5 ? T("wheel.water.most") : void 0, run: by2("far", -1, NEAREST5, FARTHEST3) }
   ];
 });
-var SHOOT2 = 3, REEL2 = 1, FOLLOW2 = 0.3, ARRIVE2 = 0.7, HANDS2 = 1.6, SHORTEST = 0.4, LET_OUT = 0.3, GRAVITY = 0.08, AIR_KEEP = 0.99, IDLE = 30, IDLE_KEEP = 0.965, RISES_TO = 0.8, SLOWEST_THROUGH = 0.95, FASTEST_THROUGH = 1.55, MORE_EACH = 0.06, MOST_EVER = 2.1, POWER = 0.085, HOP_SHARE = 0.26, HOP_LEAST = 1.1, HOP_MOST = 6, HOP_ON = 0.62, WATER_GRAVITY = 0.02, WATER_KEEP = 0.85, WATER_FASTEST = 0.8, FASTEST = 3, CLEAR6 = 1, AHEAD4 = [3, 6, 10], RISES = 0.3, LOOKS3 = 11, OVER3 = 12, DEEP2 = 12, DIVE = 7, SHALLOWEST = 3, WIDEST_IN = 30, WIDER_OUT = 1.8, WIDE_OUT = 6, STEEPEST2 = 45, KEEPS = 45, PUMP = 0.015, PUT_SHARE = 0.6, PUT = 0.25, PUT_FAST = 0.35, SLANT_NONE = 0.18, SLANT_FULL = 0.36, HAUL = 0.85, HAUL_UP = 0.08, TURN4 = 4, TURN_FLYING = 3, FLY_KEEP = 0.99, STEER = 0.03, THROW_CLIMB = 35, THROW_TURN = 25, FLY_SLOWEST = 0.22, HOP4 = 0.3, TUG2 = 0.5, REEL_COST = 0.05, LOST = 24, STRAIGHT_UP = 50, BRAKES = 0.94, HIGHER = 0.12, HIGHER_FROM = 8, HIGHER_MOST = 3, Strand = class {
+var SHOOT2 = 3, REEL2 = 1, FOLLOW2 = 0.3, ARRIVE2 = 0.7, HANDS2 = 1.6, SHORTEST = 0.4, LET_OUT = 0.3, GRAVITY = 0.08, AIR_KEEP = 0.99, IDLE = 30, IDLE_KEEP = 0.965, RISES_TO = 0.8, SLOWEST_THROUGH = 0.95, FASTEST_THROUGH = 1.55, MORE_EACH = 0.06, MOST_EVER = 2.1, POWER = 0.085, HOP_SHARE = 0.26, HOP_LEAST = 1.1, HOP_MOST = 6, HOP_ON = 0.62, WATER_GRAVITY = 0.02, WATER_KEEP = 0.85, WATER_FASTEST = 0.8, FASTEST = 3, CLEAR6 = 1, AHEAD4 = [3, 6, 10], RISES = 0.3, LOOKS3 = 11, OVER3 = 12, DEEP2 = 12, DIVE = 7, SHALLOWEST = 3, WIDEST_IN = 30, WIDER_OUT = 1.8, WIDE_OUT = 6, STEEPEST2 = 45, KEEPS = 45, PUMP = 0.015, PUT_SHARE = 0.6, PUT = 0.25, PUT_FAST = 0.35, SLANT_NONE = 0.18, SLANT_FULL = 0.36, HAUL = 0.85, HAUL_UP = 0.08, TURN4 = 4, THROW_CLIMB = 35, THROW_TURN = 25, FLY_SLOWEST = 0.22, HOP4 = 0.3, TUG2 = 0.5, REEL_COST = 0.05, LOST = 24, STRAIGHT_UP = 50, BRAKES = 0.94, HIGHER = 0.12, HIGHER_FROM = 8, HIGHER_MOST = 3, Strand = class {
   constructor(length) {
     this.length = length, this.fresh = !0, this.swings = !1, this.deepest = 0, this.stretch = 1, this.moved = v3(), this.put = v3(), this.age = 0, this.idle = 0, this.hauls = !0, this.clears = !0, this.straight = 0, this.anchorWas = v3(), this.back = !1, this.hops = !1, this.roof = HOP_MOST;
   }
@@ -22613,12 +22763,261 @@ function swung2(hands2, speed, anchorAt, on6, push3, water, floor2, haul, hauls,
   }
   return on6.moved = add(add(v, carried4), on6.put), on6.moved;
 }
+var SWING = {
+  heavy: 0.045,
+  reach: 64,
+  clear: 1.3,
+  round: 11,
+  roundFast: 6,
+  roundMost: 24,
+  roundLeast: 6,
+  dip: 8.5,
+  dipLook: 0.14,
+  dipMost: 13,
+  cruise: 0.92,
+  pump: 0.03,
+  fastest: 2.1,
+  brake: 0.05,
+  ease: 0.28,
+  turn: 8,
+  turnFlying: 4.5,
+  keys: 35,
+  high: 0.5,
+  highLeast: 7,
+  highMost: 20,
+  highLook: 0.16,
+  steep: 44,
+  steepest: 62,
+  next: 0.4,
+  upLeast: 2.2,
+  upGood: 11,
+  upMuch: 20,
+  wall: 14
+}, SWING_SIDES = [0, -9, 9, -18, 18, -28, 28, -39, 39, -51, 51, -64, 64, -78, 78], SWING_UPS = [9, 17, 25, 34, 43, 52, 62, 73], SWING_GAPS = [0, -6, 6, -12, 12, -19, 19, -27, 27, -36, 36, -46, 46], SWING_CLOSE = [...SWING_GAPS, -60, 60, -78, 78], turnBy = (a) => ((a + 180) % 360 + 360) % 360 - 180, wayAt = (yaw) => ({ x: -Math.sin(yaw * RAD), y: 0, z: Math.cos(yaw * RAD) });
+function feelAhead(player, from, way, far, water = !1) {
+  try {
+    let hit2 = blockOn(player.dimension, from, way, far, { includePassableBlocks: !1, includeLiquidBlocks: water });
+    return hit2 ? dist(spotOf(hit2), from) : void 0;
+  } catch {
+    return;
+  }
+}
+function openWay(player, at2, yaw, far, heights) {
+  let way = wayAt(yaw), least = far;
+  for (let high2 of heights)
+    for (let side2 of [-0.36, 0.36]) {
+      let d = feelAhead(player, { x: at2.x + way.z * side2, y: at2.y + high2, z: at2.z - way.x * side2 }, way, least);
+      d !== void 0 && (least = Math.min(least, d));
+    }
+  return least;
+}
+function landsAhead(player, at2, way, from, to2, step4) {
+  let top2 = -1 / 0;
+  for (let k = from; k <= to2 + 1e-6; k += step4) {
+    let over3 = { x: at2.x + way.x * k, y: at2.y + 1.2 + Math.min(4, k * 0.3), z: at2.z + way.z * k }, d = feelAhead(player, over3, { x: 0, y: -1, z: 0 }, 40, !0);
+    d !== void 0 && (top2 = Math.max(top2, over3.y - d));
+  }
+  return top2;
+}
+function swingRow(player, s, row, sides2 = SWING_SIDES) {
+  let shift2 = SWING_SHIFTS[s.shift ?? 0], up4 = row + shift2[1], eye = player.getHeadLocation(), turn4 = player.getRotation(), way = wayAt(turn4.y), m = mind(player), fast = flat(m.u ?? speedOf(player)), want = clamp(5 + 8 * fast, 7, 17) + (player.isOnGround ? 5 : 0), reach = Math.min(SWING.reach, rules.grapple), p = up4 * RAD;
+  for (let aside2 of sides2) {
+    let side2 = aside2 + shift2[0], a = (turn4.y + side2) * RAD, hit2;
+    try {
+      hit2 = blockOn(player.dimension, eye, { x: -Math.sin(a) * Math.cos(p), y: Math.sin(p), z: Math.cos(a) * Math.cos(p) }, reach, { includePassableBlocks: !1, includeLiquidBlocks: !1 });
+    } catch {
+    }
+    if (!hit2)
+      continue;
+    let at2 = spotOf(hit2), rise4 = at2.y - eye.y, dx = at2.x - eye.x, dz = at2.z - eye.z, ahead2 = dx * way.x + dz * way.z, beside5 = dx * way.z - dz * way.x;
+    if (rise4 < SWING.upLeast || ahead2 < -1 || Math.hypot(ahead2, beside5) < 1.5 && rise4 < 4)
+      continue;
+    let off2 = Math.acos(clamp(Math.cos((up4 + turn4.x) * RAD) * Math.cos(side2 * RAD), -1, 1)) / RAD, worth2 = 6 * Math.min(rise4, SWING.upGood) / SWING.upGood - 0.1 * Math.max(0, rise4 - SWING.upMuch) - 0.11 * Math.abs(ahead2 - want) - 0.06 * Math.abs(beside5) - 0.012 * off2;
+    m.swingSide && Math.abs(beside5) > 1.5 && Math.sign(beside5) === m.swingSide && (worth2 -= 0.8), s.had && (worth2 -= Math.min(1.4, 0.05 * (Math.abs(side2 - s.had.side) + Math.abs(up4 - s.had.up)))), (!s.best || worth2 > s.best.worth) && !lavaTo(player, eye, sub(at2, eye), dist(at2, eye)) && (s.best = { side: side2, up: up4, worth: worth2, hold: { start: 0, point: at2, block: { ...hit2.block.location }, face: FACE2[hit2.face], rides: !0 } });
+  }
+}
+var swingsAt = perPlayer(), SWING_SHIFTS = [[0, 0], [4, 4], [-4, -4]];
+function lookForSwing(player) {
+  let s = swingsAt.get(player.id);
+  s || swingsAt.set(player.id, s = { row: 0, at: -100 });
+  for (let k = 0; k < 2; k++)
+    swingRow(player, s, SWING_UPS[s.row++]);
+  s.row >= SWING_UPS.length && (s.known = s.best, s.had = s.best, s.shift = s.best ? s.shift : ((s.shift ?? 0) + 1) % SWING_SHIFTS.length, s.best = void 0, s.row = 0, s.at = system77.currentTick);
+}
+function swingHold(player) {
+  let s = swingsAt.get(player.id);
+  if (s && system77.currentTick - s.at <= 6 && (!s.known || stillThere(player, s.known.hold)))
+    return s.known?.hold;
+  for (let shift2 = 0; shift2 < SWING_SHIFTS.length; shift2++) {
+    let quick2 = { had: s?.had, shift: shift2 };
+    for (let k = 0; k < SWING_UPS.length; k++)
+      swingRow(player, quick2, SWING_UPS[k], SWING_SIDES.filter((_, i) => k % 2 === 0 || i % 2 === 0));
+    if (quick2.best)
+      return quick2.best.hold;
+  }
+}
+function stillThere(player, hold3) {
+  let to2 = sub(hold3.point, player.getHeadLocation());
+  return to2.y > 1.5 && dot(to2, wayAt(player.getRotation().y)) > -2 && !open5(player, hold3.block);
+}
+function swingRoom(player) {
+  let l = whereTo(player, mind(player)), far = clamp(4 + flat(mind(player).u ?? speedOf(player)) * 7, 5, 14), yaw = player.getRotation().y;
+  return SWING_GAPS.some((off2) => Math.abs(off2) <= 27 && openWay(player, l, yaw + off2, far, [0.35, 1.5]) >= far - 0.01);
+}
+function upAhead(player) {
+  let eye = player.getHeadLocation(), turn4 = player.getRotation(), best2;
+  for (let up4 = Math.max(0, -turn4.x); up4 <= 75; up4 += 3) {
+    let p = up4 * RAD, a = turn4.y * RAD, hit2;
+    try {
+      hit2 = blockOn(player.dimension, eye, { x: -Math.sin(a) * Math.cos(p), y: Math.sin(p), z: Math.cos(a) * Math.cos(p) }, 24, { includePassableBlocks: !1, includeLiquidBlocks: !1 });
+    } catch {
+    }
+    if (!hit2 || spotOf(hit2).y > eye.y + SWING.wall)
+      break;
+    best2 = { start: 0, point: spotOf(hit2), block: { ...hit2.block.location }, face: FACE2[hit2.face], straight: !0 };
+  }
+  return best2 && best2.point.y > eye.y + 0.9 && !lavaTo(player, eye, sub(best2.point, eye), dist(best2.point, eye)) ? best2 : void 0;
+}
+function worthGoing(player, hold3) {
+  let l = player.location, to2 = sub(hold3.point, l), level4 = flat(to2);
+  if (to2.y >= 2.5 && (level4 < 32 || to2.y > level4 * 0.14) || hold3.face?.y !== 1 && (standsTall(player, hold3) || level4 < 28 && !player.isOnGround))
+    return !0;
+  if (player.isOnGround && to2.y > -6 && level4 < 64) {
+    for (let k of [0.3, 0.5, 0.7])
+      if (feelAhead(player, { x: l.x + to2.x * k, y: l.y + Math.max(0, to2.y * k) + 1, z: l.z + to2.z * k }, { x: 0, y: -1, z: 0 }, 5) === void 0)
+        return !0;
+  }
+  return !1;
+}
+function standsTall(player, hold3) {
+  let b = hold3.block;
+  if (!b)
+    return !1;
+  for (let k = 1; k <= 2; k++) {
+    let over3;
+    try {
+      over3 = player.dimension.getBlock({ x: b.x, y: b.y + k, z: b.z });
+    } catch {
+    }
+    if (!over3 || over3.isAir || over3.isLiquid)
+      return !1;
+  }
+  return !0;
+}
+function beginRide(player, m, hold3, now2, l) {
+  let yaw = player.getRotation().y, fast = flat(now2), r = hold3.ride = { yaw: fast > 0.2 ? Math.atan2(-now2.x, now2.z) / RAD : yaw, fast, rise: now2.y, gap: 0, ticks: 0, lifts: !1 }, way = wayAt(r.yaw), at2 = sub(hold3.point, l), beside5 = at2.x * way.z - at2.z * way.x;
+  m.swingSide = Math.abs(beside5) > 1.5 ? Math.sign(beside5) : 0;
+  let ground2 = landsAhead(player, l, way, 0, 14, 3.5);
+  return l.y - ground2 - SWING.clear < 2.6 ? liftRide(player, r, l, ground2 + SWING.clear + clamp((at2.y - HANDS2) * 0.45, 3.2, 8)) : arcRide(player, r, hold3, l), r;
+}
+function liftRide(player, r, l, high2) {
+  r.lifts = !0, r.ticks = 0;
+  let over3 = feelAhead(player, { x: l.x, y: l.y + 1.62, z: l.z }, { x: 0, y: 1, z: 0 }, 7);
+  r.to = over3 === void 0 ? high2 : Math.min(high2, l.y + over3 - 0.4);
+}
+function arcRide(player, r, hold3, l) {
+  let down = player.getRotation().x, ground2 = landsAhead(player, l, wayAt(r.yaw), 0, 20, 4), deep = clamp(SWING.dip + clamp(down * SWING.dipLook, -3, 8), 2.5, SWING.dipMost), over3 = ground2 === -1 / 0 ? SWING.highMost : l.y - ground2, high2 = ground2 === -1 / 0 ? SWING.highMost : clamp(SWING.high * (hold3.point.y - ground2), SWING.highLeast, SWING.highMost);
+  Object.assign(r, {
+    lifts: !1,
+    ticks: 0,
+    caught: !1,
+    past: !1,
+    taut: 0,
+    bend: 0,
+    low: l.y - clamp(Math.min(l.y - ground2 - SWING.clear, deep), 0.6, SWING.dipMost),
+    goal: Math.max(ground2 + 5.5, Math.min(l.y + clamp((high2 - over3) * 0.5, -2.5, 5), hold3.point.y + 4)) + clamp(-down, -30, 50) * SWING.highLook
+  });
+}
+function steerRide(player, r, l, left2, most4, minds3) {
+  let want = player.getRotation().y - clamp(left2, -1, 1) * SWING.keys;
+  if (Math.abs(turnBy(want - r.yaw)) > 110)
+    return;
+  let aside2 = 0;
+  if (minds3 && r.fast > 0.2) {
+    let far = clamp(r.fast * 13, 6, 20), heights = [0.35, 1.6 + clamp(r.rise * 5, -1, 3)], free5 = openWay(player, l, want, far, heights);
+    if (free5 >= far - 0.01)
+      r.gap = 0;
+    else {
+      let best2 = -9, at2 = 0;
+      for (let off2 of free5 < 2.5 ? SWING_CLOSE : SWING_GAPS) {
+        let worth2 = (off2 === 0 ? free5 : openWay(player, l, want + off2, far, heights)) / far - Math.abs(off2) / 80 - Math.abs(off2 - r.gap) / 220;
+        worth2 > best2 && (best2 = worth2, at2 = off2);
+      }
+      r.gap = at2, want += at2;
+    }
+    if (Math.abs(turnBy(want - r.yaw)) < 30) {
+      let look9 = clamp(r.fast * 9, 5, 15), right = openWay(player, l, r.yaw + 17, look9, [1]), left22 = openWay(player, l, r.yaw - 17, look9, [1]), near5 = 1 - Math.min(left22, right) / look9;
+      near5 > 0 && Math.abs(left22 - right) > 0.4 && (aside2 = Math.sign(right - left22) * Math.min(3.5, near5 * 6));
+    }
+  }
+  r.yaw = turnBy(r.yaw + clamp(turnBy(want - r.yaw) * SWING.ease, -most4, most4) + aside2);
+}
+var rideSpeed = (r) => ({ x: -Math.sin(r.yaw * RAD) * r.fast, y: r.rise, z: Math.cos(r.yaw * RAD) * r.fast });
+function ride(player, m, hold3, now2) {
+  let l = whereTo(player, m), r = hold3.ride ?? beginRide(player, m, hold3, now2, l), keys = steering(player);
+  if (r.atWall = !1, m.bumped && r.ticks > 1) {
+    let way = wayAt(r.yaw);
+    r.fast = Math.min(r.fast, Math.max(0, now2.x * way.x + now2.z * way.z)), r.atWall = Math.abs(turnBy(player.getRotation().y - r.yaw)) < 50 && openWay(player, l, player.getRotation().y, 1.2, [0.35, 1.5]) < 0.8;
+  }
+  r.rise > 0.15 && now2.y < 0.02 && r.ticks > 2 && feelAhead(player, { x: l.x, y: l.y + 1.6, z: l.z }, { x: 0, y: 1, z: 0 }, 0.5) !== void 0 && (r.rise = 0);
+  let forward = keys.forward > 0.1, back2 = keys.forward < -0.1;
+  if (steerRide(player, r, l, keys.left, SWING.turn, !0), r.ticks++, r.lifts) {
+    let need = r.to - l.y;
+    (r.rise > 0 ? r.rise * r.rise / (2 * GRAVITY) : 0) < need && r.ticks < 14 && (r.rise = Math.min(1.05, r.rise + 0.21)), r.rise -= GRAVITY, r.fast = Math.min(Math.max(r.fast, 0.72), r.fast + 0.07), r.ticks > 3 && r.rise < 0.02 && arcRide(player, r, hold3, l);
+  } else player.isOnGround && r.ticks > 2 + roundOf(player) ? hold3.point.y - l.y > 3.5 && !back2 ? (r.rise = Math.max(r.rise, 0.1), liftRide(player, r, l, l.y + clamp((hold3.point.y - l.y) * 0.4, 2.2, 5))) : r.done = !0 : arcTick(player, r, hold3, l, forward, back2);
+  return rideSpeed(r);
+}
+function arcTick(player, r, hold3, l, forward, back2) {
+  let way = wayAt(r.yaw);
+  leaves(player) && (r.low -= 0.3, r.goal -= 0.3), r.low = Math.max(r.low, landsAhead(player, l, way, 2, clamp(r.fast * 9, 5, 16), 3) + SWING.clear);
+  let had2 = Math.max(0.01, Math.hypot(r.fast, r.rise)), angle = Math.atan2(r.rise, r.fast), down = angle < 0, speed = had2 - (GRAVITY + (down ? SWING.heavy : 0)) * Math.sin(angle);
+  if (back2)
+    speed = Math.max(0.05, speed - SWING.brake);
+  else if (forward) {
+    let want = Math.sqrt(Math.max(0.2, SWING.cruise * SWING.cruise + 2 * GRAVITY * (r.goal - l.y)));
+    speed < want && (speed = Math.min(want, speed + SWING.pump));
+  }
+  speed = Math.min(speed, SWING.fastest);
+  let round = clamp(SWING.round + SWING.roundFast * speed, 8, SWING.roundMost), left2 = l.y - r.low, falls = -(GRAVITY + SWING.heavy) * Math.cos(angle) / (speed * speed);
+  if (!r.past && down) {
+    let need = left2 > 0 ? left2 / Math.max(1e-4, 1 - Math.cos(angle)) : 0;
+    need <= round * 1.3 || r.caught ? (r.caught = !0, r.taut = Math.min(1, r.taut + 0.34), r.bend = r.taut / clamp(need, SWING.roundLeast, round * 1.3)) : r.bend += (falls - r.bend) * 0.6;
+  } else !r.past && !r.caught && left2 > 1.2 ? r.bend += (falls - r.bend) * 0.6 : (r.past = !0, r.bend = Math.max(r.bend > 0 ? r.bend : 1 / round, 0.8 / round));
+  let at2 = sub(hold3.point, l), ahead2 = at2.x * way.x + at2.z * way.z, above2 = at2.y - HANDS2, turns3 = Math.atan2(-ahead2, above2) + speed / Math.max(3, Math.hypot(ahead2, above2)), under32 = !forward && ahead2 < 2 && above2 > 1;
+  under32 && angle < turns3 ? angle += Math.min(turns3 - angle, (turns3 - angle) * 0.4 + 0.02) : angle = clamp(angle + r.bend * speed, -70 * RAD, SWING.steepest * RAD), r.fast = speed * Math.cos(angle), r.rise = speed * Math.sin(angle);
+  let behind22 = ahead2 < -(at2.y - HANDS2) * 2.6 - 5;
+  if (forward) {
+    let top2 = l.y + (r.rise > 0 ? r.rise * r.rise / (2 * GRAVITY) * 0.9 : 0);
+    r.done = r.done || r.past && r.rise > 0.1 && (top2 >= r.goal || angle > SWING.steep * RAD) || behind22;
+  } else
+    r.hangs = r.hangs || behind22 || under32 && turns3 - angle < 0.07 || r.past && (speed < 0.45 || angle > 56 * RAD) || speed < 0.15;
+}
+function flyRide(player, m, v, chain) {
+  let r = m.flies ??= { gap: 0 };
+  r.fast = flat(v), r.rise = v.y, r.yaw = r.fast > 0.05 ? Math.atan2(-v.x, v.z) / RAD : player.getRotation().y;
+  let keys = steering(player);
+  return steerRide(player, r, whereTo(player, m), keys.left, SWING.turnFlying, chain), r.fast *= keys.forward < -0.1 ? 0.95 : 0.992, r.rise = (r.rise - GRAVITY) * 0.985, rideSpeed(r);
+}
 function tickHold(player, m, hold3, now2, strong) {
   if (system77.currentTick - hold3.start < Math.max(1, SHOOT2 - ench(player, "quick_charge")))
     return { did: "waiting", costs: !1 };
   let at2 = anchor(hold3), l = whereTo(player, m), hands2 = { x: l.x, y: l.y + HANDS2, z: l.z };
   if (!at2 || hold3.block && open5(player, hold3.block) || dist(at2, hands2) > rules.grapple + LOST)
     return { did: "gone", costs: !1 };
+  if (hold3.rides) {
+    if (player.isOnGround && leaves(player) && !player.isInWater)
+      return hold3.ride = void 0, m.u = void 0, { did: "walking", costs: !1 };
+    if (!player.isInWater && !(jumping(player) && strong) && !hold3.ride?.hangs) {
+      let goes = ride(player, m, hold3, now2);
+      return drive(player, m, player.isOnGround && goes.y < 0.1 ? { ...goes, y: 0.1 } : goes, !0), { did: "moving", costs: !1 };
+    }
+    hold3.rides = !1, hold3.rode = !0, now2 = hold3.ride ? rideSpeed(hold3.ride) : now2, hold3.strand = new Strand(Math.min(dist(hands2, at2), rules.grapple + 2)), Object.assign(hold3.strand, { straight: 1, anchorWas: at2, roof: headroom(player), hauls: !1 });
+  }
+  if (hold3.rode && steering(player).forward > 0.1 && !player.isInWater && !(jumping(player) && strong) && !leaves(player) && dot({ x: now2.x, y: 0, z: now2.z }, wayAt(player.getRotation().y)) > -0.08) {
+    hold3.rides = !0, hold3.ride = void 0;
+    let goes = ride(player, m, hold3, now2);
+    return drive(player, m, player.isOnGround && goes.y < 0.1 ? { ...goes, y: 0.1 } : goes, !0), { did: "moving", costs: !1 };
+  }
   let keys = wish(player), pushing = flat(keys) > 0.05, on6 = hold3.strand;
   on6 || (on6 = hold3.strand = new Strand(Math.min(dist(hands2, at2), rules.grapple + 2)), on6.straight = 1, on6.anchorWas = at2, on6.roof = headroom(player));
   let push3 = pushing ? keys : on6.back ? v3() : lookWay(player), before2 = on6.anchorWas;
@@ -22664,10 +23063,7 @@ var inLava2 = (player) => {
   }
 };
 function flyOn(player, m, now2) {
-  if (player.isOnGround || player.isInWater || player.isGliding || flies4(player) || player.isClimbing || flat(now2) < FLY_SLOWEST || inLava2(player) || player.getEffect("levitation") || player.getEffect("slow_falling"))
-    return !1;
-  let push3 = wish(player), before2 = flat(now2) * FLY_KEEP, t = turned3(now2, push3, TURN_FLYING), x = t.x * FLY_KEEP + push3.x * STEER, z = t.z * FLY_KEEP + push3.z * STEER, after3 = Math.hypot(x, z);
-  return after3 > before2 && (x *= before2 / after3, z *= before2 / after3), drive(player, m, { x, y: (now2.y - GRAVITY) * 0.98, z }, !0), !0;
+  return player.isOnGround || player.isInWater || player.isGliding || flies4(player) || player.isClimbing || flat(now2) < FLY_SLOWEST || inLava2(player) || player.getEffect("levitation") || player.getEffect("slow_falling") ? !1 : (drive(player, m, flyRide(player, m, now2, m.chain !== void 0), !0), !0);
 }
 function blockAim(player, reach = rules.grapple) {
   try {
@@ -22828,143 +23224,25 @@ function sees3(player, from, to2) {
     return !0;
   }
 }
-var SIDES9 = 6, UPS = 8, STEP4 = 5, TRIES2 = 10, GOOD = 0.5, POOR = 0.12, SPOT_REACH = 35, SPOT_ROOM = 4.5, SWING_SLANT = 0.34, SWINGY = 0.15, SWINGY_MOST = 12;
-function row(player, up4, out2) {
-  let eye = player.getHeadLocation(), { x: pitch, y: yaw } = player.getRotation(), lowest2 = clamp(-pitch - 10, 3, 45), reach = Math.min(SPOT_REACH, rules.grapple), under7 = ground(player, eye, 60), least = under7 === -1 / 0 ? -1 / 0 : under7 + SPOT_ROOM, p = -Math.min(80, lowest2 + up4 * STEP4) * RAD;
-  for (let side2 = -SIDES9; side2 <= SIDES9; side2++) {
-    let a = (yaw + side2 * STEP4) * RAD, way = { x: -Math.sin(a) * Math.cos(p), y: -Math.sin(p), z: Math.cos(a) * Math.cos(p) };
-    try {
-      let wet4 = blockOn(player.dimension, eye, way, reach, { includePassableBlocks: !1, includeLiquidBlocks: !0 }), hit2 = wet4 && /lava$/.test(wet4.block.typeId) ? void 0 : wet4 && /water$/.test(wet4.block.typeId) ? blockOn(player.dimension, eye, way, reach, { includePassableBlocks: !1, includeLiquidBlocks: !1 }) : wet4;
-      if (!hit2)
-        continue;
-      let at2 = spotOf(hit2), rise4 = at2.y - eye.y, ahead2 = Math.hypot(at2.x - eye.x, at2.z - eye.z), far = Math.hypot(rise4, ahead2);
-      if (rise4 < 0.3 || ahead2 < 3 || rise4 < far * 0.05 || at2.y < least)
-        continue;
-      let slant = rise4 / Math.max(0.1, far);
-      out2.push({
-        hold: { start: system77.currentTick, point: at2, block: { ...hit2.block.location }, face: FACE2[hit2.face] },
-        likely: Math.min(rise4, 16) * 0.4 + Math.min(slant, 0.6) * 12 - Math.abs(slant - 0.6) * 4 - Math.max(0, ahead2 - 20) * 0.2 - Math.abs(side2) * 0.5
-      });
-    } catch {
-    }
-  }
-}
-function likeliest(found2, most4) {
-  let out2 = [];
-  for (let f of found2.sort((a, b) => b.likely - a.likely))
-    out2.length < most4 && out2.every((o) => dist(o.point, f.hold.point) ** 2 >= 6) && out2.push(f.hold);
-  return out2;
-}
-function swingFrom(player, at2, seen3, roof2 = HOP_MOST) {
-  let from = whereTo(player, mind(player)), start3 = { ...from, y: from.y + HANDS2 }, hands2 = start3, v = mind(player).u ?? speedOf(player), trial = new Strand(dist(hands2, at2));
-  trial.straight = 1, trial.roof = roof2;
-  let haul = HAUL * faster(player), ahead2 = lookWay(player), fastestUp = 0, lowest2 = hands2.y, ahead_ = -1 / 0, t = 0;
-  for (; t < 60; ) {
-    if (trial.hauls = trial.hauls && at2.y - hands2.y < dist(hands2, at2) * SLANT_FULL, ahead_ = t % 6 === 0 ? coming3(player, hands2, v, at2.y) : ahead_ + RISES, v = swung2(hands2, v, at2, trial, ahead2, !1, Math.max(floorOf2(player, hands2, v, seen3, at2.y), ahead_), haul, trial.hauls, v3()), hands2 = add(hands2, v), lowest2 = Math.min(lowest2, hands2.y), ++t % 2 === 0 && bumps(player, hands2))
-      return -1;
-    if (fastestUp = Math.max(fastestUp, v.y), fastestUp > 0.15 && v.y < fastestUp * 0.9 && dot(sub(hands2, at2), ahead2) > 0)
-      break;
-  }
-  let dip = start3.y - lowest2, swing2 = SWINGY * Math.min(SWINGY_MOST, dip + Math.min(hands2.y - lowest2, dip + 3)), gone3 = dot(sub(hands2, start3), ahead2), fast = dot(v, ahead2), flies5 = Math.floor(Math.max(0, v.y) / GRAVITY) + (hands2.y > start3.y - 1 ? 4 : 0);
-  for (let k = 1; k <= flies5; k++)
-    if (v = { x: v.x * FLY_KEEP, y: (v.y - GRAVITY) * 0.98, z: v.z * FLY_KEEP }, hands2 = add(hands2, v), k % 2 === 0 && bumps(player, hands2))
-      return (gone3 + fast * k) / (t + k + 20) + swing2 * 0.5;
-  return (gone3 + fast * flies5) / (t + flies5 + 5) + swing2;
-}
-function bumps(player, hands2) {
-  for (let [x, y, z] of [[0, 0.1, 0], [0, -0.7, 0], [0, -1.5, 0], [0.28, -0.7, 0.28], [-0.28, -0.7, -0.28], [0.28, -0.7, -0.28], [-0.28, -0.7, 0.28]])
-    if (!open5(player, { x: hands2.x + x, y: hands2.y + y, z: hands2.z + z }))
-      return !0;
-  return !1;
-}
-var BIG = 0.45;
-function bigOnes(player, out2) {
-  let eye = player.getHeadLocation(), way = lookWay(player), reach = Math.min(SPOT_REACH, rules.grapple), near5;
-  try {
-    near5 = player.dimension.getEntities({ location: add(eye, mul(way, reach / 2)), maxDistance: reach / 2 + 3, excludeTypes: notCreatures });
-  } catch {
-    return;
-  }
-  for (let e of near5) {
-    if (e.id === player.id || !holdable(e) || halfWidth(e) < BIG)
-      continue;
-    let at2 = center(e), to2 = sub(at2, eye), ahead2 = flat(to2), far = len(to2);
-    ahead2 < 3 || far > reach || to2.y < far * SWING_SLANT || (to2.x * way.x + to2.z * way.z) / ahead2 < 0.86 || !sees3(player, eye, at2) || out2.push({ hold: { start: system77.currentTick, point: at2, mob: e }, likely: Math.min(to2.y, 16) * 0.4 + 5 - Math.max(0, ahead2 - 20) * 0.2 });
-  }
-}
-var searches = perPlayer(), fresh4 = () => ({ up: 0, found: [], tries: [], scores: [], seen: /* @__PURE__ */ new Map(), best: [], at: -100, from: v3(), turn: { x: 0, y: 0 } }), GOOD_FOR = 30, BETTER = 1.2, OFF_FROM = 12, OFF_TO = 60, OFF_LEAST = 0.45, OFF_STEEP = 35;
-function closeness(player, at2) {
-  let look9 = player.getViewDirection(), to2 = sub(at2, player.getHeadLocation()), off2 = Math.acos(clamp(dot(to2, look9) / Math.max(0.01, len(to2)), -1, 1)) / RAD;
-  return off2 > OFF_STEEP && player.getRotation().x < -STRAIGHT_UP ? 0 : 1 - (1 - OFF_LEAST) * clamp((off2 - OFF_FROM) / (OFF_TO - OFF_FROM), 0, 1);
-}
-function stillGood(player, hold3) {
-  if (hold3.mob ? !holdable(hold3.mob) : !hold3.block || open5(player, hold3.block))
-    return !1;
-  let eye = player.getHeadLocation(), at2 = hold3.mob ? center(hold3.mob) : hold3.point, to2 = sub(at2, eye), far = len(to2);
-  return far <= Math.min(SPOT_REACH, rules.grapple) + 2 && dot(to2, lookWay(player)) > PASSED && to2.y > Math.max(0.3, far * 0.05) && closeness(player, at2) > 0 && sees3(player, eye, at2);
-}
-var PASSED = 2.5, FEW2 = 4, ROWS_AIR = 3, TRIES_AIR = 4;
-function lookForSpot(player) {
-  let s = searches.get(player.id);
-  s || searches.set(player.id, s = fresh4());
-  let now2 = system77.currentTick, air = !player.isOnGround;
-  if (s.up === 0 && s.tries.length === 0 && s.scores.length === 0) {
-    let l = player.location, turn4 = player.getRotation();
-    if (now2 - s.at < (s.best.length > 0 ? GOOD_FOR : 10) && dist(l, s.from) < 0.3 && Math.abs(turn4.x - s.turn.x) + Math.abs(turn4.y - s.turn.y) < 2 && s.best.every(([hold3]) => hold3.mob || hold3.block && !open5(player, hold3.block)))
-      return;
-    s.from = { ...l }, s.turn = { x: turn4.x, y: turn4.y }, bigOnes(player, s.found);
-  }
-  if (s.up <= UPS) {
-    for (let k = air ? ROWS_AIR : 1; k > 0 && s.up <= UPS; k--)
-      row(player, s.up++, s.found);
-    if (s.up > UPS) {
-      s.tries = likeliest(s.found, TRIES2);
-      let had2 = s.best[0]?.[0];
-      had2 && !had2.mob && !s.tries.some((t) => dist(t.point, had2.point) < 2) && stillGood(player, had2) && s.tries.push(had2);
-    }
-    return;
-  }
-  if (s.tries.length > 0) {
-    let roof2 = headroom(player);
-    for (let hold3 of s.tries.splice(0, air ? TRIES_AIR : 2))
-      s.scores.push([hold3, swingFrom(player, hold3.point, s.seen, roof2) * closeness(player, hold3.point)]);
-    if (s.tries.length > 0)
-      return;
-  }
-  let good2 = s.scores.filter(([, takes3]) => takes3 > 0).sort((a, b) => b[1] - a[1]), was = s.best[0]?.[0], same3 = was && good2.findIndex(([hold3]) => was.mob ? hold3.mob === was.mob : !hold3.mob && dist(hold3.point, was.point) < 2);
-  if (was && same3 !== void 0 && same3 >= 0 && good2[0][1] < good2[same3][1] * BETTER) {
-    let [[hold3, takes3]] = good2.splice(same3, 1);
-    good2.unshift([was.mob ? hold3 : was, takes3]);
-  }
-  Object.assign(s, { up: 0, found: [], tries: [], scores: [], seen: /* @__PURE__ */ new Map(), best: good2.slice(0, FEW2), at: now2 });
-}
-function choose2(player, mobs = !0, quick2 = !1) {
+var SWING_SLANT = 0.34;
+function choose2(player, mobs = !0) {
   let start3 = system77.currentTick, far = blockAim(player), eye = player.getHeadLocation(), mob = mobs ? mobAim(player, far?.point, !1, !far) : void 0;
   if (mob) {
     let at2 = center(mob);
     return { start: start3, point: at2, mob, straight: at2.y - eye.y < dist(at2, eye) * SWING_SLANT };
   }
-  let rise4 = far ? (far.point.y - eye.y) / Math.max(0.1, dist(far.point, eye)) : 0;
   if (far && (player.getRotation().x < -STRAIGHT_UP || jumping(player) && !player.isOnGround || player.isInWater))
     return { ...far, start: start3, straight: !0 };
-  if (far && rise4 >= SWING_SLANT)
-    return { ...far, start: start3 };
-  let s = searches.get(player.id), known10 = s !== void 0 && start3 - s.at < GOOD_FOR + 15, [best2, takes3] = (known10 ? s.best.find(([hold3]) => stillGood(player, hold3)) : void 0) ?? [void 0, 0];
-  if (!best2 && quick2 && !(known10 && player.isOnGround)) {
-    let found2 = [];
-    for (let up4 = 0; up4 <= UPS; up4++)
-      row(player, up4, found2);
-    let seen3 = /* @__PURE__ */ new Map(), roof2 = headroom(player);
-    for (let hold3 of likeliest(found2, 4)) {
-      let t = swingFrom(player, hold3.point, seen3, roof2) * closeness(player, hold3.point);
-      t > takes3 && (takes3 = t, best2 = hold3);
-    }
+  if (!player.isInWater) {
+    let hold3 = swingRoom(player) ? swingHold(player) : upAhead(player);
+    if (hold3)
+      return { ...hold3, start: start3 };
   }
-  return best2 && takes3 > (far ? far.face?.y === 1 ? POOR : GOOD : 0) ? { ...best2, point: best2.mob ? center(best2.mob) : best2.point, start: start3 } : far && { ...far, start: start3, straight: !0 };
+  return far && worthGoing(player, far) ? { ...far, start: start3, straight: !0 } : void 0;
 }
 function letGo2(player) {
   let m = mind(player);
-  m.hold && (!player.isOnGround && m.form === 10 && (thrown4(player, m), m.flying = !0), m.hold = void 0);
+  m.hold && (!player.isOnGround && m.form === 10 && (m.rode = m.hold.rides === !0 && m.hold.ride !== void 0, m.rode ? m.u = rideSpeed(m.hold.ride) : thrown4(player, m), m.flying = !0), m.hold = void 0);
 }
 function holdNothing(player) {
   mind(player).hold = void 0, offYou(player);

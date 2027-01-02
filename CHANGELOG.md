@@ -1,3 +1,19 @@
+# Nanotech Body 1.34.0 for Bedrock
+
+Swing straight through a city or a valley, and climb along ceilings.
+
+**The grapple arm: you travel where you look**
+- **You don't have to look at a wall.** Look down the street or along the valley and hold use with nothing in your hand (on a touch screen: tap its button). The strand finds itself a hold, a wall beside you, a cliff, a tree, and you swing straight on, whichever side it's on.
+- **Keep walking forward and it goes on and on.** At the top of a swing it lets go by itself, and the next strand takes over. Look up to go higher, down to go lower and faster. Let go and you fly on with your speed.
+- **Without walking you hang there** and swing to and fro. Walk forward, and on you go.
+- **The aim is much smoother,** and it finds narrow towers and single trees, too.
+- **Nothing to hold on to? It doesn't pull you.** The arm comes back in, and you stay where you are. Keep the button down and run on: it takes the first hold that comes.
+- **You want one exact spot?** Look steeply up at it, or hold jump in the air: it pulls you straight there.
+
+**The wall climber: ceilings, too**
+- **Keep pushing one way and you go round every corner:** up the wall, along under the ceiling, down a beam and up its other side, out under an overhang, up its edge and onto the roof.
+- **Jump at a ceiling while you look up at it** and you hold on to it. Let go of the stick or the keys and you hang there.
+
 # Nanotech Body 1.33.9 for Bedrock
 
 What you turn into moves more like the real thing.

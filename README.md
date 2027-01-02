@@ -2,7 +2,7 @@
 
 **Download:** the `.mcaddon` under [Releases](https://github.com/ahadad2025/nanotech-body/releases/latest), or on [CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/nanotech-body). The Java version is in the branches [`main`](https://github.com/ahadad2025/nanotech-body) (Minecraft 26.4) and [`mc26.3`](https://github.com/ahadad2025/nanotech-body/tree/mc26.3).
 
-**What's in this branch:** the add-on's own files, version 1.33.9. `behavior_pack` is what it does (the script is `behavior_pack/scripts/main.js`), `resource_pack` is how it looks and sounds. To pack them yourself, zip the two folders and name the zip `.mcaddon`.
+**What's in this branch:** the add-on's own files, version 1.34.0. `behavior_pack` is what it does (the script is `behavior_pack/scripts/main.js`), `resource_pack` is how it looks and sounds. To pack them yourself, zip the two folders and name the zip `.mcaddon`.
 
 **Your body becomes a cloud of tiny cubes, one for every pixel of your skin, and they reshape into whatever you need.**
 
@@ -35,11 +35,11 @@ This is the Bedrock version of [Nanotech Body for Java](https://www.curseforge.c
 
 ## The powers
 **Getting around**
-- **Grapple arm:** look where you want to go and press. It picks a good hold, up to 160 blocks away, and swings you there. Jump pulls you in, crouch lets out more
+- **Grapple arm:** look where you want to go and hold use. The strand finds itself a hold, a wall beside you, a cliff, a tree, and you swing straight on through the valley or down the street. Keep walking forward, and one swing follows the next. Jump pulls you in, crouch lets you down
 - **Thrusters:** fly where you look, sprint to go faster, or let them cruise by themselves
 - **Glider:** wings of cubes. With an elytra inside you, they fly like one
 - **Ball:** roll, bounce, and build up speed
-- **Wall climber:** up, down and sideways, round corners and ledges too
+- **Wall climber:** up, down and sideways, round corners and ledges, and along ceilings
 - **Bridge, boat, building platform and scout swarm**
 - **Over and through:** walk up blocks without jumping, pour up ledges two blocks high, and stream through bars, fences, leaves and gaps
 - **Step back:** be where you were four seconds ago. For this one you have to beat the Echo in the End
