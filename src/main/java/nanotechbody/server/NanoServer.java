@@ -1055,6 +1055,8 @@ public final class NanoServer {
 			double length = toward.length();
 			if (!(length < 1.0) && !(length > GrappleRules.range() + 2.0)) {
 				BlockHitResult hit = null;
+				// (1.34.0) flying past it fast, you see it from a little further on than the world thinks you are
+				final double near = 1.5 + Math.min(2.5, player.getKnownMovement().length() * 1.5);
 
 				for (int k = 0; k <= 4 && hit == null; k++) {
 					Vec3 from = eye.subtract(player.getKnownMovement().scale(k));
@@ -1069,7 +1071,7 @@ public final class NanoServer {
 								CollisionContext.empty()
 							)
 						);
-					if (seen.getType() == Type.BLOCK && seen.getLocation().distanceTo(point) <= 1.5) {
+					if (seen.getType() == Type.BLOCK && seen.getLocation().distanceTo(point) <= near) {
 						hit = seen;
 					}
 				}
@@ -1126,8 +1128,9 @@ public final class NanoServer {
 	/** Reeled in all the way up against a wall: the wall climber takes hold (if it's on); anywhere else you're just you again. */
 	private static NanoState arrive(final ServerPlayer player, final NanoState state) {
 		final GrappleHold hold = state.grapple().orElse(null);
-		if (hold != null && GrappleRules.wall(player.level(), hold) && state.feature(NanoFeatures.CLIMB) && ClimbRules.canHold(player)
-			&& ClimbRules.wall(player) != null) {
+		if (hold != null && state.feature(NanoFeatures.CLIMB) && ClimbRules.canHold(player)
+			&& (GrappleRules.wall(player.level(), hold) && ClimbRules.wall(player) != null
+				|| hold.face() == net.minecraft.core.Direction.DOWN && !Double.isNaN(ClimbRules.roof(player)))) {
 			final Counters counters = counters(player);
 			counters.noWallTicks = 0;
 			counters.groundTicks = 0;
@@ -1958,7 +1961,7 @@ public final class NanoServer {
 					}
 				} else if (form == NanoForm.CLIMB) {
 					ClimbRules.Wall wall = ClimbRules.wall(player);
-					counters.noWallTicks = wall == null ? counters.noWallTicks + 1 : 0;
+					counters.noWallTicks = wall == null && !ClimbRules.holds(player) ? counters.noWallTicks + 1 : 0;
 					counters.groundTicks = player.onGround() && !input.forward() ? counters.groundTicks + 1 : 0;
 					if (wall != null && input.forward() && !ClimbRules.wallAtChest(player, wall) && !ClimbRules.wallAbove(player, wall)) {
 						counters.climbedOn = player.tickCount;
@@ -1969,7 +1972,7 @@ public final class NanoServer {
 						&& !input.shift()
 						&& (counters.noWallTicks <= 3 || ClimbRules.near(player))
 						&& counters.groundTicks <= 8) {
-						if (!input.forward() || player.level().noCollision(player, player.getBoundingBox().move(0.0, 0.25, 0.0))) {
+						if (!input.forward() || ClimbRules.roofed(player) || player.level().noCollision(player, player.getBoundingBox().move(0.0, 0.25, 0.0))) {
 							counters.climbStuck = 0;
 						} else if (++counters.climbStuck == 10) {
 							whyNot(player, "why_not.climb_no_room", "No room to climb up here");
@@ -2002,6 +2005,11 @@ public final class NanoServer {
 							&& ClimbRules.tallWall(player, wall)
 							&& ClimbRules.beyondFlow(player, wall)
 							&& !ClimbRules.wayIn(player, wall);
+					}
+					// (1.34.0) a jump at a ceiling you're looking up at
+					if (form == NanoForm.HUMAN && state.feature(64L) && (counters.gestures & 128) != 0 && ClimbRules.reachesUp(player, input)) {
+						pushing = true;
+						counters.climbPush = 2;
 					}
 
 					counters.climbPush = pushing ? counters.climbPush + 1 : 0;

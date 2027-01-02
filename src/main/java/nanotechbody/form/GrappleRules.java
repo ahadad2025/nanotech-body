@@ -166,12 +166,8 @@ public final class GrappleRules {
 	public static final double HAUL = 0.85;
 	private static final double HAUL_UP = 0.08;
 	public static final double STRAIGHT_UP = 50.0;
-	/** The movement keys turn you, swinging and flying on, by this much a tick at most (degrees): you go where you look. */
+	/** The movement keys turn you, swinging, by this much a tick at most (degrees): you go where you look. */
 	private static final double TURN = 4.0;
-	private static final double TURN_FLYING = 3.0;
-	/** Let go of in the air, you fly on with your speed: the share of it the air leaves you each tick, and how hard you brake. */
-	private static final double FLY_KEEP = 0.99;
-	private static final double STEER = 0.03;
 	/**
 	 * Letting go on the way up with the forward key held, the arm throws you on, not up: a climb steeper than this is turned down
 	 * by this much at most (degrees; you're just as fast). So letting go a bit late still gets you along.
@@ -212,6 +208,10 @@ public final class GrappleRules {
 		boolean hops;
 		double roof = 6.0;
 		boolean pulls;
+		/** (1.34.0) You're swinging along, the way you look (see SwingRules). */
+		boolean rides;
+		/** (1.34.0) It began as a swing the way you look (so the forward key can take that up again). */
+		boolean rode;
 		/** Minds the ground (see CLEAR), till you let out more yourself. */
 		boolean clears = true;
 		/** How far you swing straight on, the way you're going (1), instead of round the spot (0): it takes the keys to steer. */
@@ -239,6 +239,9 @@ public final class GrappleRules {
 	public static double strand;
 	public static long strandStart = Long.MIN_VALUE;
 	public static boolean pullsNext;
+	/** (1.34.0) The strand that's just gone out is for swinging along, the way you look (see SwingRules); or it was, and you're flying on from it. */
+	public static boolean ridesNext;
+	private static boolean rode;
 	/** Where the strand hung from a tick ago (a mob moves about). */
 	private static Vec3 anchorWas = Vec3.ZERO;
 	/** (1.32.0, your own game) You've let go in the air, and you're flying on with the speed the swing gave you. */
@@ -274,6 +277,21 @@ public final class GrappleRules {
 
 	public static boolean pulling(final GrappleHold hold) {
 		return strandStart == hold.start() && on.pulls && strong;
+	}
+
+	/** (1.34.0, your own game) Are you swinging along on this hold, the way you look? */
+	public static boolean riding(final GrappleHold hold) {
+		return strandStart == hold.start() && on.rides;
+	}
+
+	/** (1.34.0, your own game) Are you swinging along on whatever you're on, and haven't let go of it? */
+	static boolean rides() {
+		return on.rides && swinging;
+	}
+
+	/** (1.34.0) Pulled all the way up onto the top of what it grabbed (over a ledge, onto a roof)? */
+	public static boolean onTop(final Player player, final GrappleHold hold) {
+		return !hold.onMob() && (hold.face() == Direction.UP || ledge(player.level(), hold)) && arrived(player, hold);
 	}
 
 	/** How long ago the arm was fired (ticks, the world's clock). */
@@ -377,13 +395,13 @@ public final class GrappleRules {
 
 	/**
 	 * (1.32.0) One tick in the air after letting go: you fly on with the speed the swing gave you, falling as anything does, and
-	 * the movement keys turn you (they don't make you faster). The game would brake you to a stop within a second, too soon to
+	 * (1.34.0) your way turns to where you look (see SwingRules.fly). The game would brake you to a stop within a second, too soon to
 	 * reach the next spot. Null once that's over: you've landed, slowed down, or you're in water, gliding, climbing and so on.
 	 */
 	private static @Nullable Vec3 fly(final Player player, final Vec3 input, final boolean letGo) {
 		Vec3 v = player.getDeltaMovement();
 		if (letGo) {
-			v = on.speed(v);
+			v = rode ? SwingRules.speed() : on.speed(v);
 		}
 		final NanoForm form = NanoAttachments.get(player).form();
 		if (player.onGround() || player.isInWater() || player.isInLava() || player.isFallFlying() || player.onClimbable() || player.isPassenger()
@@ -392,20 +410,10 @@ public final class GrappleRules {
 			flying = false;
 			return null;
 		}
-		final Vec3 push = push(player, input);
-		if (letGo) {
-			v = thrown(v, push);
+		if (letGo && !rode) {
+			v = thrown(v, push(player, input));
 		}
-		final double before = v.horizontalDistance() * FLY_KEEP;
-		final Vec3 turned = turned(v, push, TURN_FLYING);
-		double x = turned.x * FLY_KEEP + push.x * STEER;
-		double z = turned.z * FLY_KEEP + push.z * STEER;
-		final double after = Math.hypot(x, z);
-		if (after > before) {
-			x *= before / after;
-			z *= before / after;
-		}
-		return new Vec3(x, (v.y - GRAVITY) * 0.98, z);
+		return SwingRules.fly(player, v, input, rode);
 	}
 
 	/** Just let go of on the way up, pushing the way you're going: thrown on more than up (see THROW_CLIMB). */
@@ -472,7 +480,38 @@ public final class GrappleRules {
 			on.straight = 1.0;
 			on.roof = headroom(player);
 			on.pulls = pullsNext;
+			on.rides = ridesNext && !on.pulls && !hold.onMob() && !player.isInWater();
+			on.rode = on.rides;
+			rode = on.rides;
 			anchorWas = anchor;
+			if (on.rides) {
+				SwingRules.begin(player, hold);
+			}
+		}
+
+		if (on.rides) {
+			if (!reelIn && !player.isInWater() && !SwingRules.hangs) {
+				strand = now;
+				return SwingRules.ride(player, hold, input, letOut);
+			}
+
+			// (reeling in, or hanging there: a strand like any other, from here on)
+			on.rides = false;
+			rode = false;
+			on.length = Math.min(now, range() + 2.0);
+			on.hauls = false;
+			on.back = !reelIn && keys.lengthSqr() < 0.0025;
+			player.setDeltaMovement(SwingRules.speed());
+			anchorWas = anchor;
+		}
+
+		// (1.34.0) hanging there, the forward key takes you on again, the way you look
+		if (on.rode && input.z > 0.1 && !reelIn && !letOut && !player.isInWater() && player.getDeltaMovement().dot(lookWay(player)) > -0.08) {
+			on.rides = true;
+			rode = true;
+			SwingRules.begin(player, hold);
+			strand = now;
+			return SwingRules.ride(player, hold, input, false);
 		}
 
 		boolean pushing = keys.lengthSqr() > 0.0025;
@@ -809,54 +848,6 @@ public final class GrappleRules {
 		return new Vec3(ahead.x * place.along + ahead.z * place.across, place.up, ahead.z * place.along - ahead.x * place.across);
 	}
 
-	public static double swingFrom(final Player player, final Vec3 anchor, final Long2DoubleMap seen, final double roof) {
-		Vec3 hands = player.position().add(0.0, 1.6, 0.0);
-		Vec3 start = hands;
-		Vec3 v = player.getDeltaMovement();
-		GrappleRules.Strand trial = new GrappleRules.Strand(hands.distanceTo(anchor));
-		trial.straight = 1.0;
-		trial.roof = roof;
-		double haul = 0.85 * faster(player);
-		Vec3 ahead = lookWay(player);
-		EntityDimensions size = player.getDimensions(Pose.STANDING);
-		double fastestUp = 0.0;
-		double lowest = hands.y;
-		double coming = Double.NEGATIVE_INFINITY;
-		int t = 0;
-
-		while (t < 60) {
-			trial.hauls = trial.hauls && anchor.y - hands.y < hands.distanceTo(anchor) * 0.36;
-			coming = t % 3 == 0 ? coming(player, hands, v, anchor.y) : coming + 0.3;
-			v = swung(hands, v, anchor, trial, ahead, false, Math.max(floor(player, hands, v, seen, anchor.y), coming), haul, trial.hauls, Vec3.ZERO);
-			hands = hands.add(v);
-			lowest = Math.min(lowest, hands.y);
-			if (++t % 2 == 0 && bumps(player, size, hands)) {
-				return -1.0;
-			}
-
-			fastestUp = Math.max(fastestUp, v.y);
-			if (fastestUp > 0.15 && v.y < fastestUp * 0.9 && hands.subtract(anchor).dot(ahead) > 0.0) {
-				break;
-			}
-		}
-
-		double dip = start.y - lowest;
-		double swing = 0.15 * Math.min(12.0, dip + Math.min(hands.y - lowest, dip + 3.0));
-		double gone = hands.subtract(start).dot(ahead);
-		double fast = v.dot(ahead);
-		int flies = (int)(Math.max(0.0, v.y) / 0.08) + (hands.y > start.y - 1.0 ? 4 : 0);
-
-		for (int k = 1; k <= flies; k++) {
-			v = new Vec3(v.x * 0.99, (v.y - 0.08) * 0.98, v.z * 0.99);
-			hands = hands.add(v);
-			if (k % 2 == 0 && bumps(player, size, hands)) {
-				return (gone + fast * k) / (t + k + 20) + swing * 0.5;
-			}
-		}
-
-		return (gone + fast * flies) / (t + flies + 5) + swing;
-	}
-
 	/** Somewhere, seen from the spot the strand's on: along the way you're going, across it, and up (and the way straight out from the arc there). */
 	private static final class Place {
 		final double along;
@@ -956,15 +947,6 @@ public final class GrappleRules {
 			place.wayUp = wayUp / size;
 			return place;
 		}
-	}
-
-	/** What a real swing (down and up again) is worth over skimming along the ground, a block of it, and how many blocks count. */
-	private static final double SWINGY = 0.15;
-	private static final double SWINGY_MOST = 12.0;
-
-	/** Would you be in the way of something, with your hands here? */
-	private static boolean bumps(final Player player, final net.minecraft.world.entity.EntityDimensions size, final Vec3 hands) {
-		return !player.level().noCollision(player, size.makeBoundingBox(hands.x, hands.y - HANDS, hands.z).deflate(0.05));
 	}
 
 	/** No faster than the strand allows (60 blocks a second; slower in water). */

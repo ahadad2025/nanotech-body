@@ -31,7 +31,11 @@ public final class ClimbView {
 	private static long lastNanos;
 	/** The way out from the last wall held (kept while the view slides back in). */
 	private static int awayX;
+	private static int awayY;
 	private static int awayZ;
+	private static double slideX;
+	private static double slideY;
+	private static double slideZ;
 
 	/**
 	 * Is this your own player as a bridge or body text (shapes you need to see, even in first person)? (Not a shield
@@ -61,15 +65,25 @@ public final class ClimbView {
 		boolean want = NanoSettings.enabled && NanoSettings.climbView && nano.absorbed()
 			&& nano.form() == NanoForm.CLIMB && nano.feature(NanoFeatures.CLIMB);
 		if (want) {
-			final ClimbRules.Wall wall = ClimbRules.wall(player);
+			final ClimbRules.Wall wall = ClimbRules.roofed(player) ? null : ClimbRules.wall(player);
 			if (wall != null) {
 				awayX = -wall.dx();
 				awayZ = -wall.dz();
+				awayY = 0;
+			} else if (ClimbRules.roofed(player)) {
+				awayX = 0; // (1.34.0) under a ceiling: down off it
+				awayZ = 0;
+				awayY = -1;
 			}
 		}
-		if (awayX == 0 && awayZ == 0) {
+		if (awayX == 0 && awayZ == 0 && awayY == 0) {
 			want = false;
 		}
+		// (round a corner it slides over from the one way to the other)
+		final float over = 1.0F - (float) Math.exp(-dt * 8.0F);
+		slideX += (awayX - slideX) * over;
+		slideY += (awayY - slideY) * over;
+		slideZ += (awayZ - slideZ) * over;
 		final float rate = want ? 7.0F : 9.0F;
 		pull += ((want ? 1.0F : 0.0F) - pull) * (1.0F - (float) Math.exp(-dt * rate));
 		if (!want && pull < 0.01F) {
@@ -80,11 +94,11 @@ public final class ClimbView {
 		}
 		// slide back, but never into a block behind you
 		double distance = DISTANCE * pull;
-		final Vec3 to = eyes.add(awayX * (distance + CLEARANCE), 0.0, awayZ * (distance + CLEARANCE));
+		final Vec3 to = eyes.add(slideX * (distance + CLEARANCE), slideY * (distance + CLEARANCE), slideZ * (distance + CLEARANCE));
 		final HitResult hit = player.level().clip(new ClipContext(eyes, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
 		if (hit.getType() != HitResult.Type.MISS) {
 			distance = Math.max(0.0, Math.min(distance, hit.getLocation().distanceTo(eyes) - CLEARANCE));
 		}
-		return new Vec3(awayX * distance, 0.0, awayZ * distance);
+		return new Vec3(slideX * distance, slideY * distance, slideZ * distance);
 	}
 }

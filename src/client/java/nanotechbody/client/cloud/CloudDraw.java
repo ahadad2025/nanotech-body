@@ -27,8 +27,22 @@ public final class CloudDraw {
 	/** Blend colors worked out again per frame (besides any cube that has none yet): the rest catch up over a few frames. */
 	private static final int BLEND_BUDGET = 260;
 
+	/** (1.34.0) On a wall or under a ceiling, with something right behind you, the third-person camera ends up in your own body: closer than this (blocks), it sees past you. */
+	private static final double SQUEEZED = 0.9;
+
+	private static boolean squeezed(final PlayerFrame frame) {
+		final net.minecraft.client.Minecraft minecraft = net.minecraft.client.Minecraft.getInstance();
+		if (frame.gui || !frame.climb.active() || minecraft.player == null || minecraft.player.getId() != frame.entityId || minecraft.options.getCameraType().isFirstPerson()) {
+			return false;
+		}
+		return minecraft.gameRenderer.mainCamera().position().distanceToSqr(frame.worldX, frame.worldY + minecraft.player.getEyeHeight(), frame.worldZ) < SQUEEZED * SQUEEZED;
+	}
+
 	public static void submit(final PlayerFrame frame, final CubeCloud cloud, final SubmitNodeCollector collector,
 		final net.minecraft.client.renderer.state.level.@Nullable CameraRenderState camera) {
+		if (squeezed(frame)) {
+			return;
+		}
 		final PoseStack rootStack = new PoseStack();
 		rootStack.last().set(frame.rootPose);
 		final float ticks = frame.ageTicks;

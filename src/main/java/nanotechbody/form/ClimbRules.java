@@ -18,6 +18,10 @@ import org.jspecify.annotations.Nullable;
  * The wall climber: strands of nanites hold you on a wall. Forward climbs up, back climbs down,
  * left and right move along the wall, jump leaps off it, crouch lets go. Reaching the top pulls
  * you up over the edge. Both sides (your game and the world) work this out the same way.
+ *
+ * (1.34.0) And on a ceiling: climb up to where the wall meets it and keep going, and you crawl along under it, the way the keys
+ * point from where you look. Hold a key and you go on round every corner: wall, ceiling, down a beam and up its other side, out
+ * under an overhang and up its edge. Let go of the key, and the next one you press counts from where you look again.
  */
 public final class ClimbRules {
 	private ClimbRules() {
@@ -47,6 +51,13 @@ public final class ClimbRules {
 	private static final double CLEAR = 0.04;
 	private static final double HOLDS = 0.3;
 	private static final int CAUGHT = 10;
+	/** (1.34.0) On a ceiling: how close it has to be (blocks), how much of you has to be under it, how fast you crawl, and how far up you look to grab it. */
+	private static final double ROOF_REACH = 0.12;
+	private static final double ROOF_EDGE = 0.06;
+	private static final double CRAWL = 0.19;
+	private static final float LOOKS_UP = -50.0F;
+	/** Turning your view further than this (degrees) while you hold a key, and it points where you look again. */
+	private static final float TURNS = 55.0F;
 
 	/**
 	 * A wall next to the player: which way it is ({@code dx}, {@code dz}: one of the four flat directions)
@@ -79,11 +90,60 @@ public final class ClimbRules {
 			&& !player.getAbilities().flying;
 	}
 
+	/** (1.34.0) The ceiling right over your head (the height of its underside), or NaN if there's none to hold on to. */
+	public static double roof(final Player player) {
+		return roof(player, 0.0, 0.0);
+	}
+
+	private static double roof(final Player player, final double x, final double z) {
+		final AABB box = player.getBoundingBox().move(x, 0.0, z);
+		double roof = Double.NaN;
+		for (VoxelShape shape : player.level().getBlockCollisions(player,
+			new AABB(box.minX + ROOF_EDGE, box.maxY - 0.02, box.minZ + ROOF_EDGE, box.maxX - ROOF_EDGE, box.maxY + ROOF_REACH, box.maxZ - ROOF_EDGE))) {
+			final double under = shape.min(Axis.Y);
+			if (under >= box.maxY - 0.05 && !(under >= roof)) {
+				roof = under;
+			}
+		}
+		return roof;
+	}
+
+	/** (1.34.0) Is this player holding on under a ceiling now? For someone else (or the world): by what's round them. */
+	public static boolean roofed(final Player player) {
+		if (NanoAttachments.get(player).form() != NanoForm.CLIMB) {
+			return false;
+		}
+		final ClimbRules.Climb climb = climb(player);
+		if (player.level().isClientSide() && player.isLocalPlayer()) {
+			return climb.roofed;
+		}
+		final boolean over = !Double.isNaN(roof(player));
+		final boolean beside = wall(player) != null;
+		if (over != beside) {
+			climb.roofed = over;
+		} else if (!over) {
+			climb.roofed = false;
+		}
+		return climb.roofed;
+	}
+
+	/** (1.34.0) Anything to hold on to: a wall, or a ceiling. */
+	public static boolean holds(final Player player) {
+		return wall(player) != null || !Double.isNaN(roof(player));
+	}
+
+	/** (1.34.0) You jump at a ceiling, looking up at it, jump held: you hold on to it. */
+	public static boolean reachesUp(final Player player, final Input input) {
+		return !player.onGround() && input.jump() && !input.shift() && player.getXRot() < LOOKS_UP && canHold(player) && !Double.isNaN(roof(player));
+	}
+
 	/** The wall to hold on to: of the walls touching the player, the one they face most. Null if there's none. */
 	public static ClimbRules.@Nullable Wall wall(final Player player) {
 		float yaw = player.getYRot() * (float) (Math.PI / 180.0);
 		ClimbRules.Climb climb = NanoAttachments.get(player).form() == NanoForm.CLIMB ? climbs(player).get(player) : null;
-		ClimbRules.Wall best = wall(player, -Mth.sin(yaw), Mth.cos(yaw), climb != null ? climb.wall : null);
+		final boolean kept = climb != null && climb.keeps && climb.wall != null && !climb.roofed;
+		ClimbRules.Wall best = kept ? wall(player, climb.wall.dx() * 2.0, climb.wall.dz() * 2.0, climb.wall)
+			: wall(player, -Mth.sin(yaw), Mth.cos(yaw), climb != null ? climb.wall : null);
 		if (climb != null && best != null) {
 			climb.wall = best;
 		}
@@ -264,7 +324,7 @@ public final class ClimbRules {
 			climb.caughtTill = now + 10;
 			return null;
 		} else {
-			ClimbRules.Wall off = wall != null ? wall : (climb.round ? climb.wall : null);
+			ClimbRules.Wall off = climb.roofed ? new ClimbRules.Wall(0, 0, 0.0) : wall != null ? wall : (climb.round ? climb.wall : null);
 			climb.leapt = off != null ? now : climb.leapt;
 			return off;
 		}
@@ -291,7 +351,8 @@ public final class ClimbRules {
 		return climb != null && player.tickCount - climb.leapt <= 1;
 	}
 
-	public static @Nullable Vec3 step(final Player player, final ClimbRules.@Nullable Wall wall, final Input input) {
+	public static @Nullable Vec3 step(final Player player, final ClimbRules.@Nullable Wall held, final Input input) {
+		ClimbRules.Wall wall = held;
 		ClimbRules.Climb climb = climb(player);
 		int now = player.tickCount;
 		if (now - climb.seen > 3) {
@@ -299,12 +360,33 @@ public final class ClimbRules {
 			climb.noWall = 0;
 			climb.stuck = 0;
 			climb.round = false;
+			climb.roofed = false;
+			climb.keeps = false;
 			climb.wall = wall;
 		}
 
 		climb.seen = now;
 		int forward = (input.forward() ? 1 : 0) - (input.backward() ? 1 : 0);
 		int left = (input.left() ? 1 : 0) - (input.right() ? 1 : 0);
+		// (the same keys still down, and your view about where it was: on you go round the corner)
+		if (climb.keeps && (forward != climb.keptForward || left != climb.keptLeft || Math.abs(Mth.wrapDegrees(player.getYRot() - climb.keptYaw)) > TURNS)) {
+			climb.keeps = false;
+		}
+		if (now - climb.from == 0 && wall == null) {
+			climb.roofed = !Double.isNaN(roof(player));
+		}
+		if (climb.roofed) {
+			final Vec3 crawl = crawl(player, climb, input, forward, left, now);
+			if (crawl != null) {
+				return crawl;
+			}
+			if (climb.roofed) {
+				return null; // (nothing there any more: you fall)
+			}
+			wall = climb.wall;
+		} else if (climb.keeps && climb.keptDown && climb.wall != null) {
+			return down(player, climb, wall != null ? wall : climb.wall, forward, left, now);
+		}
 		AABB box = player.getBoundingBox();
 		double half = box.getXsize() * 0.5;
 		ClimbRules.Wall last = climb.wall;
@@ -322,8 +404,11 @@ public final class ClimbRules {
 			climb.go(player.getX() + last.dx() * past - alongX * left * 0.1, player.getZ() + last.dz() * past - alongZ * left * 0.1, false, false, now + 20);
 		}
 
-		if (climb.round && (now >= climb.until || forward < 0)) {
+		if (climb.round && (now >= climb.until || forward < 0 && !(climb.rises && climb.keeps))) {
 			climb.round = false;
+		}
+		if (!climb.round && !climb.keeps) {
+			climb.rises = false;
 		}
 
 		climb.noWall = wall == null && !climb.round ? climb.noWall + 1 : 0;
@@ -341,8 +426,9 @@ public final class ClimbRules {
 			}
 
 			climb.there = true;
-			if (wall == null || forward > 0 && !wallAtChest(player, wall)) {
-				if (forward > 0) {
+			final boolean rises = forward > 0 || climb.rises && climb.keeps;
+			if (wall == null || rises && !wallAtChest(player, wall)) {
+				if (rises) {
 					return new Vec3(0.0, 0.2, 0.0);
 				}
 
@@ -363,9 +449,22 @@ public final class ClimbRules {
 			return null;
 		}
 
-		if (forward > 0 && now - climb.from > 6 && !player.level().noCollision(player, box.deflate(0.001).move(0.0, 0.25, 0.0))) {
+		// (round the edge from under it: up, whichever key brought you there)
+		final int climbs = climb.keeps && climb.rises ? 1 : forward;
+		if (climbs > 0 && now - climb.from > 6 && !player.level().noCollision(player, box.deflate(0.001).move(0.0, 0.25, 0.0))) {
 			if (climb.stuck++ % 4 == 0) {
 				Vec3 way = wayRound(player, wall);
+				if (way == null || Math.abs(way.x * wall.dx() + way.z * wall.dz()) > 0.3) {
+					// (1.34.0) a ceiling, not just a corner of something to slip past: on along under it, away from the wall
+					final double roof = roof(player);
+					if (!Double.isNaN(roof)) {
+						climb.roofed = true;
+						climb.round = false;
+						climb.stuck = 0;
+						climb.keep(player, forward, left, -wall.dx(), -wall.dz(), false);
+						return new Vec3(0.0, Math.clamp(roof - box.maxY - 0.01, 0.0, 0.1), 0.0);
+					}
+				}
 				if (way != null) {
 					climb.go(player.getX() + way.x, player.getZ() + way.z, false, true, now + 40);
 					climb.stuck = 0;
@@ -375,11 +474,88 @@ public final class ClimbRules {
 			climb.stuck = 0;
 		}
 
-		if (forward > 0 && !wallAtChest(player, wall) && wallAbove(player, wall)) {
+		if (climbs > 0 && !wallAtChest(player, wall) && wallAbove(player, wall)) {
 			climb.go(player.getX(), player.getZ(), true, false, now + 20);
 		}
 
-		return climbMotion(player, wall, input);
+		return climbMotion(player, wall, climbs, climbs != forward ? 0 : left);
+	}
+
+	/** (1.34.0) One tick under a ceiling. Null: you've let go of it (then {@code climb.roofed} says whether it's a wall you're on now, or nothing). */
+	private static @Nullable Vec3 crawl(final Player player, final ClimbRules.Climb climb, final Input input, final int forward, final int left, final int now) {
+		final AABB box = player.getBoundingBox();
+		final double roof = roof(player);
+		final Vec3 push = climb.keeps ? new Vec3(climb.keptX, 0.0, climb.keptZ) : push(player, input);
+		climb.noWall = 0;
+		if (Double.isNaN(roof) && now < climb.crosses && push.lengthSqr() > 0.0) {
+			return new Vec3(push.x * CRAWL, 0.0, push.z * CRAWL);
+		}
+		if (Double.isNaN(roof)) {
+			// past the edge: up its side, if there's one (the way you were going, it's behind you)
+			final double x = push.lengthSqr() > 0.0 ? push.x : climb.wentX;
+			final double z = push.lengthSqr() > 0.0 ? push.z : climb.wentZ;
+			for (int k = 0; k < 2; k++) {
+				final boolean alongX = Math.abs(x) >= Math.abs(z) == (k == 0);
+				final int dx = alongX ? (int) -Math.signum(x) : 0;
+				final int dz = alongX ? 0 : (int) -Math.signum(z);
+				if (dx == 0 && dz == 0) {
+					continue;
+				}
+				final AABB side = new AABB(box.minX, box.maxY + 0.04, box.minZ, box.maxX, box.maxY + 0.5, box.maxZ).expandTowards(dx * 0.35, 0.0, dz * 0.35);
+				if (!player.level().noCollision(player, side)) {
+					climb.roofed = false;
+					climb.keeps = false;
+					climb.wall = new ClimbRules.Wall(dx, dz, dx > 0 ? Math.round(box.maxX) : dx < 0 ? Math.round(box.minX) : dz > 0 ? Math.round(box.maxZ) : Math.round(box.minZ));
+					climb.go(player.getX() - dx * 0.1, player.getZ() - dz * 0.1, false, true, now + ROUND);
+					// (the same keys still down: up it goes)
+					climb.rises = forward != 0 || left != 0;
+					climb.keep(player, forward, left, 0.0, 0.0, false);
+					return new Vec3(-dx * 0.1, 0.0, -dz * 0.1);
+				}
+			}
+			climb.noWall = 99;
+			return null;
+		}
+		final double up = Math.clamp(roof - box.maxY - 0.005, -0.1, 0.1);
+		if (push.lengthSqr() < 1.0E-4) {
+			return new Vec3(0.0, up, 0.0);
+		}
+		final Vec3 go = push.normalize();
+		climb.wentX = go.x;
+		climb.wentZ = go.z;
+		// into a wall, or the side of something that hangs down: down that, if you keep going
+		final ClimbRules.Wall before = wall(player, go.x, go.z, null);
+		if (before != null && go.x * before.dx() + go.z * before.dz() > 0.6) {
+			if (++climb.pushes > 3) {
+				climb.pushes = 0;
+				climb.roofed = false;
+				climb.wall = before;
+				climb.keep(player, forward, left, before.dx(), before.dz(), true);
+				return new Vec3(before.dx() * STICK, -UP * 0.5, before.dz() * STICK);
+			}
+		} else {
+			climb.pushes = 0;
+		}
+		return new Vec3(go.x * CRAWL, up, go.z * CRAWL);
+	}
+
+	/** (1.34.0) One tick down a wall you came onto from the ceiling, the key still held: to its foot, or round its lower edge, and on under it. */
+	private static Vec3 down(final Player player, final ClimbRules.Climb climb, final ClimbRules.Wall wall, final int forward, final int left, final int now) {
+		climb.wall = wall;
+		climb.noWall = 0;
+		final AABB box = player.getBoundingBox();
+		if (player.onGround()) {
+			climb.keeps = false;
+			return new Vec3(wall.dx() * STICK, 0.0, wall.dz() * STICK);
+		}
+		// its lower edge: nothing in front of you any more, and it's over your head a step further on
+		if (player.level().noCollision(player, box.deflate(0.001).move(wall.dx() * 0.3, 0.0, wall.dz() * 0.3))) {
+			climb.roofed = true;
+			climb.crosses = now + 6;
+			climb.keep(player, forward, left, wall.dx(), wall.dz(), false);
+			return new Vec3(wall.dx() * CRAWL, 0.0, wall.dz() * CRAWL);
+		}
+		return new Vec3(wall.dx() * STICK, -UP, wall.dz() * STICK);
 	}
 
 	private static @Nullable Vec3 wayRound(final Player player, final ClimbRules.Wall wall) {
@@ -462,9 +638,7 @@ public final class ClimbRules {
 	}
 
 	/** One tick of movement while holding a wall. */
-	public static Vec3 climbMotion(final Player player, final Wall wall, final Input input) {
-		final int up = (input.forward() ? 1 : 0) - (input.backward() ? 1 : 0);
-		final int side = (input.left() ? 1 : 0) - (input.right() ? 1 : 0);
+	private static Vec3 climbMotion(final Player player, final Wall wall, final int up, final int side) {
 		final float yaw = player.getYRot() * Mth.DEG_TO_RAD;
 		// "left" on screen, turned into a direction along the wall
 		final double leftX = Mth.cos(yaw);
@@ -485,8 +659,12 @@ public final class ClimbRules {
 		return new Vec3(alongX * side * SIDEWAYS + wall.dx() * push, vy, alongZ * side * SIDEWAYS + wall.dz() * push);
 	}
 
-	/** Jumping off: away from the wall and up. */
-	public static Vec3 leap(final Wall wall) {
+	/** Jumping off: away from the wall and up (off a ceiling: down, and on the way you look). */
+	public static Vec3 leap(final Player player, final Wall wall) {
+		if (wall.dx() == 0 && wall.dz() == 0) {
+			final float yaw = player.getYRot() * Mth.DEG_TO_RAD;
+			return new Vec3(-Mth.sin(yaw) * 0.35, -0.12, Mth.cos(yaw) * 0.35);
+		}
 		return new Vec3(-wall.dx() * 0.42, 0.48, -wall.dz() * 0.42);
 	}
 
@@ -504,6 +682,31 @@ public final class ClimbRules {
 		private boolean there;
 		private boolean over;
 		private int until;
+		/** (1.34.0) Holding on under a ceiling; the way you last crawled there, and how long you've been pushing at a wall from it. */
+		private boolean roofed;
+		private double wentX;
+		private double wentZ;
+		private int pushes;
+		private int crosses;
+		/** The way you go on round a corner while the same keys stay down ({@code keptDown}: down a wall; {@code rises}: up one). */
+		private boolean keeps;
+		private boolean keptDown;
+		private boolean rises;
+		private double keptX;
+		private double keptZ;
+		private int keptForward;
+		private int keptLeft;
+		private float keptYaw;
+
+		private void keep(final Player player, final int forward, final int left, final double x, final double z, final boolean down) {
+			this.keeps = forward != 0 || left != 0;
+			this.keptForward = forward;
+			this.keptLeft = left;
+			this.keptYaw = player.getYRot();
+			this.keptX = x;
+			this.keptZ = z;
+			this.keptDown = down;
+		}
 
 		private void go(double x, double z, boolean already, boolean overhead, int till) {
 			this.round = true;

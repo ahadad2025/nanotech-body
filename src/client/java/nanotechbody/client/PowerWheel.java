@@ -1920,8 +1920,8 @@ public final class PowerWheel extends Screen {
 					new PowerWheel.Slot(
 							Txt.s("wheel.grapple", "Grapple arm", new Object[0]),
 							Txt.s(
-								"wheel.grapple.does2",
-								"Shoot an arm at the block or mob you're looking at. It holds on until you right-click: swing from it, or hold jump to pull yourself to it.",
+								"wheel.grapple.does3",
+								"Swing where you look: the arm finds itself a hold. Or it takes you up the wall in front of you, or to the mob you're looking at. Right-click to let go.",
 								new Object[0]
 							),
 							first(
@@ -1929,12 +1929,12 @@ public final class PowerWheel extends Screen {
 								busy,
 								aimed
 									? null
-									: Txt.s("wheel.grapple.why_not2", "Look at a block or a mob up to %s blocks away", new Object[]{(int)GrappleRules.range()})
+									: Txt.s("wheel.grapple.why_not3", "Nothing to hold on to: look along a wall, a cliff or some trees")
 							),
 							icon(Items.LEAD),
 							() -> NanoInput.grappleFromWheel(grab)
 						)
-						.quick(NanoUse.choice(player) == 0 ? Txt.s("wheel.grapple.gesture2", "hold right-click far away with an empty hand", new Object[0]) : null)
+						.quick(NanoUse.choice(player) == 0 ? Txt.s("wheel.grapple.gesture3", "hold right-click with an empty hand", new Object[0]) : null)
 						.id("grapple"),
 					1.0F,
 					0.0F

@@ -23,6 +23,8 @@ import org.joml.Vector3f;
  * something slimy crawling up it.
  *
  * Shape space here: x = the body's left (along the wall), y = up, z = toward the wall, origin at the feet.
+ * (1.34.0) Under a ceiling the same mound lies flat against that: z is up, y the way you're crawling. It turns over from the one
+ * to the other round the middle of the mound.
  */
 final class ClimbShape implements LiveShape {
 	private static final float GOLDEN = 2.3999632F;
@@ -100,6 +102,11 @@ final class ClimbShape implements LiveShape {
 	private float moveLeft;
 	private float moveUp;
 	private float wallDistance = 0.34F;
+	/** (1.34.0) How the mound lies: turned to face what it holds on to, easing over when that changes; and the way it last crawled under a ceiling. */
+	private final Quaternionf turn = new Quaternionf();
+	private boolean turned;
+	private float aheadX;
+	private float aheadZ;
 	private final SplittableRandom random = new SplittableRandom(77L);
 
 	private ClimbShape(final int n) {
@@ -226,22 +233,64 @@ final class ClimbShape implements LiveShape {
 	public void place(final PlayerFrame frame, final float time, final float half,
 		final float[] targetPos, final float[] targetRot, final float[] targetSize) {
 		final float yaw = frame.bodyYaw * Mth.DEG_TO_RAD;
+		final ClimbLook.Pose pose = frame.climb;
+		final float dt = Float.isNaN(this.lastTime) ? 0.0F : time - this.lastTime;
+		this.lastTime = time;
 		final Vector3f left = new Vector3f(Mth.cos(yaw), 0.0F, Mth.sin(yaw));
 		final Vector3f up = new Vector3f(0.0F, 1.0F, 0.0F);
 		final Vector3f forward = new Vector3f(-Mth.sin(yaw), 0.0F, Mth.cos(yaw));
-		final Quaternionf turn = new Matrix3f(left, up, forward).getNormalizedRotation(new Quaternionf());
-
-		// how far the wall is in front of the body's middle
-		final ClimbLook.Pose pose = frame.climb;
-		if (pose.active()) {
+		float toSurface = this.wallDistance;
+		if (pose.roof()) {
+			// (1.34.0) a ceiling: flat against it, head first the way you crawl (off the wall you came from: away from that)
+			if (this.aheadX == 0.0F && this.aheadZ == 0.0F) {
+				this.aheadX = -forward.x;
+				this.aheadZ = -forward.z;
+			}
+			final double mx = Double.isNaN(this.lastX) ? 0.0 : frame.worldX - this.lastX;
+			final double mz = Double.isNaN(this.lastX) ? 0.0 : frame.worldZ - this.lastZ;
+			final double far = Math.hypot(mx, mz);
+			if (dt > 1.0E-4F && far / dt > 0.6 && far < 2.0) {
+				final float share = 1.0F - (float) Math.exp(-dt * 7.0F);
+				// (turning right round: over one side, not through the middle)
+				final boolean opposite = this.aheadX * mx + this.aheadZ * mz < -0.9 * far;
+				this.aheadX += (float) ((mx / far) - this.aheadX) * share + (opposite ? this.aheadZ * 0.1F : 0.0F);
+				this.aheadZ += (float) ((mz / far) - this.aheadZ) * share - (opposite ? this.aheadX * 0.1F : 0.0F);
+				final float length = Math.max(1.0E-4F, Mth.sqrt(this.aheadX * this.aheadX + this.aheadZ * this.aheadZ));
+				this.aheadX /= length;
+				this.aheadZ /= length;
+			}
+			up.set(this.aheadX, 0.0F, this.aheadZ);
+			forward.set(0.0F, 1.0F, 0.0F);
+			left.set(-this.aheadZ, 0.0F, this.aheadX);
+			toSurface = (float) Mth.clamp(pose.surface() - frame.worldY - MASS_Y, 0.15, 1.2);
+		} else if (pose.active()) {
+			// how far the wall is in front of the body's middle
 			final double toWall = pose.dx() != 0 ? (pose.surface() - frame.worldX) * pose.dx() : (pose.surface() - frame.worldZ) * pose.dz();
-			this.wallDistance = (float) Mth.clamp(toWall, 0.15, 0.7);
+			toSurface = (float) Mth.clamp(toWall, 0.15, 0.7);
+			this.aheadX = 0.0F;
+			this.aheadZ = 0.0F;
 		}
+		final Quaternionf faces = new Matrix3f(left, up, forward).getNormalizedRotation(new Quaternionf());
+		if (!this.turned) {
+			this.turn.set(faces);
+			this.wallDistance = toSurface;
+			this.turned = true;
+		} else {
+			final float share = 1.0F - (float) Math.exp(-dt * 13.0F);
+			if (Math.abs(this.turn.dot(faces)) > 0.9998F) {
+				this.turn.set(faces);
+			} else {
+				this.turn.slerp(faces, share);
+			}
+			this.wallDistance = Math.abs(toSurface - this.wallDistance) < 0.02F ? toSurface : this.wallDistance + (toSurface - this.wallDistance) * share;
+		}
+		final Quaternionf turn = this.turn;
+		turn.transform(1.0F, 0.0F, 0.0F, left);
+		turn.transform(0.0F, 1.0F, 0.0F, up);
+		turn.transform(0.0F, 0.0F, 1.0F, forward);
 		final float wall = this.wallDistance;
 
 		// how you're moving along the wall (smoothed)
-		final float dt = Float.isNaN(this.lastTime) ? 0.0F : time - this.lastTime;
-		this.lastTime = time;
 		if (!Double.isNaN(this.lastX)) {
 			final double mx = frame.worldX - this.lastX;
 			final double my = frame.worldY - this.lastY;
@@ -250,8 +299,8 @@ final class ClimbShape implements LiveShape {
 				this.anchored = false; // teleported: grip the wall afresh
 			} else if (dt > 1.0E-4F) {
 				final float blend = 1.0F - (float) Math.exp(-dt / 0.12F);
-				final float alongNow = (float) ((mx * left.x + mz * left.z) / dt);
-				final float upNow = (float) (my / dt);
+				final float alongNow = (float) ((mx * left.x + my * left.y + mz * left.z) / dt);
+				final float upNow = (float) ((mx * up.x + my * up.y + mz * up.z) / dt);
 				this.moveLeft += (Mth.clamp(alongNow, -8.0F, 8.0F) - this.moveLeft) * blend;
 				this.moveUp += (Mth.clamp(upNow, -8.0F, 8.0F) - this.moveUp) * blend;
 			}
@@ -271,7 +320,7 @@ final class ClimbShape implements LiveShape {
 		if (!this.anchored) {
 			this.anchored = true;
 			for (int limb = 0; limb < LIMBS; limb++) {
-				this.toWorld(frame, left, forward, centerX + REST_X[limb], centerY + REST_Y[limb], wall, this.anchor, limb);
+				this.toWorld(frame, left, up, forward, centerX + REST_X[limb], centerY + REST_Y[limb], wall, this.anchor, limb);
 				this.reachAt[limb] = Float.NaN;
 				this.landedAt[limb] = time;
 			}
@@ -291,8 +340,11 @@ final class ClimbShape implements LiveShape {
 				pairReaching[pair] = true;
 				continue;
 			}
-			final float gx = (float) ((this.anchor[limb * 3] - frame.worldX) * left.x + (this.anchor[limb * 3 + 2] - frame.worldZ) * left.z);
-			final float gy = (float) (this.anchor[limb * 3 + 1] - frame.worldY);
+			final double atX = this.anchor[limb * 3] - frame.worldX;
+			final double atY = this.anchor[limb * 3 + 1] - frame.worldY - MASS_Y;
+			final double atZ = this.anchor[limb * 3 + 2] - frame.worldZ;
+			final float gx = (float) (atX * left.x + atY * left.y + atZ * left.z);
+			final float gy = (float) (atX * up.x + atY * up.y + atZ * up.z) + MASS_Y;
 			final float offX = gx - (centerX + REST_X[limb]);
 			final float offY = gy - (centerY + REST_Y[limb]);
 			behind[pair] = Math.max(behind[pair], (float) Math.sqrt(offX * offX + offY * offY) - REGRIP[limb]);
@@ -310,7 +362,7 @@ final class ClimbShape implements LiveShape {
 			for (int limb = 0; limb < LIMBS; limb++) {
 				if (PAIR[limb] == pair) {
 					System.arraycopy(this.anchor, limb * 3, this.from, limb * 3, 3);
-					this.toWorld(frame, left, forward, centerX + REST_X[limb] + leadX, centerY + REST_Y[limb] + leadY, wall, this.anchor, limb);
+					this.toWorld(frame, left, up, forward, centerX + REST_X[limb] + leadX, centerY + REST_Y[limb] + leadY, wall, this.anchor, limb);
 					this.reachAt[limb] = time;
 				}
 			}
@@ -323,10 +375,10 @@ final class ClimbShape implements LiveShape {
 		final float[] splat = new float[LIMBS];
 		for (int limb = 0; limb < LIMBS; limb++) {
 			final double ax = this.anchor[limb * 3] - frame.worldX;
-			final double ay = this.anchor[limb * 3 + 1] - frame.worldY;
+			final double ay = this.anchor[limb * 3 + 1] - frame.worldY - MASS_Y;
 			final double az = this.anchor[limb * 3 + 2] - frame.worldZ;
-			final float gripX = (float) (ax * left.x + az * left.z);
-			final float gripY = (float) ay;
+			final float gripX = (float) (ax * left.x + ay * left.y + az * left.z);
+			final float gripY = (float) (ax * up.x + ay * up.y + az * up.z) + MASS_Y;
 			if (Float.isNaN(this.reachAt[limb])) {
 				tipX[limb] = gripX;
 				tipY[limb] = gripY;
@@ -336,9 +388,10 @@ final class ClimbShape implements LiveShape {
 				final float u = Mth.clamp((time - this.reachAt[limb]) / REACH_TIME, 0.0F, 1.0F);
 				final float e = u * u * (3.0F - 2.0F * u);
 				final double fx = this.from[limb * 3] - frame.worldX;
+				final double fy = this.from[limb * 3 + 1] - frame.worldY - MASS_Y;
 				final double fz = this.from[limb * 3 + 2] - frame.worldZ;
-				final float fromX = (float) (fx * left.x + fz * left.z);
-				final float fromY = (float) (this.from[limb * 3 + 1] - frame.worldY);
+				final float fromX = (float) (fx * left.x + fy * left.y + fz * left.z);
+				final float fromY = (float) (fx * up.x + fy * up.y + fz * up.z) + MASS_Y;
 				final float arc = Mth.sin(Mth.PI * e);
 				tipX[limb] = Mth.lerp(e, fromX, gripX);
 				tipY[limb] = Mth.lerp(e, fromY, gripY);
@@ -468,9 +521,10 @@ final class ClimbShape implements LiveShape {
 					z = Math.min(bz + oz * sa, wall - 0.005F);
 				}
 			}
-			targetPos[i * 3] = left.x * x + up.x * y + forward.x * z;
-			targetPos[i * 3 + 1] = left.y * x + up.y * y + forward.y * z;
-			targetPos[i * 3 + 2] = left.z * x + up.z * y + forward.z * z;
+			final float high = y - MASS_Y;
+			targetPos[i * 3] = left.x * x + up.x * high + forward.x * z;
+			targetPos[i * 3 + 1] = MASS_Y + left.y * x + up.y * high + forward.y * z;
+			targetPos[i * 3 + 2] = left.z * x + up.z * high + forward.z * z;
 			targetRot[i * 4] = turn.x;
 			targetRot[i * 4 + 1] = turn.y;
 			targetRot[i * 4 + 2] = turn.z;
@@ -487,11 +541,12 @@ final class ClimbShape implements LiveShape {
 		return this.wallDistance;
 	}
 
-	private void toWorld(final PlayerFrame frame, final Vector3f left, final Vector3f forward,
+	private void toWorld(final PlayerFrame frame, final Vector3f left, final Vector3f up, final Vector3f forward,
 		final float x, final float y, final float z, final double[] out, final int limb) {
-		out[limb * 3] = frame.worldX + left.x * x + forward.x * z;
-		out[limb * 3 + 1] = frame.worldY + y;
-		out[limb * 3 + 2] = frame.worldZ + left.z * x + forward.z * z;
+		final float high = y - MASS_Y;
+		out[limb * 3] = frame.worldX + left.x * x + up.x * high + forward.x * z;
+		out[limb * 3 + 1] = frame.worldY + MASS_Y + left.y * x + up.y * high + forward.y * z;
+		out[limb * 3 + 2] = frame.worldZ + left.z * x + up.z * high + forward.z * z;
 	}
 
 	/** A pad slaps onto the wall: a soft wet sound, only for players close by. */

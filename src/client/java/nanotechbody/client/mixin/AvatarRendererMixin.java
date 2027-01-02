@@ -339,11 +339,16 @@ public abstract class AvatarRendererMixin {
 
 			nanotechbody.client.look.ClimbLook.Pose climb = nanotechbody.client.look.ClimbLook.Pose.NONE;
 			if (nano.form() == NanoForm.CLIMB) {
-				ClimbRules.Wall wall = ClimbRules.shown(player);
-				if (wall != null) {
+				final boolean roofed = ClimbRules.roofed(player);
+				ClimbRules.Wall wall = roofed ? null : ClimbRules.shown(player);
+				if (roofed) {
+					// (1.34.0) under a ceiling: flat against it
+					final double roof = ClimbRules.roof(player);
+					climb = new nanotechbody.client.look.ClimbLook.Pose(0, 0, Double.isNaN(roof) ? state.y + player.getBbHeight() : roof, 0.0F, state.bodyRot, true);
+				} else if (wall != null) {
 					float yaw = (float)Math.toDegrees(Math.atan2(-wall.dx(), wall.dz()));
 					double along = -wall.dz() * state.x + wall.dx() * state.z;
-					climb = new nanotechbody.client.look.ClimbLook.Pose(wall.dx(), wall.dz(), wall.surface(), (float)((state.y + along) * 2.4), yaw);
+					climb = new nanotechbody.client.look.ClimbLook.Pose(wall.dx(), wall.dz(), wall.surface(), (float)((state.y + along) * 2.4), yaw, false);
 					float headYaw = state.bodyRot + state.yRot;
 					state.bodyRot = yaw;
 					state.yRot = Mth.clamp(Mth.wrapDegrees(headYaw - yaw), -80.0F, 80.0F);

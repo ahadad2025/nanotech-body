@@ -178,10 +178,10 @@ public final class PowerGuide {
 				64L,
 				"climb",
 				"Wall climber",
-				Txt.s("power.climb.how2", "jump at a wall and push against it", new Object[0]),
+				Txt.s("power.climb.how3", "jump at a wall and push against it, or jump at a ceiling while you look up at it", new Object[0]),
 				Txt.s(
-					"power.climb.more2",
-					"Your body grips the wall: climb up, down and sideways. It goes round corners, past holes, and round ledges that stick out over your head; let go of the keys and you just hang there. Crouch lets go, jump leaps off, or climb over the top. Gliding into a wall while holding forward grabs it too.",
+					"power.climb.more3",
+					"Your body grips the wall: climb up, down and sideways, and on along under the ceiling, any way you like. Hold a key and you keep going round every corner: up the wall, along the ceiling, down a beam and up its other side, out under an overhang and up its edge. Let go of the keys and you just hang there, and the next one you press counts from where you look. Crouch lets go, jump leaps off, or climb over the top. Gliding into a wall while holding forward grabs it too.",
 					new Object[0]
 				),
 				"",
@@ -285,13 +285,13 @@ public final class PowerGuide {
 				"grapple",
 				"Grapple arm",
 				Txt.s(
-					"power.grapple.how3",
-					"look where you want to go and right-click with an empty hand (hold it, or a quick click holds on by itself), or double-click a mob to pull it to you",
+					"power.grapple.how4",
+					"look where you want to go and hold right-click with an empty hand, or double-click a mob to pull it to you",
 					new Object[0]
 				),
 				Txt.s(
-					"power.grapple.more3",
-					"Look where you want to go and use it: your arm shoots out as a strand of cubes (up to %s blocks) and picks a good hold by itself: a treetop, a roof's edge, a cliff or a big mob up there. It takes you off your feet and you swing that way, the deeper the faster, and the strand keeps your feet off the ground. Four small corners show the hold before you press; four points mean it pulls you straight there instead: to something level with you, or steeply above you. Hold the button and it holds on until you let go; a quick click holds on by itself, your hands free, until you right-click again or jump twice. Let go early in the upswing to go fast, later to go high: you keep your speed. Hold jump to pull yourself all the way in (at a ledge you're pulled up over the edge), crouch to let out more strand or to stay on your feet. A mob that flies carries you along. It works underwater too. Double-click a mob to pull it to you instead: it locks on to a hostile one near your aim and squeezes it on the way, and if you keep holding, it stays in your grip. A golem is too heavy for that.",
+					"power.grapple.more4",
+					"You swing where you look. Your arm shoots out as a strand of cubes and finds itself a hold, a wall beside you, a cliff, a treetop, and you go straight on through the valley or down the street, whichever side the strand is on. Keep the forward key down and it goes on and on: at the top of a swing it lets go, and the next strand takes over. Look up to go higher, down to go lower and faster; the left and right keys turn you a little off your view, back slows you down. Let go of the button and you fly on with your speed. A quick click is one swing. Without the forward key you hang there and swing to and fro. With a wall right in front of you it takes you up that; looking steeply up at something, or with jump held in the air, it pulls you straight to what you look at (up to %s blocks). Hold jump to reel yourself in (at a ledge you're pulled up over the edge), crouch to let yourself down. Four small corners show a hold to swing on, four points mean it pulls you there. With nothing to hold on to, the arm comes back in and leaves you where you are. A mob that flies carries you along, and it works underwater too. Double-click a mob to pull it to you instead: it locks on to a hostile one near your aim and squeezes it on the way, and if you keep holding, it stays in your grip. A golem is too heavy for that.",
 					new Object[]{(int)GrappleRules.range()}
 				),
 				null,

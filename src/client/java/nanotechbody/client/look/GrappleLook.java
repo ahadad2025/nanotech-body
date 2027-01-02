@@ -120,6 +120,23 @@ public final class GrappleLook {
 	}
 	private static long lastCleanup;
 
+	/** (1.34.0) Nothing to hold on to: your own arm reaches out this far the way you look (blocks), for this long (ticks), and comes back. */
+	private static final double REACH_OUT = 7.0;
+	private static final double REACH_FOR = 7.0;
+	private static double reachedAt = -1000.0;
+	private static Vec3 reached = Vec3.ZERO;
+
+	/** (1.34.0) There's nothing there to hold on to: your arm goes out a little way, finds nothing, and comes back in. Only you see it, and it doesn't move you. */
+	public static void reachOut(final Player player) {
+		final double clock = player.level().getGameTime();
+		if (clock - reachedAt < REACH_FOR + 3.0 && clock >= reachedAt) {
+			return;
+		}
+		reachedAt = clock;
+		reached = player.getViewVector(1.0F).scale(REACH_OUT);
+		player.playSound(nanotechbody.NanoSounds.GRAPPLE_SHOOT, 0.35F, 1.25F);
+	}
+
 	public static Pose update(final Player player, final float partialTicks) {
 		final long now = System.nanoTime();
 		if (now - lastCleanup > 5_000_000_000L) {
@@ -175,6 +192,11 @@ public final class GrappleLook {
 			state.flyingOn = !player.onGround() && Math.hypot(player.getX() - player.xo, player.getZ() - player.zo) > FLY_FROM;
 		}
 		if (state.anchor == null) {
+			final double out = clock - reachedAt;
+			if (player == Minecraft.getInstance().player && out >= 0.0 && out < REACH_FOR) {
+				return new Pose(false, 0.75F * (float) Math.sin(Math.PI * out / REACH_FOR), player.getEyePosition(partialTicks).add(reached),
+					player.getMainArm() == HumanoidArm.LEFT, 0.0F, time, true);
+			}
 			return Pose.OFF;
 		}
 		final float back = (float) ((clock - state.releasedAt) / RETRACT);

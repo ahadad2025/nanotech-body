@@ -14,13 +14,13 @@ public final class ClimbLook {
 
 	/**
 	 * Which way the wall is ({@code dx}, {@code dz}), where its face is, how far along the climb the body is,
-	 * and the way the body faces (degrees).
+	 * and the way the body faces (degrees). (1.34.0) Or {@code roof}: it's a ceiling, and {@code surface} how high its underside is.
 	 */
-	public record Pose(int dx, int dz, double surface, float phase, float yaw) {
-		public static final Pose NONE = new Pose(0, 0, 0.0, 0.0F, 0.0F);
+	public record Pose(int dx, int dz, double surface, float phase, float yaw, boolean roof) {
+		public static final Pose NONE = new Pose(0, 0, 0.0, 0.0F, 0.0F, false);
 
 		public boolean active() {
-			return this.dx != 0 || this.dz != 0;
+			return this.dx != 0 || this.dz != 0 || this.roof;
 		}
 	}
 
