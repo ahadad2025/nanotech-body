@@ -169,7 +169,7 @@ public final class ShareStream {
 			return;
 		}
 		final PoseStack poseStack = context.poseStack();
-		context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+		context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 			final Matrix4f m = pose.pose();
 			final Vector3f center = new Vector3f();
 			final Vector3f tail = new Vector3f();
@@ -194,6 +194,6 @@ public final class ShareStream {
 					Glow.streak(buffer, center.x, center.y, center.z, tail.x, tail.y, tail.z, half * 2.2F, head, Glow.clear(head));
 				}
 			}
-		});
+		}));
 	}
 }

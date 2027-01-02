@@ -11,8 +11,6 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.gizmos.GizmoStyle;
-import net.minecraft.gizmos.Gizmos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.entity.Entity;
@@ -83,8 +81,7 @@ public final class LavaShellLook {
 			if (!mine) {
 				final AABB box = entity.getBoundingBox().inflate(0.18);
 				// (seen through the lava around them: that's what it's in)
-				Gizmos.cuboid(box, GizmoStyle.strokeAndFill(ARGB.multiplyAlpha(EDGE, pulse), 3.0F, ARGB.multiplyAlpha(ORANGE, 0.32F * pulse)))
-					.setAlwaysOnTop();
+				OnTop.box(box, ARGB.multiplyAlpha(EDGE, pulse), 3.0F, ARGB.multiplyAlpha(ORANGE, 0.32F * pulse));
 			}
 			if (!mine && minecraft.level.getRandom().nextInt(2) == 0) {
 				final AABB box = entity.getBoundingBox();

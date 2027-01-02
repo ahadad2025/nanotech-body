@@ -335,7 +335,7 @@ public final class LatticeTakeIn {
 			if (t < 0.75F) {
 				context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.entityCutout(CloudDraw.WHITE), (pose, buffer) -> nanites(part, t, pose, buffer));
 				if (NanoSettings.glow) {
-					context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.beaconBeam(Glow.HALO, true), (pose, buffer) -> shine(part, t, pose, buffer));
+					context.submitNodeCollector().submitCustomGeometry(poseStack, nanotechbody.client.look.Glow.haloType(), (pose, buffer) -> shine(part, t, pose, buffer));
 				}
 			}
 			poseStack.popPose();

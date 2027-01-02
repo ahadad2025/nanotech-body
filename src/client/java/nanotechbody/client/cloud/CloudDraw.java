@@ -100,12 +100,12 @@ public final class CloudDraw {
 		}
 
 		if (NanoSettings.glow && !frame.invisible) {
-			collector.submitCustomGeometry(rootStack, SoftLight.type(), (pose, buffer) -> {
+			collector.submitCustomGeometry(rootStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 				cloud.drawGlow(pose, buffer, ticks, blendHere, frame.kinetic);
 				cloud.drawLamps(pose, buffer, ticks, blendHere, false);
-			});
+			}));
 			if (cloud.anyLamps()) {
-				collector.submitCustomGeometry(rootStack, RenderTypes.beaconBeam(nanotechbody.client.look.Glow.HALO, true), (pose, buffer) ->
+				collector.submitCustomGeometry(rootStack, nanotechbody.client.look.Glow.haloType(), (pose, buffer) ->
 					cloud.drawLamps(pose, buffer, ticks, blendHere, true));
 			}
 		}

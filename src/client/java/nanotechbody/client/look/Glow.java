@@ -231,7 +231,9 @@ public final class Glow {
 	 * hiding anything (1.17.0 tried see-through boxes in the glow's own buffer, which hides what's behind its shapes, and
 	 * they showed as boxes). {@code color}'s alpha is how strong it is.
 	 */
-	public static void halo(final VertexConsumer buffer, final float cx, final float cy, final float cz, final float radius, final int color) {
+	public static void halo(final VertexConsumer buffer, final float cx, final float cy, final float cz, final float radius, final int wanted) {
+		// (1.33.9: a shader pack makes its own shine round whatever glows, and all of this on top of it drowned the suit's face)
+		final int color = nanotechbody.client.gadget.ShaderCheck.shadersOn() ? (wanted >>> 24) * 3 / 5 << 24 | wanted & 0xFFFFFF : wanted;
 		final float distance = (float) Math.sqrt(cx * cx + cy * cy + cz * cz);
 		final int alpha = color >>> 24;
 		if (distance < 1.0E-3F || alpha == 0) {
@@ -288,6 +290,14 @@ public final class Glow {
 				}
 			}
 		}
+	}
+
+	/**
+	 * (1.33.9) What a halo is drawn with. A shader pack draws a beacon's beam its own way (a screen of dots, as bright as
+	 * the real one), so with one on, a halo goes the way a spider's eyes do: light on top, soft at its edge.
+	 */
+	public static net.minecraft.client.renderer.rendertype.RenderType haloType() {
+		return nanotechbody.client.gadget.ShaderCheck.shadersOn() ? net.minecraft.client.renderer.rendertype.RenderTypes.eyes(HALO) : net.minecraft.client.renderer.rendertype.RenderTypes.beaconBeam(HALO, true);
 	}
 
 	/** The soft round glow drawn on a halo (see halo). */

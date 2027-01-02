@@ -704,7 +704,7 @@ public final class SeedLook {
 		}
 		final Vec3 eye = minecraft.gameRenderer.mainCamera().position();
 		final PoseStack poseStack = context.poseStack();
-		context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+		context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 			final Matrix4f m = pose.pose();
 			final Vector3f at = new Vector3f();
 			final Vector3f axis = new Vector3f();
@@ -744,7 +744,7 @@ public final class SeedLook {
 					(float) (Mth.lerp(e, bit.z0, bit.z1) - eye.z), at);
 				Glow.box(buffer, at.x, at.y, at.z, axes, Glow.color(0.9F * (1.0F - k * k), 0.6F));
 			}
-		});
+		}));
 		boolean anySolid = false;
 		for (Bit bit : bits) {
 			anySolid |= !bit.light;

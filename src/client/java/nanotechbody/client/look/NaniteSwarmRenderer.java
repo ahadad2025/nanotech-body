@@ -165,7 +165,7 @@ public final class NaniteSwarmRenderer extends EntityRenderer<NaniteSwarm, Nanit
 				}
 			}
 		});
-		collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+		collector.submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 			final Matrix4f m = pose.pose();
 			final Vector3f p = new Vector3f();
 			final Vector3f axis = new Vector3f();
@@ -190,6 +190,6 @@ public final class NaniteSwarmRenderer extends EntityRenderer<NaniteSwarm, Nanit
 					Glow.box(buffer, p.x, p.y, p.z, axes, Glow.color(0.55F + 0.35F * cube.pulse(), 0.5F));
 				}
 			}
-		});
+		}));
 	}
 }

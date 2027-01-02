@@ -94,7 +94,7 @@ public final class MassSwarms {
 		if (!nanotechbody.client.NanoSettings.glow) {
 			return;
 		}
-		context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+		context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 			final Matrix4f m = pose.pose();
 			final Vector3f axis = new Vector3f();
 			final float[] axes = new float[9];
@@ -108,7 +108,7 @@ public final class MassSwarms {
 			for (MassSwarm swarm : drawn) {
 				swarm.drawGlow(buffer, m, eye.x, eye.y, eye.z, axes, at);
 			}
-		});
+		}));
 	}
 
 	/**

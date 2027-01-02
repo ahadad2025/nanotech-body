@@ -170,7 +170,7 @@ public final class FireworkLook {
 			}
 		});
 		if (NanoSettings.glow) {
-			context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+			context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 				final Matrix4f m = pose.pose();
 				final Vector3f center = new Vector3f();
 				final Vector3f axis = new Vector3f();
@@ -191,7 +191,7 @@ public final class FireworkLook {
 					}
 					Glow.box(buffer, center.x, center.y, center.z, axes, Glow.color(0.25F * Math.min(1.0F, cube.glow() * calm), 0.5F, 0.0F, cube.color() & 0xFFFFFF));
 				}
-			});
+			}));
 		}
 	}
 

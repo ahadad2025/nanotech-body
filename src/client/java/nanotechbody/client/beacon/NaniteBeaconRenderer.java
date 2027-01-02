@@ -17,6 +17,7 @@ import nanotechbody.beacon.NaniteBeaconBlock;
 import nanotechbody.beacon.NaniteBeaconBlockEntity;
 import nanotechbody.client.base.ClientDomes;
 import nanotechbody.client.cloud.CloudDraw;
+import nanotechbody.client.look.SoftLight;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -151,7 +152,7 @@ public final class NaniteBeaconRenderer implements BlockEntityRenderer<NaniteBea
 		final boolean fromBeacon = state.formKind == NaniteBeaconBlockEntity.FROM_BEACON;
 		final double formTicks = fromBeacon ? NaniteBeaconBlockEntity.FORM_TICKS : NaniteBeaconBlockEntity.PLACE_TICKS;
 		final boolean forming = into >= 0.0 && into < formTicks + 0.5;
-		collector.submitCustomGeometry(poseStack, glow(), (pose, buffer) -> {
+		collector.submitCustomGeometry(poseStack, glow(), SoftLight.lit((pose, buffer) -> {
 			final Fx fx = new Fx(pose.pose(), buffer, state.ex, state.ey, state.ez);
 			if (forming) {
 				if (fromBeacon) {
@@ -165,7 +166,7 @@ public final class NaniteBeaconRenderer implements BlockEntityRenderer<NaniteBea
 					beam(fx, state, t, Double.MAX_VALUE, 1.0);
 				}
 			}
-		});
+		}));
 		if (forming && state.stage == NaniteBeaconBlock.CUBES) {
 			// the cubes it's come apart into: solid, glass and obsidian turning to nanites
 			collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(CloudDraw.WHITE), (pose, buffer) ->
@@ -739,7 +740,10 @@ public final class NaniteBeaconRenderer implements BlockEntityRenderer<NaniteBea
 	 * What its light is drawn with: added on top (like lightning), seen from both sides, tested against what's in front
 	 * but never hiding what's behind it.
 	 */
-	static RenderType glow() {
+	public static RenderType glow() {
+		if (nanotechbody.client.gadget.ShaderCheck.shadersOn()) {
+			return SoftLight.bright(true);
+		}
 		if (glow == null) {
 			final RenderPipeline plain = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
 				.withLocation(Identifier.fromNamespaceAndPath(NanotechBody.MOD_ID, "pipeline/beacon_glow"))

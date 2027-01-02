@@ -114,7 +114,7 @@ public final class StrandLook {
 				}
 			}
 		});
-		context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+		context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 			final Matrix4f m = pose.pose();
 			final Vector3f p = new Vector3f();
 			final Vector3f axis = new Vector3f();
@@ -132,6 +132,6 @@ public final class StrandLook {
 				m.transformPosition(bead.x(), bead.y(), bead.z(), p);
 				Glow.box(buffer, p.x, p.y, p.z, axes, Glow.color(0.85F, 0.5F));
 			}
-		});
+		}));
 	}
 }

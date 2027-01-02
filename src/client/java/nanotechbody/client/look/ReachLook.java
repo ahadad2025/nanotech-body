@@ -163,7 +163,7 @@ public final class ReachLook {
 					});
 				}
 
-				context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+				context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 					Matrix4f m = pose.pose();
 					Vector3f p = new Vector3f();
 					Vector3f axis = new Vector3f();
@@ -212,7 +212,7 @@ public final class ReachLook {
 							Glow.box(buffer, p.x, p.y, p.z, axes, color);
 						}
 					}
-				});
+				}));
 			}
 		} else {
 			tether = 0.0;

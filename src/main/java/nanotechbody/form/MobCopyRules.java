@@ -23,6 +23,12 @@ public final class MobCopyRules {
 	private static final Map<UUID, Set<UUID>> EXPOSED = new HashMap<>();
 	/** Stand-ins (see {@link MobCopy#makeStandIn}), one per player on each side, made again when the copy changes. */
 	private static final Map<Player, StandIn> STAND_INS = new WeakHashMap<>();
+	/**
+	 * (1.33.9) The ones on the screen: a list of their own. In a world of your own, you on the screen and you in the world
+	 * count as the same player to a map, and each took the other's stand-in away: it was made again and again, and never
+	 * got to take a second step.
+	 */
+	private static final Map<Player, StandIn> SEEN = new WeakHashMap<>();
 
 	private record StandIn(MobCopy copy, net.minecraft.world.level.Level level, Mob mob) {
 	}
@@ -62,19 +68,20 @@ public final class MobCopyRules {
 		if (copy == null) {
 			return null;
 		}
-		synchronized (STAND_INS) {
-			final StandIn known = STAND_INS.get(player);
+		final Map<Player, StandIn> standIns = player.level().isClientSide() ? SEEN : STAND_INS;
+		synchronized (standIns) {
+			final StandIn known = standIns.get(player);
 			if (known != null && known.copy().equals(copy) && known.level() == player.level()) {
 				known.mob().setPos(player.getX(), player.getY(), player.getZ());
 				return known.mob();
 			}
 			final Mob made = copy.makeStandIn(player.level());
 			if (made == null) {
-				STAND_INS.remove(player);
+				standIns.remove(player);
 				return null;
 			}
 			made.setPos(player.getX(), player.getY(), player.getZ());
-			STAND_INS.put(player, new StandIn(copy, player.level(), made));
+			standIns.put(player, new StandIn(copy, player.level(), made));
 			return made;
 		}
 	}

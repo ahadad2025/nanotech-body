@@ -240,7 +240,7 @@ public final class NaniteCoatLook {
 				}
 			}
 		});
-		context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+		context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 			final Matrix4f m = pose.pose();
 			final Vector3f p = new Vector3f();
 			final Vector3f axis = new Vector3f();
@@ -272,6 +272,6 @@ public final class NaniteCoatLook {
 				final float glow = ember.pulse();
 				Glow.box(buffer, p.x, p.y, p.z, axes, Glow.color(0.95F * glow, 0.6F * glow, 0.0F, glow > 0.6F ? 0xFFB347 : 0xFF6A1C));
 			}
-		});
+		}));
 	}
 }

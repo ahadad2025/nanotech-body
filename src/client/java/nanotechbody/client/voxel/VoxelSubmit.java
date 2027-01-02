@@ -136,24 +136,24 @@ public final class VoxelSubmit {
 				VoxelStretch.end();
 			});
 			if (sweep != null && sweep.newSide) {
-				collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+				collector.submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 					model.setupAnim(state);
 					VoxelStretch.begin(model, state);
 					MimicSweep.renderBand(model.root(), pose, buffer, sweep, detail);
 					VoxelStretch.end();
-				});
+				}));
 			}
 
 			if (suit != null && suit.armor) {
 				if (NanoSettings.glow) {
-					over.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+					over.submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 						model.setupAnim(state);
 						VoxelStretch.begin(model, state);
 						VoxelRenderer.press = press;
 						SuitRenderer.renderGlow(model.root(), pose, buffer, suit, detail, time);
 						VoxelRenderer.press = 1.0F;
 						VoxelStretch.end();
-					});
+					}));
 					halos(collector, poseStack, model, state, suit, detail, time, press);
 				}
 			} else if (suit != null) {
@@ -165,23 +165,23 @@ public final class VoxelSubmit {
 					VoxelStretch.end();
 				});
 				if (NanoSettings.glow) {
-					over.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+					over.submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 						model.setupAnim(state);
 						VoxelStretch.begin(model, state);
 						SuitRenderer.renderGlow(model.root(), pose, buffer, suit, detail, time);
 						VoxelStretch.end();
-					});
+					}));
 					halos(collector, poseStack, model, state, suit, detail, time, 1.0F);
 				}
 			}
 
 			if (glow.any()) {
-				collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+				collector.submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 					model.setupAnim(state);
 					VoxelStretch.begin(model, state);
 					VoxelRenderer.renderGlow(model.root(), pose, buffer, glow, time, sizeMultiplier, cores, detail, tool);
 					VoxelStretch.end();
-				});
+				}));
 			}
 		}
 
@@ -259,7 +259,7 @@ public final class VoxelSubmit {
 	 */
 	private static void halos(final OrderedSubmitNodeCollector collector, final PoseStack poseStack, final Model model, final Object state,
 		final SuitRenderer.Frame suit, final VoxelLevels.Detail detail, final float time, final float press) {
-		collector.submitCustomGeometry(poseStack, RenderTypes.beaconBeam(nanotechbody.client.look.Glow.HALO, true), (pose, buffer) -> {
+		collector.submitCustomGeometry(poseStack, nanotechbody.client.look.Glow.haloType(), (pose, buffer) -> {
 			model.setupAnim(state);
 			VoxelStretch.begin(model, state);
 			VoxelRenderer.press = press;

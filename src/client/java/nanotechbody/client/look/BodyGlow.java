@@ -26,6 +26,8 @@ public record BodyGlow(float core, float scanHeight, float scanWidth, float scan
 
 	/** Light between the cubes while resting. */
 	public static final float REST = 0.34F;
+	/** (1.33.9) With a shader pack on, all of it is this much softer: packs make whatever glows a lot brighter, and it would drown your own colors. */
+	private static final float PACK = 0.45F;
 	/** Seconds between the gentle sweeps, and how long one takes. */
 	private static final float SWEEP_EVERY = 7.0F;
 	private static final float SWEEP_TIME = 1.1F;
@@ -93,6 +95,10 @@ public record BodyGlow(float core, float scanHeight, float scanWidth, float scan
 			core += 0.5F * charge * pulse + 1.4F * kinetic.flash();
 			violet = Math.min(1.0F, 0.35F + 0.65F * charge + kinetic.flash());
 		}
+		if (nanotechbody.client.gadget.ShaderCheck.shadersOn()) {
+			core *= PACK;
+			scanStrength *= PACK;
+		}
 		return new BodyGlow(core, scanHeight, scanWidth, scanStrength, feetY, violet, nanotechbody.form.SuitColors.OWN_LIGHTS);
 	}
 
@@ -101,7 +107,7 @@ public record BodyGlow(float core, float scanHeight, float scanWidth, float scan
 		if (!NanoSettings.glow) {
 			return NONE;
 		}
-		return new BodyGlow(REST * (0.84F + 0.16F * Mth.sin(seconds * (Mth.TWO_PI / 3.6F))), 0.0F, 1.0F, 0.0F, 0.0F, 0.0F,
+		return new BodyGlow((nanotechbody.client.gadget.ShaderCheck.shadersOn() ? REST * PACK : REST) * (0.84F + 0.16F * Mth.sin(seconds * (Mth.TWO_PI / 3.6F))), 0.0F, 1.0F, 0.0F, 0.0F, 0.0F,
 			nanotechbody.form.SuitColors.OWN_LIGHTS);
 	}
 

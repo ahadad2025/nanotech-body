@@ -5,8 +5,6 @@ import java.util.List;
 import nanotechbody.net.NanoPayloads;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gizmos.GizmoStyle;
-import net.minecraft.gizmos.Gizmos;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.AABB;
 
@@ -74,8 +72,7 @@ public final class VeinLook {
 				if (minecraft.level.getBlockState(pos).isAir()) {
 					continue; // (dug already)
 				}
-				Gizmos.cuboid(new AABB(pos).deflate(0.02), GizmoStyle.strokeAndFill(ARGB.multiplyAlpha(COLOR, light), 2.0F,
-					ARGB.multiplyAlpha(COLOR, light * 0.18F))).setAlwaysOnTop();
+				OnTop.box(new AABB(pos).deflate(0.02), ARGB.multiplyAlpha(COLOR, light), 2.0F, ARGB.multiplyAlpha(COLOR, light * 0.18F));
 			}
 		}
 	}

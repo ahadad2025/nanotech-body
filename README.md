@@ -525,7 +525,8 @@ Nanotech Body is on Bedrock too (26.70 or newer), with the same powers, creature
 More **older Java versions**.
 
 ## Compatibility
-- Tested with Sodium, Iris (with shaders) and Mod Menu, on both of the graphics modes 26.4 and 26.3 have (OpenGL and Vulkan): on 26.4, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 22.0.0 (a release candidate), all out the same week as 26.4; on 26.3, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 21.0.2; on 1.21.11, Sodium 0.8.15, Iris 1.10.8 and Mod Menu 17.0.1; on 1.21.1, Sodium 0.6.13 and 0.8.15 with Iris 1.8.8 and 1.8.14; on 1.20.1, Sodium 0.5.13, Iris 1.7.6 and Mod Menu 7.2.2
+- **Shader packs** look right from 1.33.9 on (tried with Complementary Unbound r5.10.1 and BSL 10.1.10; before, a good part of the nanites' light was missing)
+- Tested with Sodium, Iris and Mod Menu, on both of the graphics modes 26.4 and 26.3 have (OpenGL and Vulkan): on 26.4, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 22.0.0 (a release candidate), all out the same week as 26.4; on 26.3, Sodium 0.9.4, Iris 1.12.3 and Mod Menu 21.0.2; on 1.21.11, Sodium 0.8.15, Iris 1.10.8 and Mod Menu 17.0.1; on 1.21.1, Sodium 0.6.13 and 0.8.15 with Iris 1.8.8 and 1.8.14; on 1.20.1, Sodium 0.5.13, Iris 1.7.6 and Mod Menu 7.2.2
 - **On NeoForge** with Sodium and Iris too: on 26.3, Sodium 0.9.4 and Iris 1.12.3; on 1.21.1, Sodium 0.8.15 and Iris 1.8.14 (this needs 1.33.1 or newer: before, the game didn't start with them)
 - **1.33.3 next to about 90 of the most downloaded mods** of each version, some 45 at a time (with Not Enough Animations, 3D Skin Layers, Entity Model Features, Xaero's maps, Jade, JEI, Simple Voice Chat and so on): every file starts and plays
 - **NeoForge:** there's a file for Minecraft 26.3 (tested with NeoForge 26.3.0.119) and one for 1.21.1 (tested with NeoForge 21.1.268), with the same powers
@@ -576,6 +577,15 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures, sounds and music were made with the help of Claude, an AI assistant (Claude composed the songs: CLDE on their labels is Claude). The sound effects are mixed from recordings in the public domain (CC0).
 
 ## Version history
+### 1.33.9: creatures that move like the real ones, and shader packs
+- **What you turn into moves like the real thing.** As a cod, a salmon or a tropical fish you lay on your side in the water; now you swim upright. Bats, parrots and chickens beat their wings, rabbits hop, frogs leap, slimes squash as they land, and dolphins, turtles, axolotls and squid swim the way they do
+- **Iron golems, wardens, hoglins and creakings strike when you punch.** Endermen have their purple sparks and blazes their smoke, so nothing gives you away
+- **With a shader pack on (Iris, or Oculus on Forge), the suit stands free again.** It stood behind a screen of bright dots
+- **The nanites' light is back:** the thrusters' jets, a base's dome, grapple strands, Sentries, nanite creatures, the beam of a Nanite Beacon and the ring of a superhero landing. Iris leaves out light it doesn't know, so the mod tells it now what its own is
+- **You see through walls again:** the scan's ores and caves, the vein your pickaxe is about to take, and a lava shell down in the lava
+- **Upgrades say "2× Diamond"** instead of "2 Diamond", on the power wheel, on the powers screen and in the chat
+- **Through your Sentry's eye** (NeoForge 26.3 and Forge) the hearts, the armor and the hotbar are out of the picture, as in the other versions
+
 ### 1.33.8: every power on every kind of ground
 - **The building platform and the shield wall come wherever you stand:** on a path, farmland, soul sand, mud, chests, slabs, daylight detectors, trapdoors, deep snow and carpets, in tall grass, ferns and flowers, and next to torches and candles. What stood there comes back, and paths and farmland under them stay what they are
 - **The shield wall stands through a blast, with you in it.** A Creeper, TNT or a Ghast's fireball threw you out, and the wall was gone after the first one. If the blast takes the ground away, the wall comes down
