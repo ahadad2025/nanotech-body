@@ -188,11 +188,11 @@ public abstract class AvatarRendererMixin {
 				SuitRenderer.renderPlatesPart(arm, armPose, buffer, light, overlay, suit, new VoxelLevels.Detail(skinTexture, 0, 1.0F), plain != null);
 			});
 			if (NanoSettings.glow) {
-				collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+				collector.submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 					final PoseStack armPose = new PoseStack();
 					armPose.last().set(pose);
 					SuitRenderer.renderGlowPart(arm, armPose, buffer, suit, new VoxelLevels.Detail(skinTexture, 0, 1.0F), time);
-				});
+				}));
 			}
 		}
 		final net.minecraft.client.player.LocalPlayer self = Minecraft.getInstance().player;
@@ -200,7 +200,7 @@ public abstract class AvatarRendererMixin {
 			? BodyGlow.steady(time / 20.0F).withTint(nanotechbody.form.SuitColors.lightColor(nanotechbody.form.SuitColors.lights(nanotechbody.form.SuitColors.of(self))))
 			: BodyGlow.steady(time / 20.0F);
 		if (glow.any()) {
-			collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+			collector.submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 				final PoseStack armPose = new PoseStack();
 				armPose.last().set(pose);
 				VoxelRenderer.splitOff = splitOff;
@@ -209,7 +209,7 @@ public abstract class AvatarRendererMixin {
 				} finally {
 					VoxelRenderer.splitOff = 0.0F;
 				}
-			});
+			}));
 		}
 	}
 

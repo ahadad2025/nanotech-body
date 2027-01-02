@@ -165,7 +165,7 @@ public final class FootstepLook {
 		// (Hide Lightning Flashes: softer)
 		final float calm = NanoLook.calm() ? 0.6F : 1.0F;
 		final PoseStack poseStack = context.poseStack();
-		context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+		context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 			final Matrix4f m = pose.pose();
 			final Vector3f at = new Vector3f();
 			final Vector3f a = new Vector3f();
@@ -239,7 +239,7 @@ public final class FootstepLook {
 					}
 				}
 			}
-		});
+		}));
 	}
 
 	/** A flat glowing piece lying on the ground: its middle, half its length (x, z), half its width (x, z), very thin. */

@@ -37,7 +37,7 @@ public final class UpgradeServer {
 		}
 		final int cost = track.cost(level);
 		if (!player.isCreative() && held.getCount() < cost) {
-			player.sendOverlayMessage(Txt.t("upgrade.needs", "%s %s needs %s %s at once (you're holding %s)", name(track), roman(level + 1), cost,
+			player.sendOverlayMessage(Txt.t("upgrade.needs", "%s %s needs %s %s at once (you're holding %s)", name(track), roman(level + 1), cost + "\u00d7",
 				held.getHoverName(), held.getCount()));
 			return;
 		}
@@ -62,7 +62,7 @@ public final class UpgradeServer {
 		final Inventory inventory = player.getInventory();
 		final int have = inventory.countItem(food);
 		if (!player.isCreative() && have < cost) {
-			player.sendOverlayMessage(Txt.t("upgrade.needs_inventory", "%s %s needs %s %s (you have %s)", name(track), roman(level + 1), cost,
+			player.sendOverlayMessage(Txt.t("upgrade.needs_inventory", "%s %s needs %s %s (you have %s)", name(track), roman(level + 1), cost + "\u00d7",
 				new ItemStack(food).getHoverName(), have));
 			return;
 		}

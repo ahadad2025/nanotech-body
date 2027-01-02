@@ -499,12 +499,12 @@ public final class NanoScreen extends OptionsSubScreen {
 					nanotechbody.server.UpgradeServer.effect(track, level + 1).getString())));
 			final net.minecraft.client.gui.components.Button feed = net.minecraft.client.gui.components.Button.builder(
 					Txt.t("screen.upgrade.row", "%s: %s", name, best ? Txt.t("wheel.upgrade.best", "As good as it gets")
-						: Txt.t("screen.upgrade.feed", "feed it %s %s", cost, food)), button -> {
+						: Txt.t("screen.upgrade.feed", "feed it %s %s", cost + "\u00d7", food)), button -> {
 					NanoInput.send(new NanoPayloads.InsideAct(NanoPayloads.InsideAct.FEED, track.ordinal()));
 					button.active = false;
 				})
 				.tooltip(Tooltip.create(best || free ? does : does.copy().append("\n").append(Txt.t("wheel.upgrade.needs",
-					"Needs %s %s (you have %s)", cost, food, carried).withStyle(carried >= cost ? ChatFormatting.GRAY : ChatFormatting.RED))))
+					"Needs %s %s (you have %s)", cost + "\u00d7", food, carried).withStyle(carried >= cost ? ChatFormatting.GRAY : ChatFormatting.RED))))
 				.build();
 			feed.active = have && !best && !free && (me.isCreative() || carried >= cost);
 			this.list.addBig(feed);

@@ -244,7 +244,7 @@ public final class SwarmShotLook {
 			}
 		});
 		if (nanotechbody.client.NanoSettings.glow) {
-			context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+			context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 				final Matrix4f m = pose.pose();
 				final Vector3f center = new Vector3f();
 				final Vector3f axis = new Vector3f();
@@ -260,7 +260,7 @@ public final class SwarmShotLook {
 					}
 					Glow.box(buffer, center.x, center.y, center.z, axes, Glow.color(0.22F * cube.glow(), 0.45F));
 				}
-			});
+			}));
 		}
 		// what a swarm is bringing back, tumbling along in it
 		for (Shot shot : SHOTS.values()) {

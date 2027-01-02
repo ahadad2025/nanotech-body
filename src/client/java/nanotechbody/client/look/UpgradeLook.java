@@ -226,7 +226,7 @@ public final class UpgradeLook {
 			}
 		});
 		if (NanoSettings.glow) {
-			context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+			context.submitNodeCollector().submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 				final Matrix4f m = pose.pose();
 				final Vector3f center = new Vector3f();
 				final Vector3f axis = new Vector3f();
@@ -247,7 +247,7 @@ public final class UpgradeLook {
 					}
 					Glow.box(buffer, center.x, center.y, center.z, axes, Glow.color(0.3F * Math.min(1.0F, cube.glow() * calm), 0.4F, 0.5F, cube.color() & 0xFFFFFF));
 				}
-			});
+			}));
 		}
 	}
 

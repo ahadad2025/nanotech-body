@@ -44,7 +44,7 @@ public final class HiveCubeRenderer extends EntityRenderer<HiveCube, HiveCubeRen
 	@Override
 	public void submit(final State state, final PoseStack poseStack, final SubmitNodeCollector collector, final CameraRenderState camera) {
 		super.submit(state, poseStack, collector, camera);
-		collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+		collector.submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 			final Matrix4f m = new Matrix4f(pose.pose()).translate(0.0F, 0.15F, 0.0F);
 			final Vector3f p = new Vector3f();
 			final Vector3f axis = new Vector3f();
@@ -70,7 +70,7 @@ public final class HiveCubeRenderer extends EntityRenderer<HiveCube, HiveCubeRen
 						state.pale ? pale(i == 0 ? 0.9F : 0.5F - i * 0.12F) : Glow.color(i == 0 ? 0.95F : 0.55F - i * 0.15F, i == 0 ? 0.7F : 0.3F)
 					);
 			}
-		});
+		}));
 	}
 
 	private static int pale(final float bright) {

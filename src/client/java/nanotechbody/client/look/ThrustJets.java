@@ -66,13 +66,13 @@ public final class ThrustJets extends RenderLayer<AvatarRenderState, PlayerModel
 			poseStack.popPose();
 		}
 		spray(state.id, poses, ends, thrust);
-		collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+		collector.submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 			for (int i = 0; i < limbs.length; i++) {
 				if (poses[i] != null) {
 					jet(buffer, poses[i].pose(), ends[i], i >= 2 ? LEG_JET : ARM_JET, thrust, i);
 				}
 			}
-		});
+		}));
 	}
 
 	/** Each jet spits out tiny lit nanite cubes, faster the harder it's firing; they fly out with the plume and are gone. */

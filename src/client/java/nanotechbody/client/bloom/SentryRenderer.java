@@ -174,7 +174,7 @@ public final class SentryRenderer<T extends Mob & Searchlight> extends MobRender
 				collector.submitCustomGeometry(
 					poseStack,
 					SoftLight.type(),
-					(pose, buffer) -> pool(pose, buffer, state.poolAt, state.lens, r, BloomDraw.mix(lensColor, 16777215, 0.3F), alpha)
+					SoftLight.lit((pose, buffer) -> pool(pose, buffer, state.poolAt, state.lens, r, BloomDraw.mix(lensColor, 16777215, 0.3F), alpha))
 				);
 			}
 
@@ -183,7 +183,7 @@ public final class SentryRenderer<T extends Mob & Searchlight> extends MobRender
 			collector.submitCustomGeometry(
 				poseStack,
 				SoftLight.type(),
-				(pose, buffer) -> {
+				SoftLight.lit((pose, buffer) -> {
 					Vector3f at = new Vector3f(state.lens).mul(0.4F);
 					BloomDraw.glow(pose, buffer, at.x, at.y, at.z, 0.06F, 0.06F, 0.06F, BloomDraw.argb(0.5F * pulse, lensColor));
 					float far = 16.0F;
@@ -218,7 +218,7 @@ public final class SentryRenderer<T extends Mob & Searchlight> extends MobRender
 						float a = 0.6F * pulse * (1.0F - k) * Math.min(1.0F, k * 6.0F);
 						BloomDraw.glow(pose, buffer, px, py, pz, 0.022F, 0.022F, 0.022F, BloomDraw.argb(a, BloomDraw.mix(lensColor, 16777215, 0.5F)));
 					}
-				}
+				})
 			);
 			poseStack.popPose();
 		}

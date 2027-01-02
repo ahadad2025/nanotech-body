@@ -1341,10 +1341,10 @@ public final class PowerWheel extends Screen {
 
 			String whyNot = best
 				? Txt.s("wheel.upgrade.best", "As good as it gets", new Object[0])
-				: (!player.isCreative() && have < cost ? Txt.s("wheel.upgrade.needs", "Needs %s %s (you have %s)", new Object[]{cost, food, have}) : null);
+				: (!player.isCreative() && have < cost ? Txt.s("wheel.upgrade.needs", "Needs %s %s (you have %s)", new Object[]{cost + "\u00d7", food, have}) : null);
 			String note = free
 				? Txt.s("wheel.upgrade.free", "Upgrades count where powers cost energy (not here).", new Object[0])
-				: (best ? null : Txt.s("wheel.upgrade.feed", "Pick it to feed your nanites %s %s.", new Object[]{cost, food}));
+				: (best ? null : Txt.s("wheel.upgrade.feed", "Pick it to feed your nanites %s %s.", new Object[]{cost + "\u00d7", food}));
 			put(
 				slots,
 				1100 + track.ordinal(),

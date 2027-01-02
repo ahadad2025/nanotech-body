@@ -29,8 +29,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.BlockPos.MutableBlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Plane;
-import net.minecraft.gizmos.GizmoStyle;
-import net.minecraft.gizmos.Gizmos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
@@ -588,7 +586,7 @@ public final class ScanPulse {
 			for (ScanPulse.LineEdge edge : LINE) {
 				float light = lit(edge.distance);
 				if (light > 0.0F) {
-					Gizmos.line(edge.from, edge.to, ARGB.multiplyAlpha(edge.color, light * 0.9F), 2.5F).setAlwaysOnTop();
+					OnTop.line(edge.from, edge.to, ARGB.multiplyAlpha(edge.color, light * 0.9F), 2.5F);
 				}
 			}
 
@@ -598,13 +596,12 @@ public final class ScanPulse {
 					float mx = (edge.x1 + edge.x2) * 0.5F;
 					float mz = (edge.z1 + edge.z2) * 0.5F;
 					int color = ARGB.multiplyAlpha(-4197121, light * (edge.visited ? 0.22F : 0.6F));
-					Gizmos.line(
+					OnTop.line(
 							new Vec3(edge.x1 + (mx - edge.x1) * 0.25, edge.y1, edge.z1 + (mz - edge.z1) * 0.25),
 							new Vec3(mx + (edge.x2 - mx) * 0.25, edge.y2, mz + (edge.z2 - mz) * 0.25),
 							color,
 							1.5F
-						)
-						.setAlwaysOnTop();
+						);
 				}
 			}
 
@@ -615,7 +612,7 @@ public final class ScanPulse {
 					double y = surface.pos.getY() + surface.top + 0.01;
 					double z = surface.pos.getZ();
 					int color = ARGB.multiplyAlpha(surface.lava ? -34278 : -12940033, light * (surface.lava ? 0.32F : 0.16F));
-					Gizmos.rect(new Vec3(x, y, z), new Vec3(x + 1.0, y, z + 1.0), Direction.UP, GizmoStyle.fill(color)).setAlwaysOnTop();
+					OnTop.ground(new Vec3(x, y, z), new Vec3(x + 1.0, y, z + 1.0), color);
 				}
 			}
 
@@ -624,7 +621,7 @@ public final class ScanPulse {
 				if (!(light <= 0.0F)) {
 					int stroke = ARGB.multiplyAlpha(ore.color, light);
 					int fill = ARGB.multiplyAlpha(ore.color, light * 0.22F);
-					Gizmos.cuboid(new AABB(ore.pos).deflate(0.03), GizmoStyle.strokeAndFill(stroke, 2.0F, fill)).setAlwaysOnTop();
+					OnTop.box(new AABB(ore.pos).deflate(0.03), stroke, 2.0F, fill);
 				}
 			}
 		} else {

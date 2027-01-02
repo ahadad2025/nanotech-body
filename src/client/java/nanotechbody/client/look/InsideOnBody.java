@@ -374,7 +374,7 @@ public final class InsideOnBody extends RenderLayer<AvatarRenderState, PlayerMod
 			return;
 		}
 		final float seed = shown.kind().ordinal() * 7.31F;
-		collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+		collector.submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 			final org.joml.Matrix4f m = pose.pose();
 			final org.joml.Vector3f center = new org.joml.Vector3f();
 			final org.joml.Vector3f axis = new org.joml.Vector3f();
@@ -402,7 +402,7 @@ public final class InsideOnBody extends RenderLayer<AvatarRenderState, PlayerMod
 				}
 				Glow.box(buffer, center.x, center.y, center.z, axes, Glow.color(strength * flash, 0.3F, 0.6F));
 			}
-		});
+		}));
 	}
 
 	/**

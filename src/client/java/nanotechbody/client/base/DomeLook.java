@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.UUID;
 import nanotechbody.base.Dome;
 import nanotechbody.client.look.Glow;
+import nanotechbody.client.look.SoftLight;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -60,7 +61,10 @@ public final class DomeLook {
 	 * What the dome is drawn with: light added on top, like lightning, but never written into the depth the game keeps, so
 	 * it never hides what's behind it (1.16.1: water, glass and ice past the wall vanished; they're drawn after it).
 	 */
-	private static RenderType glass() {
+	public static RenderType glass() {
+		if (nanotechbody.client.gadget.ShaderCheck.shadersOn()) {
+			return nanotechbody.client.look.SoftLight.bright(false);
+		}
 		if (glass == null) {
 			final RenderPipeline plain = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
 				.withLocation(Identifier.fromNamespaceAndPath(nanotechbody.NanotechBody.MOD_ID, "pipeline/dome_glass"))
@@ -139,7 +143,7 @@ public final class DomeLook {
 		// (1.19.5) Nanite Beacon beams meeting a roof, and how long since their last signal (they all send together)
 		final List<nanotechbody.client.beacon.DomeBeams.Hit> beams = nanotechbody.client.beacon.DomeBeams.now();
 		final double sincePulse = (level.getGameTime() % 80L + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false)) / 20.0;
-		context.submitNodeCollector().submitCustomGeometry(context.poseStack(), glass(), (pose, buffer) -> {
+		context.submitNodeCollector().submitCustomGeometry(context.poseStack(), glass(), SoftLight.lit((pose, buffer) -> {
 			final Painter paint = new Painter(pose.pose(), buffer, eye);
 			for (Dome dome : domes) {
 				if (Dome.gap(dome.box, new net.minecraft.world.phys.AABB(eye, eye)) > reach) {
@@ -182,7 +186,7 @@ public final class DomeLook {
 			for (Ripple ripple : ripples) {
 				ring(paint, ripple, t);
 			}
-		});
+		}));
 	}
 
 	/** The shell: walls and roof, faint (brighter where you look along it), with the grid near you and the ground line. */

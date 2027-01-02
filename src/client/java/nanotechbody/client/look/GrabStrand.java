@@ -71,13 +71,13 @@ public final class GrabStrand extends RenderLayer<AvatarRenderState, PlayerModel
 			arm.translateAndRotate(poseStack);
 			final PoseStack.Pose limb = poseStack.last().copy();
 			poseStack.popPose();
-			collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+			collector.submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 				final Matrix4f m = limb.pose();
 				final Vector3f from = m.transformPosition(x, top + 0.1F, z, new Vector3f());
 				final Vector3f to = m.transformPosition(x, end - 1.5F / 16.0F, z, new Vector3f());
 				final float scale = m.transformDirection(0.0F, 1.0F, 0.0F, new Vector3f()).length();
 				GrappleStrand.glow(buffer, from, to, scale, grab.reach(), grab.time(), 0.0F, GLINT);
-			});
+			}));
 		}
 		// the drop in the hand on the way back, held the way the game holds an item (out at the end of the arm)
 		final List<ItemStackRenderState> hand = grab.hand();

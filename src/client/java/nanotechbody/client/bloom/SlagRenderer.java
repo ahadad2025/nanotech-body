@@ -40,7 +40,7 @@ public final class SlagRenderer extends EntityRenderer<Slag, SlagRenderer.State>
 			BloomDraw.cube(pose, buffer, 0.03F, -0.08F, -0.07F, 0.05F, 0.05F, 0.05F, -13949918, state.lightCoords, OverlayTexture.NO_OVERLAY);
 		});
 		collector.submitCustomGeometry(
-			poseStack, SoftLight.type(), (pose, buffer) -> BloomDraw.glow(pose, buffer, 0.0F, 0.0F, 0.0F, 0.17F, 0.17F, 0.17F, 956267040)
+			poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> BloomDraw.glow(pose, buffer, 0.0F, 0.0F, 0.0F, 0.17F, 0.17F, 0.17F, 956267040))
 		);
 		poseStack.popPose();
 	}

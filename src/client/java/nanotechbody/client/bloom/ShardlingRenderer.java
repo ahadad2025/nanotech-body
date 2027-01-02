@@ -146,7 +146,7 @@ public final class ShardlingRenderer extends MobRenderer<Shardling, ShardlingRen
 		final float t = state.time;
 		poseStack.pushPose();
 		poseStack.translate(0.0F, MIDDLE, 0.0F);
-		collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+		collector.submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 			if (state.hasTarget && state.aimed > 0.0F) {
 				// the line it's aiming along
 				final Vector3f a = new Vector3f(state.toTarget).mul(0.6F);
@@ -163,7 +163,7 @@ public final class ShardlingRenderer extends MobRenderer<Shardling, ShardlingRen
 						0.025F, 0.025F, 0.025F, BloomDraw.argb(0.9F * (1.0F - k), 0xFFC07A));
 				}
 			}
-		});
+		}));
 		poseStack.popPose();
 	}
 }

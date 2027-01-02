@@ -175,6 +175,7 @@ public class NanotechBodyClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		nanotechbody.client.gadget.ShaderCheck.tellIris(); // (1.33.9)
 		nanotechbody.client.look.OwnBody.init();
 		// Riptide: a dolphin leap out of the water, worked out here, is told to the world (so everyone sees you posed for it)
 		nanotechbody.form.RiptideRules.onLeap = player -> NanoInput.send(new NanoPayloads.Action(NanoPayloads.Action.RIPTIDE_LEAP));
@@ -293,6 +294,8 @@ public class NanotechBodyClient implements ClientModInitializer {
 			CloudRegistry.part(player.getId(), arrow.getId(), at.x, at.y, at.z, (float) way.x, (float) way.y, (float) way.z);
 		};
 		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
+			nanotechbody.client.look.OnTop.tick();
+			nanotechbody.client.look.MobLook.live(minecraft);
 			nanotechbody.client.base.DomeSky.tick(minecraft);
 			nanotechbody.client.look.FirstSteps.tick(minecraft);
 			nanotechbody.client.look.BigMoment.tick(minecraft);

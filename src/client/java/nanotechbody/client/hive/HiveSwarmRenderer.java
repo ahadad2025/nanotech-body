@@ -233,7 +233,7 @@ public final class HiveSwarmRenderer extends EntityRenderer<HiveSwarm, HiveSwarm
 		final float beat = (0.75F + 0.25F * (float) Math.sin(t * (state.mode == HiveSwarm.WINDUP ? 18.0F : state.mode == HiveSwarm.CHARGING ? 26.0F : 5.0F)))
 			* (state.mode == HiveSwarm.CHARGING ? 1.0F + 0.6F * ease(state.modeTime / 30.0F) : 1.0F);
 		final float coreY = middle - sink - sag * 0.4F * middle;
-		collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+		collector.submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 			final Matrix4f m = pose.pose();
 			final Vector3f p = new Vector3f();
 			final Vector3f axis = new Vector3f();
@@ -266,7 +266,7 @@ public final class HiveSwarmRenderer extends EntityRenderer<HiveSwarm, HiveSwarm
 				box(m, p, axis, axes, 0.0F, coreY, 0.0F, core * 2.6F * beat * coreOn);
 				Glow.box(buffer, p.x, p.y, p.z, axes, Glow.color(0.16F * dim, 0.3F));
 			}
-		});
+		}));
 	}
 
 	private static void box(final Matrix4f m, final Vector3f p, final Vector3f axis, final float[] axes, final float x, final float y, final float z,

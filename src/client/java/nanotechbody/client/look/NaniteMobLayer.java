@@ -95,7 +95,7 @@ public final class NaniteMobLayer<S extends LivingEntityRenderState, M extends E
 				}
 			}
 		});
-		collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+		collector.submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 			final Matrix4f m = pose.pose();
 			final Vector3f p = new Vector3f();
 			final Vector3f axis = new Vector3f();
@@ -113,7 +113,7 @@ public final class NaniteMobLayer<S extends LivingEntityRenderState, M extends E
 				m.transformPosition(-cube.x(), -cube.y(), cube.z(), p);
 				Glow.box(buffer, p.x, p.y, p.z, axes, Glow.color(cube.glow(), 0.45F));
 			}
-		});
+		}));
 		poseStack.popPose();
 	}
 

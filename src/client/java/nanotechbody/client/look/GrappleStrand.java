@@ -92,14 +92,14 @@ public final class GrappleStrand extends RenderLayer<AvatarRenderState, PlayerMo
 		if (!nanotechbody.client.NanoSettings.glow) {
 			return;
 		}
-		collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+		collector.submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 			final Matrix4f m = limb.pose();
 			final Vector3f from = m.transformPosition(x, top + 0.1F, z, new Vector3f());
 			final Vector3f to = m.transformPosition(x, end - 1.5F / 16.0F, z, new Vector3f());
 			// the arm's axes are as long as the player is big (1 for a normal player)
 			final float scale = m.transformDirection(0.0F, 1.0F, 0.0F, new Vector3f()).length();
 			glow(buffer, from, to, scale, grapple.reach(), grapple.time(), grapple.latch(), 1.0F);
-		});
+		}));
 	}
 
 	/**
@@ -292,12 +292,12 @@ public final class GrappleStrand extends RenderLayer<AvatarRenderState, PlayerMo
 			});
 		}
 		if (nanotechbody.client.NanoSettings.glow && glint > 0.0F) {
-			collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+			collector.submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 				final Matrix4f m = pose.pose();
 				final Vector3f from = m.transformPosition(0.0F, 0.05F, 0.0F, new Vector3f());
 				final Vector3f to = m.transformPosition(0.0F, (length - 1.5F) / 16.0F, 0.0F, new Vector3f());
 				glow(buffer, from, to, 0.75F, reach, clock, latch, glint);
-			});
+			}));
 		}
 		poseStack.popPose();
 		return start.add(direction.x * length / 16.0, direction.y * length / 16.0, direction.z * length / 16.0);

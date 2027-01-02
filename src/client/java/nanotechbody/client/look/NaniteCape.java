@@ -155,7 +155,7 @@ public final class NaniteCape extends RenderLayer<AvatarRenderState, PlayerModel
 			}
 		});
 		// the edges' light, softly glowing round them
-		collector.submitCustomGeometry(poseStack, SoftLight.type(), (pose, buffer) -> {
+		collector.submitCustomGeometry(poseStack, SoftLight.type(), SoftLight.lit((pose, buffer) -> {
 			final float[] axes = new float[9];
 			final org.joml.Vector3f center = new org.joml.Vector3f();
 			final org.joml.Vector3f v = new org.joml.Vector3f();
@@ -183,7 +183,7 @@ public final class NaniteCape extends RenderLayer<AvatarRenderState, PlayerModel
 					Glow.box(buffer, center.x, center.y, center.z, axes, color);
 				}
 			}
-		});
+		}));
 		poseStack.popPose();
 	}
 
