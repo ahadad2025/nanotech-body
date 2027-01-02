@@ -577,6 +577,12 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures, sounds and music were made with the help of Claude, an AI assistant (Claude composed the songs: CLDE on their labels is Claude). The sound effects are mixed from recordings in the public domain (CC0).
 
 ## Version history
+### 1.34.1: the grapple arm and flying go together again
+- **With the thrusters on, the arm takes hold of exactly what you look at,** the ground and hillsides, too. In 1.34.0 it often found nothing there
+- **A mob you pull keeps up with you while you fly,** and the second of two clicks at it may come a little later
+- **Gliding, the arm takes you down to what you look at** when there's no better hold for a swing
+- **You fly on:** let go of the strand in the air, and the thrusters or the wings you came with are back by themselves. Hold crouch as you let go, and you drop instead
+
 ### 1.34.0: the grapple arm takes you where you look, and the wall climber goes along ceilings
 - **You travel where you look.** Look down a street or along a valley and hold right-click with an empty hand: the strand finds itself a hold (a wall beside you, a cliff, a treetop), and you swing straight on, whichever side it's on. Before, you had to aim at something, and swung towards that
 - **Keep the forward key down and it goes on and on:** at the top of a swing it lets go by itself, and the next strand takes over, on the other side if there's something there. Look up to go higher, down to go lower and faster; the left and right keys turn you a little off your view, back slows you down. Let go of the button and you fly on with your speed

@@ -415,6 +415,8 @@ public final class NanoInput {
 	 * soon as there's a hold for it. And when that was.
 	 */
 	private static boolean chains;
+	/** (1.34.1) What you flew with when the arm went out (the thrusters, the wings): let go in the air, and you fly on with it. */
+	private static @Nullable NanoForm flewWith;
 	private static int chainAt;
 	/**
 	 * (1.32.0) It holds on with no button held down: fired from the power wheel, or a screen (your inventory, the chat) opened
@@ -654,6 +656,7 @@ public final class NanoInput {
 						} else if (grappleHolding(player)) {
 							if (latched && tick - lastJumpTap <= 7) {
 								grappleLetGo(player);
+								flyOn(player);
 								lastJumpTap = -100;
 							} else {
 								lastJumpTap = tick;
@@ -1013,10 +1016,11 @@ public final class NanoInput {
 			press++;
 		}
 		if (latched && minecraft.player != null) {
-			if (useFresh && tick - clickedAt <= 8 && minecraft.player.getMainHandItem().isEmpty() && pullable(minecraft.player) != null) {
+			if (useFresh && secondClick(minecraft.player) && minecraft.player.getMainHandItem().isEmpty() && pullable(minecraft.player) != null) {
 				return;
 			}
 			grappleLetGo(minecraft.player);
+			flyOn(minecraft.player);
 			useFresh = false; // (this press let go: it doesn't fire the arm again)
 		}
 	}
@@ -1052,7 +1056,7 @@ public final class NanoInput {
 							&& !player.getAbilities().flying
 							&& (form == NanoForm.GRAPPLE || FormSwitch.byKey(form, NanoForm.GRAPPLE))) {
 							boolean fresh = press != clickedPress;
-							boolean second = fresh && tick - clickedAt <= 8;
+							boolean second = fresh && secondClick(player);
 							if (fresh) {
 								clickedAt = tick;
 								clickedPress = press;
@@ -1066,7 +1070,11 @@ public final class NanoInput {
 								Entity mob = mobAim(player, blocked, true, true);
 								if (mob != null || yankFired) {
 									if (mob != null && (!yankFired || mob.getId() != yankMob)) {
+										final boolean hung = activeHold(player) != null || holdFired;
 										fireAt(player, mob);
+										if (hung) {
+											flyOn(player); // (1.34.1: the first click had put you on its strand: back to what you flew with)
+										}
 									}
 
 									useFresh = false;
@@ -1187,6 +1195,7 @@ public final class NanoInput {
 	}
 
 	private static void fireAt(final NanoInput.Grab grab) {
+		rememberFlight();
 		fired(false);
 		GrappleRules.pullsNext = grab.pulls();
 		GrappleRules.ridesNext = grab.rides();
@@ -1249,6 +1258,7 @@ public final class NanoInput {
 
 	/** (1.32.0) The arm goes out to this mob (a hold you're still on, the first click's on the block behind it, say, lets go first). */
 	private static void fireAt(final LocalPlayer player, final net.minecraft.world.entity.Entity mob) {
+		rememberFlight();
 		if (activeHold(player) != null || holdFired) {
 			grappleLetGo(player);
 		}
@@ -1261,6 +1271,7 @@ public final class NanoInput {
 	private static void fired(final boolean atMob) {
 		firedAt = tick;
 		yankFired = atMob;
+		firedAtMob = atMob;
 		yankPull = false;
 		yankSeen = false;
 		yankLet = false;
@@ -1277,7 +1288,7 @@ public final class NanoInput {
 
 	/**
 	 * (1.34.0) What the arm would go for now: the mob you're looking at; exactly the block you're looking at, if you plainly mean that one
-	 * (looking steeply up at it, jump held in the air, or in the water); else a hold for a swing the way you look, wherever there's a good
+	 * (looking steeply up at it, jump held in the air, in the water, or flying on the thrusters); else a hold for a swing the way you look, wherever there's a good
 	 * one (see SwingRules.find); or, with a wall right in front of you, up that; or what you're looking at, if it's somewhere the arm can
 	 * take you (see SwingRules.worthGoing). Null: nothing, and then it leaves you where you are.
 	 */
@@ -1289,7 +1300,7 @@ public final class NanoInput {
 			final Vec3 at = mob.getBoundingBox().getCenter();
 			return new NanoInput.Grab(null, mob, at.y - eye.y < at.distanceTo(eye) * 0.34, false);
 		}
-		if (far != null && (player.getXRot() < -50.0F || Minecraft.getInstance().options.keyJump.isDown() && !player.onGround() || player.isInWater())) {
+		if (far != null && (NanoAttachments.get(player).form() == NanoForm.THRUST || player.getXRot() < -50.0F || Minecraft.getInstance().options.keyJump.isDown() && !player.onGround() || player.isInWater())) {
 			return new NanoInput.Grab(far, null, true, false);
 		}
 		if (!player.isInWater()) {
@@ -1306,7 +1317,7 @@ public final class NanoInput {
 				return new NanoInput.Grab(up, null, true, false);
 			}
 		}
-		return far != null && SwingRules.worthGoing(player, far) ? new NanoInput.Grab(far, null, true, false) : null;
+		return far != null && (NanoAttachments.get(player).form() == NanoForm.GLIDER || SwingRules.worthGoing(player, far)) ? new NanoInput.Grab(far, null, true, false) : null;
 	}
 
 	/** (1.34.0) There's a wall right in front of you: as far up it as the arm takes you at once, or its top edge if that's nearer. */
@@ -1419,6 +1430,7 @@ public final class NanoInput {
 
 		if (chains && (!useDown || screen || press != clickedPress || NanoUse.choice(player) != 0)) {
 			chains = false;
+			flyOn(player);
 		}
 		SwingRules.between = chains;
 		if (chains) {
@@ -1512,6 +1524,7 @@ public final class NanoInput {
 			if (!held) {
 				if (since > 5) {
 					grappleLetGo(player);
+					flyOn(player);
 					return;
 				}
 
@@ -1552,6 +1565,37 @@ public final class NanoInput {
 				climbAsked = hold.start();
 				send(new NanoPayloads.Action(15));
 			}
+		}
+	}
+
+	/** The arm last went for a mob (the world may still be answering). */
+	private static boolean firedAtMob;
+	/** So many ticks after the first click the second one still counts as the second; on a mob's strand a little longer. */
+	private static final int TWICE = 8;
+	private static final int TWICE_ON_MOB = 13;
+
+	/** (1.34.1) Is a click now the second of two? At a mob it may come late: by then the first one has put you on its strand already. */
+	private static boolean secondClick(final LocalPlayer player) {
+		final GrappleHold hold = activeHold(player);
+		final boolean onMob = hold != null ? hold.onMob() : firedAtMob;
+		return tick - clickedAt <= (onMob ? TWICE_ON_MOB : TWICE);
+	}
+
+	/** (1.34.1) The arm goes out: what are you flying with? (The next strand of a swing is still the same flight.) */
+	private static void rememberFlight() {
+		final LocalPlayer player = Minecraft.getInstance().player;
+		final NanoForm form = player == null ? NanoForm.HUMAN : NanoAttachments.get(player).form();
+		if (!chains && form != NanoForm.GRAPPLE) {
+			flewWith = form == NanoForm.THRUST || form == NanoForm.GLIDER ? form : null;
+		}
+	}
+
+	/** (1.34.1) You've let go: in the air, you fly on with what you flew with (not with crouch held, or in the water). */
+	private static void flyOn(final LocalPlayer player) {
+		final NanoForm with = flewWith;
+		flewWith = null;
+		if (with != null && !player.onGround() && !player.isInWater() && !Minecraft.getInstance().options.keyShift.isDown()) {
+			send(new NanoPayloads.Action(with == NanoForm.THRUST ? NanoPayloads.Action.THRUST : NanoPayloads.Action.GLIDE));
 		}
 	}
 
