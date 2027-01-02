@@ -14451,7 +14451,7 @@ function pullNear(player, m) {
   if (!YANKS.has(m.form))
     return !1;
   let had2 = m.hold?.mob ?? (m.firstMob && system51.currentTick - m.firstMob.at <= TAPS2 && m.firstMob.e.isValid ? m.firstMob.e : void 0), e = mobAim(player, blockAim(player)?.point, !0, !0) ?? had2;
-  return e ? (m.waits = void 0, m.hold && (letGo2(player), m.flying = !1, toBody(player, !0)), grabbable(e, player) ? (tooCold(player) || system51.currentTick - (m.paidAt ?? -100) > PAID2 && !spend(player, COST.grapple) || startPull(player, m, e), !0) : (say2(player, J("nano_server.cant_pull")), !0)) : !1;
+  return e ? (m.waits = void 0, m.hold && (letGo2(player), m.flying = !1, toBody(player, !0), fliesOn(player, m)), grabbable(e, player) ? (tooCold(player) || system51.currentTick - (m.paidAt ?? -100) > PAID2 && !spend(player, COST.grapple) || startPull(player, m, e), !0) : (say2(player, J("nano_server.cant_pull")), !0)) : !1;
 }
 function tapArm(player) {
   let m = mind(player), now2 = system51.currentTick, twice = now2 - m.useAt <= TAPS2;
@@ -14492,7 +14492,7 @@ function useUp2(player) {
 function chainOn(player, m, now2) {
   let c = m.chain;
   if (!(m.useDown || c.touch) || m.wheel || m.menu || m.pull || m.hold || steering(player).forward <= 0.1 || riding(player) || player.isInWater || m.form !== 0 || !allowed(player, "grapple", !0)) {
-    m.chain = void 0;
+    m.chain = void 0, !(m.useDown || c.touch) && fliesOn(player, m);
     return;
   }
   if (lookForSwing(player), now2 - c.at < 2 || (player.isOnGround ? now2 - c.at < 6 : (m.u ?? speedOf(player)).y >= SWING.next))
@@ -14502,7 +14502,15 @@ function chainOn(player, m, now2) {
 }
 function tickHand(player, m) {
   let now2 = system51.currentTick;
-  m.chain && chainOn(player, m, now2), m.useDown && m.wheel && now2 - m.useAt === HOLD2 && runQuick(player), m.waits ? m.useDown && now2 - m.useAt >= HELD2 ? take3(player, m, m.waits) : !m.useDown && now2 - m.useAt > DOUBLE && (m.waits = void 0) : m.asks ? (m.asks = m.useDown && now2 - m.useAt < HELD_ON, m.useDown && !m.asks && fire(player, m)) : m.useDown && !m.chain && !m.wheel && !m.hold && !m.pull && now2 > m.useAt && now2 % 2 === 0 && !player.isOnGround && !touch2(player) && holdsHand(player) ? fire(player, m, !0) : m.useDown && !m.chain && !m.wheel && !m.hold && !m.pull && now2 >= m.useAt + 6 && player.isOnGround && steering(player).forward > 0.1 && !touch2(player) && holdsHand(player) && (m.chain = { at: now2 - 6, touch: !1 }), tickSpot(player, m, now2);
+  if (m.chain && chainOn(player, m, now2), m.useDown && m.wheel && now2 - m.useAt === HOLD2 && runQuick(player), m.waits) {
+    if (m.useDown && now2 - m.useAt >= HELD2)
+      take3(player, m, m.waits);
+    else if (!m.useDown && now2 - m.useAt > DOUBLE) {
+      let one3 = m.waits;
+      m.waits = void 0, one3.mob?.isValid && take3(player, m, one3);
+    }
+  } else m.asks ? (m.asks = m.useDown && now2 - m.useAt < HELD_ON, m.useDown && !m.asks && fire(player, m)) : m.useDown && !m.chain && !m.wheel && !m.hold && !m.pull && now2 > m.useAt && now2 % 2 === 0 && !player.isOnGround && !touch2(player) && holdsHand(player) ? fire(player, m, !0) : m.useDown && !m.chain && !m.wheel && !m.hold && !m.pull && now2 >= m.useAt + 6 && player.isOnGround && steering(player).forward > 0.1 && !touch2(player) && holdsHand(player) && (m.chain = { at: now2 - 6, touch: !1 });
+  tickSpot(player, m, now2);
   let out2;
   m.hold && (out2 = anchor(m.hold), out2 && now2 - m.hold.start === 3 && (soundAt(player.dimension, out2, "nanotech.grapple_latch", 0.9), gripAt(player, out2), sound(player, "nanotech.grapple_latch", 0.4, 1.1))), m.pull && (tickPull(player, m), out2 = m.pull ? center(m.pull) : out2), !out2 && m.reaches && now2 - m.reaches.at < 5 && (out2 = m.reaches.to), writeArm(player, m, m.pull ? 2 : 1, m.pinned ?? out2);
 }
@@ -14524,7 +14532,11 @@ function tapNote(player, m, mob) {
 }
 function release(player) {
   let m = mind(player);
-  m.pull && (m.yank?.here ? endPull(player, m) : m.yank && (m.yank.held = !1)), m.hold && (letGo2(player), m.form === 10 && toBody(player, !0), sound(player, "nanotech.grapple_release", 0.75, 0.95 + Math.random() * 0.1));
+  m.pull && (m.yank?.here ? endPull(player, m) : m.yank && (m.yank.held = !1)), m.hold && (letGo2(player), m.form === 10 && toBody(player, !0), sound(player, "nanotech.grapple_release", 0.75, 0.95 + Math.random() * 0.1), fliesOn(player, m));
+}
+function fliesOn(player, m) {
+  let with3 = m.flewWith;
+  m.flewWith = void 0, !(with3 === void 0 || m.form !== 0 || player.isOnGround || player.isInWater || crouching(player) || riding(player)) && (with3 === 3 ? startThrusters(player) : startGlider(player));
 }
 function neverShot(player) {
   let m = mind(player), paid = system51.currentTick - (m.paidAt ?? -100) <= PAID2 && (m.hold !== void 0 || m.pull !== void 0);
@@ -14550,7 +14562,7 @@ function fire(player, m, again = !1) {
     !again && now2 - (m.reaches?.at ?? -100) > 10 && (m.reaches = { at: now2, to: add(player.getHeadLocation(), mul(player.getViewDirection(), 6)) }, sound(player, "nanotech.grapple_shoot", 0.35, 1.25)), now2 - (m.farTold ?? -100) > 40 && (player.isOnGround || now2 - m.useAt > 15) && (m.farTold = now2, say2(player, lavaTo(player, player.getHeadLocation(), player.getViewDirection(), rules.grapple) ? J("why_not.grapple_lava") : J("why_not.grapple_nothing")));
     return;
   }
-  if (!mob && mobs && m.useDown && m.form !== 0 && m.form !== 10 && mobAim(player, far?.point, !0, !0)) {
+  if (mobs && m.useDown && m.form !== 0 && m.form !== 10 && (mob || mobAim(player, far?.point, !0, !0))) {
     m.waits = hold3;
     return;
   }
@@ -14566,7 +14578,7 @@ function take3(player, m, hold3) {
   let now2 = system51.currentTick;
   m.paidAt = now2, m.pull && endPull(player, m);
   let v = m.u ?? speedOf(player);
-  stopFlying(player), m.form !== 0 && m.form !== 10 && toBody(player, !0), m.flying = !1, m.firstMob = hold3.mob && { e: hold3.mob, at: now2 }, m.hold = { ...hold3, start: now2 }, m.loose = !m.useDown, setFormValue(
+  !m.chain && m.form !== 10 && (m.flewWith = m.form === 3 || m.form === 2 ? m.form : void 0), stopFlying(player), m.form !== 0 && m.form !== 10 && toBody(player, !0), m.flying = !1, m.firstMob = hold3.mob && { e: hold3.mob, at: now2 }, m.hold = { ...hold3, start: now2 }, m.loose = !m.useDown, setFormValue(
     player,
     10
     /* Grapple */
@@ -14667,7 +14679,9 @@ function tickPull(player, m) {
     }
   }
   let speed = Math.min(REEL * faster(player), y.here ? far * 0.35 : 0.12 + far * 0.18) * gives3, want = far < 1e-3 ? { x: 0, y: 0, z: 0 } : mul(to2, speed / far);
-  far > 2.5 && (want.y += 0.1 * gives3), y.v = add(y.v, mul(sub(want, y.v), 0.5)), push2(e, y.v);
+  far > 2.5 && (want.y += 0.1 * gives3);
+  let going22 = m.u ?? speedOf(player);
+  y.v = add(y.v, mul(sub(len(going22) > 0.1 ? add(want, mul(going22, gives3)) : want, y.v), 0.5)), push2(e, y.v);
 }
 var ARM_FROM = 7, SHOOTS = /* @__PURE__ */ new Set([
   0,
@@ -23231,14 +23245,15 @@ function choose2(player, mobs = !0) {
     let at2 = center(mob);
     return { start: start3, point: at2, mob, straight: at2.y - eye.y < dist(at2, eye) * SWING_SLANT };
   }
-  if (far && (player.getRotation().x < -STRAIGHT_UP || jumping(player) && !player.isOnGround || player.isInWater))
+  let form3 = mind(player).form;
+  if (far && (form3 === 3 || player.getRotation().x < -STRAIGHT_UP || jumping(player) && !player.isOnGround || player.isInWater))
     return { ...far, start: start3, straight: !0 };
   if (!player.isInWater) {
     let hold3 = swingRoom(player) ? swingHold(player) : upAhead(player);
     if (hold3)
       return { ...hold3, start: start3 };
   }
-  return far && worthGoing(player, far) ? { ...far, start: start3, straight: !0 } : void 0;
+  return far && (form3 === 2 || worthGoing(player, far)) ? { ...far, start: start3, straight: !0 } : void 0;
 }
 function letGo2(player) {
   let m = mind(player);

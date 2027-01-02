@@ -1,3 +1,12 @@
+# Nanotech Body 1.34.1 for Bedrock
+
+The grapple arm and flying go together again.
+
+- **Fixed: with the thrusters on, the arm takes hold of exactly what you look at,** the ground and hillsides, too. In 1.34.0 it often found nothing there.
+- **Fixed: pulling mobs while you fly.** Press use twice quickly at a mob, and it comes to you while your thrusters or wings stay on, however fast you fly.
+- **Gliding, the arm takes you down to what you look at** when there's no better hold for a swing.
+- **You fly on.** Let go of the strand in the air, and the thrusters or the wings you came with are back by themselves. Hold crouch as you let go, and you drop instead.
+
 # Nanotech Body 1.34.0 for Bedrock
 
 Swing straight through a city or a valley, and climb along ceilings.
