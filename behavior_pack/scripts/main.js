@@ -15861,8 +15861,8 @@ function upgrades(player) {
       icon: next4?.food === ITEM.heart ? N2 + "swarm_heart" : t.icon,
       stay: !0,
       does: say(J(at2 === 0 ? "wheel.upgrade.none" : "wheel.upgrade.now", effect3(t.track, at2)), next4 ? say(" ", J("wheel.upgrade.next", effect3(t.track, at2 + 1))) : ""),
-      why: next4 ? !free5 && has3 < next4.amount ? J("wheel.upgrade.needs", next4.amount, itemName(next4.food), has3) : void 0 : J("wheel.upgrade.best"),
-      notes: fair(player) ? next4 ? [J("wheel.upgrade.feed", next4.amount, itemName(next4.food))] : [] : [J("wheel.upgrade.free")],
+      why: next4 ? !free5 && has3 < next4.amount ? J("wheel.upgrade.needs", next4.amount + "×", itemName(next4.food), has3) : void 0 : J("wheel.upgrade.best"),
+      notes: fair(player) ? next4 ? [J("wheel.upgrade.feed", next4.amount + "×", itemName(next4.food))] : [] : [J("wheel.upgrade.free")],
       run: () => feedTrack(player, t.track)
     };
   });
@@ -16058,7 +16058,7 @@ function feedTrack(player, track3, hand = !1) {
   }
   let free5 = player.getGameMode() === "Creative", have = hand ? inHand3(player)?.amount ?? 0 : count(player, next4.food);
   if (!free5 && have < next4.amount) {
-    say2(player, J(hand ? "upgrade.needs" : "upgrade.needs_inventory", what, roman(at2 + 1), next4.amount, itemName(next4.food), have));
+    say2(player, J(hand ? "upgrade.needs" : "upgrade.needs_inventory", what, roman(at2 + 1), next4.amount + "×", itemName(next4.food), have));
     return;
   }
   feed(player, track3, free5) === "fed" && grewTrack(player, track3);

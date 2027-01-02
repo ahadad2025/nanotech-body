@@ -1,3 +1,17 @@
+# Nanotech Body 1.33.9 for Bedrock
+
+What you turn into moves more like the real thing.
+
+**As a creature**
+- **Iron golems, wardens, hoglins and creakings strike** when you punch. Their arms just hung there.
+- **Rabbits hop, frogs leap,** and a bee that sits still rests its wings.
+- **Out of the water, cod, salmon and tropical fish lie on their side,** as the real ones do. In the water they swim upright.
+
+**And**
+- **Upgrades say "2× Diamond"** instead of "2 Diamond", on the power wheel, in the menu and in the chat.
+
+Coming from 1.33.7 or older? 1.33.8 had the big list: every power on 29 kinds of ground, your own potions stay yours, and worlds have opened much faster since 1.33.6.
+
 # Nanotech Body 1.33.8 for Bedrock
 
 I tried every power on 29 kinds of ground, with every potion, and with the world's own rules switched on and off. This is what got in the way.
