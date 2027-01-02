@@ -312,7 +312,8 @@ public final class SlipRules {
 			}
 			return original;
 		}
-		final boolean top = context.isAbove(original, pos, false);
+		// (1.34.0) swinging along on the grapple arm, you sweep through the treetops: they don't stop you from above, either
+		final boolean top = context.isAbove(original, pos, false) && !(state.is(SOFT) && SwingRules.sweeps(player));
 		if (!player.level().isClientSide()) {
 			// the world goes along with whatever your game decides (so it never pulls you back), and only holds you up on top
 			return top && !context.isDescending() ? original : Shapes.empty();

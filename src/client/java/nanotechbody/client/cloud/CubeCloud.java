@@ -2082,7 +2082,7 @@ public final class CubeCloud {
 		if (Math.abs(k - 1.0F) < 1.0E-3F) {
 			return;
 		}
-		if (this.form == NanoForm.CLIMB) {
+		if (this.form == NanoForm.CLIMB && !frame.climb.roof()) {
 			// on a wall the shape already sits against the real wall: it grows along the wall and up, not into it
 			final float yaw = frame.bodyYaw * Mth.DEG_TO_RAD;
 			final float lx = Mth.cos(yaw);

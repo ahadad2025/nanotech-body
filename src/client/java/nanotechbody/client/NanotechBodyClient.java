@@ -454,6 +454,8 @@ public class NanotechBodyClient implements ClientModInitializer {
 		});
 		// the grapple arm's strand in first person (your arm is out of sight, so it's drawn out in the world)
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.GrappleStrand::firstPerson);
+		// what the grapple arm would take hold of
+		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.GrabMark::draw);
 		// the nano tool's other hand: drops popping out of dug blocks, and in first person your grabbing arm
 		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(nanotechbody.client.look.GrabStrand::draw);
 		// a decoy's cubes flying back, out in the world (they show from anywhere, first person too)

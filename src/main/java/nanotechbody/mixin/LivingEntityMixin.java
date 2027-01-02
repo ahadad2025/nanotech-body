@@ -311,7 +311,7 @@ public abstract class LivingEntityMixin {
 					this.nanotech$climbRest = 8;
 				} else {
 					ClimbRules.Wall off = jumpPressed ? ClimbRules.leapFrom(player, wall) : null;
-					Vec3 motion = off != null ? ClimbRules.leap(off) : ClimbRules.step(player, wall, input);
+					Vec3 motion = off != null ? ClimbRules.leap(player, off) : ClimbRules.step(player, wall, input);
 					if (motion != null) {
 						if (off != null) {
 							this.nanotech$climbRest = 8;

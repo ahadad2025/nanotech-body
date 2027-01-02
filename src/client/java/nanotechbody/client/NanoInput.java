@@ -53,6 +53,7 @@ import nanotechbody.form.RiptideRules;
 import nanotechbody.form.SizeRules;
 import nanotechbody.form.SuitColors;
 import nanotechbody.form.SwarmShotRules;
+import nanotechbody.form.SwingRules;
 import nanotechbody.form.ThrustRules;
 import nanotechbody.form.WorldPowers;
 import nanotechbody.form.YankRules;
@@ -408,8 +409,13 @@ public final class NanoInput {
 	/** (1.32.0) You'll be on a strand (a block's or a mob's) as soon as the world says so. */
 	private static boolean holdFired;
 	/** (1.32.0) A click at a block that waits a moment, in case it's the first of two at the hostile mob beside it (see grappleClick). */
-	private static @Nullable BlockHitResult waiting;
-	private static boolean waitingPulls;
+	private static NanoInput.@Nullable Grab waiting;
+	/**
+	 * (1.34.0) Swinging along, the button still down: the strand's let go by itself at the top of the swing, and the next one goes out as
+	 * soon as there's a hold for it. And when that was.
+	 */
+	private static boolean chains;
+	private static int chainAt;
 	/**
 	 * (1.32.0) It holds on with no button held down: fired from the power wheel, or a screen (your inventory, the chat) opened
 	 * while it held, which lets go of every key. A right-click lets go. And was the button down a tick ago?
@@ -427,8 +433,6 @@ public final class NanoInput {
 	private static int climbLostAt = -100;
 	private static NanoInput.@Nullable Grab spot;
 	private static int spotAt = -100;
-	private static float spotYaw;
-	private static float spotPitch;
 	private static int stood;
 	private static Vec3 stoodAt = Vec3.ZERO;
 	private static float stoodYaw;
@@ -1074,29 +1078,28 @@ public final class NanoInput {
 								}
 							}
 
-							NanoInput.Grab shown = marked(player);
-							NanoInput.Grab grab = shown == null || !mobs && shown.mob() != null ? choose(player, mobs) : shown;
+							NanoInput.Grab grab = choose(player, mobs, true);
 							if (grab != null && grab.mob() != null) {
 								useFresh = false;
 								GrappleRules.pullsNext = grab.pulls();
+								GrappleRules.ridesNext = false;
 								fireAt(player, grab.mob());
-							} else {
-								far = grab == null ? null : grab.block();
-								if (far != null) {
-									useFresh = false;
-									firedAt = tick;
-									waitingPulls = grab.pulls();
-									if (mobs && form != NanoForm.HUMAN && form != NanoForm.GRAPPLE && mobAim(player, blocked, true, true) != null) {
-										waiting = far;
-									} else {
-										fireAt(far, waitingPulls);
-									}
+							} else if (grab != null) {
+								useFresh = false;
+								firedAt = tick;
+								if (mobs && form != NanoForm.HUMAN && form != NanoForm.GRAPPLE && mobAim(player, blocked, true, true) != null) {
+									waiting = grab;
 								} else {
-									if (NanoUse.choice(player) == 0 && tick - grappleToldAt > 40 && (player.onGround() || tick - clickedAt > 15)) {
-										grappleToldAt = tick;
-										label(lavaBefore(player, player.getEyePosition(), player.getEyePosition().add(player.getViewVector(1.0F).scale(GrappleRules.range())))
-											? Txt.s("why_not.grapple_lava", "Your arm can't reach through lava") : Txt.s("why_not.grapple_far", "Too far to grab: %s blocks at most", new Object[]{(int)GrappleRules.range()}));
-									}
+									fireAt(grab);
+								}
+							} else {
+								if (fresh && NanoUse.choice(player) == 0) {
+									GrappleLook.reachOut(player); // (1.34.0: nothing to hold on to: the arm goes out a little, and back in, and that's all)
+								}
+								if (NanoUse.choice(player) == 0 && tick - grappleToldAt > 40 && (player.onGround() || tick - clickedAt > 15)) {
+									grappleToldAt = tick;
+									label(SwingRules.lava(player, player.getEyePosition(), player.getEyePosition().add(player.getViewVector(1.0F).scale(GrappleRules.range())))
+										? Txt.s("why_not.grapple_lava", "Your arm can't reach through lava") : Txt.s("why_not.grapple_nothing", "Nothing there for your arm to hold on to"));
 								}
 							}
 						}
@@ -1183,11 +1186,12 @@ public final class NanoInput {
 			|| HANDY.matcher(BuiltInRegistries.ENTITY_TYPE.getKey(one.getType()).getPath()).find();
 	}
 
-	private static void fireAt(final BlockHitResult block, final boolean pulls) {
+	private static void fireAt(final NanoInput.Grab grab) {
 		fired(false);
-		GrappleRules.pullsNext = pulls;
-		send(new NanoPayloads.Grapple(block.getLocation()));
-		if (pulls) {
+		GrappleRules.pullsNext = grab.pulls();
+		GrappleRules.ridesNext = grab.rides();
+		send(new NanoPayloads.Grapple(grab.block().getLocation()));
+		if (grab.pulls()) {
 			send(new NanoPayloads.Action(68));
 		}
 	}
@@ -1204,12 +1208,12 @@ public final class NanoInput {
 	}
 
 	static NanoInput.@Nullable Grab grappleGrab(final LocalPlayer player) {
-		return choose(player, ClientPlayNetworking.canSend(NanoPayloads.Yank.TYPE) && YankRules.from(NanoAttachments.get(player).form()));
+		return choose(player, ClientPlayNetworking.canSend(NanoPayloads.Yank.TYPE) && YankRules.from(NanoAttachments.get(player).form()), true);
 	}
 
 	/** (1.32.0) The power wheel fires the arm at a mob or a block: no button's held down, so it holds on by itself until you right-click. */
 	public static void grappleFromWheel(@Nullable final Entity mob, @Nullable final BlockHitResult block) {
-		grappleFromWheel(mob == null && block == null ? null : new NanoInput.Grab(block, mob, false, 0.0));
+		grappleFromWheel(mob == null && block == null ? null : new NanoInput.Grab(block, mob, false, false));
 	}
 
 	public static void grappleFromWheel(final NanoInput.@Nullable Grab grab) {
@@ -1217,9 +1221,10 @@ public final class NanoInput {
 			waiting = null;
 			if (grab.mob() != null) {
 				GrappleRules.pullsNext = grab.pulls();
+				GrappleRules.ridesNext = false;
 				fireAt(Minecraft.getInstance().player, grab.mob());
 			} else {
-				fireAt(grab.block(), grab.pulls());
+				fireAt(grab);
 			}
 
 			latched = true;
@@ -1270,159 +1275,67 @@ public final class NanoInput {
 		return hold == null || GrappleRules.releasedStart == hold.start() ? null : hold;
 	}
 
-	private static NanoInput.@Nullable Grab choose(final LocalPlayer player, final boolean mobs) {
-		BlockHitResult far = grappleAim(player);
-		Vec3 eye = player.getEyePosition();
-		Entity mob = mobs ? mobAim(player, far != null ? far.getLocation() : null, false, far == null) : null;
+	/**
+	 * (1.34.0) What the arm would go for now: the mob you're looking at; exactly the block you're looking at, if you plainly mean that one
+	 * (looking steeply up at it, jump held in the air, or in the water); else a hold for a swing the way you look, wherever there's a good
+	 * one (see SwingRules.find); or, with a wall right in front of you, up that; or what you're looking at, if it's somewhere the arm can
+	 * take you (see SwingRules.worthGoing). Null: nothing, and then it leaves you where you are.
+	 */
+	private static NanoInput.@Nullable Grab choose(final LocalPlayer player, final boolean mobs, final boolean sure) {
+		final BlockHitResult far = grappleAim(player);
+		final Vec3 eye = player.getEyePosition();
+		final Entity mob = mobs ? mobAim(player, far != null ? far.getLocation() : null, false, far == null) : null;
 		if (mob != null) {
-			Vec3 at = mob.getBoundingBox().getCenter();
-			return new NanoInput.Grab(null, mob, at.y - eye.y < at.distanceTo(eye) * 0.34, 0.0);
+			final Vec3 at = mob.getBoundingBox().getCenter();
+			return new NanoInput.Grab(null, mob, at.y - eye.y < at.distanceTo(eye) * 0.34, false);
 		}
-
-		double rise = far == null ? 0.0 : (far.getLocation().y - eye.y) / Math.max(0.1, far.getLocation().distanceTo(eye));
-		if (far == null || !(player.getXRot() < -50.0) && (!Minecraft.getInstance().options.keyJump.isDown() || player.onGround()) && !player.isInWater()) {
-			if (far != null && rise >= 0.34) {
-				return new NanoInput.Grab(far, null, false, 0.0);
-			} else {
-				long start = System.nanoTime();
-				NanoInput.Grab best = player.isInWater() ? null : bestSpot(player, mobs);
-				spotNanos = spotNanos + (System.nanoTime() - start);
-				spotPicks++;
-				if (best != null && best.takes() > (far == null ? 0.0 : (far.getDirection() == Direction.UP ? 0.12 : 0.5))) {
-					return best;
-				} else {
-					return far == null ? null : new NanoInput.Grab(far, null, true, 0.0);
-				}
+		if (far != null && (player.getXRot() < -50.0F || Minecraft.getInstance().options.keyJump.isDown() && !player.onGround() || player.isInWater())) {
+			return new NanoInput.Grab(far, null, true, false);
+		}
+		if (!player.isInWater()) {
+			final long start = System.nanoTime();
+			final boolean room = SwingRules.room(player);
+			swingSpot = room ? SwingRules.find(player, swingSpot, sure) : null;
+			final BlockHitResult up = room || swingSpot != null ? null : upAhead(player, far);
+			spotNanos += System.nanoTime() - start;
+			spotPicks++;
+			if (swingSpot != null) {
+				return new NanoInput.Grab(swingSpot.hit(), null, false, true);
 			}
-		} else {
-			return new NanoInput.Grab(far, null, true, 0.0);
+			if (up != null) {
+				return new NanoInput.Grab(up, null, true, false);
+			}
 		}
+		return far != null && SwingRules.worthGoing(player, far) ? new NanoInput.Grab(far, null, true, false) : null;
 	}
 
-	private static NanoInput.@Nullable Grab marked(final LocalPlayer player) {
-		return spot == null
-				|| tick - spotAt > (stood > 4 ? 20 : 4) + 1
-				|| !(Math.abs(Mth.wrapDegrees(player.getYRot() - spotYaw)) + Math.abs(player.getXRot() - spotPitch) < 1.5F)
-				|| spot.mob() != null && !spot.mob().isAlive()
-			? null
-			: spot;
+	/** (1.34.0) There's a wall right in front of you: as far up it as the arm takes you at once, or its top edge if that's nearer. */
+	private static @Nullable BlockHitResult upAhead(final LocalPlayer player, final @Nullable BlockHitResult far) {
+		final Vec3 eye = player.getEyePosition();
+		BlockHitResult best = null;
+		for (float up = Math.max(0.0F, -player.getXRot()); up <= 75.0F; up += 2.5F) {
+			final Vec3 to = eye.add(Vec3.directionFromRotation(-up, player.getYRot()).scale(24.0));
+			final BlockHitResult hit = player.level().clip(new ClipContext(eye, to, Block.COLLIDER, Fluid.NONE, CollisionContext.empty()));
+			if (hit.getType() != Type.BLOCK || hit.getLocation().y > eye.y + UP_WALL) {
+				break;
+			}
+			best = hit;
+		}
+		return best == null || best.getLocation().y < eye.y + 0.9 || SwingRules.lava(player, eye, best.getLocation()) ? null : best;
 	}
 
-	private static double closeness(final LocalPlayer player, final Vec3 at) {
-		Vec3 to = at.subtract(player.getEyePosition());
-		double off = Math.toDegrees(Math.acos(Math.clamp(to.dot(player.getViewVector(1.0F)) / Math.max(0.01, to.length()), -1.0, 1.0)));
-		return off > 35.0 && player.getXRot() < -50.0 ? 0.0 : 1.0 - 0.55 * Math.clamp((off - 12.0) / 48.0, 0.0, 1.0);
-	}
-
-	private static NanoInput.@Nullable Grab bestSpot(final LocalPlayer player, final boolean mobs) {
-		Vec3 eye = player.getEyePosition();
-		double reach = Math.min(35.0, GrappleRules.range());
-		float lowest = Math.clamp(-player.getXRot() - 10.0F, 3.0F, 45.0F);
-		BlockHitResult ground = player.level().clip(new ClipContext(eye, eye.add(0.0, -60.0, 0.0), Block.COLLIDER, Fluid.ANY, player));
-		double least = ground.getType() == Type.BLOCK ? ground.getLocation().y + 4.5 : Double.NEGATIVE_INFINITY;
-		List<BlockHitResult> found = new ArrayList<>();
-		Map<BlockHitResult, Double> likely = new IdentityHashMap<>();
-
-		for (int up = 0; up <= 8; up++) {
-			for (int side = -6; side <= 6; side++) {
-				Vec3 way = Vec3.directionFromRotation(-Math.min(80.0F, lowest + up * 5.0F), player.getYRot() + side * 5.0F);
-				BlockHitResult hit = player.level().clip(new ClipContext(eye, eye.add(way.scale(reach)), Block.COLLIDER, Fluid.NONE, CollisionContext.empty()));
-				if (hit.getType() == Type.BLOCK) {
-					Vec3 at = hit.getLocation();
-					double rise = at.y - eye.y;
-					double ahead = Math.hypot(at.x - eye.x, at.z - eye.z);
-					if (!(rise < 0.3) && !(ahead < 3.0) && !(rise < at.distanceTo(eye) * 0.05) && !(at.y < least)) {
-						double slant = rise / Math.max(0.1, at.distanceTo(eye));
-						likely.put(
-							hit,
-							Math.min(rise, 16.0) * 0.4
-								+ Math.min(slant, 0.6) * 12.0
-								- Math.abs(slant - 0.6) * 4.0
-								- Math.max(0.0, ahead - 20.0) * 0.2
-								- Math.abs(side) * 0.5
-						);
-						found.add(hit);
-					}
-				}
-			}
-		}
-
-		found.sort(Comparator.comparingDouble(hit -> -likely.get(hit)));
-		List<BlockHitResult> tries = new ArrayList<>();
-
-		for (BlockHitResult hit : found) {
-			if (tries.size() < 10 && !lavaBefore(player, eye, hit.getLocation()) && tries.stream().noneMatch(other -> other.getLocation().distanceToSqr(hit.getLocation()) < 6.0)) {
-				tries.add(hit);
-			}
-		}
-
-		List<NanoInput.Grab> all = new ArrayList<>();
-
-		for (BlockHitResult hit : tries) {
-			all.add(new NanoInput.Grab(hit, null, false, 0.0));
-		}
-
-		if (mobs) {
-			double yaw = Math.toRadians(player.getYRot());
-
-			for (Entity entity : player.level().getEntities(player, player.getBoundingBox().inflate(reach), e -> e.getBbWidth() >= 0.9 && YankRules.holdable(e))) {
-				Vec3 at = entity.getBoundingBox().getCenter();
-				Vec3 to = at.subtract(eye);
-				double ahead = to.horizontalDistance();
-				if (ahead >= 3.0
-					&& to.length() <= reach
-					&& to.y >= to.length() * 0.34
-					&& (-Math.sin(yaw) * to.x + Math.cos(yaw) * to.z) / ahead >= 0.86
-					&& player.level().clip(new ClipContext(eye, at, Block.COLLIDER, Fluid.NONE, player)).getType() == Type.MISS) {
-					all.add(new NanoInput.Grab(null, entity, false, 0.0));
-				}
-			}
-		}
-
-		NanoInput.Grab best = null;
-		NanoInput.Grab had = null;
-		double roof = GrappleRules.headroom(player);
-		Long2DoubleMap seen = new Long2DoubleOpenHashMap();
-
-		for (NanoInput.Grab one : all) {
-			double close = closeness(player, one.at());
-			double takes = close <= 0.0 ? 0.0 : GrappleRules.swingFrom(player, one.at(), seen, roof) * close;
-			if (!(takes <= 0.0)) {
-				NanoInput.Grab tried = new NanoInput.Grab(one.block(), one.mob(), false, takes);
-				best = best != null && !(takes > best.takes()) ? best : tried;
-				had = spot == null || spot.pulls() || !tried.near(spot) || had != null && !(takes > had.takes()) ? had : tried;
-			}
-		}
-
-		return had != null && best.takes() < had.takes() * 1.2 ? had : best;
-	}
-
-	/** How far to each side of where you look it searches for a spot, and how far above the horizon, in steps of this (degrees). */
-	private static final int SPOT_SIDES = 6;
-	private static final int SPOT_UPS = 8;
-	private static final float SPOT_STEP = 5.0F;
-	/** How many of the likeliest spots it tries the swing out on. */
-	private static final int SPOT_TRIES = 10;
-	/** A swing worth having gets you along this fast (blocks a tick: ten a second; see GrappleRules.swingFrom). */
-	private static final double SPOT_GOOD = 0.5;
-	private static final double SPOT_POOR = 0.12;
-	private static final double SPOT_BETTER = 1.2;
-	private static final int SPOT_EVERY = 4;
-	private static final double SPOT_OFF_FROM = 12.0;
-	private static final double SPOT_OFF_TO = 60.0;
-	private static final double SPOT_OFF_LEAST = 0.45;
-	private static final double SPOT_OFF_STEEP = 35.0;
-	private static final double SPOT_BIG = 0.9;
-	/** The spots it looks for are no further off than this, and at least this far up from the ground under you (blocks). */
-	private static final double SPOT_REACH = 35.0;
-	private static final double SPOT_ROOM = 4.5;
+	/** How far up a wall in front of you the arm takes you at once (blocks over your eyes). */
+	private static final double UP_WALL = 14.0;
+	/** (1.34.0) The hold for a swing it found last time, so the next one's about there, too. */
+	private static SwingRules.@Nullable Spot swingSpot;
 
 	/** For the tests: how long picking spots has taken in all, and how many times. */
 	public static long spotNanos;
 	public static int spotPicks;
-	private static final float SPOT_DOWN = 38.0F;
-	private static final int SPOT_IDLE = 70;
+	/** The mark's looked for again this often (ticks) as you move or look about, and when you're standing still; and it goes once you've stood still this long. */
+	private static final int SPOT_EVERY = 2;
 	private static final int SPOT_STILL = 20;
+	private static final int SPOT_IDLE = 70;
 	private static final BooleanSupplier VISOR_ZOOM = VisorZoom::held;
 
 	/** Where the grapple arm would grab, aiming where you look (within its reach), or null if there's nothing there. */
@@ -1434,15 +1347,7 @@ public final class NanoInput {
 			net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE,
 			net.minecraft.world.phys.shapes.CollisionContext.empty()));
 		// (1.33.3) never through lava: the strand would pull you in after it (in it already, anything to get out)
-		return far.getType() == HitResult.Type.BLOCK && !lavaBefore(player, eye, far.getLocation()) ? far : null;
-	}
-
-	/** Is there lava between here and there, and you're not in it yourself? */
-	private static boolean lavaBefore(final LocalPlayer player, final Vec3 from, final Vec3 to) {
-		final BlockHitResult wet = player.level().clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
-			net.minecraft.world.level.ClipContext.Fluid.ANY, net.minecraft.world.phys.shapes.CollisionContext.empty()));
-		return wet.getType() == HitResult.Type.BLOCK && !player.isInLava() && player.level().getFluidState(wet.getBlockPos()).is(net.minecraft.tags.FluidTags.LAVA)
-			&& wet.getLocation().distanceToSqr(from) < to.distanceToSqr(from) - 0.01;
+		return far.getType() == HitResult.Type.BLOCK && !SwingRules.lava(player, eye, far.getLocation()) ? far : null;
 	}
 
 	/**
@@ -1512,7 +1417,16 @@ public final class NanoInput {
 			}
 		}
 
-		if (useDown
+		if (chains && (!useDown || screen || press != clickedPress || NanoUse.choice(player) != 0)) {
+			chains = false;
+		}
+		SwingRules.between = chains;
+		if (chains) {
+			if (waiting == null && !yankFired && !holdFired && activeHold(player) == null && tick - chainAt >= 2
+				&& (player.onGround() ? tick - chainAt >= 6 : player.getDeltaMovement().y < SwingRules.NEXT)) {
+				nextStrand(player, state);
+			}
+		} else if (useDown
 			&& useFresh
 			&& !screen
 			&& press == clickedPress
@@ -1526,15 +1440,32 @@ public final class NanoInput {
 			&& !player.isUsingItem()
 			&& NanoUse.choice(player) == 0) {
 			grappleClick(minecraft);
+		} else if (useDown
+			&& useFresh
+			&& !screen
+			&& press == clickedPress
+			&& tick >= clickedAt + 6
+			&& waiting == null
+			&& !yankFired
+			&& !holdFired
+			&& activeHold(player) == null
+			&& player.onGround()
+			&& minecraft.options.keyUp.isDown()
+			&& player.getMainHandItem().isEmpty()
+			&& !player.isUsingItem()
+			&& NanoUse.choice(player) == 0
+			&& (minecraft.hitResult == null || minecraft.hitResult.getType() == Type.MISS)) {
+			nextStrand(player, state); // (1.34.0: nothing there when it was pressed, and you're running on with the button down: as soon as there's a hold, off you go)
 		}
 
 		boolean held = useDown || latched;
 		int since = tick - firedAt;
+		SwingRules.gripped = latched || useDown && since > TAP;
 		if (waiting != null) {
 			if (held && since >= 4) {
-				BlockHitResult block = waiting;
+				final NanoInput.Grab grab = waiting;
 				waiting = null;
-				fireAt(block, waitingPulls);
+				fireAt(grab);
 			} else if (!held && since > 8) {
 				waiting = null;
 				tapNote(false);
@@ -1592,18 +1523,50 @@ public final class NanoInput {
 			GrappleRules.strong = energy;
 			GrappleRules.reelIn = minecraft.options.keyJump.isDown() && energy;
 			GrappleRules.letOut = minecraft.options.keyShift.isDown() && !GrappleRules.reelIn;
+			final boolean goesOn = useDown && !latched && minecraft.options.keyUp.isDown();
+			if (GrappleRules.riding(hold) ? SwingRules.done : goesOn && GrappleRules.pulling(hold) && GrappleRules.onTop(player, hold)) {
+				// (1.34.0) the top of the swing (or the edge it took you up over): it lets go by itself, and on you go
+				SwingRules.done = false;
+				grappleLetGo(player);
+				if (goesOn) {
+					chains = true;
+					chainAt = tick;
+					clickedPress = press;
+				}
+				return;
+			}
+			if (GrappleRules.riding(hold) && SwingRules.atWall && climbAsked != hold.start() && minecraft.options.keyUp.isDown()
+				&& state.feature(NanoFeatures.CLIMB) && ClimbRules.canHold(player) && ClimbRules.wall(player) != null) {
+				climbAsked = hold.start(); // (into a wall you're looking at: the wall climber takes hold of it)
+				send(new NanoPayloads.Action(15));
+			}
 			if (GrappleRules.reelIn
 				&& climbAsked != hold.start()
 				&& GrappleRules.elapsed(player, hold) >= GrappleRules.shoot(player)
 				&& !hold.onMob()
-				&& GrappleRules.wall(player.level(), hold)
+				&& (GrappleRules.wall(player.level(), hold) && ClimbRules.wall(player) != null
+					|| hold.face() == Direction.DOWN && !Double.isNaN(ClimbRules.roof(player)))
 				&& GrappleRules.arrived(player, hold)
 				&& state.feature(64L)
-				&& ClimbRules.canHold(player)
-				&& ClimbRules.wall(player) != null) {
+				&& ClimbRules.canHold(player)) {
 				climbAsked = hold.start();
 				send(new NanoPayloads.Action(15));
 			}
+		}
+	}
+
+	/** (1.34.0) Swinging along: the next strand goes out, if there's a hold for it (or up the wall in front of you). */
+	private static void nextStrand(final LocalPlayer player, final NanoState state) {
+		if (!state.feature(NanoFeatures.GRAPPLE) || player.isSpectator() || player.isPassenger() || player.getAbilities().flying || player.isInWater()
+			|| state.form() != NanoForm.GRAPPLE && !FormSwitch.byKey(state.form(), NanoForm.GRAPPLE) || !EnergyRules.affords(player, EnergyRules.GRAPPLE)) {
+			return;
+		}
+		final NanoInput.Grab grab = choose(player, false, true);
+		if (grab != null && (grab.rides() || grab.pulls() && grab.at().y > player.getY() + 2.5 && grab.at().distanceTo(player.position()) < 24.0)) {
+			useFresh = false;
+			clickedAt = tick - 20; // (not the first of two clicks)
+			fireAt(grab);
+			chains = false;
 		}
 	}
 
@@ -1622,8 +1585,8 @@ public final class NanoInput {
 		if (hold == null
 			&& !yankFired
 			&& !holdFired
-			&& stood <= 70
-			&& !(player.getXRot() > 38.0F)
+			&& stood <= SPOT_IDLE
+			&& !chains
 			&& !player.isInWater()
 			&& player.getMainHandItem().isEmpty()
 			&& !player.isUsingItem()
@@ -1640,27 +1603,23 @@ public final class NanoInput {
 			&& !VISOR_ZOOM.getAsBoolean()
 			&& (minecraft.hitResult == null || minecraft.hitResult.getType() == Type.MISS)
 			&& EnergyRules.affords(player, 1.0F)) {
-			if (tick - spotAt >= (stood > 4 ? 20 : 4)) {
+			if (tick - spotAt >= (stood > 4 ? SPOT_STILL : SPOT_EVERY)) {
 				spotAt = tick;
-				spotYaw = player.getYRot();
-				spotPitch = player.getXRot();
 				spot = meantFor(minecraft, player) != 0
 					? null
-					: choose(player, ClientPlayNetworking.canSend(NanoPayloads.Yank.TYPE) && YankRules.from(state.form()));
+					: choose(player, ClientPlayNetworking.canSend(NanoPayloads.Yank.TYPE) && YankRules.from(state.form()), false);
 			}
 
-			if (spot != null) {
-				GrabMark.draw(player, spot.at(), spot.block() == null ? null : spot.block().getDirection(), spot.mob(), spot.pulls());
-			}
 		} else {
 			spot = null;
 		}
+		GrabMark.show(spot == null ? null : spot.at(), spot == null || spot.block() == null ? null : spot.block().getDirection(), spot == null ? null : spot.mob(), spot != null && spot.pulls());
 	}
 
 	public static @Nullable String markNow() {
 		return spot == null
 			? null
-			: (spot.mob() != null ? "mob " + spot.mob().getId() : spot.block().getBlockPos().toShortString()) + (spot.pulls() ? " pulls" : " swings");
+			: (spot.mob() != null ? "mob " + spot.mob().getId() : spot.block().getBlockPos().toShortString()) + (spot.pulls() ? " pulls" : spot.rides() ? " rides" : " swings");
 	}
 
 	/**
@@ -2332,13 +2291,10 @@ public final class NanoInput {
 		}
 	}
 
-	record Grab(@Nullable BlockHitResult block, @Nullable Entity mob, boolean pulls, double takes) {
+	/** What the arm goes for: a block's spot or a mob; it {@code pulls} you to it, or you swing: along, the way you look ({@code rides}), or from it. */
+	record Grab(@Nullable BlockHitResult block, @Nullable Entity mob, boolean pulls, boolean rides) {
 		Vec3 at() {
 			return this.mob != null ? this.mob.getBoundingBox().getCenter() : this.block.getLocation();
-		}
-
-		private boolean near(NanoInput.Grab other) {
-			return this.mob != null ? this.mob == other.mob : other.mob == null && this.at().distanceToSqr(other.at()) < 4.0;
 		}
 	}
 }
