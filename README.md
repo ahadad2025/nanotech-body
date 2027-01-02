@@ -577,6 +577,10 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 The idea and design are the author's own. The code, pictures, sounds and music were made with the help of Claude, an AI assistant (Claude composed the songs: CLDE on their labels is Claude). The sound effects are mixed from recordings in the public domain (CC0).
 
 ## Version history
+### 1.34.2: The Unbound goes home
+- **Fixed: the game could stop (a crash)** when The Unbound had been led out of its arena and there was nobody left near it to hunt
+- **It really goes home now** when you lead it out. Before, it kept following you, straight through walls
+
 ### 1.34.1: the grapple arm and flying go together again
 - **With the thrusters on, the arm takes hold of exactly what you look at,** the ground and hillsides, too. In 1.34.0 it often found nothing there
 - **A mob you pull keeps up with you while you fly,** and the second of two clicks at it may come a little later
